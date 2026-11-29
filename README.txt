@@ -1,3 +1,5 @@
+LOBBY v7 : en-tete compact, defis/passes sous la config (ils etaient dans l en-tete), barre JOUER toujours visible avec resume du mode, bouton Changer d appareil retire.
+DETECTION AUTO PC/MOBILE : un seul bouton Jouer, mode tactile ou clavier/souris choisi automatiquement.
 KILLCAM v5 : tirs/impacts, sang, secousse, gaz, ralenti final, carte du tueur, ESPACE pour passer.
 
 ZONE MORTE + SUPABASE · PASSE 38
@@ -51,3 +53,9 @@ LIMITES CONNUES DE CETTE PASSE
   via une logique simplifiée, et ne reproduisent pas encore toutes les mécaniques BR historiques.
 - La progression/récompense des parties 3D n'est pas encore reliée au système XP/résultats
   historique. Cette intégration reste une étape séparée à réaliser et tester.
+
+
+MODIFICATION DU PASSE DE COMBAT
+- Interface du passe gratuit modernisée avec cartes de récompenses et progression visuelle.
+- Ajout d'un onglet Pass Pro de présentation (activation et achats non intégrés).
+- Les parcours Pass Chance Classé et Non classé restent accessibles.
