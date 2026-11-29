@@ -1,3 +1,5 @@
+KILLCAM v5 : tirs/impacts, sang, secousse, gaz, ralenti final, carte du tueur, ESPACE pour passer.
+
 ZONE MORTE + SUPABASE · PASSE 38
 
 FICHIERS
