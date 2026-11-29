@@ -486,6 +486,27 @@
   .pro-activate button:disabled{opacity:.7;cursor:not-allowed}
   @media(max-width:760px){.pass-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.pass-panel .bp-grid{grid-template-columns:repeat(2,minmax(0,1fr));max-height:520px}.pro-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bp-hero{align-items:flex-start}}
   @media(max-width:420px){.bp-hero{padding:12px}.bp-level{min-width:76px}.bp-level strong{font-size:30px}.bp-hero p{max-width:220px}.pro-banner{padding:14px}}
+
+  /* Cinématique d'insertion Battle Royale */
+  #brIntro{position:absolute;inset:0;z-index:80;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#26363b 0%,#101719 42%,#050708 100%);color:#f0eadc;text-align:center;--intro-accent:#d4a537;}
+  #brIntro[hidden]{display:none}
+  #brIntro:before,#brIntro:after{content:"";position:absolute;inset:-40%;border:1px solid #9bb9bd33;transform:rotate(-18deg);animation:brSweep 5s linear infinite}
+  #brIntro:after{transform:rotate(18deg);animation-direction:reverse;border-color:#c49b4b33}
+  .bri-content{position:relative;z-index:2;width:min(760px,90vw);animation:brReveal .8s both}
+  .bri-kicker{font:600 11px var(--mono);letter-spacing:.42em;color:var(--intro-accent)}
+  .bri-title{font:700 clamp(58px,13vw,118px)/.8 var(--display);letter-spacing:.04em;margin:20px 0 12px;text-shadow:0 0 32px color-mix(in srgb,var(--intro-accent) 35%,transparent)}
+  .bri-sub{font:12px var(--mono);letter-spacing:.2em;color:#aab8b8}
+  .bri-line{height:2px;background:#ffffff20;margin:30px auto 16px;max-width:480px;overflow:hidden}
+  .bri-line i{display:block;width:100%;height:100%;background:var(--intro-accent);transform:scaleX(0);transform-origin:left;animation:brLoad 4.2s linear forwards;box-shadow:0 0 15px var(--intro-accent)}
+  .bri-count{font:600 clamp(32px,7vw,56px) var(--display);color:var(--intro-accent);letter-spacing:.12em}
+  .bri-skip{position:absolute;z-index:3;right:18px;bottom:18px;background:#172024;border:1px solid #68787d;color:#e7e1d3;padding:10px 16px;font:11px var(--mono);letter-spacing:.12em}
+  .bri-flash{position:absolute;inset:0;background:#e7e1d3;opacity:0;pointer-events:none;animation:brFlash 4.2s both}
+  @keyframes brSweep{to{transform:rotate(342deg) scale(1.15)}}
+  @keyframes brReveal{from{opacity:0;transform:scale(1.08);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+  @keyframes brLoad{to{transform:scaleX(1)}}
+  @keyframes brFlash{0%,78%,100%{opacity:0}82%{opacity:.35}86%{opacity:0}}
+  @media(prefers-reduced-motion:reduce){#brIntro:before,#brIntro:after,.bri-content,.bri-line i,.bri-flash{animation-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
@@ -648,10 +669,16 @@
         </section>
       </div>
       <div class="progress-zone" id="progressZone"></div>
-      <div class="modes playbar"><button id="play" type="button">JOUER</button><span class="play-sum" id="playSum"></span><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Aube métallique</option><option value="1">Dernier refuge</option><option value="2">Néons perdus</option><option value="3">Après la tempête</option><option value="4">Opération éclair</option><option value="5">Zone rouge</option><option value="6">Impact imminent</option><option value="7">Extraction</option></select><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
+      <div class="modes playbar"><button id="play" type="button">JOUER</button><span class="play-sum" id="playSum"></span><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><button id="sfxToggle" class="sec" type="button" aria-pressed="true">Sons des coffres : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Aube métallique</option><option value="1">Dernier refuge</option><option value="2">Néons perdus</option><option value="3">Après la tempête</option><option value="4">Opération éclair</option><option value="5">Zone rouge</option><option value="6">Impact imminent</option><option value="7">Extraction</option></select><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
     </div>
   </div>
 
+
+  <div id="brIntro" hidden aria-live="assertive">
+    <div class="bri-flash"></div>
+    <div class="bri-content"><div class="bri-kicker" id="brIntroKicker">BASTION 9 · PROTOCOLE DE DÉPLOIEMENT</div><div class="bri-title" id="brIntroTitle">BATTLE<br>ROYALE</div><div class="bri-sub" id="brIntroSub">ZONE DE COMBAT DÉTECTÉE · INSERTION IMMINENTE</div><div class="bri-line"><i></i></div><div class="bri-count" id="brIntroCount">04</div><div class="bri-sub" id="brIntroFooter">PRÉPARE-TOI À SURVIVRE</div></div>
+    <button class="bri-skip" id="brIntroSkip" type="button">PASSER ›</button>
+  </div>
 
   <div id="killcam" hidden aria-live="polite">
     <div class="kc-head"><span>Killcam · Dernière élimination</span><span id="kc-time">REPLAY</span></div>
@@ -915,7 +942,7 @@
   let ents, obs, blds, loot, chests, bullets, parts, craters, zone, Z;
   const G = { state: 'menu', hurt: 0, over: false, endT: 0, win: false, place: 1, time: 0, hudT: 0 };
   // Musiques originales générées avec WebAudio : plusieurs thèmes instrumentaux alternent au lobby.
-  const AUDIO = { ctx: null, master: null, musicBus: null, music: true, unlocked: false, step: 0, track: -1, timer: null, auto: true, nextAt: 0 };
+  const AUDIO = { ctx: null, master: null, musicBus: null, sfxBus: null, music: true, sfx: true, unlocked: false, step: 0, track: -1, timer: null, auto: true, nextAt: 0 };
   // Huit compositions originales avec des arrangements et des rythmes réellement distincts.
   const LOBBY_TRACKS = [
     { name: 'Aube métallique', style: 'Cinématique · cordes et cuivres', kind: 'cinematic', bpm: 96, notes: [392,494,587,659,587,494,440,392,330,392,494,587,659,784,659,587], bass: [98,73.4,110,82.4] },
@@ -962,6 +989,7 @@
         AUDIO.ctx = new AC(); AUDIO.master = AUDIO.ctx.createGain();
         AUDIO.master.gain.value = .82; AUDIO.master.connect(AUDIO.ctx.destination);
         AUDIO.musicBus = AUDIO.ctx.createGain(); AUDIO.musicBus.gain.value = .72; AUDIO.musicBus.connect(AUDIO.master);
+        AUDIO.sfxBus = AUDIO.ctx.createGain(); AUDIO.sfxBus.gain.value = .9; AUDIO.sfxBus.connect(AUDIO.master);
       }
       if (AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume().catch(() => {});
       AUDIO.unlocked = true;
@@ -988,6 +1016,23 @@
     gain.gain.setValueAtTime(Math.max(.0001, volume), when);
     gain.gain.exponentialRampToValueAtTime(.0001, when + duration);
     src.connect(filter); filter.connect(gain); gain.connect(dest || AUDIO.musicBus); src.start(when); src.stop(when + duration);
+  }
+  // Sons originaux de coffre : verrou métallique, ouverture lourde et révélation.
+  function playChestOpenSound(rare) {
+    if (!audioReady() || !AUDIO.sfx || !AUDIO.sfxBus) return;
+    const c = AUDIO.ctx, t = c.currentTime + .015, bus = AUDIO.sfxBus;
+    // Claquement du mécanisme et grondement bref du couvercle.
+    noiseHit(.12, .20, t, bus, 1250, 'lowpass');
+    tone(92, .22, 'sawtooth', .12, t + .025, bus);
+    tone(148, .16, 'triangle', .08, t + .11, bus);
+    noiseHit(.20, .10, t + .16, bus, 5200, 'highpass');
+    // Petite montée brillante à la découverte du butin.
+    const notes = rare ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [392, 493.88, 587.33];
+    notes.forEach((f, i) => tone(f, rare ? .34 : .20, 'sine', rare ? .075 : .045, t + .28 + i * (rare ? .085 : .075), bus));
+    if (rare) {
+      tone(1567.98, .55, 'triangle', .07, t + .72, bus);
+      noiseHit(.24, .055, t + .70, bus, 7600, 'highpass');
+    }
   }
   function lobbyMusicTick() {
     if (!AUDIO.ctx || !AUDIO.unlocked || !AUDIO.music || G.state !== 'lobby' || document.hidden) return;
@@ -1477,14 +1522,15 @@
   function openChest(c, seed, quiet) {
     if (c.open) return;
     c.open = true;
+    let rareDrop = false;
     const ci = chests.indexOf(c);
     const gen = () => {
       const first = Math.random() < .5 ? (Math.random() < .5 ? 'rifle' : 'shotgun') : 'armor';
       const extra = ['ammo', 'med', 'armor', 'ammo', 'grenade', 'incend', 'flash', 'smoke', ...WEAPON_IDS.filter(k => k !== 'pistol')];
       const gren = ['grenade', 'incend', 'flash', 'smoke'];
       const items = [first, extra[Math.floor(Math.random() * extra.length)], Math.random() < .7 ? gren[Math.floor(Math.random() * gren.length)] : extra[Math.floor(Math.random() * extra.length)]];
-      if (Math.random() < 0.01) items.push('chance_token_unranked');
-      if (Math.random() < 0.01) items.push('chance_token_ranked');
+      if (Math.random() < 0.01) { items.push('chance_token_unranked'); rareDrop = true; }
+      if (Math.random() < 0.01) { items.push('chance_token_ranked'); rareDrop = true; }
       items.forEach((k, i) => {
         const a = i / items.length * 6.283 + rnd(0, 1);
         let x = c.x + Math.cos(a) * 30, y = c.y + Math.sin(a) * 30;
@@ -1494,7 +1540,7 @@
     };
     if (seed != null) seeded(seed, gen); else gen();
     for (let i = 0; i < 8; i++) parts.push({ x: c.x, y: c.y, vx: rnd(-120, 120), vy: rnd(-120, 120), life: rnd(.3, .6), col: '#d4a537' });
-    if (!quiet) toast('Coffre ouvert');
+    if (!quiet) { playChestOpenSound(rareDrop); toast(rareDrop ? '✨ COFFRE RARE · Jeton trouvé !' : 'Coffre ouvert · Butin récupérable'); }
   }
   function openNear() {
     const p = P();
@@ -2711,13 +2757,64 @@
     $('again').focus();
   }
 
+  let brIntroTimer = null, brIntroDone = null, brIntroAudio = null;
+  function playIntroTone(freq, duration, type, volume) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      brIntroAudio = brIntroAudio || new AC();
+      if (brIntroAudio.state === 'suspended') brIntroAudio.resume();
+      const o = brIntroAudio.createOscillator(), g = brIntroAudio.createGain();
+      o.type = type || 'sawtooth'; o.frequency.setValueAtTime(freq, brIntroAudio.currentTime);
+      o.frequency.exponentialRampToValueAtTime(Math.max(35, freq * .45), brIntroAudio.currentTime + duration);
+      g.gain.setValueAtTime(volume || .035, brIntroAudio.currentTime); g.gain.exponentialRampToValueAtTime(.001, brIntroAudio.currentTime + duration);
+      o.connect(g); g.connect(brIntroAudio.destination); o.start(); o.stop(brIntroAudio.currentTime + duration);
+    } catch (_) {}
+  }
+  const MODE_INTROS = {
+    br: { kicker:'BASTION 9 · PROTOCOLE DE DÉPLOIEMENT', title:'BATTLE<br>ROYALE', sub:'ZONE DE COMBAT DÉTECTÉE · INSERTION IMMINENTE', footer:'PRÉPARE-TOI À SURVIVRE', color:'#d4a537', tone:110 },
+    squad: { kicker:'UNITÉ TACTIQUE · OPÉRATION COORDONNÉE', title:'ESCOUADE<br>RAPIDE', sub:'ÉQUIPE FORMÉE · OBJECTIF : DOMINER', footer:'NE LAISSE PERSONNE DERRIÈRE', color:'#55c9e8', tone:175 },
+    duel: { kicker:'PROTOCOLE D’ARÈNE · COMBAT SINGULIER', title:'DUEL<br>À MORT', sub:'UN ADVERSAIRE · UNE SEULE ISSUE', footer:'QUE LE MEILLEUR SURVIVE', color:'#ed665d', tone:85 },
+    train: { kicker:'SIMULATEUR BASTION 9 · MODE INSTRUCTION', title:'ZONE<br>D’ENTRAÎNEMENT', sub:'SIMULATION ACTIVE · ARMES AUTORISÉES', footer:'ENTRAÎNE-TOI ET MAÎTRISE LA CARTE', color:'#72d59a', tone:220 },
+    ranked: { kicker:'LIGUE COMPÉTITIVE · MATCH HOMOLOGUÉ', title:'MODE<br>CLASSÉ', sub:'RANG EN JEU · CHAQUE POINT COMPTE', footer:'PROUVE TA VALEUR SUR LE TERRAIN', color:'#c58cff', tone:130 },
+    zombie: { kicker:'ALERTE BIOLOGIQUE · SECTEUR CONTAMINÉ', title:'SURVIE<br>ZOMBIE', sub:'SIGNATURES HOSTILES DÉTECTÉES · VAGUE IMMINENTE', footer:'TIENS JUSQU’À LA DERNIÈRE VAGUE', color:'#a6d65b', tone:65 }
+  };
+  function runBattleIntro(mode, done) {
+    const panel = $('brIntro');
+    if (!panel) { done(); return; }
+    if (brIntroTimer) clearInterval(brIntroTimer);
+    const cfg = MODE_INTROS[mode] || MODE_INTROS.br;
+    brIntroDone = done; panel.hidden = false;
+    panel.style.setProperty('--intro-accent', cfg.color);
+    $('brIntroKicker').textContent = cfg.kicker; $('brIntroTitle').innerHTML = cfg.title;
+    $('brIntroSub').textContent = cfg.sub; $('brIntroFooter').textContent = cfg.footer;
+    const count = $('brIntroCount'); let left = 4;
+    count.textContent = '04';
+    playIntroTone(cfg.tone, .8, 'sawtooth', .045);
+    const finish = () => {
+      if (!brIntroDone) return;
+      clearInterval(brIntroTimer); brIntroTimer = null;
+      const callback = brIntroDone; brIntroDone = null; panel.hidden = true;
+      callback();
+    };
+    $('brIntroSkip').onclick = finish;
+    brIntroTimer = setInterval(() => {
+      left--;
+      if (left > 0) { count.textContent = '0' + left; playIntroTone(cfg.tone + (4-left)*45, .22, 'triangle', .025); }
+      else { count.textContent = 'GO !'; playIntroTone(440, .5, 'sine', .06); clearInterval(brIntroTimer); brIntroTimer = setTimeout(finish, 420); }
+    }, 1000);
+  }
+
   function start() {
-    ONLINE = false; NET.inMatch = false;
-    init();
-    G.state = 'play';
-    $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true;
-    cv.focus();
-    toast('Carte : ' + MAPT.th.n);
+    const cinematic = true;
+    const launch = () => {
+      ONLINE = false; NET.inMatch = false;
+      init(); G.state = 'play';
+      $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true;
+      cv.focus(); toast('Carte : ' + MAPT.th.n);
+    };
+    if (cinematic) { $('menu').hidden = true; $('lobby').hidden = true; runBattleIntro(SAVE.mode, launch); }
+    else launch();
   }
   // ---- compte (pseudo + mot de passe, géré par le serveur : /api/auth/*)
   const AUTH = { user: null, reg: false, busy: false };
@@ -2791,6 +2888,7 @@
   $('again').addEventListener('click', () => { if (ONLINE) leaveMatch(); else start(); });
   $('quit').addEventListener('click', () => { if (ONLINE) leaveMatch(); else showLobby(); });
   $('play').addEventListener('click', () => start());
+  $('sfxToggle').addEventListener('click', () => { AUDIO.sfx = !AUDIO.sfx; audioReady(); $('sfxToggle').textContent = 'Sons des coffres : ' + (AUDIO.sfx ? 'ON' : 'OFF'); $('sfxToggle').setAttribute('aria-pressed', String(AUDIO.sfx)); });
   $('musicToggle').addEventListener('click', () => { AUDIO.music = !AUDIO.music; audioReady(); $('musicToggle').textContent = 'Musique du lobby : ' + (AUDIO.music ? 'ON' : 'OFF') + (AUDIO.track >= 0 ? ' · ' + LOBBY_TRACKS[AUDIO.track].name : ''); $('musicToggle').setAttribute('aria-pressed', String(AUDIO.music)); renderSocialMusic(); });
   $('socialMusicList').addEventListener('click', e => {
     const button = e.target.closest('[data-music]'); if (!button) return;
@@ -3049,10 +3147,13 @@
     NET.mode = m.mode && MODES[m.mode] ? m.mode : 'br';
     ZR = mulberry((NET.seed ^ 0x5bd1e995) | 0);
     const me = m.players.find(q => q.id === NET.id); NET.name = me ? me.name : NET.name;
-    init();
-    G.state = 'play';
+    const launch = () => {
+      init(); G.state = 'play';
+      $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true; $('auth').hidden = true;
+      cv.focus(); toast('Carte : ' + MAPT.th.n);
+    };
     $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true; $('auth').hidden = true;
-    cv.focus(); toast('Carte : ' + MAPT.th.n);
+    runBattleIntro(NET.mode, launch);
   }
   function leaveMatch() {
     if (NET.sock && NET.inMatch) NET.sock.emit('leave-match');
