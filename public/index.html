@@ -1955,6 +1955,26 @@
       if (!ok) { e.lv = 0; e.bi = -1; }
     }
     }
+    // Alliances dynamiques pour les bots en Battle Royale et Escouade rapide.
+    // Le joueur reste dans sa propre équipe ; les bots forment des groupes de 2 à 3.
+    if (!ONLINE && (SAVE.mode === 'br' || SAVE.mode === 'squad')) {
+      let teamId = 1, remaining = ents.filter(e => e.bot && e.alive);
+      while (remaining.length) {
+        const size = Math.min(remaining.length, 2 + (Math.random() < .45 ? 1 : 0));
+        const members = remaining.splice(0, size);
+        for (const member of members) {
+          member.teamId = teamId;
+          member.allySince = 0;
+          // Une trahison peut survenir après un délai aléatoire pendant la partie.
+          member.betrayAt = rnd(32, 105);
+          member.betrayed = false;
+        }
+        teamId++;
+      }
+      ents[0].teamId = 0;
+    } else {
+      for (let i = 0; i < ents.length; i++) ents[i].teamId = i;
+    }
     loot = [];
     const kinds = ['ammo','ammo','ammo','med','med','armor','armor', ...WEAPON_IDS, 'rifle','shotgun','incend'];
     for (let i = 0, nl = Math.max(25, Math.round(150 * M0.zs * M0.zs)); i < nl; i++) { const pt = freePoint(); loot.push({ x: pt.x, y: pt.y, k: kinds[Math.floor(Math.random() * kinds.length)] }); }
@@ -2265,6 +2285,14 @@
       return;
     }
     b.tm = (b.tm || 0) + dt; b.aiT -= dt;
+    if (!ONLINE && (SAVE.mode === 'br' || SAVE.mode === 'squad') && !b.betrayed && b.tm >= (b.betrayAt || 9999)) {
+      // Probabilité indépendante pour chaque bot : les alliances ne sont jamais garanties.
+      if (Math.random() < .22) {
+        b.teamId = 1000 + (b._betrayId || (b._betrayId = Math.floor(Math.random() * 1e8)));
+        b.betrayed = true;
+        feed(b.name + ' a trahi son escouade !', false);
+      } else b.betrayAt += rnd(18, 35);
+    }
     if (b.lastSeen) { b.lastSeen.t -= dt; if (b.lastSeen.t <= 0) b.lastSeen = null; }
     if (b.smokeKnown) { b.smokeKnown.t -= dt; if (b.smokeKnown.t <= 0) b.smokeKnown = null; }
     // Si le bot avait le joueur en vue juste avant son entrée dans la fumée,
@@ -2288,6 +2316,7 @@
       let best = null, bd = D.view * D.view, heard = null, hdd = 1e9;
       for (const o of ents) {
         if (o === b || !o.alive || (o.lv || 0) !== (b.lv || 0) || (b.lv && o.bi !== b.bi)) continue;
+        if (o.bot && b.bot && o.teamId !== undefined && o.teamId === b.teamId) continue;
         const d = (o.x - b.x) ** 2 + (o.y - b.y) ** 2, dd = Math.sqrt(d);
         const hear = o.noisy ? D.hear : (o.shotT > 0 ? D.hear * 2.3 : 0);
         const hiddenBySmoke = window.grenadeSmokeBlocks && window.grenadeSmokeBlocks(b, o);
@@ -2418,6 +2447,16 @@
       if (b.rl <= 0 && s && s.mag < WP[b.cur].mag * .5 && s.res > 0) reload(b);
       let dest = { x: b.gx, y: b.gy };
       if (!b.rush && b.lastSeen && !b.lootT) dest = b.lastSeen;      // va voir d'où vient le bruit
+      // Les membres d'une alliance restent à portée les uns des autres.
+      if (!b.rush && !b.lastSeen && !b.lootT && b.teamId !== undefined) {
+        let mate = null, mateDist = 240 * 240;
+        for (const ally of ents) {
+          if (ally === b || !ally.alive || !ally.bot || ally.teamId !== b.teamId) continue;
+          const d2 = (ally.x - b.x) ** 2 + (ally.y - b.y) ** 2;
+          if (d2 > 240 * 240 && d2 < mateDist) { mate = ally; mateDist = d2; }
+        }
+        if (mate) dest = { x: mate.x, y: mate.y };
+      }
       const wp = b.lv ? dest : route(b, dest.x, dest.y);
       const dx = wp.x - b.x, dy = wp.y - b.y, d = Math.hypot(dx, dy);
       if (d > (wp.x === dest.x && wp.y === dest.y ? 22 : 6)) { mx = dx / d; my = dy / d; b.a += clamp(angDiff(Math.atan2(dy, dx), b.a), -5 * dt, 5 * dt); sp = D.spd * (b.rush || b.lastSeen ? 1 : .85); }
@@ -2668,6 +2707,7 @@
         }
         for (const e of ents) {
           if (!e.alive || e === b.own || (e.lv || 0) !== (b.lv || 0) || (b.lv && e.bi !== b.own.bi)) continue;
+          if (e.bot && b.own && b.own.bot && e.teamId !== undefined && e.teamId === b.own.teamId) continue;
           if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
             if (!b.vis) {
               lastElimShot = { owner: b.own, sx: Number.isFinite(b.sx) ? b.sx : b.x - b.vx * .15, sy: Number.isFinite(b.sy) ? b.sy : b.y - b.vy * .15, ex: b.x, ey: b.y };
