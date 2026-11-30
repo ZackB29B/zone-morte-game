@@ -490,9 +490,21 @@
   /* Cinématique d'insertion Battle Royale */
   #brIntro{position:absolute;inset:0;z-index:80;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#26363b 0%,#101719 42%,#050708 100%);color:#f0eadc;text-align:center;--intro-accent:#d4a537;}
   #brIntro[hidden]{display:none}
-  #brIntro:before,#brIntro:after{content:"";position:absolute;inset:-40%;border:1px solid #9bb9bd33;transform:rotate(-18deg);animation:brSweep 5s linear infinite}
+  #brIntro:before,#brIntro:after{content:"";position:absolute;inset:-40%;border:1px solid color-mix(in srgb,var(--intro-accent) 24%,transparent);transform:rotate(-18deg);animation:brSweep 12s linear infinite;pointer-events:none}
   #brIntro:after{transform:rotate(18deg);animation-direction:reverse;border-color:#c49b4b33}
-  .bri-content{position:relative;z-index:2;width:min(760px,90vw);animation:brReveal .8s both}
+  #brIntro{background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--intro-accent) 20%,#172329) 0%,#0b1217 48%,#030608 100%)}
+  #brIntro .bri-grid{position:absolute;inset:0;opacity:.19;background-image:linear-gradient(#9bb9bd22 1px,transparent 1px),linear-gradient(90deg,#9bb9bd22 1px,transparent 1px);background-size:54px 54px;mask-image:radial-gradient(ellipse,#000 15%,transparent 78%);animation:briGrid 18s linear infinite}
+  #brIntro .bri-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#020608b8,transparent 24%,transparent 76%,#020608b8),linear-gradient(0deg,#02060888,transparent 35%,#02060855);pointer-events:none}
+  .bri-weapon{position:absolute;z-index:1;width:min(34vw,480px);height:auto;opacity:.62;filter:drop-shadow(0 0 16px color-mix(in srgb,var(--intro-accent) 32%,transparent));pointer-events:none;animation:briWeaponFloat 6s ease-in-out infinite alternate}
+  .bri-weapon.left{left:-3.5%;top:50%;transform:translateY(-50%) rotate(-12deg)}
+  .bri-weapon.right{right:-3.5%;top:50%;transform:translateY(-50%) scaleX(-1) rotate(-12deg);animation-delay:-2.5s}
+  .bri-weapon svg{display:block;width:100%;height:auto;overflow:visible}
+  .bri-weapon .gun-main{fill:#101a20;stroke:#8b9ba0;stroke-width:2.2;stroke-linejoin:round}
+  .bri-weapon .gun-detail{fill:#263943;stroke:var(--intro-accent);stroke-width:1.6}
+  .bri-weapon .gun-line{fill:none;stroke:#c4d0d0;stroke-width:1.4;opacity:.72}
+  .bri-content{position:relative;z-index:2;width:min(760px,90vw);padding:clamp(22px,4vw,48px);border:1px solid color-mix(in srgb,var(--intro-accent) 38%,transparent);background:linear-gradient(135deg,#0b141bd9,#101a20a8);box-shadow:0 20px 90px #0009,inset 0 0 45px #ffffff08;backdrop-filter:blur(8px);animation:brReveal .8s both}
+  .bri-content:before,.bri-content:after{content:"";position:absolute;width:48px;height:3px;background:var(--intro-accent);box-shadow:0 0 16px var(--intro-accent)}
+  .bri-content:before{top:-1px;left:-1px}.bri-content:after{right:-1px;bottom:-1px}
   .bri-kicker{font:600 11px var(--mono);letter-spacing:.42em;color:var(--intro-accent)}
   .bri-title{font:700 clamp(58px,13vw,118px)/.8 var(--display);letter-spacing:.04em;margin:20px 0 12px;text-shadow:0 0 32px color-mix(in srgb,var(--intro-accent) 35%,transparent)}
   .bri-sub{font:12px var(--mono);letter-spacing:.2em;color:#aab8b8}
@@ -500,12 +512,17 @@
   .bri-line i{display:block;width:100%;height:100%;background:var(--intro-accent);transform:scaleX(0);transform-origin:left;animation:brLoad 4.2s linear forwards;box-shadow:0 0 15px var(--intro-accent)}
   .bri-count{font:600 clamp(32px,7vw,56px) var(--display);color:var(--intro-accent);letter-spacing:.12em}
   .bri-skip{position:absolute;z-index:3;right:18px;bottom:18px;background:#172024;border:1px solid #68787d;color:#e7e1d3;padding:10px 16px;font:11px var(--mono);letter-spacing:.12em}
+  .bri-corner{position:absolute;z-index:2;left:24px;top:24px;color:#b9c9cc;font:10px var(--mono);letter-spacing:.2em;text-align:left;line-height:1.9}
+  .bri-corner b{color:var(--intro-accent);font-weight:700}
   .bri-flash{position:absolute;inset:0;background:#e7e1d3;opacity:0;pointer-events:none;animation:brFlash 4.2s both}
   @keyframes brSweep{to{transform:rotate(342deg) scale(1.15)}}
+  @keyframes briGrid{to{background-position:54px 54px}}
+  @keyframes briWeaponFloat{from{margin-top:-12px;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--intro-accent) 22%,transparent))}to{margin-top:12px;filter:drop-shadow(0 0 24px color-mix(in srgb,var(--intro-accent) 48%,transparent))}}
   @keyframes brReveal{from{opacity:0;transform:scale(1.08);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
   @keyframes brLoad{to{transform:scaleX(1)}}
   @keyframes brFlash{0%,78%,100%{opacity:0}82%{opacity:.35}86%{opacity:0}}
-  @media(prefers-reduced-motion:reduce){#brIntro:before,#brIntro:after,.bri-content,.bri-line i,.bri-flash{animation-duration:.01ms!important}}
+  @media(max-width:700px){.bri-weapon{width:48vw;opacity:.22}.bri-weapon.left{left:-22%;top:18%}.bri-weapon.right{right:-22%;top:78%}.bri-content{width:min(94vw,620px);padding:28px 16px}.bri-kicker{font-size:9px;letter-spacing:.22em}.bri-sub{font-size:9px;line-height:1.7}.bri-corner{left:12px;top:12px;font-size:8px}}
+  @media(prefers-reduced-motion:reduce){#brIntro:before,#brIntro:after,#brIntro .bri-grid,.bri-content,.bri-line i,.bri-flash,.bri-weapon{animation-duration:.01ms!important}}
 
 
   .duel-marks{display:flex;justify-content:center;gap:9px;margin:20px auto 16px}
@@ -740,6 +757,10 @@
 
 
   <div id="brIntro" hidden aria-live="assertive">
+    <div class="bri-grid"></div><div class="bri-vignette"></div>
+    <div class="bri-corner">BASTION 9<br><b>COMBAT SYSTEM // ACTIVE</b><br>SECTEUR : 09-ALPHA</div>
+    <div class="bri-weapon left" aria-hidden="true"><svg viewBox="0 0 560 190"><path class="gun-main" d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24z"/><path class="gun-main" d="M172 96h45l-8 55h-25zM286 96h48l-8 34h-33zM400 96h40l-8 22h-26z"/><path class="gun-detail" d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76zM458 79h42v8h-42z"/><path class="gun-line" d="M112 68v-13h45v13m70 2V48h22v22m104 1V47h32v24M28 87h470M145 111h24m111-2h18m118-1h20"/></svg></div>
+    <div class="bri-weapon right" aria-hidden="true"><svg viewBox="0 0 560 190"><path class="gun-main" d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24z"/><path class="gun-main" d="M172 96h45l-8 55h-25zM286 96h48l-8 34h-33zM400 96h40l-8 22h-26z"/><path class="gun-detail" d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76zM458 79h42v8h-42z"/><path class="gun-line" d="M112 68v-13h45v13m70 2V48h22v22m104 1V47h32v24M28 87h470M145 111h24m111-2h18m118-1h20"/></svg></div>
     <div class="bri-flash"></div>
     <div class="bri-content"><div class="bri-kicker" id="brIntroKicker">BASTION 9 · PROTOCOLE DE DÉPLOIEMENT</div><div class="bri-title" id="brIntroTitle">BATTLE<br>ROYALE</div><div class="bri-sub" id="brIntroSub">ZONE DE COMBAT DÉTECTÉE · INSERTION IMMINENTE</div><div class="bri-line"><i></i></div><div class="bri-count" id="brIntroCount">04</div><div class="bri-sub" id="brIntroFooter">PRÉPARE-TOI À SURVIVRE</div></div>
     <button class="bri-skip" id="brIntroSkip" type="button">PASSER ›</button>
@@ -2881,12 +2902,29 @@
     if (!panel) {
       panel = document.createElement('div');
       panel.id = 'duelRoundIntro';
-      panel.style.cssText = 'position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at center,#15395b 0%,#07111d 58%,#03070c 100%);color:#fff;text-align:center;font-family:var(--display,system-ui);opacity:0;transition:opacity .35s ease';
-      panel.innerHTML = `<div style="width:min(440px,94vw);padding:34px 22px;border:1px solid #318de8;border-radius:20px;background:linear-gradient(160deg,#10263b,#08121d);box-shadow:0 0 55px #1685ff55;transform:translateY(14px) scale(.96);animation:duelIntroRise .55s cubic-bezier(.2,.8,.2,1) forwards"><div style="font:700 11px var(--mono,monospace);letter-spacing:.3em;color:#69baff">ZONE MORTE · DUEL</div><div id="duelRoundIntroNum" style="font-size:clamp(38px,10vw,64px);font-weight:1000;line-height:1.05;margin:18px 0 8px;color:#fff;text-shadow:0 0 24px #1685ff">MANCHE 1</div><div style="font:700 12px var(--mono,monospace);letter-spacing:.18em;color:#9ccfff">PREMIER À 3 VICTOIRES</div><div style="height:5px;background:#1a3b59;border-radius:9px;margin:26px 0 12px;overflow:hidden"><div id="duelRoundIntroProgress" style="height:100%;width:100%;background:#1685ff;box-shadow:0 0 12px #1685ff;transform-origin:left;animation:duelIntroDrain 5s linear forwards"></div></div><div style="font:700 10px var(--mono,monospace);letter-spacing:.2em;color:#77bce9">PRÉPARE-TOI · DÉBUT IMMINENT</div></div>`;
+      panel.className = 'duel-round-cinematic';
+      panel.innerHTML = `<div class="dri-grid"></div><div class="dri-scan"></div><div class="dri-corner">ZONE MORTE <b>// DUEL</b><br>ARENA CONTROL · ONLINE</div><div class="dri-weapon dri-left" aria-hidden="true"><svg viewBox="0 0 560 190"><path d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24zM172 96h45l-8 55h-25zM286 96h48l-8 34h-33z"/><path class="dri-detail" d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76z"/></svg></div><div class="dri-weapon dri-right" aria-hidden="true"><svg viewBox="0 0 560 190"><path d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24zM172 96h45l-8 55h-25zM286 96h48l-8 34h-33z"/><path class="dri-detail" d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76z"/></svg></div><div class="dri-card"><div class="dri-topline"><span>ZONE MORTE · DUEL</span><span>BEST OF 5</span></div><div class="dri-emblem">✦</div><div id="duelRoundIntroNum" class="dri-title">MANCHE 1</div><div class="dri-subtitle">PREMIER À 3 VICTOIRES</div><div class="dri-score"><i></i><i></i><i></i><i></i><i></i></div><div class="dri-progress"><div id="duelRoundIntroProgress"></div></div><div class="dri-footer"><span>PRÉPARE-TOI</span><span>DÉBUT IMMINENT <b>///</b></span></div></div><div class="dri-bottom"><span>ARENA // SECTEUR 09</span><span>COMBAT SINGULIER</span><span>MISSION ACTIVE</span></div>`;
       document.body.appendChild(panel);
       const style = document.createElement('style');
       style.id = 'duelRoundIntroStyle';
-      style.textContent = '@keyframes duelIntroRise{to{opacity:1;transform:translateY(0) scale(1)}}@keyframes duelIntroDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media(prefers-reduced-motion:reduce){#duelRoundIntro *{animation:none!important}}';
+      style.textContent = `
+      #duelRoundIntro.duel-round-cinematic{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;overflow:hidden;padding:22px;background:radial-gradient(ellipse at 50% 50%,#123b61 0%,#081827 48%,#02070d 100%);color:#fff;font-family:var(--display,system-ui);opacity:0;transition:opacity .35s ease;isolation:isolate}
+      #duelRoundIntro .dri-grid{position:absolute;inset:-30%;opacity:.28;background-image:linear-gradient(#1685ff35 1px,transparent 1px),linear-gradient(90deg,#1685ff35 1px,transparent 1px);background-size:48px 48px;transform:perspective(500px) rotateX(58deg) scale(1.5);animation:driGrid 12s linear infinite;mask-image:linear-gradient(transparent,#000 25%,#000 75%,transparent)}
+      #duelRoundIntro .dri-scan{position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 4px,#fff08 5px,transparent 6px);pointer-events:none;opacity:.35}
+      #duelRoundIntro .dri-card{position:relative;z-index:2;width:min(560px,92vw);padding:clamp(24px,5vw,42px);border:1px solid #2999ff9c;background:linear-gradient(145deg,#102b43ed,#06111eef);box-shadow:0 0 0 1px #1685ff22,0 25px 100px #000b,0 0 70px #1685ff35;clip-path:polygon(0 0,94% 0,100% 9%,100% 100%,6% 100%,0 91%);text-align:center;animation:duelIntroRise .7s cubic-bezier(.2,.8,.2,1) both}
+      #duelRoundIntro .dri-topline,#duelRoundIntro .dri-footer,#duelRoundIntro .dri-bottom{display:flex;justify-content:space-between;gap:12px;font:700 9px var(--mono,monospace);letter-spacing:.18em;color:#85c9ff}
+      #duelRoundIntro .dri-emblem{margin:24px auto 10px;width:44px;height:44px;display:grid;place-items:center;border:1px solid #43aaff;border-radius:50%;color:#9ed8ff;font-size:23px;box-shadow:0 0 26px #1685ff80,inset 0 0 18px #1685ff55;animation:driPulse 2s ease-in-out infinite}
+      #duelRoundIntro .dri-title{font-size:clamp(42px,9vw,76px);font-weight:1000;line-height:1;color:#fff;letter-spacing:.025em;text-shadow:0 0 28px #1685ffb0,0 5px 0 #03101d;margin:12px 0}
+      #duelRoundIntro .dri-subtitle{font:700 11px var(--mono,monospace);letter-spacing:.22em;color:#a6d7ff}
+      #duelRoundIntro .dri-score{display:flex;justify-content:center;gap:8px;margin:20px auto 16px}#duelRoundIntro .dri-score i{width:28px;height:5px;background:#235078;box-shadow:0 0 8px #1685ff55}
+      #duelRoundIntro .dri-progress{height:4px;background:#183c5b;margin:0 0 17px;overflow:hidden}#duelRoundIntro .dri-progress>div{height:100%;width:100%;background:linear-gradient(90deg,#1685ff,#8bd5ff);box-shadow:0 0 15px #1685ff;transform-origin:left}
+      #duelRoundIntro .dri-footer{color:#d2eaff;font-size:8px}#duelRoundIntro .dri-footer b{color:#1685ff}
+      #duelRoundIntro .dri-bottom{position:absolute;left:22px;right:22px;bottom:18px;color:#718da5;font-size:8px}
+      #duelRoundIntro .dri-corner{position:absolute;left:24px;top:22px;color:#a8c6df;font:9px var(--mono,monospace);letter-spacing:.16em;line-height:1.8}#duelRoundIntro .dri-corner b{color:#55b4ff}
+      #duelRoundIntro .dri-weapon{position:absolute;z-index:1;width:min(34vw,470px);opacity:.55;filter:drop-shadow(0 0 18px #1685ff55);animation:driWeapon 5s ease-in-out infinite alternate}#duelRoundIntro .dri-weapon svg{width:100%;height:auto;fill:#0a1823;stroke:#8bb5d4;stroke-width:2.2;stroke-linejoin:round}#duelRoundIntro .dri-weapon .dri-detail{fill:#21425b;stroke:#1685ff;stroke-width:1.5}#duelRoundIntro .dri-left{left:-5%;top:50%;transform:translateY(-50%) rotate(-12deg)}#duelRoundIntro .dri-right{right:-5%;top:50%;transform:translateY(-50%) scaleX(-1) rotate(-12deg);animation-delay:-2s}
+      @keyframes duelIntroRise{to{opacity:1;transform:translateY(0) scale(1)}}@keyframes duelIntroDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}@keyframes driGrid{to{background-position:48px 48px}}@keyframes driPulse{50%{box-shadow:0 0 40px #1685ff,inset 0 0 25px #1685ff88;transform:scale(1.07)}}@keyframes driWeapon{to{margin-top:16px;filter:drop-shadow(0 0 30px #1685ff88)}}
+      @media(max-width:700px){#duelRoundIntro .dri-weapon{width:48vw;opacity:.2}#duelRoundIntro .dri-left{left:-22%;top:18%}#duelRoundIntro .dri-right{right:-22%;top:80%}#duelRoundIntro .dri-card{width:94vw;padding:26px 16px}#duelRoundIntro .dri-corner{left:12px;top:10px;font-size:7px}#duelRoundIntro .dri-bottom{font-size:6px;left:10px;right:10px}}
+      @media(prefers-reduced-motion:reduce){#duelRoundIntro *{animation:none!important}}`;
       document.head.appendChild(style);
     }
     if (panel._duelIntroTimer) clearTimeout(panel._duelIntroTimer);
