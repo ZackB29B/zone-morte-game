@@ -2286,6 +2286,8 @@
   function findLoot(b, want, maxD) {
     let best = null, bd = maxD * maxD;
     for (const l of loot) {
+      // Une caisse larguée reste indisponible pendant toute sa descente.
+      if (l.airdrop && G.time - (l.dropAt || 0) < 10) continue;
       if ((l.lv || 0) !== (b.lv || 0) || (b.lv && l.bi !== b.bi) || !want(l)) continue;
       const d = (l.x - b.x) ** 2 + (l.y - b.y) ** 2;
       if (d < bd && inZone(l.x, l.y, 80)) { bd = d; best = l; }
@@ -2303,6 +2305,7 @@
   }
   function botTake(b, l) {
     const k = l.k;
+    if (l.airdrop && G.time - (l.dropAt || 0) < 10) return false;
     if (k !== 'med' && k !== 'armor' && k !== 'ammo' && !WP[k]) return false;   // grenades & co : réservées au joueur
     if (k === 'med') { if (b.hp >= b.mhp * .95) return false; b.hp = Math.min(b.mhp, b.hp + 35); return true; }
     if (k === 'armor') { if (b.ar >= 100) return false; b.ar = Math.min(100, b.ar + 50); return true; }
@@ -2743,6 +2746,7 @@
       if (M.down) fire(p); }
       for (let i = loot.length - 1; i >= 0; i--) {
         const l2 = loot[i];
+        if (l2.airdrop && G.time - (l2.dropAt || 0) < 10) continue;
         if ((l2.x - p.x) ** 2 + (l2.y - p.y) ** 2 < (p.r + 14) ** 2 && (l2.lv || 0) === (p.lv || 0) && (!p.lv || l2.bi === p.bi) && take(p, l2)) { loot.splice(i, 1); if (ONLINE && l2.id) netEmit('pk', { id: l2.id, x: Math.round(p.x), y: Math.round(p.y), k: l2.k }); }
       }
     }
@@ -3035,6 +3039,24 @@
     mctx.fillStyle = '#242a2e';
     for (const b of blds) { mctx.fillStyle = b.st ? '#4a5963' : '#242a2e'; mctx.fillRect(b.x * k, b.y * k, Math.max(2, b.w * k), Math.max(2, b.h * k)); }
     mctx.strokeStyle = '#a35bd6'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(zone.cx * k, zone.cy * k, Math.max(zone.r * k, .5), 0, 6.283); mctx.stroke();
+    // Marqueurs orange des caisses : losange plein après atterrissage, cercle pulsant pendant la descente.
+    for (const drop of loot) {
+      if (!drop.airdrop) continue;
+      const landed = G.time - (drop.dropAt || 0) >= 10;
+      const dx = drop.x * k, dy = drop.y * k;
+      mctx.save();
+      mctx.translate(dx, dy);
+      mctx.fillStyle = '#ff9d38'; mctx.strokeStyle = '#ffe0a6'; mctx.lineWidth = 1.4;
+      if (landed) {
+        mctx.shadowColor = '#ff8b2b'; mctx.shadowBlur = 7;
+        mctx.beginPath(); mctx.moveTo(0,-5); mctx.lineTo(5,0); mctx.lineTo(0,5); mctx.lineTo(-5,0); mctx.closePath(); mctx.fill(); mctx.stroke();
+      } else {
+        mctx.globalAlpha = .65 + .3 * Math.sin(G.time * 6);
+        mctx.beginPath(); mctx.arc(0,0,4.2,0,6.283); mctx.fill(); mctx.stroke();
+        mctx.beginPath(); mctx.arc(0,0,7 + Math.sin(G.time * 5) * 1.5,0,6.283); mctx.stroke();
+      }
+      mctx.restore();
+    }
     if (Z.stage === 'wait' && Z.to && Z.to.r > 0) {
       mctx.strokeStyle = '#e7e1d3'; mctx.lineWidth = 1; mctx.beginPath(); mctx.arc(Z.to.cx * k, Z.to.cy * k, Z.to.r * k, 0, 6.283); mctx.stroke();
     }
