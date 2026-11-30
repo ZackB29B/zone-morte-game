@@ -644,6 +644,18 @@
   @keyframes em-weapon-float{to{filter:drop-shadow(0 15px 25px #000) drop-shadow(0 0 22px #a4b58a55)}}
   @keyframes driSmoke{to{transform:translate(8vw,-3vh) scale(1.18);opacity:.55}}
   @keyframes militaryBlink{50%{opacity:.35}}
+  /* Correctif lisibilité : la cinématique occupe réellement l’écran et masque les résultats dessous. */
+  #over .end-movie{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:10000!important;overflow:hidden;padding:18px 14px;box-sizing:border-box}
+  #over .em-content{width:min(92vw,760px);max-height:calc(100dvh - 90px);padding:clamp(12px,3vh,28px) 10px;gap:clamp(9px,1.8vh,16px);box-sizing:border-box}
+  #over .em-overline{max-width:100%;font-size:clamp(8px,1.1vw,10px);line-height:1.6;letter-spacing:.16em;overflow-wrap:anywhere}
+  #over .em-military-tag{max-width:100%;font-size:clamp(7px,.9vw,9px);line-height:1.5;letter-spacing:.12em;padding:7px 10px}
+  #over .em-symbol{width:clamp(62px,10vh,100px);flex:none}
+  #over .em-status{font-size:clamp(9px,1.1vw,11px);letter-spacing:.3em;line-height:1.5}
+  #over .em-content h2{font-size:clamp(48px,9vw,112px);line-height:.98;letter-spacing:.015em;overflow-wrap:anywhere}
+  #over .em-content p{max-width:620px;font-size:clamp(9px,1vw,11px);line-height:1.7;letter-spacing:.08em}
+  #over .em-stamp{font-size:clamp(8px,.95vw,10px);line-height:1.5;letter-spacing:.12em}
+  #over .em-bottom{font-size:clamp(7px,.8vw,8px);left:12px;right:12px;bottom:max(10px,env(safe-area-inset-bottom));flex-wrap:wrap;justify-content:center;text-align:center}
+  @media(max-width:600px){#over .end-movie{padding:12px 8px}#over .em-content{width:96vw;gap:10px}#over .em-content h2{font-size:clamp(42px,12vw,72px)}#over .em-symbol{width:64px}#over .em-bottom{gap:5px 12px}#over .em-side-weapon{opacity:.1}}
   @media(max-width:700px){#over .em-side-weapon{width:62vw;opacity:.17}#over .em-side-weapon-left{left:-27%;top:14%}#over .em-side-weapon-right{right:-28%;top:76%}#over .em-radar{right:3%;top:5%;opacity:.28}#over .em-military-tag{font-size:6px;letter-spacing:.12em}#duelRoundIntro .dri-radar{right:-8%;top:12%;opacity:.35}#duelRoundIntro .dri-mission{font-size:7px;letter-spacing:.1em}}
 
 
@@ -2992,6 +3004,8 @@
     const over = $('over');
     const old = over.querySelector('.end-movie');
     if (old) old.remove();
+    const resultCard = over.querySelector('.card');
+    if (resultCard) resultCard.style.visibility = 'visible';
     if (endMovieTimer) { clearTimeout(endMovieTimer); endMovieTimer = null; }
     if (endMovieActionsTimer) { clearTimeout(endMovieActionsTimer); endMovieActionsTimer = null; }
     // Les commandes de fin restent masquées pendant toute la cinématique.
@@ -3006,6 +3020,8 @@
     }
     const modeName = MODES[SAVE.mode] ? MODES[SAVE.mode].n.toUpperCase() : 'MISSION';
     const movie = document.createElement('div');
+    // Les statistiques ne doivent jamais transparaître sous les grands titres de la cinématique.
+    if (resultCard) resultCard.style.visibility = 'hidden';
     movie.className = 'end-movie ' + (win ? 'win' : 'loss');
     movie.setAttribute('role','status');
     movie.setAttribute('aria-live','assertive');
@@ -3051,6 +3067,7 @@
       movie.classList.add('em-out');
       setTimeout(() => {
         movie.remove();
+        if (resultCard) resultCard.style.visibility = 'visible';
         endMovieActionsTimer = setTimeout(() => {
           const bar = over.querySelector('.card .modes');
           if (bar) {
