@@ -2903,8 +2903,8 @@
     if (old) old.remove();
     if (endMovieTimer) { clearTimeout(endMovieTimer); endMovieTimer = null; }
     if (endMovieActionsTimer) { clearTimeout(endMovieActionsTimer); endMovieActionsTimer = null; }
-    // Les commandes de fin restent masquées pendant la cinématique et
-    // encore cinq secondes après sa disparition complète.
+    // Les commandes de fin restent masquées pendant toute la cinématique.
+    // Elles apparaissent dès que les 5 secondes de cinématique sont terminées.
     const actionBar = over.querySelector('.card .modes');
     if (actionBar) {
       actionBar.style.opacity = '0';
@@ -2971,10 +2971,10 @@
             });
           }
           endMovieActionsTimer = null;
-        }, 5000);
+        }, 0);
       }, 650);
       endMovieTimer = null;
-    }, 3900);
+    }, 4350);
   }
 
   function showDuelRoundIntro(onStart) {
