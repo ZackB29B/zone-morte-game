@@ -802,7 +802,7 @@
         </section>
       </div>
       <div class="progress-zone" id="progressZone"></div>
-      <div class="modes playbar"><button id="play" type="button">JOUER</button><span class="play-sum" id="playSum"></span><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><button id="sfxToggle" class="sec" type="button" aria-pressed="true">Sons des coffres : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Aube métallique</option><option value="1">Dernier refuge</option><option value="2">Néons perdus</option><option value="3">Après la tempête</option><option value="4">Opération éclair</option><option value="5">Zone rouge</option><option value="6">Impact imminent</option><option value="7">Extraction</option></select><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
+      <div class="modes playbar"><button id="play" type="button">JOUER</button><span class="play-sum" id="playSum"></span><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><button id="sfxToggle" class="sec" type="button" aria-pressed="true">Effets sonores : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Aube métallique</option><option value="1">Dernier refuge</option><option value="2">Néons perdus</option><option value="3">Après la tempête</option><option value="4">Opération éclair</option><option value="5">Zone rouge</option><option value="6">Impact imminent</option><option value="7">Extraction</option></select><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
     </div>
   </div>
 
@@ -1183,6 +1183,34 @@
       noiseHit(.24, .055, t + .70, bus, 7600, 'highpass');
     }
   }
+  // Effets de jeu : rechargement, ouverture et défoncement des portes.
+  function playReloadSound() {
+    if (!audioReady() || !AUDIO.sfx || !AUDIO.sfxBus) return;
+    const c = AUDIO.ctx, t = c.currentTime + .012, bus = AUDIO.sfxBus;
+    noiseHit(.10, .095, t, bus, 3200, 'highpass');
+    tone(720, .075, 'square', .035, t + .025, bus);
+    tone(430, .11, 'triangle', .055, t + .12, bus);
+    noiseHit(.13, .075, t + .24, bus, 1900, 'lowpass');
+    tone(980, .055, 'metallic', .025, t + .31, bus);
+  }
+  function playDoorOpenSound() {
+    if (!audioReady() || !AUDIO.sfx || !AUDIO.sfxBus) return;
+    const c = AUDIO.ctx, t = c.currentTime + .012, bus = AUDIO.sfxBus;
+    noiseHit(.22, .13, t, bus, 650, 'lowpass');
+    tone(105, .30, 'sawtooth', .085, t + .02, bus);
+    tone(185, .16, 'triangle', .055, t + .16, bus);
+    noiseHit(.12, .10, t + .20, bus, 2600, 'highpass');
+  }
+  function playDoorBreakSound() {
+    if (!audioReady() || !AUDIO.sfx || !AUDIO.sfxBus) return;
+    const c = AUDIO.ctx, t = c.currentTime + .012, bus = AUDIO.sfxBus;
+    noiseHit(.38, .23, t, bus, 780, 'lowpass');
+    tone(68, .42, 'sawtooth', .17, t, bus);
+    tone(132, .20, 'triangle', .09, t + .045, bus);
+    noiseHit(.24, .16, t + .10, bus, 4200, 'highpass');
+    [210, 155, 95].forEach((f,i)=>tone(f,.13,'square',.045,t+.22+i*.055,bus));
+  }
+
   function lobbyMusicTick() {
     if (!AUDIO.ctx || !AUDIO.unlocked || !AUDIO.music || G.state !== 'lobby' || document.hidden) return;
     if (AUDIO.track < 0) chooseLobbyTrack();
@@ -1704,7 +1732,7 @@
     if (o.dead) return; o.dead = true;
     for (let i = 0; i < 12; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-200, 200), vy: rnd(-200, 200), life: rnd(.3, .8), col: '#b08a4a' });
     if (ONLINE && !NET.applying && by === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'b' });
-    if (by && !by.bot) toast('Porte défoncée');
+    if (by && !by.bot) { playDoorBreakSound(); toast('Porte défoncée'); }
   }
 
   function mkEnt(x, y, bot, name, wk) {
@@ -1959,7 +1987,7 @@
       if (d2 < e.r * e.r) {
         if (o.door) {
           if (e.sprint) { breakDoor(o, e); continue; }
-          o.open = true; if (ONLINE && e === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'o' }); continue;
+          o.open = true; if (!e.bot) playDoorOpenSound(); if (ONLINE && e === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'o' }); continue;
           
         }
         if (d2 > .0001) { const d = Math.sqrt(d2), p = e.r - d; e.x += dx / d * p; e.y += dy / d * p; }
@@ -1998,6 +2026,7 @@
     const w = weaponStats(e.cur), s = e.ws[e.cur];
     if (e.rl > 0 || s.mag >= w.mag || s.res <= 0) return;
     e.rl = w.rel; e.rlW = e.cur;
+    if (e === P()) playReloadSound();
     if (ONLINE && e === P()) netEmit('reload', { w: e.cur });
   }
   function switchTo(e, k) {
@@ -3225,7 +3254,7 @@
   $('again').addEventListener('click', () => { if (ONLINE) leaveMatch(); else { const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); $('over').hidden=true; start(); } });
   $('quit').addEventListener('click', () => { if (ONLINE) leaveMatch(); else { const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); showLobby(); } });
   $('play').addEventListener('click', () => start());
-  $('sfxToggle').addEventListener('click', () => { AUDIO.sfx = !AUDIO.sfx; audioReady(); $('sfxToggle').textContent = 'Sons des coffres : ' + (AUDIO.sfx ? 'ON' : 'OFF'); $('sfxToggle').setAttribute('aria-pressed', String(AUDIO.sfx)); });
+  $('sfxToggle').addEventListener('click', () => { AUDIO.sfx = !AUDIO.sfx; audioReady(); $('sfxToggle').textContent = 'Effets sonores : ' + (AUDIO.sfx ? 'ON' : 'OFF'); $('sfxToggle').setAttribute('aria-pressed', String(AUDIO.sfx)); });
   $('musicToggle').addEventListener('click', () => { AUDIO.music = !AUDIO.music; audioReady(); $('musicToggle').textContent = 'Musique du lobby : ' + (AUDIO.music ? 'ON' : 'OFF') + (AUDIO.track >= 0 ? ' · ' + LOBBY_TRACKS[AUDIO.track].name : ''); $('musicToggle').setAttribute('aria-pressed', String(AUDIO.music)); renderSocialMusic(); });
   $('socialMusicList').addEventListener('click', e => {
     const button = e.target.closest('[data-music]'); if (!button) return;
@@ -3524,7 +3553,7 @@
   }
   function onDoor(m) {
     if (!NET.inMatch || !m) return; const o = obs[m.i]; if (!o || !o.door) return;
-    if (m.t === 'o') o.open = true; else { NET.applying = true; breakDoor(o, null); NET.applying = false; }
+    if (m.t === 'o') { if (!o.open) playDoorOpenSound(); o.open = true; } else { NET.applying = true; playDoorBreakSound(); breakDoor(o, null); NET.applying = false; }
   }
   function onPk(m) { if (!NET.inMatch || !m) return; const i = loot.findIndex(l => l.id === m.id); if (i >= 0) loot.splice(i, 1); }
   function onWeaponDrop(m) {
@@ -3532,7 +3561,7 @@
     if (loot.some(l => l.id === m.id)) return;
     loot.push({ x: m.x, y: m.y, k: m.k, lv: m.lv ? 1 : 0, bi: Number.isInteger(m.bi) ? m.bi : -1, id: m.id });
   }
-  function onCh(m) { if (!NET.inMatch || !m) return; const c = chests[m.i]; if (c && !c.open) openChest(c, m.s, true); }
+  function onCh(m) { if (!NET.inMatch || !m) return; const c = chests[m.i]; if (c && !c.open) { openChest(c, m.s, true); playChestOpenSound(false); } }
   function onDowned(m) {
     if (!NET.inMatch || !m) return;
     const e = remById(m.i); if (!e || !e.alive) return;
