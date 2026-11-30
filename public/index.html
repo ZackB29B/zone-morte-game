@@ -507,6 +507,71 @@
   @keyframes brFlash{0%,78%,100%{opacity:0}82%{opacity:.35}86%{opacity:0}}
   @media(prefers-reduced-motion:reduce){#brIntro:before,#brIntro:after,.bri-content,.bri-line i,.bri-flash{animation-duration:.01ms!important}}
 
+
+  .duel-marks{display:flex;justify-content:center;gap:9px;margin:20px auto 16px}
+  .duel-mark{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 14px #0008;animation:duelPop .35s cubic-bezier(.2,1.6,.4,1) both}
+  .duel-mark svg{width:25px;height:25px}
+  @keyframes duelPop{from{transform:scale(.35);opacity:.2}to{transform:scale(1);opacity:1}}
+
+  /* Cinématique de fin : victoire / défaite */
+  #over .card{position:relative;overflow:hidden;isolation:isolate}
+  #over .end-cinematic{position:relative;z-index:0;display:grid;justify-items:center;gap:7px;margin:-8px -8px 18px;padding:24px 12px 20px;overflow:hidden;text-align:center;border-bottom:1px solid var(--end-accent);background:radial-gradient(ellipse at 50% 110%,color-mix(in srgb,var(--end-accent) 32%,transparent),transparent 65%),linear-gradient(180deg,#0b1118,#111b22)}
+  #over .end-cinematic:before,#over .end-cinematic:after{content:"";position:absolute;inset:-60%;border:1px solid color-mix(in srgb,var(--end-accent) 32%,transparent);transform:rotate(25deg);animation:endSweep 5s linear infinite;pointer-events:none}
+  #over .end-cinematic:after{transform:rotate(-25deg);animation-direction:reverse}
+  #over .end-emblem{position:relative;z-index:1;width:76px;height:76px;display:grid;place-items:center;border:2px solid var(--end-accent);border-radius:50%;color:var(--end-accent);font:900 42px var(--display);box-shadow:0 0 18px color-mix(in srgb,var(--end-accent) 55%,transparent),inset 0 0 18px color-mix(in srgb,var(--end-accent) 20%,transparent);animation:endPop .75s cubic-bezier(.15,1.5,.4,1) both}
+  #over .end-kicker{position:relative;z-index:1;color:var(--end-accent);font:700 10px var(--mono);letter-spacing:.35em}
+  #over .end-caption{position:relative;z-index:1;color:#d4dde0;font:11px var(--mono);letter-spacing:.13em}
+  #over .end-cinematic.win{--end-accent:#39a8ff}
+  #over .end-cinematic.loss{--end-accent:#ef505b}
+  #over .end-cinematic.win .end-emblem{animation:endPop .75s cubic-bezier(.15,1.5,.4,1) both,endGlow 1.8s ease-in-out infinite alternate}
+  #over .end-cinematic.loss .end-emblem{animation:endPop .75s cubic-bezier(.15,1.5,.4,1) both,endShake .55s .3s ease-in-out 1}
+  #over .card.end-win{border-color:#268fff;box-shadow:0 0 38px #168bff33}
+  #over .card.end-loss{border-color:#df4650;box-shadow:0 0 38px #e3424f2b}
+  @keyframes endSweep{to{transform:rotate(385deg) scale(1.12)}}
+  @keyframes endPop{from{opacity:0;transform:scale(.25) rotate(-35deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+  @keyframes endGlow{from{filter:drop-shadow(0 0 2px var(--end-accent))}to{filter:drop-shadow(0 0 18px var(--end-accent))}}
+  @keyframes endShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+  @media(prefers-reduced-motion:reduce){#over .end-cinematic:before,#over .end-cinematic:after,#over .end-emblem{animation:none!important}}
+
+
+  /* Cinématique plein écran de fin de partie */
+  #over .end-movie{--movie-accent:#36a4ff;position:absolute;inset:0;z-index:20;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--movie-accent) 24%,#101820 76%) 0%,#070b10 62%,#020406 100%);animation:em-enter .55s ease-out both;isolation:isolate}
+  #over .end-movie.loss{--movie-accent:#f04d59;background:radial-gradient(ellipse at 50% 48%,#421b25 0%,#160b11 55%,#020406 100%)}
+  #over .em-scan{position:absolute;inset:-20%;z-index:-1;background:repeating-linear-gradient(0deg,transparent 0 3px,#ffffff08 4px,transparent 5px);animation:em-scan 7s linear infinite}
+  #over .em-grid{position:absolute;inset:-30%;z-index:-1;opacity:.22;background-image:linear-gradient(color-mix(in srgb,var(--movie-accent) 28%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--movie-accent) 28%,transparent) 1px,transparent 1px);background-size:48px 48px;transform:perspective(450px) rotateX(58deg) scale(1.7);mask-image:linear-gradient(transparent,#000 35%,#000 75%,transparent);animation:em-grid 8s linear infinite}
+  #over .em-orbit{position:absolute;width:min(78vw,620px);aspect-ratio:1;border:1px solid color-mix(in srgb,var(--movie-accent) 35%,transparent);border-radius:50%;box-shadow:0 0 45px color-mix(in srgb,var(--movie-accent) 12%,transparent),inset 0 0 45px color-mix(in srgb,var(--movie-accent) 10%,transparent);animation:em-orbit 18s linear infinite}
+  #over .em-orbit:before,#over .em-orbit:after{content:"";position:absolute;inset:12%;border:1px dashed color-mix(in srgb,var(--movie-accent) 32%,transparent);border-radius:50%}
+  #over .em-orbit:after{inset:27%;border-style:solid;opacity:.55}
+  #over .em-orbit-b{width:min(58vw,450px);animation-direction:reverse;animation-duration:13s;transform:rotateX(65deg) rotateY(25deg)}
+  #over .em-content{width:min(92%,700px);padding:24px 12px;text-align:center;display:grid;justify-items:center;gap:clamp(8px,2vh,18px);animation:em-content .85s .12s cubic-bezier(.16,1,.3,1) both}
+  #over .em-overline,#over .em-bottom,#over .em-stamp{font:600 10px var(--mono);letter-spacing:.24em;color:#d9e7ef;text-transform:uppercase}
+  #over .em-overline span{color:var(--movie-accent);padding:0 8px}
+  #over .em-symbol{width:clamp(86px,16vw,138px);aspect-ratio:1;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--movie-accent) 75%,white);border-radius:50%;background:color-mix(in srgb,var(--movie-accent) 12%,transparent);box-shadow:0 0 22px color-mix(in srgb,var(--movie-accent) 55%,transparent),0 0 90px color-mix(in srgb,var(--movie-accent) 25%,transparent),inset 0 0 25px color-mix(in srgb,var(--movie-accent) 22%,transparent);animation:em-symbol .9s .25s cubic-bezier(.15,1.5,.4,1) both}
+  #over .em-symbol svg{width:68%;height:68%;fill:none;stroke:var(--movie-accent);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 8px var(--movie-accent))}
+  #over .em-status{font:700 11px var(--mono);letter-spacing:.48em;color:var(--movie-accent);text-shadow:0 0 16px var(--movie-accent)}
+  #over .em-content h2{margin:0;color:#fff;font:700 clamp(76px,17vw,160px)/.78 var(--display);letter-spacing:.025em;text-shadow:0 5px 0 #0008,0 0 32px color-mix(in srgb,var(--movie-accent) 65%,transparent);animation:em-title .8s .38s cubic-bezier(.16,1,.3,1) both}
+  #over .em-rule{width:min(72%,360px);height:2px;background:#ffffff20;overflow:hidden}
+  #over .em-rule i{display:block;width:100%;height:100%;background:var(--movie-accent);box-shadow:0 0 14px var(--movie-accent);transform:scaleX(0);transform-origin:left;animation:em-rule 1s .65s ease-out forwards}
+  #over .em-content p{margin:0;color:#d9e1e6;font:500 11px var(--mono);letter-spacing:.14em}
+  #over .em-stamp{margin-top:5px;padding:8px 14px;border:1px solid color-mix(in srgb,var(--movie-accent) 65%,transparent);color:var(--movie-accent);background:#0005}
+  #over .em-bottom{position:absolute;left:20px;right:20px;bottom:max(18px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:10px;font-size:8px;letter-spacing:.12em;color:#9aa8b2}
+  #over .em-particles{position:absolute;inset:0;pointer-events:none}
+  #over .em-particles i{position:absolute;left:var(--x,50%);bottom:-12px;width:3px;height:3px;border-radius:50%;background:var(--movie-accent);box-shadow:0 0 12px 3px color-mix(in srgb,var(--movie-accent) 75%,transparent);animation:em-particle var(--d,4s) linear infinite;opacity:0}
+  #over .em-particles i:nth-child(1){--x:8%;--d:3.2s}#over .em-particles i:nth-child(2){--x:17%;--d:4.7s}#over .em-particles i:nth-child(3){--x:28%;--d:3.8s}#over .em-particles i:nth-child(4){--x:39%;--d:5.1s}#over .em-particles i:nth-child(5){--x:51%;--d:3.4s}#over .em-particles i:nth-child(6){--x:63%;--d:4.3s}#over .em-particles i:nth-child(7){--x:74%;--d:3.6s}#over .em-particles i:nth-child(8){--x:85%;--d:4.9s}#over .em-particles i:nth-child(9){--x:94%;--d:3.3s}#over .em-particles i:nth-child(10){--x:47%;--d:5.3s}#over .em-particles i:nth-child(11){--x:70%;--d:4.1s}#over .em-particles i:nth-child(12){--x:23%;--d:5.5s}
+  #over .end-movie.em-out{animation:em-exit .65s ease-in forwards;pointer-events:none}
+  @keyframes em-enter{from{opacity:0;filter:brightness(2)}to{opacity:1;filter:brightness(1)}}
+  @keyframes em-exit{to{opacity:0;transform:scale(1.04);visibility:hidden}}
+  @keyframes em-content{from{opacity:0;transform:translateY(35px) scale(.96);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+  @keyframes em-symbol{from{opacity:0;transform:scale(.1) rotate(-35deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+  @keyframes em-title{from{opacity:0;letter-spacing:.3em;transform:scale(1.15)}to{opacity:1;letter-spacing:.025em;transform:scale(1)}}
+  @keyframes em-rule{to{transform:scaleX(1)}}
+  @keyframes em-scan{to{transform:translateY(90px)}}
+  @keyframes em-grid{to{background-position:0 48px,48px 0}}
+  @keyframes em-orbit{to{rotate:360deg}}
+  @keyframes em-particle{0%{transform:translateY(0) scale(.3);opacity:0}15%{opacity:.9}85%{opacity:.7}100%{transform:translateY(-110vh) scale(1.3);opacity:0}}
+  @media(max-width:520px){#over .em-bottom{font-size:7px;left:10px;right:10px}#over .em-content p{font-size:9px;line-height:1.6}#over .em-overline{font-size:8px;letter-spacing:.15em}}
+  @media(prefers-reduced-motion:reduce){#over .end-movie *{animation:none!important}#over .end-movie{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -2743,9 +2808,123 @@
     else if (Z.stage === 'shrink') $('zlabel').textContent = 'Phase ' + (Z.p + 1) + ' · zone en contraction';
   }
 
+  let endCinematicAudio = null;
+  let endMovieTimer = null;
+  function playEndCinematic(win) {
+    const over = $('over');
+    const old = over.querySelector('.end-movie');
+    if (old) old.remove();
+    if (endMovieTimer) { clearTimeout(endMovieTimer); endMovieTimer = null; }
+    const modeName = MODES[SAVE.mode] ? MODES[SAVE.mode].n.toUpperCase() : 'MISSION';
+    const movie = document.createElement('div');
+    movie.className = 'end-movie ' + (win ? 'win' : 'loss');
+    movie.setAttribute('role','status');
+    movie.setAttribute('aria-live','assertive');
+    movie.innerHTML = `
+      <div class="em-scan"></div><div class="em-grid"></div>
+      <div class="em-orbit em-orbit-a"></div><div class="em-orbit em-orbit-b"></div>
+      <div class="em-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="em-content">
+        <div class="em-overline">ZONE MORTE <span>///</span> ${modeName}</div>
+        <div class="em-symbol">${win ? '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 7 105 33v54L60 113 15 87V33Z"/><path d="m34 62 17 17 36-39"/></svg>' : '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 7 105 33v54L60 113 15 87V33Z"/><path d="m39 39 42 42m0-42L39 81"/></svg>'}</div>
+        <div class="em-status">${win ? 'OBJECTIF ACCOMPLI' : 'SIGNAL PERDU'}</div>
+        <h2>${win ? 'VICTOIRE' : 'DÉFAITE'}</h2>
+        <div class="em-rule"><i></i></div>
+        <p>${win ? 'TU AS SURVÉCU. LA ZONE EST À TOI.' : 'MISSION TERMINÉE. REPRENDS DES FORCES.'}</p>
+        <div class="em-stamp">${win ? 'EXTRACTION CONFIRMÉE' : 'UNITÉ HORS COMBAT'}</div>
+      </div>
+      <div class="em-bottom"><span>BASTION 9</span><span>${win ? 'RÉSULTAT : POSITIF' : 'RÉSULTAT : NÉGATIF'}</span><span>FIN DE TRANSMISSION</span></div>`;
+    over.appendChild(movie);
+    // Soundtrack courte et originale, générée avec Web Audio.
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        endCinematicAudio = endCinematicAudio || new AC();
+        if (endCinematicAudio.state === 'suspended') endCinematicAudio.resume();
+        const now = endCinematicAudio.currentTime;
+        const notes = win ? [261.63,392,523.25,659.25,783.99] : [220,196,164.81,130.81];
+        notes.forEach((freq,i) => {
+          const osc=endCinematicAudio.createOscillator(), gain=endCinematicAudio.createGain();
+          osc.type=win?'triangle':'sine';
+          osc.frequency.setValueAtTime(freq,now+i*(win?.19:.24));
+          gain.gain.setValueAtTime(.0001,now+i*(win?.19:.24));
+          gain.gain.exponentialRampToValueAtTime(win?.065:.05,now+i*(win?.19:.24)+.045);
+          gain.gain.exponentialRampToValueAtTime(.0001,now+i*(win?.19:.24)+.55);
+          osc.connect(gain); gain.connect(endCinematicAudio.destination);
+          osc.start(now+i*(win?.19:.24)); osc.stop(now+i*(win?.19:.24)+.58);
+        });
+      }
+    } catch (_) {}
+    endMovieTimer = setTimeout(() => {
+      movie.classList.add('em-out');
+      setTimeout(() => movie.remove(), 650);
+      endMovieTimer = null;
+    }, 3900);
+  }
+
+  function showDuelRoundIntro(onStart) {
+    let panel = document.getElementById('duelRoundIntro');
+    if (!panel) {
+      panel = document.createElement('div');
+      panel.id = 'duelRoundIntro';
+      panel.style.cssText = 'position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at center,#15395b 0%,#07111d 58%,#03070c 100%);color:#fff;text-align:center;font-family:var(--display,system-ui)';
+      panel.innerHTML = `<div style="width:min(440px,94vw);padding:30px 22px;border:1px solid #318de8;border-radius:20px;background:linear-gradient(160deg,#10263b,#08121d);box-shadow:0 0 55px #1685ff55"><div style="font:700 11px var(--mono,monospace);letter-spacing:.3em;color:#69baff">ZONE MORTE · DUEL</div><div id="duelRoundIntroNum" style="font-size:clamp(38px,10vw,64px);font-weight:1000;line-height:1.05;margin:18px 0 8px;color:#fff;text-shadow:0 0 24px #1685ff">MANCHE 1</div><div style="font:700 12px var(--mono,monospace);letter-spacing:.18em;color:#9ccfff">PREMIER À 3 VICTOIRES</div><div style="height:4px;background:#1a3b59;border-radius:9px;margin:22px 0;overflow:hidden"><div style="height:100%;width:100%;background:#1685ff;box-shadow:0 0 12px #1685ff"></div></div><button id="duelRoundIntroGo" type="button" style="width:100%;padding:14px 18px;border:0;border-radius:10px;background:#1685ff;color:white;font-weight:900;letter-spacing:.12em;font-size:14px;cursor:pointer">COMMENCER LA MANCHE</button></div>`;
+      document.body.appendChild(panel);
+    }
+    const round = (duelSeries?.results?.length || 0) + 1;
+    panel.querySelector('#duelRoundIntroNum').textContent = 'MANCHE ' + round;
+    panel.hidden = false;
+    panel.querySelector('#duelRoundIntroGo').onclick = () => {
+      panel.hidden = true;
+      if (typeof onStart === 'function') onStart();
+    };
+  }
+
+  let duelSeries = null;
   function showOver() {
+    // Empêche un double déclenchement de fin de manche (ex. élimination + fin de partie).
+    if (G.state === 'over') return;
     G.state = 'over';
     $('killcam').hidden = true; killReplay = null; killSnaps = []; lastKillCapture = 0;
+    if (SAVE.mode === 'duel' && !ONLINE) {
+      if (!duelSeries) duelSeries = { wins: 0, losses: 0, results: [] };
+      duelSeries.results.push(!!G.win);
+      if (G.win) duelSeries.wins++; else duelSeries.losses++;
+      // Meilleur des 5 : premier à 3 victoires, donc 3 à 5 manches maximum.
+      // La série est conservée si le joueur repasse par le lobby entre deux manches.
+      const roundNumber = duelSeries.results.length;
+      const finished = duelSeries.wins >= 3 || duelSeries.losses >= 3 || roundNumber >= 5;
+      const marks = Array.from({length:5}, (_,i) => {
+        const r = duelSeries.results[i];
+        const color = r === true ? '#1685ff' : r === false ? '#e3424f' : '#50545c';
+        const label = r === true ? 'Manche gagnée' : r === false ? 'Manche perdue' : 'Manche à jouer';
+        return `<span class="duel-mark" role="img" aria-label="${label}" title="${label}" style="background:${color}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 27 9v14l-11 6L5 23V9z" fill="none" stroke="white" stroke-width="2.5"/><path d="m10 11 12 10m0-10L10 21" stroke="white" stroke-width="3" stroke-linecap="round"/></svg></span>`;
+      }).join('');
+      const wonSeries = duelSeries.wins >= 3;
+      $('over').hidden = false;
+      $('over').querySelector('.card').innerHTML = `
+        <div class="tag">ZONE MORTE · SÉRIE DE DUEL</div>
+        <h1 style="color:${finished ? (wonSeries ? '#1685ff' : '#e3424f') : '#fff'}">${finished ? (wonSeries ? 'DUEL REMPORTÉ' : 'DUEL PERDU') : (G.win ? 'MANCHE GAGNÉE' : 'MANCHE PERDUE')}</h1>
+        <div style="font-size:30px;font-weight:900;margin:12px 0">${duelSeries.wins} <small style="font-size:16px;color:#999">—</small> ${duelSeries.losses}</div>
+        <div style="font:700 11px var(--mono);letter-spacing:.14em;color:#aab5ba">MANCHE ${roundNumber} / 5</div>
+        <div class="duel-marks" aria-label="Résultats des cinq manches">${marks}</div>
+        <p style="color:#aaa">${finished ? (wonSeries ? 'SÉRIE GAGNÉE : 3 manches remportées !' : 'SÉRIE PERDUE : 3 manches perdues.') : 'Premier à 3 victoires · 5 manches maximum'}</p>
+        <div class="modes">${finished
+          ? '<button id="duReplay" type="button">Rejouer</button><button id="duQuit" class="sec" type="button">Quitter</button>'
+          : '<button id="duNext" type="button">Manche suivante</button>'}</div>`;
+      playEndCinematic(finished ? wonSeries : G.win);
+      if (finished) {
+        $('duReplay').addEventListener('click', () => { duelSeries = null; $('over').hidden = true; start(); });
+        $('duQuit').addEventListener('click', () => { duelSeries = null; showLobby(); });
+      } else {
+        $('duNext').addEventListener('click', () => {
+          $('over').hidden = true;
+          showDuelRoundIntro(() => { init(); G.state = 'play'; cv.focus(); });
+        });
+      }
+      return;
+    }
+    playEndCinematic(G.win);
     $('otitle').textContent = G.win ? 'Victoire' : 'Éliminé';
     $('otag').textContent = (G.win ? 'Dernier survivant' : 'Rapport de mission') + ' · ' + (ONLINE ? 'En ligne · ' + NET.players.length + ' joueurs' : MODES[SAVE.mode].n + ' · ' + DIFF[SAVE.diff].n) + (MAPT.th ? ' · ' + MAPT.th.n : '');
     $('again').textContent = ONLINE ? 'Retour au salon' : 'Rejouer';
@@ -2809,9 +2988,19 @@
     const cinematic = true;
     const launch = () => {
       ONLINE = false; NET.inMatch = false;
-      init(); G.state = 'play';
+      if (SAVE.mode === 'duel') {
+        if (!duelSeries) duelSeries = { wins: 0, losses: 0, results: [] };
+      } else {
+        duelSeries = null;
+      }
+      const beginMatch = () => {
+        init(); G.state = 'play';
+        $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true;
+        cv.focus(); toast('Carte : ' + MAPT.th.n);
+      };
       $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true;
-      cv.focus(); toast('Carte : ' + MAPT.th.n);
+      if (SAVE.mode === 'duel') showDuelRoundIntro(beginMatch);
+      else beginMatch();
     };
     if (cinematic) { $('menu').hidden = true; $('lobby').hidden = true; runBattleIntro(SAVE.mode, launch); }
     else launch();
