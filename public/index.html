@@ -75,6 +75,9 @@
 
   .screen { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(ellipse at center, rgba(12,14,15,.72), rgba(12,14,15,.94)); overflow: auto; }
   .screen[hidden] { display: none; }
+  /* Écran d’accueil : fond noir totalement opaque, sans transparence du jeu derrière. */
+  #menu.screen { background: #000 !important; }
+
   /* Fond noir opaque derrière connexion, inscription et lobby */
   #auth.screen, #lobby.screen { background: #000 !important; }
   #auth.screen::before, #lobby.screen::before { content: ""; position: fixed; inset: 0; background: #000; z-index: 0; pointer-events: none; }
