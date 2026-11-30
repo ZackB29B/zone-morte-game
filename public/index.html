@@ -75,6 +75,10 @@
 
   .screen { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(ellipse at center, rgba(12,14,15,.72), rgba(12,14,15,.94)); overflow: auto; }
   .screen[hidden] { display: none; }
+  /* Fond noir opaque derrière connexion, inscription et lobby */
+  #auth.screen, #lobby.screen { background: #000 !important; }
+  #auth.screen::before, #lobby.screen::before { content: ""; position: fixed; inset: 0; background: #000; z-index: 0; pointer-events: none; }
+  #auth.screen > *, #lobby.screen > * { position: relative; z-index: 1; }
   .card { width: min(520px, 100%); display: grid; gap: 22px; }
   .tag { color: var(--void); letter-spacing: .3em; font-size: 11px; text-transform: uppercase; }
   h1 { font-family: var(--display); font-weight: 700; font-size: clamp(64px, 16vw, 120px); line-height: .85; letter-spacing: .02em; text-transform: uppercase; text-wrap: balance; }
@@ -533,6 +537,8 @@
   /* Cinématique de fin : victoire / défaite */
   #over .card{position:relative;z-index:21;overflow:hidden;isolation:isolate}
   #over .end-movie{pointer-events:none}
+  /* La cinématique doit passer au-dessus de la carte de résultats pour éviter les textes superposés. */
+  #over .end-movie{z-index:30}
   #over .end-cinematic{position:relative;z-index:0;display:grid;justify-items:center;gap:7px;margin:-8px -8px 18px;padding:24px 12px 20px;overflow:hidden;text-align:center;border-bottom:1px solid var(--end-accent);background:radial-gradient(ellipse at 50% 110%,color-mix(in srgb,var(--end-accent) 32%,transparent),transparent 65%),linear-gradient(180deg,#0b1118,#111b22)}
   #over .end-cinematic:before,#over .end-cinematic:after{content:"";position:absolute;inset:-60%;border:1px solid color-mix(in srgb,var(--end-accent) 32%,transparent);transform:rotate(25deg);animation:endSweep 5s linear infinite;pointer-events:none}
   #over .end-cinematic:after{transform:rotate(-25deg);animation-direction:reverse}
@@ -639,6 +645,22 @@
   @keyframes driSmoke{to{transform:translate(8vw,-3vh) scale(1.18);opacity:.55}}
   @keyframes militaryBlink{50%{opacity:.35}}
   @media(max-width:700px){#over .em-side-weapon{width:62vw;opacity:.17}#over .em-side-weapon-left{left:-27%;top:14%}#over .em-side-weapon-right{right:-28%;top:76%}#over .em-radar{right:3%;top:5%;opacity:.28}#over .em-military-tag{font-size:6px;letter-spacing:.12em}#duelRoundIntro .dri-radar{right:-8%;top:12%;opacity:.35}#duelRoundIntro .dri-mission{font-size:7px;letter-spacing:.1em}}
+
+
+  /* Fond totalement noir derrière les écrans de connexion, inscription et lobby */
+  #auth.screen,
+  #lobby.screen {
+    background: #000 !important;
+    isolation: isolate;
+  }
+  #lobby.screen::before {
+    display: none !important;
+    content: none !important;
+  }
+  #auth[hidden],
+  #lobby[hidden] {
+    display: none !important;
+  }
 
 </style>
 </head>
