@@ -271,6 +271,32 @@
     });
   };
 
+  // Intensité de fumée réellement ressentie par une entité (0 à 1).
+  window.grenadeSmokeIntensity = e => {
+    if (!e) return 0;
+    let intensity = 0;
+    for (const c of clouds) {
+      if (c.type !== 'smoke' || c.life <= 0 || (c.lv || 0) !== (e.lv || 0)) continue;
+      const d = Math.hypot(e.x - c.x, e.y - c.y);
+      if (d < c.r) intensity = Math.max(intensity, Math.pow(1 - d / c.r, .72));
+    }
+    return intensity;
+  };
+  window.grenadeSmokeContains = e => window.grenadeSmokeIntensity(e) > .08;
+
+  // Direction d'évasion pour les bots : flammes actives et grenade incendiaire en approche.
+  window.grenadeDangerVector = e => {
+    if (!e) return null;
+    let vx = 0, vy = 0, weight = 0;
+    const addDanger = (x, y, radius, strength) => {
+      const dx = e.x - x, dy = e.y - y, d = Math.hypot(dx, dy) || 1;
+      if (d < radius) { const w = strength * (1 - d / radius); vx += dx / d * w; vy += dy / d * w; weight += w; }
+    };
+    for (const f of fires) if ((f.lv || 0) === (e.lv || 0)) addDanger(f.x, f.y, f.r + 65, 1.4);
+    for (const g of grenades) if (!g.dead && g.type === 'incend' && (g.lv || 0) === (e.lv || 0)) addDanger(g.x, g.y, 145, 1.8);
+    return weight > 0 ? { x: vx, y: vy, strength: weight } : null;
+  };
+
   function addParticles(g, color, count = 18) {
     if (!api.grenadeGetParts) return;
 
@@ -459,7 +485,7 @@
       c.life -= dt;
 
       const progress = 1 - c.life / c.max;
-      c.r = Math.min(c.maxR, 15 + progress * c.maxR * 1.5);
+      c.r = Math.min(c.maxR, 15 + progress * c.maxR * 1.5); c.pulse = (c.pulse || 0) + dt;
     }
 
     clouds = clouds.filter(c => c.life > 0);
@@ -524,17 +550,21 @@
 
     for (const c of clouds) {
       const fade = Math.min(1, c.life, (c.max - c.life + 1) / 1.2);
-
-      gx.globalAlpha = .26 * fade;
-      gx.fillStyle = '#b7c3c4';
-      gx.beginPath();
-      gx.arc(c.x - camX, c.y - camY, c.r, 0, Math.PI * 2);
-      gx.fill();
-
-      gx.globalAlpha = .18 * fade;
-      gx.beginPath();
-      gx.arc(c.x - camX - 35, c.y - camY + 12, c.r * .66, 0, Math.PI * 2);
-      gx.fill();
+      const x = c.x - camX, y = c.y - camY, pulse = Math.sin((c.pulse || 0) * 1.4) * 5;
+      const grad = gx.createRadialGradient(x, y, c.r * .08, x, y, c.r + pulse);
+      grad.addColorStop(0, 'rgba(205,214,211,.48)');
+      grad.addColorStop(.48, 'rgba(155,169,168,.32)');
+      grad.addColorStop(1, 'rgba(115,132,133,0)');
+      gx.globalAlpha = .78 * fade; gx.fillStyle = grad;
+      gx.beginPath(); gx.arc(x, y, c.r + pulse, 0, Math.PI * 2); gx.fill();
+      for (let i = 0; i < 7; i++) {
+        const a = i * Math.PI * 2 / 7 + (c.pulse || 0) * .08;
+        const rr = c.r * (.25 + .16 * (i % 3));
+        const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * .72;
+        const puff = c.r * (.28 + .07 * (i % 2));
+        gx.globalAlpha = .12 * fade; gx.fillStyle = i % 2 ? '#d5dcda' : '#879696';
+        gx.beginPath(); gx.ellipse(px, py, puff, puff * .72, a * .2, 0, Math.PI * 2); gx.fill();
+      }
     }
 
     for (const f of fires) {
@@ -552,6 +582,31 @@
       gx.beginPath();
       gx.arc(f.x - camX, f.y - camY, f.r * .55 * flicker, 0, Math.PI * 2);
       gx.fill();
+    }
+
+    // Voile respiratoire : la vision se trouble progressivement en entrant dans le nuage,
+    // avec un maximum au cœur de la fumée. L'effet reste fixé à l'écran comme une vraie gêne visuelle.
+    const smokeLevel = window.grenadeSmokeIntensity ? window.grenadeSmokeIntensity(player) : 0;
+    if (smokeLevel > .015 && api.G.state === 'play') {
+      const pulse = .94 + Math.sin(now / 310) * .06;
+      const alpha = Math.min(.78, (.08 + smokeLevel * .66) * pulse);
+      const haze = gx.createRadialGradient(rect.width * .5, rect.height * .5, Math.min(rect.width, rect.height) * .06,
+        rect.width * .5, rect.height * .5, Math.max(rect.width, rect.height) * .78);
+      haze.addColorStop(0, `rgba(204,214,211,${alpha})`);
+      haze.addColorStop(.42, `rgba(157,171,170,${alpha * .78})`);
+      haze.addColorStop(1, `rgba(111,128,130,${alpha * .35})`);
+      gx.globalAlpha = 1; gx.fillStyle = haze; gx.fillRect(0, 0, rect.width, rect.height);
+      // Volutes floues qui traversent l'écran, plus denses au centre du nuage.
+      for (let i = 0; i < 10; i++) {
+        const phase = now * (.00012 + i * .000006) + i * 2.17;
+        const px = rect.width * (.5 + Math.sin(phase) * (.18 + smokeLevel * .12));
+        const py = rect.height * (.5 + Math.cos(phase * .83) * (.18 + smokeLevel * .1));
+        const radius = Math.min(rect.width, rect.height) * (.09 + (i % 4) * .035);
+        gx.globalAlpha = alpha * (.12 + smokeLevel * .16);
+        gx.fillStyle = i % 2 ? '#e1e6e2' : '#9daead';
+        gx.beginPath(); gx.ellipse(px, py, radius * 1.35, radius * .7, phase, 0, Math.PI * 2); gx.fill();
+      }
+      gx.globalAlpha = 1;
     }
 
     for (const g of grenades) {

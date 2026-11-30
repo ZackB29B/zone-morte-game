@@ -2133,7 +2133,6 @@
     if (!bot || !bot.bot || bot._teamUpAsked || !bot.alive || ONLINE || !['br','squad'].includes(SAVE.mode)) return;
     bot._teamUpAsked = true; bot._teamUpPending = true; bot._teamUpWait = 9;
     bot.orbitT = 2.8; bot.orbitSpin = Math.random() < .5 ? 1 : -1;
-    feed(bot.name + ' tourne sur lui-même : fais un cercle avec ta visée pour accepter son alliance.', false);
     toast('Proposition de ' + bot.name + ' : fais un cercle avec la souris autour du centre de l’écran.');
   }
   function acceptBotAlliance(bot) {
@@ -2141,7 +2140,6 @@
     bot._teamUpPending = false; bot.teamId = 0; bot.betrayed = false;
     bot.betrayAt = Math.max(bot.tm || 0, 0) + rnd(65, 115);
     bot._playerAlly = true; bot.orbitT = 2.4; bot.orbitSpin = Math.random() < .5 ? 1 : -1;
-    feed(bot.name + ' a compris ton signal et rejoint ton équipe !', true);
     toast(bot.name + ' est maintenant ton allié');
   }
   let circleTrack = { angle: null, sum: 0, dir: 0, last: 0 };
@@ -2339,7 +2337,7 @@
     if (b._teamUpPending) {
       b._teamUpWait = Math.max(0, (b._teamUpWait || 0) - dt);
       b.a += dt * Math.PI * 2.15 * (b.orbitSpin || 1);
-      if (b._teamUpWait <= 0) { b._teamUpPending = false; feed(b.name + ' abandonne sa proposition d’alliance.', false); }
+      if (b._teamUpWait <= 0) { b._teamUpPending = false; }
       return;
     }
     if (b.orbitT > 0) {
@@ -2347,12 +2345,44 @@
       b.a += dt * Math.PI * 2.15 * (b.orbitSpin || 1);
       return;
     }
+    // Réactions physiques aux grenades : flash désorientante, fumée aveuglante,
+    // incendiaire dangereuse. Les réactions varient légèrement d'un bot à l'autre.
+    if (b.blind > 0) {
+      b.tgt = null; b.disorientA = (b.disorientA || b.a) + dt * (Math.random() < .5 ? -1 : 1) * (2.2 + Math.random() * 2.8);
+      b.a = b.disorientA;
+      b.disorientMove = (b.disorientMove || 0) - dt;
+      if (b.disorientMove <= 0) { b.disorientMove = rnd(.25, .65); b.disorientDir = rnd(0, Math.PI * 2); }
+      b.x += Math.cos(b.disorientDir || 0) * D.spd * .48 * dt;
+      b.y += Math.sin(b.disorientDir || 0) * D.spd * .48 * dt;
+      collide(b); return;
+    }
+    const fireDanger = window.grenadeDangerVector && window.grenadeDangerVector(b);
+    if (fireDanger && fireDanger.strength > .08) {
+      b.tgt = null;
+      const a = Math.atan2(fireDanger.y, fireDanger.x);
+      b.a += clamp(angDiff(a, b.a), -D.turn * dt * 1.5, D.turn * dt * 1.5);
+      b.x += Math.cos(a) * D.spd * 1.28 * dt;
+      b.y += Math.sin(a) * D.spd * 1.28 * dt;
+      collide(b); return;
+    }
+    const smokeLevel = window.grenadeSmokeIntensity ? window.grenadeSmokeIntensity(b) : 0;
+    if (smokeLevel > .12) {
+      b.tgt = null; b.smokePanic = (b.smokePanic || 0) - dt;
+      if (b.smokePanic <= 0) { b.smokePanic = rnd(.35, .9); b.smokeWander = rnd(0, Math.PI * 2); }
+      const turn = angDiff(b.smokeWander || b.a, b.a);
+      b.a += clamp(turn, -D.turn * dt * .7, D.turn * dt * .7);
+      const speed = D.spd * (.35 + smokeLevel * .38);
+      b.x += Math.cos(b.smokeWander || b.a) * speed * dt;
+      b.y += Math.sin(b.smokeWander || b.a) * speed * dt;
+      // Dans le cœur du nuage, le bot perd davantage ses repères et tire très mal.
+      b.aimErr = Math.min(1.8, (b.aimErr || 0) + smokeLevel * dt * 1.8);
+      collide(b); return;
+    }
     if (!ONLINE && (SAVE.mode === 'br' || SAVE.mode === 'squad') && !b.betrayed && b.tm >= (b.betrayAt || 9999)) {
       // Probabilité indépendante pour chaque bot : les alliances ne sont jamais garanties.
       if (Math.random() < .22) {
         b.teamId = 1000 + (b._betrayId || (b._betrayId = Math.floor(Math.random() * 1e8)));
         b.betrayed = true;
-        feed(b.name + ' a trahi son escouade !', false);
       } else b.betrayAt += rnd(18, 35);
     }
     if (b.lastSeen) { b.lastSeen.t -= dt; if (b.lastSeen.t <= 0) b.lastSeen = null; }
@@ -3696,14 +3726,12 @@
     const e = remById(m.i); if (!e || !e.alive) return;
     e.downed = true; e.hp = 1;
     if (e === ents[0]) toast('À TERRE · maintiens E près d’un coéquipier pour être réanimé');
-    else feed(e.name + ' est à terre · réanime-le !', false);
   }
   function onRevived(m) {
     if (!NET.inMatch || !m) return;
     const e = remById(m.i); if (!e || !e.alive) return;
     e.downed = false; e.hp = 35; e.ar = Math.max(e.ar || 0, 10); e.shieldUntil = Date.now() + 2500;
     if (e === ents[0]) toast('Réanimé · 35 PV');
-    else feed(e.name + ' a été réanimé', false);
   }
   function onDead(m) {
     if (!NET.inMatch || !m) return; const e = remById(m.i); if (!e || !e.alive) return;
