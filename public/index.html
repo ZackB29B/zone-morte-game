@@ -531,7 +531,8 @@
   @keyframes duelPop{from{transform:scale(.35);opacity:.2}to{transform:scale(1);opacity:1}}
 
   /* Cinématique de fin : victoire / défaite */
-  #over .card{position:relative;overflow:hidden;isolation:isolate}
+  #over .card{position:relative;z-index:21;overflow:hidden;isolation:isolate}
+  #over .end-movie{pointer-events:none}
   #over .end-cinematic{position:relative;z-index:0;display:grid;justify-items:center;gap:7px;margin:-8px -8px 18px;padding:24px 12px 20px;overflow:hidden;text-align:center;border-bottom:1px solid var(--end-accent);background:radial-gradient(ellipse at 50% 110%,color-mix(in srgb,var(--end-accent) 32%,transparent),transparent 65%),linear-gradient(180deg,#0b1118,#111b22)}
   #over .end-cinematic:before,#over .end-cinematic:after{content:"";position:absolute;inset:-60%;border:1px solid color-mix(in srgb,var(--end-accent) 32%,transparent);transform:rotate(25deg);animation:endSweep 5s linear infinite;pointer-events:none}
   #over .end-cinematic:after{transform:rotate(-25deg);animation-direction:reverse}
@@ -588,6 +589,56 @@
   @keyframes em-particle{0%{transform:translateY(0) scale(.3);opacity:0}15%{opacity:.9}85%{opacity:.7}100%{transform:translateY(-110vh) scale(1.3);opacity:0}}
   @media(max-width:520px){#over .em-bottom{font-size:7px;left:10px;right:10px}#over .em-content p{font-size:9px;line-height:1.6}#over .em-overline{font-size:8px;letter-spacing:.15em}}
   @media(prefers-reduced-motion:reduce){#over .end-movie *{animation:none!important}#over .end-movie{animation:none!important}}
+
+
+  /* Habillage militaire renforcé des cinématiques */
+  #over .end-movie{background-color:#090d0b;background-image:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--movie-accent) 15%,#182019 85%) 0%,#090e0b 58%,#020403 100%)}
+  #over .end-movie:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,#050806e8,transparent 23%,transparent 77%,#050806e8),linear-gradient(0deg,#020403a8,transparent 25%,#0204038a);}
+  #over .em-battlefield{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:repeating-linear-gradient(115deg,transparent 0 80px,#b7c19a08 82px,#b7c19a08 84px,transparent 86px)}
+  #over .em-smoke{position:absolute;width:55vw;height:34vw;min-width:320px;min-height:180px;border-radius:50%;filter:blur(48px);background:#66705b25;animation:em-smoke-drift 12s ease-in-out infinite alternate}
+  #over .em-smoke-a{left:-12%;bottom:2%;}#over .em-smoke-b{right:-15%;top:4%;animation-delay:-6s;background:#687b8a20}
+  #over .em-radar{position:absolute;right:5%;top:7%;width:clamp(90px,13vw,170px);aspect-ratio:1;border:1px solid #a9b69b38;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 18%,#a9b69b20 19% 19.5%,transparent 20% 39%);opacity:.55}
+  #over .em-radar:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 78%,#a9c28b40 100%);animation:em-radar 5s linear infinite}
+  #over .em-crosshair{position:absolute;left:50%;top:50%;width:min(72vw,900px);height:min(72vw,900px);transform:translate(-50%,-50%);border:1px solid #c5d0b30c;border-radius:50%}
+  #over .em-side-weapon{position:absolute;z-index:1;width:min(34vw,440px);opacity:.32;filter:drop-shadow(0 10px 20px #000) drop-shadow(0 0 12px #9cae7c30);animation:em-weapon-float 6s ease-in-out infinite alternate}
+  #over .em-side-weapon svg{width:100%;height:auto;fill:#252d27;stroke:#9ba88b;stroke-width:2;stroke-linejoin:round}
+  #over .em-side-weapon-right{right:-6%;top:52%;transform:translateY(-50%) scaleX(-1) rotate(-13deg);animation-delay:-3s}
+  #over .em-side-weapon-left{left:-7%;top:21%;transform:rotate(-18deg)}
+  #over .em-content{position:relative;z-index:3}
+  #over .em-military-tag{font:700 8px var(--mono);letter-spacing:.2em;color:#aab69c;padding:7px 12px;border:1px solid #aab69c35;background:#080d0bd9;box-shadow:0 5px 25px #0008}
+  #over .em-military-tag i,#duelRoundIntro .dri-mission i{display:inline-block;width:6px;height:6px;margin-right:8px;border-radius:50%;background:#c7a46a;box-shadow:0 0 10px #c7a46a;animation:militaryBlink 1.4s steps(2) infinite}
+  #over .em-overline span{color:#c1a477}
+  #over .em-stamp{border-color:#aab69c77;color:#d0d7c3;background:#101710d9;letter-spacing:.2em}
+  #over .em-rule i{background:linear-gradient(90deg,#7f8e6d,#d0b27a);box-shadow:0 0 14px #b5bd91}
+  #over .em-symbol{border-color:#aebc98;background:#182219aa;box-shadow:0 0 30px #a0b18a35,inset 0 0 25px #a0b18a20}
+  #over .em-symbol svg{stroke:#c0cba9}
+  #over .em-bottom{color:#aab49c}
+  #duelRoundIntro.duel-round-cinematic{background:radial-gradient(ellipse at 50% 48%,#293528 0%,#111a15 48%,#030604 100%)}
+  #duelRoundIntro .dri-battlefield{position:absolute;inset:0;overflow:hidden;pointer-events:none;background:linear-gradient(180deg,#0b100dc9,transparent 35%,#050806d9),repeating-linear-gradient(120deg,transparent 0 90px,#c3c9a008 92px,#c3c9a008 94px,transparent 96px)}
+  #duelRoundIntro .dri-smoke{position:absolute;width:55vw;height:30vw;border-radius:50%;filter:blur(52px);background:#9ba67a24;animation:driSmoke 13s ease-in-out infinite alternate}
+  #duelRoundIntro .dri-smoke-a{left:-15%;bottom:0}#duelRoundIntro .dri-smoke-b{right:-15%;top:0;background:#8795a020;animation-delay:-6s}
+  #duelRoundIntro .dri-radar{position:absolute;right:7%;top:9%;width:clamp(100px,16vw,190px);aspect-ratio:1;border:1px solid #c0cba833;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 19%,#c0cba822 20% 20.5%,transparent 21% 40%)}
+  #duelRoundIntro .dri-radar:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 0 78%,#c0cba844);animation:em-radar 5s linear infinite}
+  #duelRoundIntro .dri-horizon{position:absolute;left:0;right:0;bottom:0;height:26%;opacity:.5;background:linear-gradient(0deg,#030604,transparent),linear-gradient(90deg,transparent 5%,#151f17 5.5% 7%,transparent 7.5% 18%,#182119 18.5% 21%,transparent 21.5% 75%,#182119 75.5% 78%,transparent 78.5%)}
+  #duelRoundIntro .dri-grid{opacity:.13;background-image:linear-gradient(#b3c09b35 1px,transparent 1px),linear-gradient(90deg,#b3c09b35 1px,transparent 1px)}
+  #duelRoundIntro .dri-card{border-color:#a6b28a99;background:linear-gradient(145deg,#202c20f2,#090f0bed);box-shadow:0 0 0 1px #b6c69a18,0 25px 100px #000d,0 0 70px #a5b88a20}
+  #duelRoundIntro .dri-topline,#duelRoundIntro .dri-footer,#duelRoundIntro .dri-bottom{color:#b6c19f}
+  #duelRoundIntro .dri-emblem{border-color:#c3b080;color:#d5c18d;box-shadow:0 0 26px #b6a06a55,inset 0 0 18px #b6a06a33}
+  #duelRoundIntro .dri-title{text-shadow:0 0 28px #b0bf8a70,0 5px 0 #030604}
+  #duelRoundIntro .dri-subtitle{color:#c5cbb4}
+  #duelRoundIntro .dri-score i{background:#46523d;box-shadow:0 0 8px #9cab7a33}
+  #duelRoundIntro .dri-progress{background:#34402f}#duelRoundIntro .dri-progress>div{background:linear-gradient(90deg,#7f916b,#d1b47a);box-shadow:0 0 15px #b6a06a}
+  #duelRoundIntro .dri-weapon{opacity:.68;filter:drop-shadow(0 0 18px #a3b18a35)}
+  #duelRoundIntro .dri-weapon svg{fill:#151d17;stroke:#aab597}#duelRoundIntro .dri-weapon .dri-detail{fill:#34412e;stroke:#c1ae7b}
+  #duelRoundIntro .dri-mission{margin:12px auto 0;font:700 8px var(--mono,monospace);letter-spacing:.2em;color:#aab69a}
+  #duelRoundIntro .dri-mission b{color:#c5a873;padding:0 5px}
+  #duelRoundIntro .dri-corner{color:#b2bda5}#duelRoundIntro .dri-corner b{color:#c6ae7b}
+  @keyframes em-smoke-drift{to{transform:translate(8vw,-4vh) scale(1.2);opacity:.55}}
+  @keyframes em-radar{to{transform:rotate(360deg)}}
+  @keyframes em-weapon-float{to{filter:drop-shadow(0 15px 25px #000) drop-shadow(0 0 22px #a4b58a55)}}
+  @keyframes driSmoke{to{transform:translate(8vw,-3vh) scale(1.18);opacity:.55}}
+  @keyframes militaryBlink{50%{opacity:.35}}
+  @media(max-width:700px){#over .em-side-weapon{width:62vw;opacity:.17}#over .em-side-weapon-left{left:-27%;top:14%}#over .em-side-weapon-right{right:-28%;top:76%}#over .em-radar{right:3%;top:5%;opacity:.28}#over .em-military-tag{font-size:6px;letter-spacing:.12em}#duelRoundIntro .dri-radar{right:-8%;top:12%;opacity:.35}#duelRoundIntro .dri-mission{font-size:7px;letter-spacing:.1em}}
 
 </style>
 </head>
@@ -2856,11 +2907,14 @@
     movie.setAttribute('role','status');
     movie.setAttribute('aria-live','assertive');
     movie.innerHTML = `
+      <div class="em-battlefield" aria-hidden="true"><div class="em-smoke em-smoke-a"></div><div class="em-smoke em-smoke-b"></div><div class="em-radar"></div><div class="em-crosshair"></div></div>
+      <div class="em-side-weapon em-side-weapon-left" aria-hidden="true"><svg viewBox="0 0 560 190"><path d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24zM172 96h45l-8 55h-25zM286 96h48l-8 34h-33z"/><path d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76z"/></svg></div><div class="em-side-weapon em-side-weapon-right" aria-hidden="true"><svg viewBox="0 0 560 190"><path d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24zM172 96h45l-8 55h-25zM286 96h48l-8 34h-33z"/><path d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76z"/></svg></div>
       <div class="em-scan"></div><div class="em-grid"></div>
       <div class="em-orbit em-orbit-a"></div><div class="em-orbit em-orbit-b"></div>
       <div class="em-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="em-content">
         <div class="em-overline">ZONE MORTE <span>///</span> ${roundResult ? `DUEL · MANCHE ${duelRoundNumber}` : modeName}</div>
+        <div class="em-military-tag"><i></i> CENTRE DE COMMANDEMENT · RAPPORT OPÉRATIONNEL</div>
         <div class="em-symbol">${win ? '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 7 105 33v54L60 113 15 87V33Z"/><path d="m34 62 17 17 36-39"/></svg>' : '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 7 105 33v54L60 113 15 87V33Z"/><path d="m39 39 42 42m0-42L39 81"/></svg>'}</div>
         <div class="em-status">${roundResult ? roundTitle : (win ? 'OBJECTIF ACCOMPLI' : 'SIGNAL PERDU')}</div>
         <h2>${roundResult ? (win ? 'MANCHE GAGNÉE' : 'MANCHE PERDUE') : (win ? 'VICTOIRE' : 'DÉFAITE')}</h2>
@@ -2868,7 +2922,7 @@
         <p>${roundResult ? (win ? 'POINT MARQUÉ POUR TON ÉQUIPE. PRÉPARE LA SUITE.' : 'MANCHE PERDUE. RELÈVE-TOI POUR LA PROCHAINE.') : (win ? 'TU AS SURVÉCU. LA ZONE EST À TOI.' : 'MISSION TERMINÉE. REPRENDS DES FORCES.')}</p>
         <div class="em-stamp">${roundResult ? (win ? 'MANCHE VALIDÉE' : 'POINT POUR L’ADVERSAIRE') : (win ? 'EXTRACTION CONFIRMÉE' : 'UNITÉ HORS COMBAT')}</div>
       </div>
-      <div class="em-bottom"><span>BASTION 9</span><span>${win ? 'RÉSULTAT : POSITIF' : 'RÉSULTAT : NÉGATIF'}</span><span>FIN DE TRANSMISSION</span></div>`;
+      <div class="em-bottom"><span>BASTION 9 · SECTEUR ${roundResult ? '09' : '04'}</span><span>${win ? 'OBJECTIF : SÉCURISÉ' : 'UNITÉ : RETIRÉE'}</span><span>FIN DE TRANSMISSION</span></div>`;
     over.appendChild(movie);
     // Soundtrack courte et originale, générée avec Web Audio.
     try {
@@ -2903,7 +2957,7 @@
       panel = document.createElement('div');
       panel.id = 'duelRoundIntro';
       panel.className = 'duel-round-cinematic';
-      panel.innerHTML = `<div class="dri-grid"></div><div class="dri-scan"></div><div class="dri-corner">ZONE MORTE <b>// DUEL</b><br>ARENA CONTROL · ONLINE</div><div class="dri-weapon dri-left" aria-hidden="true"><svg viewBox="0 0 560 190"><path d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24zM172 96h45l-8 55h-25zM286 96h48l-8 34h-33z"/><path class="dri-detail" d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76z"/></svg></div><div class="dri-weapon dri-right" aria-hidden="true"><svg viewBox="0 0 560 190"><path d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24zM172 96h45l-8 55h-25zM286 96h48l-8 34h-33z"/><path class="dri-detail" d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76z"/></svg></div><div class="dri-card"><div class="dri-topline"><span>ZONE MORTE · DUEL</span><span>BEST OF 5</span></div><div class="dri-emblem">✦</div><div id="duelRoundIntroNum" class="dri-title">MANCHE 1</div><div class="dri-subtitle">PREMIER À 3 VICTOIRES</div><div class="dri-score"><i></i><i></i><i></i><i></i><i></i></div><div class="dri-progress"><div id="duelRoundIntroProgress"></div></div><div class="dri-footer"><span>PRÉPARE-TOI</span><span>DÉBUT IMMINENT <b>///</b></span></div></div><div class="dri-bottom"><span>ARENA // SECTEUR 09</span><span>COMBAT SINGULIER</span><span>MISSION ACTIVE</span></div>`;
+      panel.innerHTML = `<div class="dri-battlefield"><div class="dri-smoke dri-smoke-a"></div><div class="dri-smoke dri-smoke-b"></div><div class="dri-radar"></div><div class="dri-horizon"></div></div><div class="dri-grid"></div><div class="dri-scan"></div><div class="dri-corner">ZONE MORTE <b>// DUEL</b><br>POSTE DE COMMANDEMENT · SECTEUR 09</div><div class="dri-weapon dri-left" aria-hidden="true"><svg viewBox="0 0 560 190"><path d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24zM172 96h45l-8 55h-25zM286 96h48l-8 34h-33z"/><path class="dri-detail" d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76z"/></svg></div><div class="dri-weapon dri-right" aria-hidden="true"><svg viewBox="0 0 560 190"><path d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24zM172 96h45l-8 55h-25zM286 96h48l-8 34h-33z"/><path class="dri-detail" d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76z"/></svg></div><div class="dri-card"><div class="dri-topline"><span>OPÉRATION : DUEL</span><span>CLASSIFICATION · ROUGE</span></div><div class="dri-mission"><i></i> BRIEFING TACTIQUE <b>·</b> COMBAT SINGULIER</div><div class="dri-emblem">✦</div><div id="duelRoundIntroNum" class="dri-title">MANCHE 1</div><div class="dri-subtitle">PREMIER À 3 VICTOIRES</div><div class="dri-score"><i></i><i></i><i></i><i></i><i></i></div><div class="dri-progress"><div id="duelRoundIntroProgress"></div></div><div class="dri-footer"><span>ÉQUIPEMENT VERROUILLÉ</span><span>DÉPLOIEMENT IMMINENT <b>///</b></span></div></div><div class="dri-bottom"><span>BASTION 9 // ZONE DE COMBAT</span><span>FRÉQUENCE SÉCURISÉE</span><span>MISSION ACTIVE</span></div>`;
       document.body.appendChild(panel);
       const style = document.createElement('style');
       style.id = 'duelRoundIntroStyle';
@@ -2979,13 +3033,13 @@
         <p style="color:#aaa">${finished ? (wonSeries ? 'SÉRIE GAGNÉE : 3 manches remportées !' : 'SÉRIE PERDUE : 3 manches perdues.') : 'Premier à 3 victoires · 5 manches maximum'}</p>
         <div class="modes">${finished
           ? '<button id="duReplay" type="button">Rejouer</button><button id="duQuit" class="sec" type="button">Quitter</button>'
-          : '<button id="duNext" type="button">Manche suivante</button>'}</div>`;
+          : '<button id="duNext" type="button">Manche suivante</button><button id="duReplay" class="sec" type="button">Rejouer la série</button><button id="duQuit" class="sec" type="button">Quitter</button>'}</div>`;
       playEndCinematic(finished ? wonSeries : G.win, finished ? null : roundNumber);
-      if (finished) {
-        $('duReplay').addEventListener('click', () => { duelSeries = null; $('over').hidden = true; start(); });
-        $('duQuit').addEventListener('click', () => { duelSeries = null; showLobby(); });
-      } else {
+      $('duReplay').addEventListener('click', () => { duelSeries = null; const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); $('over').hidden = true; start(); });
+      $('duQuit').addEventListener('click', () => { duelSeries = null; const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); showLobby(); });
+      if (!finished) {
         $('duNext').addEventListener('click', () => {
+          const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove();
           $('over').hidden = true;
           showDuelRoundIntro(() => { init(); G.state = 'play'; cv.focus(); });
         });
@@ -3142,8 +3196,8 @@
   $('gopc').addEventListener('click', () => enter(false));
   // Appareil hybride : un vrai toucher active le mode tactile, une souris/clavier le désactive.
   addEventListener('pointerdown', e => { if (G.state === 'play' || G.state === 'lobby') { if (e.pointerType === 'touch' && !touchMode) setMode(true); else if (e.pointerType === 'mouse' && touchMode && !/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) setMode(false); } }, true);
-  $('again').addEventListener('click', () => { if (ONLINE) leaveMatch(); else start(); });
-  $('quit').addEventListener('click', () => { if (ONLINE) leaveMatch(); else showLobby(); });
+  $('again').addEventListener('click', () => { if (ONLINE) leaveMatch(); else { const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); $('over').hidden=true; start(); } });
+  $('quit').addEventListener('click', () => { if (ONLINE) leaveMatch(); else { const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); showLobby(); } });
   $('play').addEventListener('click', () => start());
   $('sfxToggle').addEventListener('click', () => { AUDIO.sfx = !AUDIO.sfx; audioReady(); $('sfxToggle').textContent = 'Sons des coffres : ' + (AUDIO.sfx ? 'ON' : 'OFF'); $('sfxToggle').setAttribute('aria-pressed', String(AUDIO.sfx)); });
   $('musicToggle').addEventListener('click', () => { AUDIO.music = !AUDIO.music; audioReady(); $('musicToggle').textContent = 'Musique du lobby : ' + (AUDIO.music ? 'ON' : 'OFF') + (AUDIO.track >= 0 ? ' · ' + LOBBY_TRACKS[AUDIO.track].name : ''); $('musicToggle').setAttribute('aria-pressed', String(AUDIO.music)); renderSocialMusic(); });
