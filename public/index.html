@@ -2879,17 +2879,33 @@
     if (!panel) {
       panel = document.createElement('div');
       panel.id = 'duelRoundIntro';
-      panel.style.cssText = 'position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at center,#15395b 0%,#07111d 58%,#03070c 100%);color:#fff;text-align:center;font-family:var(--display,system-ui)';
-      panel.innerHTML = `<div style="width:min(440px,94vw);padding:30px 22px;border:1px solid #318de8;border-radius:20px;background:linear-gradient(160deg,#10263b,#08121d);box-shadow:0 0 55px #1685ff55"><div style="font:700 11px var(--mono,monospace);letter-spacing:.3em;color:#69baff">ZONE MORTE · DUEL</div><div id="duelRoundIntroNum" style="font-size:clamp(38px,10vw,64px);font-weight:1000;line-height:1.05;margin:18px 0 8px;color:#fff;text-shadow:0 0 24px #1685ff">MANCHE 1</div><div style="font:700 12px var(--mono,monospace);letter-spacing:.18em;color:#9ccfff">PREMIER À 3 VICTOIRES</div><div style="height:4px;background:#1a3b59;border-radius:9px;margin:22px 0;overflow:hidden"><div style="height:100%;width:100%;background:#1685ff;box-shadow:0 0 12px #1685ff"></div></div><button id="duelRoundIntroGo" type="button" style="width:100%;padding:14px 18px;border:0;border-radius:10px;background:#1685ff;color:white;font-weight:900;letter-spacing:.12em;font-size:14px;cursor:pointer">COMMENCER LA MANCHE</button></div>`;
+      panel.style.cssText = 'position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at center,#15395b 0%,#07111d 58%,#03070c 100%);color:#fff;text-align:center;font-family:var(--display,system-ui);opacity:0;transition:opacity .35s ease';
+      panel.innerHTML = `<div style="width:min(440px,94vw);padding:34px 22px;border:1px solid #318de8;border-radius:20px;background:linear-gradient(160deg,#10263b,#08121d);box-shadow:0 0 55px #1685ff55;transform:translateY(14px) scale(.96);animation:duelIntroRise .55s cubic-bezier(.2,.8,.2,1) forwards"><div style="font:700 11px var(--mono,monospace);letter-spacing:.3em;color:#69baff">ZONE MORTE · DUEL</div><div id="duelRoundIntroNum" style="font-size:clamp(38px,10vw,64px);font-weight:1000;line-height:1.05;margin:18px 0 8px;color:#fff;text-shadow:0 0 24px #1685ff">MANCHE 1</div><div style="font:700 12px var(--mono,monospace);letter-spacing:.18em;color:#9ccfff">PREMIER À 3 VICTOIRES</div><div style="height:5px;background:#1a3b59;border-radius:9px;margin:26px 0 12px;overflow:hidden"><div id="duelRoundIntroProgress" style="height:100%;width:100%;background:#1685ff;box-shadow:0 0 12px #1685ff;transform-origin:left;animation:duelIntroDrain 5s linear forwards"></div></div><div style="font:700 10px var(--mono,monospace);letter-spacing:.2em;color:#77bce9">PRÉPARE-TOI · DÉBUT IMMINENT</div></div>`;
       document.body.appendChild(panel);
+      const style = document.createElement('style');
+      style.id = 'duelRoundIntroStyle';
+      style.textContent = '@keyframes duelIntroRise{to{opacity:1;transform:translateY(0) scale(1)}}@keyframes duelIntroDrain{from{transform:scaleX(1)}to{transform:scaleX(0)}}@media(prefers-reduced-motion:reduce){#duelRoundIntro *{animation:none!important}}';
+      document.head.appendChild(style);
     }
+    if (panel._duelIntroTimer) clearTimeout(panel._duelIntroTimer);
     const round = (duelSeries?.results?.length || 0) + 1;
     panel.querySelector('#duelRoundIntroNum').textContent = 'MANCHE ' + round;
+    const progress = panel.querySelector('#duelRoundIntroProgress');
+    progress.style.animation = 'none';
+    void progress.offsetWidth;
+    progress.style.animation = 'duelIntroDrain 5s linear forwards';
+    panel.style.display = 'grid';
     panel.hidden = false;
-    panel.querySelector('#duelRoundIntroGo').onclick = () => {
-      panel.hidden = true;
-      if (typeof onStart === 'function') onStart();
-    };
+    requestAnimationFrame(() => { panel.style.opacity = '1'; });
+    panel._duelIntroTimer = setTimeout(() => {
+      panel.style.opacity = '0';
+      setTimeout(() => {
+        panel.hidden = true;
+        panel.style.display = 'none';
+        panel._duelIntroTimer = null;
+        if (typeof onStart === 'function') onStart();
+      }, 350);
+    }, 5000);
   }
 
   let duelSeries = null;
