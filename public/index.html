@@ -2822,7 +2822,9 @@
 
   let endCinematicAudio = null;
   let endMovieTimer = null;
-  function playEndCinematic(win) {
+  function playEndCinematic(win, duelRoundNumber = null) {
+    const roundResult = Number.isInteger(duelRoundNumber);
+    const roundTitle = roundResult ? `MANCHE ${duelRoundNumber} ${win ? 'GAGNÉE' : 'PERDUE'}` : null;
     const over = $('over');
     const old = over.querySelector('.end-movie');
     if (old) old.remove();
@@ -2837,13 +2839,13 @@
       <div class="em-orbit em-orbit-a"></div><div class="em-orbit em-orbit-b"></div>
       <div class="em-particles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
       <div class="em-content">
-        <div class="em-overline">ZONE MORTE <span>///</span> ${modeName}</div>
+        <div class="em-overline">ZONE MORTE <span>///</span> ${roundResult ? `DUEL · MANCHE ${duelRoundNumber}` : modeName}</div>
         <div class="em-symbol">${win ? '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 7 105 33v54L60 113 15 87V33Z"/><path d="m34 62 17 17 36-39"/></svg>' : '<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 7 105 33v54L60 113 15 87V33Z"/><path d="m39 39 42 42m0-42L39 81"/></svg>'}</div>
-        <div class="em-status">${win ? 'OBJECTIF ACCOMPLI' : 'SIGNAL PERDU'}</div>
-        <h2>${win ? 'VICTOIRE' : 'DÉFAITE'}</h2>
+        <div class="em-status">${roundResult ? roundTitle : (win ? 'OBJECTIF ACCOMPLI' : 'SIGNAL PERDU')}</div>
+        <h2>${roundResult ? (win ? 'MANCHE GAGNÉE' : 'MANCHE PERDUE') : (win ? 'VICTOIRE' : 'DÉFAITE')}</h2>
         <div class="em-rule"><i></i></div>
-        <p>${win ? 'TU AS SURVÉCU. LA ZONE EST À TOI.' : 'MISSION TERMINÉE. REPRENDS DES FORCES.'}</p>
-        <div class="em-stamp">${win ? 'EXTRACTION CONFIRMÉE' : 'UNITÉ HORS COMBAT'}</div>
+        <p>${roundResult ? (win ? 'POINT MARQUÉ POUR TON ÉQUIPE. PRÉPARE LA SUITE.' : 'MANCHE PERDUE. RELÈVE-TOI POUR LA PROCHAINE.') : (win ? 'TU AS SURVÉCU. LA ZONE EST À TOI.' : 'MISSION TERMINÉE. REPRENDS DES FORCES.')}</p>
+        <div class="em-stamp">${roundResult ? (win ? 'MANCHE VALIDÉE' : 'POINT POUR L’ADVERSAIRE') : (win ? 'EXTRACTION CONFIRMÉE' : 'UNITÉ HORS COMBAT')}</div>
       </div>
       <div class="em-bottom"><span>BASTION 9</span><span>${win ? 'RÉSULTAT : POSITIF' : 'RÉSULTAT : NÉGATIF'}</span><span>FIN DE TRANSMISSION</span></div>`;
     over.appendChild(movie);
@@ -2940,7 +2942,7 @@
         <div class="modes">${finished
           ? '<button id="duReplay" type="button">Rejouer</button><button id="duQuit" class="sec" type="button">Quitter</button>'
           : '<button id="duNext" type="button">Manche suivante</button>'}</div>`;
-      playEndCinematic(finished ? wonSeries : G.win);
+      playEndCinematic(finished ? wonSeries : G.win, finished ? null : roundNumber);
       if (finished) {
         $('duReplay').addEventListener('click', () => { duelSeries = null; $('over').hidden = true; start(); });
         $('duQuit').addEventListener('click', () => { duelSeries = null; showLobby(); });
