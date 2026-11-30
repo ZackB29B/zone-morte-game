@@ -838,7 +838,7 @@
         </section>
       </div>
       <div class="progress-zone" id="progressZone"></div>
-      <div class="modes playbar"><button id="play" type="button">JOUER</button><span class="play-sum" id="playSum"></span><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><button id="sfxToggle" class="sec" type="button" aria-pressed="true">Effets sonores : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Aube métallique</option><option value="1">Dernier refuge</option><option value="2">Néons perdus</option><option value="3">Après la tempête</option><option value="4">Opération éclair</option><option value="5">Zone rouge</option><option value="6">Impact imminent</option><option value="7">Extraction</option></select><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
+      <div class="modes playbar"><button id="play" type="button">JOUER</button><span class="play-sum" id="playSum"></span><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><button id="sfxToggle" class="sec" type="button" aria-pressed="true">Effets sonores : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Deutschland — Rammstein (instrumental)</option><option value="1">Praying — Hacksaw Ridge</option><option value="2">Deutschland — Rammstein (WW2 EDIT)</option></select><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
     </div>
   </div>
 
@@ -1126,25 +1126,19 @@
 
   let ents, obs, blds, loot, chests, bullets, parts, craters, zone, Z;
   const G = { state: 'menu', hurt: 0, over: false, endT: 0, win: false, place: 1, time: 0, hudT: 0 };
-  // Musiques originales générées avec WebAudio : plusieurs thèmes instrumentaux alternent au lobby.
-  const AUDIO = { ctx: null, master: null, musicBus: null, sfxBus: null, music: true, sfx: true, unlocked: false, step: 0, track: -1, timer: null, auto: true, nextAt: 0 };
-  // Huit compositions originales avec des arrangements et des rythmes réellement distincts.
+  // Musiques du lobby : les pistes sont chargées depuis les fichiers audio du dossier du jeu.
+  const AUDIO = { ctx: null, master: null, musicBus: null, sfxBus: null, music: true, sfx: true, unlocked: false, step: 0, track: 0, timer: null, auto: false, nextAt: 0, player: null };
   const LOBBY_TRACKS = [
-    { name: 'Aube métallique', style: 'Cinématique · cordes et cuivres', kind: 'cinematic', bpm: 96, notes: [392,494,587,659,587,494,440,392,330,392,494,587,659,784,659,587], bass: [98,73.4,110,82.4] },
-    { name: 'Dernier refuge', style: 'Ambiant · piano et nappes', kind: 'ambient', bpm: 78, notes: [330,392,494,440,392,330,294,330,392,440,494,440,392,330,262,294], bass: [82.4,73.4,98,65.4] },
-    { name: 'Néons perdus', style: 'Synthwave · arpèges rétro', kind: 'synthwave', bpm: 116, notes: [523,659,784,659,587,698,880,698,494,622,740,622,440,554,659,554], bass: [65.4,73.4,55,82.4] },
-    { name: 'Après la tempête', style: 'Dark techno · pulsation lourde', kind: 'techno', bpm: 128, notes: [294,294,349,392,294,440,392,349,262,262,330,349,262,392,349,330], bass: [55,55,65.4,49] },
-    { name: 'Opération éclair', style: 'Marche militaire · tambours', kind: 'march', bpm: 108, notes: [440,440,523,440,659,587,523,440,392,392,494,392,587,523,494,392], bass: [110,110,82.4,98] },
-    { name: 'Zone rouge', style: 'Breakbeat · combat rapide', kind: 'breakbeat', bpm: 142, notes: [392,523,659,587,440,587,784,659,349,466,698,587,392,523,784,659], bass: [73.4,98,65.4,110] },
-    { name: 'Impact imminent', style: 'Industriel · percussions métalliques', kind: 'industrial', bpm: 120, notes: [294,311,294,370,294,311,415,370,262,277,262,349,262,277,392,349], bass: [55,55,73.4,49] },
-    { name: 'Extraction', style: 'Épique · thème héroïque', kind: 'epic', bpm: 112, notes: [349,440,523,587,659,587,523,440,392,494,587,698,784,698,587,494], bass: [87.3,110,130.8,98] }
+    { name: 'Deutschland — Rammstein (instrumental)', style: 'Rock industriel · instrumental', file: 'Deutschland-Instrumental.mp3' },
+    { name: 'Praying — Hacksaw Ridge', style: 'Bande originale · orchestral', file: 'Hacksaw-Ridge-Praying-Soundtrack.mp3' },
+    { name: 'Deutschland — Rammstein (WW2 EDIT)', style: 'Rock industriel · edit', file: 'Deutschland-WW2-EDIT.mp3' }
   ];
   function renderSocialMusic() {
     const host = $('socialMusicList'); if (!host) return;
     const randomActive = AUDIO.auto;
-    host.innerHTML = '<button type="button" class="music-track" data-music="random" aria-pressed="' + randomActive + '"><strong>Aléatoire</strong><span>Change automatiquement de thème</span></button>' + LOBBY_TRACKS.map((t, i) => '<button type="button" class="music-track" data-music="' + i + '" aria-pressed="' + (!randomActive && AUDIO.track === i) + '"><strong>' + t.name + '</strong><span>' + t.style + ' · ' + t.bpm + ' BPM</span></button>').join('');
+    host.innerHTML = '<button type="button" class="music-track" data-music="random" aria-pressed="' + randomActive + '"><strong>Aléatoire</strong><span>Change automatiquement de thème</span></button>' + LOBBY_TRACKS.map((t, i) => '<button type="button" class="music-track" data-music="' + i + '" aria-pressed="' + (!randomActive && AUDIO.track === i) + '"><strong>' + t.name + '</strong><span>' + t.style + '</span></button>').join('');
     const now = $('musicNow');
-    if (now) now.textContent = AUDIO.track >= 0 ? 'En cours : ' + LOBBY_TRACKS[AUDIO.track].name + (AUDIO.music ? '' : ' · musique en pause') : 'Aucune musique sélectionnée';
+    if (now) now.textContent = AUDIO.track >= 0 ? 'En cours : ' + LOBBY_TRACKS[Math.max(0, Math.min(AUDIO.track, LOBBY_TRACKS.length - 1))].name + (AUDIO.music ? '' : ' · musique en pause') : 'Aucune musique sélectionnée';
   }
   function selectLobbyMusic(value) {
     AUDIO.music = true;
@@ -1154,7 +1148,7 @@
     audioReady();
     const picker = $('lobbyTrackSelect'); if (picker) picker.value = AUDIO.auto ? 'random' : String(AUDIO.track);
     const toggle = $('musicToggle');
-    if (toggle) { toggle.textContent = 'Musique du lobby : ON · ' + LOBBY_TRACKS[AUDIO.track].name; toggle.setAttribute('aria-pressed', 'true'); }
+    if (toggle) { toggle.textContent = 'Musique du lobby : ON · ' + LOBBY_TRACKS[Math.max(0, Math.min(AUDIO.track, LOBBY_TRACKS.length - 1))].name; toggle.setAttribute('aria-pressed', 'true'); }
     renderSocialMusic();
   }
   function chooseLobbyTrack() {
@@ -1168,18 +1162,37 @@
   }
   function audioReady() {
     try {
+      if (!AUDIO.player) {
+        AUDIO.player = new Audio(LOBBY_TRACKS[Math.max(0, Math.min(AUDIO.track, LOBBY_TRACKS.length - 1))].file);
+        AUDIO.player.dataset.track = String(AUDIO.track);
+        AUDIO.player.loop = true;
+        AUDIO.player.preload = 'auto';
+        AUDIO.player.volume = 0.62;
+      }
+      const wantedTrack = Math.max(0, Math.min(AUDIO.track, LOBBY_TRACKS.length - 1));
+      if (AUDIO.player.dataset.track !== String(wantedTrack)) {
+        AUDIO.player.src = LOBBY_TRACKS[wantedTrack].file;
+        AUDIO.player.dataset.track = String(wantedTrack);
+        AUDIO.player.load();
+      }
+      if (AUDIO.music && G.state === 'lobby') {
+        const promise = AUDIO.player.play();
+        if (promise && promise.catch) promise.catch(() => {});
+      } else {
+        AUDIO.player.pause();
+      }
       if (!AUDIO.ctx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return false;
-        AUDIO.ctx = new AC(); AUDIO.master = AUDIO.ctx.createGain();
-        AUDIO.master.gain.value = .82; AUDIO.master.connect(AUDIO.ctx.destination);
-        AUDIO.musicBus = AUDIO.ctx.createGain(); AUDIO.musicBus.gain.value = .72; AUDIO.musicBus.connect(AUDIO.master);
-        AUDIO.sfxBus = AUDIO.ctx.createGain(); AUDIO.sfxBus.gain.value = .9; AUDIO.sfxBus.connect(AUDIO.master);
+        if (AC) {
+          AUDIO.ctx = new AC(); AUDIO.master = AUDIO.ctx.createGain();
+          AUDIO.master.gain.value = .82; AUDIO.master.connect(AUDIO.ctx.destination);
+          AUDIO.musicBus = AUDIO.ctx.createGain(); AUDIO.musicBus.gain.value = .72; AUDIO.musicBus.connect(AUDIO.master);
+          AUDIO.sfxBus = AUDIO.ctx.createGain(); AUDIO.sfxBus.gain.value = .9; AUDIO.sfxBus.connect(AUDIO.master);
+        }
       }
-      if (AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume().catch(() => {});
+      if (AUDIO.ctx && AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume().catch(() => {});
       AUDIO.unlocked = true;
-      if (AUDIO.track < 0) chooseLobbyTrack();
-      if (!AUDIO.timer) AUDIO.timer = setInterval(lobbyMusicTick, 40);
+      if (!AUDIO.timer) AUDIO.timer = setInterval(lobbyMusicTick, 400);
       return true;
     } catch (_) { return false; }
   }
@@ -1248,65 +1261,15 @@
   }
 
   function lobbyMusicTick() {
-    if (!AUDIO.ctx || !AUDIO.unlocked || !AUDIO.music || G.state !== 'lobby' || document.hidden) return;
-    if (AUDIO.track < 0) chooseLobbyTrack();
-    const song = LOBBY_TRACKS[AUDIO.track], c = AUDIO.ctx;
-    const now = c.currentTime + .018;
-    if (now < AUDIO.nextAt) return;
-    const beat = 60 / song.bpm, step = AUDIO.step % 16, bar = Math.floor(AUDIO.step / 16) % 4;
-    const note = song.notes[step], root = song.bass[bar], bus = AUDIO.musicBus;
-    const kick = () => { tone(song.kind === 'techno' ? 48 : 58, .24, 'sine', .22, now, bus); tone(105, .075, 'triangle', .055, now, bus); };
-    const snare = () => { noiseHit(.16, .12, now, bus, song.kind === 'industrial' ? 1100 : 2600); tone(185, .09, 'triangle', .045, now, bus); };
-    switch (song.kind) {
-      case 'cinematic':
-        // Accords larges et notes longues, comme une bande-annonce.
-        if (step % 4 === 0) { [1,1.25,1.5].forEach((r,i) => tone(root*r, beat*1.9, 'sawtooth', .025, now, bus)); kick(); }
-        tone(note, beat*1.55, step%4===0?'sawtooth':'triangle', .045, now, bus);
-        if (step % 8 === 4) snare();
-        break;
-      case 'ambient':
-        // Piano doux simulé par des harmoniques qui s'éteignent lentement.
-        if (step % 4 === 0) { tone(root, beat*3.5, 'sine', .15, now, bus); tone(root*1.5, beat*3, 'sine', .055, now, bus); }
-        tone(note, beat*1.7, 'sine', .07, now, bus);
-        if (step % 8 === 0) tone(note*2, beat*1.2, 'triangle', .018, now+.04, bus);
-        break;
-      case 'synthwave':
-        tone(note, beat*.24, 'square', .035, now, bus); tone(note*2, beat*.18, 'sawtooth', .014, now+.08, bus);
-        tone(root, beat*.42, 'sawtooth', .14, now, bus);
-        if (step%4===0) kick(); if (step%4===2) snare();
-        if (step%2===1) noiseHit(.035,.018,now,bus,9000,'highpass');
-        break;
-      case 'techno':
-        tone(root, beat*.8, 'sawtooth', .17, now, bus); tone(note, beat*.3, 'square', .026, now, bus);
-        if (step%4===0) kick(); if (step%4===2) snare();
-        if (step%2===1) tone(1300, .035, 'square', .018, now, bus);
-        break;
-      case 'march':
-        if (step%4===0 || step%4===2) { kick(); tone(root*2, .13, 'triangle', .07, now, bus); }
-        if (step%4===2) snare();
-        tone(note, beat*.72, 'sawtooth', .045, now, bus);
-        if (step%8===0) [1,1.25,1.5].forEach(r=>tone(note*r,beat*.9,'triangle',.018,now,bus));
-        break;
-      case 'breakbeat':
-        tone(note, beat*.22, 'square', .045, now, bus); tone(root, beat*.48, 'sawtooth', .19, now, bus);
-        if ([0,3,6,10,12].includes(step)) kick(); if ([4,12,15].includes(step)) snare();
-        if (step%2===1) noiseHit(.045,.025,now,bus,7000,'highpass');
-        break;
-      case 'industrial':
-        tone(root, beat*.65, 'sawtooth', .19, now, bus); tone(note, beat*.18, 'square', .025, now, bus);
-        if (step%4===0) { kick(); noiseHit(.12,.09,now+.025,bus,650,'lowpass'); }
-        if (step%4===2) { snare(); tone(90,.13,'square',.035,now,bus); }
-        break;
-      case 'epic':
-        if (step%4===0) { kick(); [1,1.25,1.5].forEach(r=>tone(root*r,beat*1.7,'sawtooth',.028,now,bus)); }
-        tone(note, beat*.85, 'triangle', .055, now, bus);
-        if (step%4===2) snare();
-        if (step%8===6) tone(note*2,beat*.5,'sawtooth',.02,now,bus);
-        break;
+    if (!AUDIO.player) return;
+    if (G.state === 'lobby' && AUDIO.music && !document.hidden) {
+      if (AUDIO.player.paused) {
+        const promise = AUDIO.player.play();
+        if (promise && promise.catch) promise.catch(() => {});
+      }
+    } else if (!AUDIO.player.paused) {
+      AUDIO.player.pause();
     }
-    AUDIO.nextAt = now + beat / (song.kind === 'breakbeat' ? 2 : 1);
-    AUDIO.step++;
-    if (AUDIO.step >= 64 && AUDIO.auto) chooseLobbyTrack();
   }
   // Sons de tir synthétisés : chaque modèle possède sa propre signature sonore.
   const SHOT_PROFILES = {
@@ -3464,7 +3427,7 @@
   $('quit').addEventListener('click', () => { if (ONLINE) leaveMatch(); else { const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); showLobby(); } });
   $('play').addEventListener('click', () => start());
   $('sfxToggle').addEventListener('click', () => { AUDIO.sfx = !AUDIO.sfx; audioReady(); $('sfxToggle').textContent = 'Effets sonores : ' + (AUDIO.sfx ? 'ON' : 'OFF'); $('sfxToggle').setAttribute('aria-pressed', String(AUDIO.sfx)); });
-  $('musicToggle').addEventListener('click', () => { AUDIO.music = !AUDIO.music; audioReady(); $('musicToggle').textContent = 'Musique du lobby : ' + (AUDIO.music ? 'ON' : 'OFF') + (AUDIO.track >= 0 ? ' · ' + LOBBY_TRACKS[AUDIO.track].name : ''); $('musicToggle').setAttribute('aria-pressed', String(AUDIO.music)); renderSocialMusic(); });
+  $('musicToggle').addEventListener('click', () => { AUDIO.music = !AUDIO.music; audioReady(); $('musicToggle').textContent = 'Musique du lobby : ' + (AUDIO.music ? 'ON' : 'OFF') + (AUDIO.track >= 0 ? ' · ' + LOBBY_TRACKS[Math.max(0, Math.min(AUDIO.track, LOBBY_TRACKS.length - 1))].name : ''); $('musicToggle').setAttribute('aria-pressed', String(AUDIO.music)); renderSocialMusic(); });
   $('socialMusicList').addEventListener('click', e => {
     const button = e.target.closest('[data-music]'); if (!button) return;
     selectLobbyMusic(button.dataset.music);
@@ -3475,7 +3438,7 @@
     if (AUDIO.auto) chooseLobbyTrack();
     else { AUDIO.track = Number(value); AUDIO.step = 0; AUDIO.nextAt = 0; }
     audioReady();
-    const name = AUDIO.track >= 0 ? LOBBY_TRACKS[AUDIO.track].name : 'Aléatoire';
+    const name = AUDIO.track >= 0 ? LOBBY_TRACKS[Math.max(0, Math.min(AUDIO.track, LOBBY_TRACKS.length - 1))].name : 'Aléatoire';
     $('musicToggle').textContent = 'Musique du lobby : ' + (AUDIO.music ? 'ON' : 'OFF') + ' · ' + name;
   });
   document.addEventListener('pointerdown', () => { if (G.state === 'lobby') audioReady(); }, { passive: true });
