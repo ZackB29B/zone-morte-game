@@ -2894,6 +2894,7 @@
 
   let endCinematicAudio = null;
   let endMovieTimer = null;
+  let endMovieActionsTimer = null;
   function playEndCinematic(win, duelRoundNumber = null) {
     const roundResult = Number.isInteger(duelRoundNumber);
     const roundTitle = roundResult ? `MANCHE ${duelRoundNumber} ${win ? 'GAGNÉE' : 'PERDUE'}` : null;
@@ -2901,6 +2902,17 @@
     const old = over.querySelector('.end-movie');
     if (old) old.remove();
     if (endMovieTimer) { clearTimeout(endMovieTimer); endMovieTimer = null; }
+    if (endMovieActionsTimer) { clearTimeout(endMovieActionsTimer); endMovieActionsTimer = null; }
+    // Les commandes de fin restent masquées pendant la cinématique et
+    // encore cinq secondes après sa disparition complète.
+    const actionBar = over.querySelector('.card .modes');
+    if (actionBar) {
+      actionBar.style.opacity = '0';
+      actionBar.style.visibility = 'hidden';
+      actionBar.style.pointerEvents = 'none';
+      actionBar.style.transform = 'translateY(10px)';
+      actionBar.style.transition = 'opacity .45s ease, transform .45s ease';
+    }
     const modeName = MODES[SAVE.mode] ? MODES[SAVE.mode].n.toUpperCase() : 'MISSION';
     const movie = document.createElement('div');
     movie.className = 'end-movie ' + (win ? 'win' : 'loss');
@@ -2946,7 +2958,21 @@
     } catch (_) {}
     endMovieTimer = setTimeout(() => {
       movie.classList.add('em-out');
-      setTimeout(() => movie.remove(), 650);
+      setTimeout(() => {
+        movie.remove();
+        endMovieActionsTimer = setTimeout(() => {
+          const bar = over.querySelector('.card .modes');
+          if (bar) {
+            bar.style.visibility = 'visible';
+            bar.style.pointerEvents = 'auto';
+            requestAnimationFrame(() => {
+              bar.style.opacity = '1';
+              bar.style.transform = 'translateY(0)';
+            });
+          }
+          endMovieActionsTimer = null;
+        }, 5000);
+      }, 650);
       endMovieTimer = null;
     }, 3900);
   }
