@@ -492,13 +492,12 @@
   @media(max-width:420px){.bp-hero{padding:12px}.bp-level{min-width:76px}.bp-level strong{font-size:30px}.bp-hero p{max-width:220px}.pro-banner{padding:14px}}
 
   /* Cinématique d'insertion Battle Royale */
-  #brIntro{position:absolute;inset:0;z-index:80;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#26363b 0%,#101719 42%,#050708 100%);color:#f0eadc;text-align:center;--intro-accent:#d4a537;}
+  #brIntro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 50% 45%,color-mix(in srgb,var(--intro-accent) 19%,#172329) 0%,#0b1217 48%,#020405 100%);color:#f0eadc;text-align:center;--intro-accent:#d4a537;}
   #brIntro[hidden]{display:none}
-  #brIntro:before,#brIntro:after{content:"";position:absolute;inset:-40%;border:1px solid color-mix(in srgb,var(--intro-accent) 24%,transparent);transform:rotate(-18deg);animation:brSweep 12s linear infinite;pointer-events:none}
-  #brIntro:after{transform:rotate(18deg);animation-direction:reverse;border-color:#c49b4b33}
-  #brIntro{background:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--intro-accent) 20%,#172329) 0%,#0b1217 48%,#030608 100%)}
-  #brIntro .bri-grid{position:absolute;inset:0;opacity:.19;background-image:linear-gradient(#9bb9bd22 1px,transparent 1px),linear-gradient(90deg,#9bb9bd22 1px,transparent 1px);background-size:54px 54px;mask-image:radial-gradient(ellipse,#000 15%,transparent 78%);animation:briGrid 18s linear infinite}
-  #brIntro .bri-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#020608b8,transparent 24%,transparent 76%,#020608b8),linear-gradient(0deg,#02060888,transparent 35%,#02060855);pointer-events:none}
+  #brIntro:before,#brIntro:after{content:"";position:absolute;inset:-32%;border:1px solid color-mix(in srgb,var(--intro-accent) 24%,transparent);transform:rotate(-18deg);animation:brSweep 18s linear infinite;pointer-events:none}
+  #brIntro:after{transform:rotate(18deg);animation-direction:reverse;border-color:#c49b4b33;inset:-45%}
+  #brIntro .bri-grid{position:absolute;inset:0;opacity:.16;background-image:linear-gradient(#9bb9bd22 1px,transparent 1px),linear-gradient(90deg,#9bb9bd22 1px,transparent 1px);background-size:58px 58px;mask-image:radial-gradient(ellipse,#000 12%,transparent 78%);animation:briGrid 24s linear infinite}
+  #brIntro .bri-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#020608c9,transparent 28%,transparent 72%,#020608c9),linear-gradient(0deg,#020608a8,transparent 35%,#02060870);pointer-events:none}
   .bri-weapon{position:absolute;z-index:1;width:min(34vw,480px);height:auto;opacity:.62;filter:drop-shadow(0 0 16px color-mix(in srgb,var(--intro-accent) 32%,transparent));pointer-events:none;animation:briWeaponFloat 6s ease-in-out infinite alternate}
   .bri-weapon.left{left:-3.5%;top:50%;transform:translateY(-50%) rotate(-12deg)}
   .bri-weapon.right{right:-3.5%;top:50%;transform:translateY(-50%) scaleX(-1) rotate(-12deg);animation-delay:-2.5s}
@@ -506,14 +505,14 @@
   .bri-weapon .gun-main{fill:#101a20;stroke:#8b9ba0;stroke-width:2.2;stroke-linejoin:round}
   .bri-weapon .gun-detail{fill:#263943;stroke:var(--intro-accent);stroke-width:1.6}
   .bri-weapon .gun-line{fill:none;stroke:#c4d0d0;stroke-width:1.4;opacity:.72}
-  .bri-content{position:relative;z-index:2;width:min(760px,90vw);padding:clamp(22px,4vw,48px);border:1px solid color-mix(in srgb,var(--intro-accent) 38%,transparent);background:linear-gradient(135deg,#0b141bd9,#101a20a8);box-shadow:0 20px 90px #0009,inset 0 0 45px #ffffff08;backdrop-filter:blur(8px);animation:brReveal .8s both}
+  .bri-content{position:relative;z-index:2;width:min(780px,90vw);padding:clamp(26px,4.5vw,56px);border:1px solid color-mix(in srgb,var(--intro-accent) 48%,#53616a);border-radius:3px;background:linear-gradient(135deg,#0b141bf2,#101a20e8);box-shadow:0 24px 100px #000b,0 0 70px color-mix(in srgb,var(--intro-accent) 12%,transparent),inset 0 0 45px #ffffff08;backdrop-filter:blur(14px);animation:brReveal .65s cubic-bezier(.2,.8,.2,1) both}
   .bri-content:before,.bri-content:after{content:"";position:absolute;width:48px;height:3px;background:var(--intro-accent);box-shadow:0 0 16px var(--intro-accent)}
   .bri-content:before{top:-1px;left:-1px}.bri-content:after{right:-1px;bottom:-1px}
-  .bri-kicker{font:600 11px var(--mono);letter-spacing:.42em;color:var(--intro-accent)}
-  .bri-title{font:700 clamp(58px,13vw,118px)/.8 var(--display);letter-spacing:.04em;margin:20px 0 12px;text-shadow:0 0 32px color-mix(in srgb,var(--intro-accent) 35%,transparent)}
-  .bri-sub{font:12px var(--mono);letter-spacing:.2em;color:#aab8b8}
-  .bri-line{height:2px;background:#ffffff20;margin:30px auto 16px;max-width:480px;overflow:hidden}
-  .bri-line i{display:block;width:100%;height:100%;background:var(--intro-accent);transform:scaleX(0);transform-origin:left;animation:brLoad 4.2s linear forwards;box-shadow:0 0 15px var(--intro-accent)}
+  .bri-kicker{font:600 10px var(--mono);letter-spacing:.34em;color:var(--intro-accent);text-shadow:0 0 18px color-mix(in srgb,var(--intro-accent) 45%,transparent)}
+  .bri-title{font:700 clamp(58px,12vw,124px)/.86 var(--display);letter-spacing:.045em;margin:22px 0 16px;text-shadow:0 0 34px color-mix(in srgb,var(--intro-accent) 38%,transparent),0 5px 0 #0008}
+  .bri-sub{font:clamp(9px,1.15vw,12px) var(--mono);letter-spacing:.16em;line-height:1.7;color:#b5c2c3}
+  .bri-line{height:3px;background:#ffffff20;margin:28px auto 17px;max-width:500px;overflow:hidden;box-shadow:0 0 0 1px #0006}
+  .bri-line i{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--intro-accent),#fff1,var(--intro-accent));transform:scaleX(0);transform-origin:left;box-shadow:0 0 18px var(--intro-accent)}
   .bri-count{font:600 clamp(32px,7vw,56px) var(--display);color:var(--intro-accent);letter-spacing:.12em}
   .bri-skip{position:absolute;z-index:3;right:18px;bottom:18px;background:#172024;border:1px solid #68787d;color:#e7e1d3;padding:10px 16px;font:11px var(--mono);letter-spacing:.12em}
   .bri-corner{position:absolute;z-index:2;left:24px;top:24px;color:#b9c9cc;font:10px var(--mono);letter-spacing:.2em;text-align:left;line-height:1.9}
@@ -525,7 +524,8 @@
   @keyframes brReveal{from{opacity:0;transform:scale(1.08);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
   @keyframes brLoad{to{transform:scaleX(1)}}
   @keyframes brFlash{0%,78%,100%{opacity:0}82%{opacity:.35}86%{opacity:0}}
-  @media(max-width:700px){.bri-weapon{width:48vw;opacity:.22}.bri-weapon.left{left:-22%;top:18%}.bri-weapon.right{right:-22%;top:78%}.bri-content{width:min(94vw,620px);padding:28px 16px}.bri-kicker{font-size:9px;letter-spacing:.22em}.bri-sub{font-size:9px;line-height:1.7}.bri-corner{left:12px;top:12px;font-size:8px}}
+  @media(max-width:700px){.bri-weapon{width:48vw;opacity:.16}.bri-weapon.left{left:-22%;top:18%}.bri-weapon.right{right:-22%;top:78%}.bri-content{width:min(94vw,620px);padding:30px 17px}.bri-kicker{font-size:8px;letter-spacing:.18em}.bri-title{margin:18px 0 12px}.bri-sub{font-size:9px;line-height:1.8;letter-spacing:.1em}.bri-line{margin:22px auto 14px}.bri-corner{left:12px;top:12px;font-size:8px}.bri-skip{right:12px;bottom:12px;padding:9px 12px}}
+  @media(max-height:520px){.bri-content{padding:14px 22px}.bri-title{font-size:clamp(44px,10vh,76px);margin:10px 0}.bri-line{margin:12px auto 8px}.bri-count{font-size:32px}.bri-corner{font-size:7px}.bri-weapon{opacity:.12}}
   @media(prefers-reduced-motion:reduce){#brIntro:before,#brIntro:after,#brIntro .bri-grid,.bri-content,.bri-line i,.bri-flash,.bri-weapon{animation-duration:.01ms!important}}
 
 
@@ -3272,7 +3272,7 @@
     $('again').focus();
   }
 
-  let brIntroTimer = null, brIntroDone = null, brIntroAudio = null;
+  let brIntroTimer = null, brIntroDone = null, brIntroAudio = null, brIntroRun = 0;
   function playIntroTone(freq, duration, type, volume) {
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -3280,10 +3280,11 @@
       brIntroAudio = brIntroAudio || new AC();
       if (brIntroAudio.state === 'suspended') brIntroAudio.resume();
       const o = brIntroAudio.createOscillator(), g = brIntroAudio.createGain();
-      o.type = type || 'sawtooth'; o.frequency.setValueAtTime(freq, brIntroAudio.currentTime);
-      o.frequency.exponentialRampToValueAtTime(Math.max(35, freq * .45), brIntroAudio.currentTime + duration);
-      g.gain.setValueAtTime(volume || .035, brIntroAudio.currentTime); g.gain.exponentialRampToValueAtTime(.001, brIntroAudio.currentTime + duration);
-      o.connect(g); g.connect(brIntroAudio.destination); o.start(); o.stop(brIntroAudio.currentTime + duration);
+      const now = brIntroAudio.currentTime;
+      o.type = type || 'sawtooth'; o.frequency.setValueAtTime(freq, now);
+      o.frequency.exponentialRampToValueAtTime(Math.max(35, freq * .45), now + duration);
+      g.gain.setValueAtTime(volume || .035, now); g.gain.exponentialRampToValueAtTime(.001, now + duration);
+      o.connect(g); g.connect(brIntroAudio.destination); o.start(now); o.stop(now + duration + .02);
     } catch (_) {}
   }
   const MODE_INTROS = {
@@ -3296,28 +3297,53 @@
   };
   function runBattleIntro(mode, done) {
     const panel = $('brIntro');
-    if (!panel) { done(); return; }
-    if (brIntroTimer) clearInterval(brIntroTimer);
+    if (!panel) { if (typeof done === 'function') done(); return; }
+    if (brIntroTimer) clearTimeout(brIntroTimer);
+    brIntroTimer = null;
+    const run = ++brIntroRun;
+    brIntroDone = typeof done === 'function' ? done : () => {};
     const cfg = MODE_INTROS[mode] || MODE_INTROS.br;
-    brIntroDone = done; panel.hidden = false;
+    panel.hidden = false;
     panel.style.setProperty('--intro-accent', cfg.color);
-    $('brIntroKicker').textContent = cfg.kicker; $('brIntroTitle').innerHTML = cfg.title;
-    $('brIntroSub').textContent = cfg.sub; $('brIntroFooter').textContent = cfg.footer;
-    const count = $('brIntroCount'); let left = 4;
+    $('brIntroKicker').textContent = cfg.kicker;
+    $('brIntroTitle').innerHTML = cfg.title;
+    $('brIntroSub').textContent = cfg.sub;
+    $('brIntroFooter').textContent = cfg.footer;
+    const count = $('brIntroCount');
     count.textContent = '04';
-    playIntroTone(cfg.tone, .8, 'sawtooth', .045);
+    const bar = panel.querySelector('.bri-line i');
+    if (bar) {
+      bar.style.animation = 'none';
+      bar.style.transform = 'scaleX(0)';
+      void bar.offsetWidth;
+      bar.style.animation = 'brLoad 4.55s linear forwards';
+    }
+    playIntroTone(cfg.tone, .72, 'sawtooth', .04);
+    let left = 4;
     const finish = () => {
-      if (!brIntroDone) return;
-      clearInterval(brIntroTimer); brIntroTimer = null;
-      const callback = brIntroDone; brIntroDone = null; panel.hidden = true;
+      if (run !== brIntroRun || !brIntroDone) return;
+      if (brIntroTimer) clearTimeout(brIntroTimer);
+      brIntroTimer = null;
+      const callback = brIntroDone;
+      brIntroDone = null;
+      panel.hidden = true;
       callback();
     };
     $('brIntroSkip').onclick = finish;
-    brIntroTimer = setInterval(() => {
+    const tick = () => {
+      if (run !== brIntroRun || !brIntroDone) return;
       left--;
-      if (left > 0) { count.textContent = '0' + left; playIntroTone(cfg.tone + (4-left)*45, .22, 'triangle', .025); }
-      else { count.textContent = 'GO !'; playIntroTone(440, .5, 'sine', .06); clearInterval(brIntroTimer); brIntroTimer = setTimeout(finish, 420); }
-    }, 1000);
+      if (left > 0) {
+        count.textContent = '0' + left;
+        playIntroTone(cfg.tone + (4-left)*42, .2, 'triangle', .025);
+        brIntroTimer = setTimeout(tick, 1000);
+      } else {
+        count.textContent = 'GO !';
+        playIntroTone(440, .42, 'sine', .055);
+        brIntroTimer = setTimeout(finish, 520);
+      }
+    };
+    brIntroTimer = setTimeout(tick, 1000);
   }
 
   function start() {
