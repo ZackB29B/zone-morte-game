@@ -165,8 +165,9 @@
 
     const rect = gameCanvas.getBoundingClientRect();
 
-    const sx = screenX == null ? rect.width * .72 : screenX;
-    const sy = screenY == null ? rect.height * .5 : screenY;
+    let sx = screenX == null ? rect.width * .72 : screenX;
+    let sy = screenY == null ? rect.height * .5 : screenY;
+    if (screenX == null && window.ZM3D && window.ZM3D.on) { sx = rect.width / 2 + Math.cos(player.a) * 100; sy = rect.height / 2 + Math.sin(player.a) * 100; }
 
     const angle = Math.atan2(
       sy - rect.height / 2,
@@ -201,7 +202,13 @@
   });
 
   window.addEventListener('keydown', e => {
-    if (e.code === 'KeyG' && api.G.state === 'play' && !e.repeat) {
+    if (api.G.state !== 'play' || e.repeat) return;
+    const tg = e.target && e.target.tagName;
+    if (tg === 'INPUT' || tg === 'TEXTAREA') return;
+    if (window.ZM3D && window.ZM3D.on) {
+      if (e.code === 'KeyG') throwGrenade();
+      else if (e.code === 'KeyV') cycle();
+    } else if (e.code === 'KeyG') {
       cycle();
     }
   });
@@ -666,9 +673,9 @@
   };
 
   window.ZoneMorteGrenades = {
-    grenades,
-    fires,
-    clouds,
+    get grenades() { return grenades; },
+    get fires() { return fires; },
+    get clouds() { return clouds; },
     config: CFG
   };
 
