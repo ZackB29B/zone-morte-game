@@ -1854,16 +1854,15 @@
           c.stroke(); c.globalAlpha = 1; continue;
         }
         if (o.window) {
-          if (!o.glassBroken) {
-            c.fillStyle = 'rgba(86,190,218,.20)'; c.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
-            c.strokeStyle = 'rgba(220,248,255,.72)'; c.lineWidth = 1; c.beginPath();
-            if (o.w > o.h) { c.moveTo(o.x + o.w * .5, o.y + 3); c.lineTo(o.x + o.w * .5, o.y + o.h - 3); }
-            else { c.moveTo(o.x + 3, o.y + o.h * .5); c.lineTo(o.x + o.w - 3, o.y + o.h * .5); }
-            c.stroke();
-          }
-          c.strokeStyle = '#26363d'; c.lineWidth = 5; c.strokeRect(o.x + 1.5, o.y + 1.5, o.w - 3, o.h - 3);
-          c.strokeStyle = '#7c9ba4'; c.lineWidth = 1.5; c.strokeRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
-          c.globalAlpha = 1; continue;
+          c.strokeStyle='#26363d';c.lineWidth=5;c.strokeRect(o.x+1.5,o.y+1.5,o.w-3,o.h-3);
+          c.strokeStyle='#7c9ba4';c.lineWidth=1.5;c.strokeRect(o.x+3,o.y+3,o.w-6,o.h-6);
+          c.save();c.beginPath();c.rect(o.x+4,o.y+4,o.w-8,o.h-8);c.clip();
+          c.fillStyle='rgba(86,190,218,.20)';c.fillRect(o.x+4,o.y+4,o.w-8,o.h-8);
+          for(const h of (o.glassHoles||[])){c.save();c.globalCompositeOperation='destination-out';c.beginPath();c.arc(h.x,h.y,h.r,0,Math.PI*2);c.fill();c.restore();}
+          c.strokeStyle='rgba(226,249,255,.95)';c.lineWidth=1.1;
+          for(const h of (o.glassHits||[])){const n=Math.min(10,4+Math.floor(h.power/10)),reach=8+Math.min(18,h.power*.25);for(let j=0;j<n;j++){const a=h.seed+j*Math.PI*2/n;c.beginPath();c.moveTo(h.x,h.y);c.lineTo(h.x+Math.cos(a)*reach,h.y+Math.sin(a)*reach);c.stroke();}c.beginPath();c.arc(h.x,h.y,Math.min(7,2+h.power*.08),0,Math.PI*2);c.stroke();}
+          c.restore();continue;
+        }
         }
         c.fillStyle = o.door ? '#6b4f2a' : '#242a2e'; c.fillRect(o.x, o.y, o.w, o.h);
         c.fillStyle = o.door ? '#8a6a3b' : '#2d363b'; c.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
@@ -2110,12 +2109,12 @@
   function hitObs(x, y, lv) {
     for (const o of obs) {
       if (o.dead || o.open || (o.lv || 0) !== (lv || 0) || x <= o.x || x >= o.x + o.w || y <= o.y || y >= o.y + o.h) continue;
-      if (o.window && o.glassBroken) {
-        // Le trou laisse passer les tirs, mais les montants et la traverse restent solides.
+      if (o.window) {
         const frame = o.w > o.h
-          ? (y - o.y <= 3.5 || o.y + o.h - y <= 3.5 || Math.abs(x - (o.x + o.w / 2)) <= 1.5)
-          : (x - o.x <= 3.5 || o.x + o.w - x <= 3.5 || Math.abs(y - (o.y + o.h / 2)) <= 1.5);
-        if (!frame) continue;
+          ? (y-o.y<=3.5 || o.y+o.h-y<=3.5 || Math.abs(x-(o.x+o.w/2))<=1.5)
+          : (x-o.x<=3.5 || o.x+o.w-x<=3.5 || Math.abs(y-(o.y+o.h/2))<=1.5);
+        if (frame) return o;
+        if ((o.glassHoles||[]).some(h=>(x-h.x)**2+(y-h.y)**2<=h.r*h.r)) continue;
       }
       return o;
     }
@@ -2168,14 +2167,19 @@
     if (ONLINE && !NET.applying && by === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'b' });
     if (by && !by.bot) { playDoorBreakSound(); toast('Porte défoncée'); }
   }
-  function breakWindow(o, by) {
-    if (!o || o.dead || !o.window || o.glassBroken) return;
-    // Seul le carreau disparaît : le cadre et les montants restent en place.
-    o.glassBroken = true;
-    for (let i = 0; i < 22; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-250, 250), vy: rnd(-250, 250), life: rnd(.18, .62), col: i % 3 ? '#8fd5e8' : '#d8f4fa' });
-    for (let i = 0; i < 7; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-90, 90), vy: rnd(-90, 90), life: rnd(.25, .5), col: '#b7c5c8' });
-    if (ONLINE && !NET.applying && by === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'w' });
-    if (by === ents[0]) toast('Carreau brisé');
+  function breakWindow(o, by, hx, hy, damage) {
+    if (!o || o.dead || !o.window) return;
+    const x=Number.isFinite(hx)?hx:o.x+o.w*.5, y=Number.isFinite(hy)?hy:o.y+o.h*.5;
+    o.glassHits=o.glassHits||[]; o.glassHoles=o.glassHoles||[];
+    let hit=o.glassHits.find(h=>Math.hypot(h.x-x,h.y-y)<13);
+    if(!hit){hit={x,y,power:0,seed:Math.random()*6.28};o.glassHits.push(hit);}
+    hit.power+=Math.max(1,damage||15);
+    if(hit.power>=30&&!o.glassHoles.some(h=>Math.hypot(h.x-x,h.y-y)<15)){
+      const radius=Math.min(17,8+hit.power*.16);o.glassHoles.push({x,y,r:radius});
+      for(let i=0;i<10;i++)parts.push({x,y,vx:rnd(-170,170),vy:rnd(-170,170),life:rnd(.2,.55),col:i%2?'#a8e3f0':'#e5fbff'});
+      if(by===ents[0])toast('Un morceau de vitre éclate');
+    }
+    if(ONLINE&&!NET.applying&&by===ents[0])netEmit('door',{i:obs.indexOf(o),t:'w',x,y,d:damage||15});
   }
 
   function mkEnt(x, y, bot, name, wk) {
@@ -3252,7 +3256,7 @@
         if (ho && b.z !== undefined && b.z > objH(ho)) ho = null;
         if (ho && ho === b.penDoor) ho = null; else if (!ho) b.penDoor = null;
         if (ho || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) {
-          if (ho && ho.window) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakWindow(ho, b.own); dead = true; break; }
+          if (ho && ho.window) { breakWindow(ho,b.own,b.x,b.y,b.dmg||15); dead=true; break; }
           if (ho && ho.door && !ho.open && !b.vis) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakDoor(ho, b.own); }
           if (ho && ho.door && !b.pen) { b.pen = 1; b.penDoor = ho; b.dmg = (b.dmg || 0) * .5; }
           else if (ho && !ho.door && !ho.window && !b.rico && ricochet(b, ho, dt / ns)) { /* ricochet */ }
@@ -3361,16 +3365,15 @@
         ctx.stroke(); ctx.lineCap = 'butt'; continue;
       }
       if (o.window) {
-          if (!o.glassBroken) {
-            ctx.fillStyle = 'rgba(86,190,218,.20)'; ctx.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
-            ctx.strokeStyle = 'rgba(220,248,255,.72)'; ctx.lineWidth = 1; ctx.beginPath();
-            if (o.w > o.h) { ctx.moveTo(o.x + o.w * .5, o.y + 3); ctx.lineTo(o.x + o.w * .5, o.y + o.h - 3); }
-            else { ctx.moveTo(o.x + 3, o.y + o.h * .5); ctx.lineTo(o.x + o.w - 3, o.y + o.h * .5); }
-            ctx.stroke();
-          }
-          ctx.strokeStyle = '#26363d'; ctx.lineWidth = 5; ctx.strokeRect(o.x + 1.5, o.y + 1.5, o.w - 3, o.h - 3);
-          ctx.strokeStyle = '#7c9ba4'; ctx.lineWidth = 1.5; ctx.strokeRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
-          continue;
+          ctx.strokeStyle='#26363d';ctx.lineWidth=5;ctx.strokeRect(o.x+1.5,o.y+1.5,o.w-3,o.h-3);
+          ctx.strokeStyle='#7c9ba4';ctx.lineWidth=1.5;ctx.strokeRect(o.x+3,o.y+3,o.w-6,o.h-6);
+          ctx.save();ctx.beginPath();ctx.rect(o.x+4,o.y+4,o.w-8,o.h-8);ctx.clip();
+          ctx.fillStyle='rgba(86,190,218,.20)';ctx.fillRect(o.x+4,o.y+4,o.w-8,o.h-8);
+          for(const h of (o.glassHoles||[])){ctx.save();ctx.globalCompositeOperation='destination-out';ctx.beginPath();ctx.arc(h.x,h.y,h.r,0,Math.PI*2);ctx.fill();ctx.restore();}
+          ctx.strokeStyle='rgba(226,249,255,.95)';ctx.lineWidth=1.1;
+          for(const h of (o.glassHits||[])){const n=Math.min(10,4+Math.floor(h.power/10)),reach=8+Math.min(18,h.power*.25);for(let j=0;j<n;j++){const a=h.seed+j*Math.PI*2/n;ctx.beginPath();ctx.moveTo(h.x,h.y);ctx.lineTo(h.x+Math.cos(a)*reach,h.y+Math.sin(a)*reach);ctx.stroke();}ctx.beginPath();ctx.arc(h.x,h.y,Math.min(7,2+h.power*.08),0,Math.PI*2);ctx.stroke();}
+          ctx.restore();continue;
+        }
         }
         ctx.fillStyle = '#b66b24'; ctx.fillRect(-15, -3, 30, 22); ctx.strokeStyle = '#ffb34e'; ctx.lineWidth = 3; ctx.strokeRect(-15, -3, 30, 22);
         ctx.fillStyle = '#402b1a'; ctx.fillRect(-3, -3, 6, 22); ctx.fillRect(-15, 5, 30, 5);
@@ -4335,7 +4338,7 @@
   }
   function onDoor(m) {
     if (!NET.inMatch || !m) return; const o = obs[m.i]; if (!o) return;
-    if (m.t === 'w' && o.window) { NET.applying = true; breakWindow(o, null); NET.applying = false; return; }
+    if (m.t === 'w' && o.window) { NET.applying=true; breakWindow(o,null,m.x,m.y,m.d); NET.applying=false; return; }
     if (!o.door) return;
     if (m.t === 'o') { if (!o.open) playDoorOpenSound(); o.open = true; o.openT = G.time; } else { NET.applying = true; playDoorBreakSound(); breakDoor(o, null); NET.applying = false; }
   }
