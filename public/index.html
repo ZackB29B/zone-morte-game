@@ -2158,10 +2158,22 @@
     openChest(c, s, false);
     if (ONLINE) netEmit('ch', { i: chests.indexOf(c), s });
   }
+  function openDoor(o, by, slam) {
+    if (o.open) return;
+    o.open = true; o.openT = 0; o.broken = false;
+    o.swingDir = (by && by.x < o.x + o.w / 2) ? 1 : -1;
+    // Marche : ouverture contrôlée. Sprint : le choc pousse le battant d'un seul coup.
+    o.openSpeed = slam ? 9 : 1.65;
+    o.slam = !!slam;
+    if (by && !by.bot) {
+      if (!slam) playDoorOpenSound();
+      else playDoorBreakSound();
+    }
+    if (ONLINE && !NET.applying && by === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'o', s: !!slam });
+  }
   function breakDoor(o, by) {
     if (o.broken) return;
-    // La porte reste visible : elle pivote depuis ses gonds au lieu de disparaître.
-    o.broken = true; o.open = true; o.openT = 0; o.hp = 0;
+    o.broken = true; o.open = true; o.openT = 0; o.openSpeed = 7; o.hp = 0;
     o.swingDir = (by && by.x < o.x + o.w / 2) ? 1 : -1;
     for (let i = 0; i < 10; i++) parts.push({
       x: o.x + o.w / 2, y: o.y + o.h / 2,
@@ -2443,8 +2455,7 @@
       const dx = e.x - cx, dy = e.y - cy, d2 = dx * dx + dy * dy;
       if (d2 < e.r * e.r) {
         if (o.door) {
-          if (e.sprint) { breakDoor(o, e); continue; }
-          o.open = true; if (!e.bot) playDoorOpenSound(); if (ONLINE && e === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'o' }); continue;
+          openDoor(o, e, !!e.sprint); continue;
           
         }
         if (d2 > .0001) { const d = Math.sqrt(d2), p = e.r - d; e.x += dx / d * p; e.y += dy / d * p; }
@@ -3237,7 +3248,7 @@
     }
     // Ouverture progressive des portes : le panneau prend de l'élan comme poussé par le joueur.
     for (const o of obs) if (o.door && o.open && (o.openT || 0) < 1) {
-      o.openT = Math.min(1, (o.openT || 0) + dt * (o.broken ? 1.35 : 2.1));
+      o.openT = Math.min(1, (o.openT || 0) + dt * (o.openSpeed || (o.broken ? 7 : 1.65)));
     }
     for (let i = parts.length - 1; i >= 0; i--) {
       const q = parts[i]; q.x += q.vx * dt; q.y += q.vy * dt;
@@ -4402,7 +4413,7 @@
   }
   function onDoor(m) {
     if (!NET.inMatch || !m) return; const o = obs[m.i]; if (!o || !o.door) return;
-    if (m.t === 'o') { if (!o.open) playDoorOpenSound(); o.open = true; } else { NET.applying = true; playDoorBreakSound(); breakDoor(o, null); NET.applying = false; }
+    if (m.t === 'o') { if (!o.open) { NET.applying = true; openDoor(o, null, !!m.s); NET.applying = false; } } else { NET.applying = true; playDoorBreakSound(); breakDoor(o, null); NET.applying = false; }
   }
   function onPk(m) { if (!NET.inMatch || !m) return; const i = loot.findIndex(l => l.id === m.id); if (i >= 0) loot.splice(i, 1); }
   function onWeaponDrop(m) {
