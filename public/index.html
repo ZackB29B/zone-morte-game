@@ -4776,6 +4776,33 @@
           rbox(l.x + Math.cos(ang), bobY + 5.7, l.y + Math.sin(ang), 5, .8, 1.2, ang, accent);
         }
         rbox(l.x, bobY + 7, l.y, 2.2, 1, 2.2, 0, accent);
+      } else if (['grenade','incend','flash','smoke'].includes(l.k)) {
+        const bob = bobY, rot = ang + Math.PI / 2;
+        rbox(l.x, .5, l.y, 8, .7, 6, rot, col('#080a0b',.8));
+        if (l.k === 'incend') {
+          // Bouteille incendiaire fictive, silhouette immédiatement reconnaissable et stylisée.
+          rbox(l.x, bob + 1, l.y, 3.8, 2.2, 3.8, rot, col('#294d45',1.25));
+          rbox(l.x, bob + 3.2, l.y, 3.1, 5.2, 3.1, rot, col('#527b62',1.2));
+          rbox(l.x, bob + 8.3, l.y, 1.7, 2.5, 1.7, rot, col('#527b62',1.2));
+          rbox(l.x, bob + 10.8, l.y, 2.1, 1.2, 2.1, rot, col('#b7b2a0',1.3));
+          rbox(l.x, bob + 13, l.y, 1.2, 3.5, 1.2, rot, col('#ff8a32',1.7));
+          rbox(l.x, bob + 15.8, l.y, .7, 2.3, .7, rot, col('#ffe08a',2));
+        } else if (l.k === 'flash') {
+          rbox(l.x, bob + 1, l.y, 3.2, 1.8, 3.2, rot, col('#c8c9bc',1.3));
+          rbox(l.x, bob + 4.5, l.y, 3, 5.5, 3, rot, col('#d8d8c8',1.3));
+          rbox(l.x, bob + 10, l.y, 3.4, 1.5, 3.4, rot, col('#e8dca0',1.5));
+          rbox(l.x, bob + 7, l.y + 3.1, .7, 2.5, .7, rot, col('#8e9b91'));
+        } else if (l.k === 'smoke') {
+          rbox(l.x, bob + 1, l.y, 3.8, 1.8, 3.8, rot, col('#626c70',1.2));
+          rbox(l.x, bob + 5, l.y, 3.6, 6.5, 3.6, rot, col('#a2abad',1.25));
+          rbox(l.x, bob + 10.8, l.y, 3.9, 1.5, 3.9, rot, col('#4b5559',1.3));
+          rbox(l.x, bob + 7, l.y + 3.4, .8, 3.2, .8, rot, col('#d0d5d3'));
+        } else {
+          rbox(l.x, bob + 1, l.y, 3.8, 1.8, 3.8, rot, col('#3b4939',1.3));
+          rbox(l.x, bob + 5, l.y, 3.5, 6, 3.5, rot, col('#596c4c',1.25));
+          rbox(l.x, bob + 10.5, l.y, 3.9, 1.5, 3.9, rot, col('#303a30',1.3));
+          rbox(l.x, bob + 7, l.y + 3.3, .7, 3.4, .7, rot, col('#a9a58b'));
+        }
       } else {
         const c = col((LOOTC && LOOTC[l.k]) || '#ffd36b');
         rbox(l.x, 1, l.y, 9, 2, 9, 0, c); rbox(l.x, 3.2, l.y, 5, 2, 5, 0, accent);
@@ -4804,7 +4831,30 @@
     if (ZG) {
       for (const f of ZG.fires) { if (!inR(f.x, f.y) || (f.lv || 0) !== (p.lv || 0)) continue; const fl = f.life / (f.max || 1); for (let i = 0; i < 9; i++) { const aa = i * .7 + now / 400, rr = f.r * (.15 + (i % 4) * .22), hh = 6 + 16 * Math.abs(Math.sin(now / 130 + i * 2)) * fl; rbox(f.x + Math.cos(aa) * rr, 0, f.y + Math.sin(aa) * rr, 5, hh, 5, aa, col(i % 2 ? '#ff7a2a' : '#ffc14a', 1.6)); } }
       for (const c of ZG.clouds) { if (!inR(c.x, c.y)) continue; const fl = Math.min(1, c.life / 2), rr = (c.r || 20) * .55; for (let i = 0; i < 7; i++) { const aa = i * 2.4 + now / 3000; rbox(c.x + Math.cos(aa) * rr * .8, 0, c.y + Math.sin(aa) * rr * .8, rr * (.6 + .1 * (i % 3)) * fl, 70 + (i % 3) * 22, rr * .6 * fl, aa, col(c.type === 'smoke' ? '#8d9293' : '#d9d9c8', 1.1)); } }
-      for (const q of ZG.grenades) { if (!inR(q.x, q.y)) continue; const hh = Math.max(2, q.z || 8); rbox(q.x, hh, q.y, 3, hh + 7, 2.2, q.t * 6, col(q.type === 'smoke' ? '#8d9293' : q.type === 'flash' ? '#d9d9c8' : q.type === 'incend' ? '#ff6b35' : '#4a5a3a', 1.3)); }
+      for (const q of ZG.grenades) {
+        if (!inR(q.x, q.y)) continue;
+        const hh = Math.max(2, q.z || 8), spin = q.t * 7.5;
+        // Props 3D distincts, volontairement stylisés pour rester lisibles en jeu.
+        if (q.type === 'incend') {
+          rbox(q.x, hh, q.y, 3.1, hh + 3, 3.1, spin, col('#294d45',1.35));
+          rbox(q.x, hh + 3, q.y, 2.7, hh + 10, 2.7, spin, col('#527b62',1.3));
+          rbox(q.x, hh + 10, q.y, 1.3, hh + 13, 1.3, spin, col('#b7b2a0',1.35));
+          rbox(q.x, hh + 13, q.y, 1.2, hh + 18 + Math.sin(now/75)*2, 1.2, spin, col('#ff8a32',1.8));
+          rbox(q.x, hh + 18, q.y, .65, hh + 22 + Math.sin(now/65)*2, .65, spin, col('#ffe08a',2));
+        } else if (q.type === 'flash') {
+          rbox(q.x, hh, q.y, 3.1, hh + 2, 3.1, spin, col('#c8c9bc',1.3));
+          rbox(q.x, hh + 2, q.y, 2.8, hh + 10, 2.8, spin, col('#dedecf',1.35));
+          rbox(q.x, hh + 10, q.y, 3.3, hh + 12, 3.3, spin, col('#e8dca0',1.6));
+        } else if (q.type === 'smoke') {
+          rbox(q.x, hh, q.y, 3.6, hh + 2, 3.6, spin, col('#626c70',1.3));
+          rbox(q.x, hh + 2, q.y, 3.2, hh + 10, 3.2, spin, col('#a2abad',1.35));
+          rbox(q.x, hh + 10, q.y, 3.7, hh + 12, 3.7, spin, col('#4b5559',1.4));
+        } else {
+          rbox(q.x, hh, q.y, 3.6, hh + 2, 3.6, spin, col('#303a30',1.3));
+          rbox(q.x, hh + 2, q.y, 3.1, hh + 10, 3.1, spin, col('#596c4c',1.35));
+          rbox(q.x, hh + 10, q.y, 3.7, hh + 12, 3.7, spin, col('#303a30',1.4));
+        }
+      }
     }
     for (const c of S.chests || []) { if (!inR(c.x, c.y) || (c.lv || 0) !== (p.lv || 0)) continue; YO = c.lv ? LVH : 0; rbox(c.x, 0, c.y, 14, 12, 9, 0, col(c.open ? '#4a3a24' : '#7a5a2c')); rbox(c.x, 12, c.y, 14, 16, 9, 0, col('#b08a3a')); }
     for (const e of ents) {
@@ -4917,8 +4967,7 @@
     if (grenadeAnim && grenadeAnimT < 1 && !scoped) {
       const t = grenadeAnimT, ease = t * t * (3 - 2 * t);
       const flashThrow = grenadeAnim.type === 'flash';
-      // Flash : geste court en dessous de la main, à hauteur du bassin.
-      // Explosive, fumigène et incendiaire : grand mouvement bas depuis la hanche.
+      // Flash : lancer court à hauteur du bassin. Les autres : geste ample de lancer choisi.
       const startX = -25, startY = -30;
       const endX = flashThrow ? 13 : 18;
       const endY = flashThrow ? -8 : -2;
@@ -4935,8 +4984,22 @@
       if (release < 1) {
         const gx = hx + (flashThrow ? 9 : 12) * release;
         const gy = hy - 2 - release * (flashThrow ? 3 : 6);
-        const gc = grenadeAnim.type === 'flash' ? col('#e4dfc9',1.2) : grenadeAnim.type === 'smoke' ? col('#9da8aa',1.2) : grenadeAnim.type === 'incend' ? col('#df6a36',1.2) : col('#566348',1.2);
-        B(gx - 2.2, gy - 2.2, -20, gx + 2.2, gy + 2.2, -15, gc);
+        if (grenadeAnim.type === 'incend') {
+          // Bouteille incendiaire fictive : corps vert, collerette claire et flamme décorative.
+          B(gx - 2.4, gy - 2.5, -20, gx + 2.4, gy + 2.5, -15, col('#527b62',1.25));
+          B(gx - 1.2, gy + 2.5, -20, gx + 1.2, gy + 5.5, -15, col('#527b62',1.25));
+          B(gx - 1.6, gy + 5.5, -20, gx + 1.6, gy + 6.8, -15, col('#c7c1ad',1.4));
+          B(gx - .8, gy + 7, -20, gx + .8, gy + 10, -15, col('#ff8a32',1.8));
+        } else if (grenadeAnim.type === 'flash') {
+          B(gx - 2.2, gy - 2.2, -20, gx + 2.2, gy + 2.2, -15, col('#e4dfc9',1.3));
+          B(gx - 2.5, gy + 1.8, -20, gx + 2.5, gy + 3.2, -15, col('#d4c78c',1.4));
+        } else if (grenadeAnim.type === 'smoke') {
+          B(gx - 2.4, gy - 2.5, -20, gx + 2.4, gy + 2.5, -15, col('#9da8aa',1.3));
+          B(gx - 2.6, gy + 2.5, -20, gx + 2.6, gy + 4, -15, col('#626c70',1.4));
+        } else {
+          B(gx - 2.4, gy - 2.5, -20, gx + 2.4, gy + 2.5, -15, col('#566c4c',1.3));
+          B(gx - 2.6, gy + 2.5, -20, gx + 2.6, gy + 4, -15, col('#303a30',1.4));
+        }
       }
       // Le bras revient naturellement après le lâcher.
       if (retract > 0) B(hx - retract * 7 - 3, hy - retract * 8 - 2, -13, hx + 3, hy + 2, -5, col('#c7a58a',1));
