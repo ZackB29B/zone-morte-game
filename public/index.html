@@ -3299,6 +3299,34 @@
       ctx.strokeStyle = o.door ? '#b08a4a' : '#46525a'; ctx.lineWidth = 2; ctx.strokeRect(o.x, o.y, o.w, o.h);
     }
 
+    // Vitres dessinées directement sur les murs dans la vue 2D : elles disparaissent
+    // visuellement lorsqu'elles sont brisées, laissant un encadrement et un passage.
+    for (const b of blds) {
+      if (!b.windows || (p.lv && blds[p.bi] !== b)) continue;
+      for (const w of b.windows) {
+        const broken = !!(w.broken || (b.brokenWindows && b.brokenWindows[w.id]));
+        ctx.save(); ctx.translate(w.x, w.y);
+        if (w.axis === 'x') {
+          if (!broken) {
+            ctx.fillStyle = 'rgba(107,190,211,.78)'; ctx.fillRect(-14, -5, 28, 10);
+            ctx.strokeStyle = '#b9e8f2'; ctx.lineWidth = 2; ctx.strokeRect(-14, -5, 28, 10);
+            ctx.strokeStyle = 'rgba(235,250,255,.75)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-9, -3); ctx.lineTo(7, 3); ctx.stroke();
+          } else {
+            ctx.strokeStyle = '#65747a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-15, -6); ctx.lineTo(-15, 6); ctx.moveTo(15, -6); ctx.lineTo(15, 6); ctx.stroke();
+          }
+        } else {
+          if (!broken) {
+            ctx.fillStyle = 'rgba(107,190,211,.78)'; ctx.fillRect(-5, -14, 10, 28);
+            ctx.strokeStyle = '#b9e8f2'; ctx.lineWidth = 2; ctx.strokeRect(-5, -14, 10, 28);
+            ctx.strokeStyle = 'rgba(235,250,255,.75)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-3, 9); ctx.lineTo(3, -7); ctx.stroke();
+          } else {
+            ctx.strokeStyle = '#65747a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-6, -15); ctx.lineTo(6, -15); ctx.moveTo(-6, 15); ctx.lineTo(6, 15); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+    }
+
     for (const b of blds) {
       if (!b.st || (p.lv && blds[p.bi] !== b)) continue;
       const s = b.st;
