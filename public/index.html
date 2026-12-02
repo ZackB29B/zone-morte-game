@@ -1246,7 +1246,8 @@ body:not(.zm-playing) #tswap {
     duel:  { n: 'Duel', ent: 2, zs: .35, desc: 'Toi contre un seul ennemi, petite zone.' },
     train: { n: 'Entraînement', ent: 6, zs: 1, noZone: true, desc: '6 bots, sans zone, pour apprendre la carte.' },
     ranked: { n: 'Classé', ent: 16, zs: 1, desc: 'Parties compétitives : +25 points en victoire, −15 en défaite. Compte requis.' },
-    zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' }
+    zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
+    gun: { n: 'Gun Game', ent: 10, zs: .72, noZone: true, desc: 'Chaque élimination débloque automatiquement la prochaine arme. Premier à terminer la série : victoire.' }
   };
   const DIFF = [
     { n: 'Recrue',     desc: 'Tirent très mal et réagissent lentement. Armés de pistolets.', err: .32, turn: 2.2, dmg: .35, spd: 125, view: 380, spread: 2.2, hp: 70,  cd: 1.8, cone: 1.0,  hear: 140, ar: 0,   react: 1.6,  wk: [1, 0, 0] },
@@ -2405,6 +2406,10 @@ body:not(.zm-playing) #tswap {
       if (!ok) { e.lv = 0; e.bi = -1; }
     }
     }
+    // Gun Game hors ligne : tous les combattants commencent avec la même première arme.
+    if (!ONLINE && SAVE.mode === 'gun') {
+      for (const e of ents) { e.gunStage = 0; setGunGameWeapon(e, 0); }
+    }
     // Alliances dynamiques pour les bots en Battle Royale et Escouade rapide.
     // Le joueur reste dans sa propre équipe ; les bots forment des groupes de 2 à 3.
     if (!ONLINE && (SAVE.mode === 'br' || SAVE.mode === 'squad')) {
@@ -2599,9 +2604,29 @@ body:not(.zm-playing) #tswap {
     }
     circleTrack.angle = a;
   }
+  const GUN_GAME_ORDER = ['pistol','smg_mp5','rifle','shotgun','rifle_burst','smg_vector','shotgun_auto','rifle_scar','sniper','sniper_dragunov'];
+  function setGunGameWeapon(e, stage) {
+    const k = GUN_GAME_ORDER[Math.max(0, Math.min(GUN_GAME_ORDER.length - 1, stage))];
+    if (!e || !WP[k]) return;
+    const st = weaponStats(k);
+    e.cur = k; e.rlW = k;
+    e.ws = e.ws || {};
+    e.ws[k] = { mag: st.mag, res: st.mag * (e.bot ? 8 : 3) };
+    e.rl = 0; e.cd = Math.max(e.cd || 0, .18);
+  }
   function kill(e, by) {
     e.alive = false; e.hp = 0;
-    if (by && by !== e) { by.kills++; if(by===ents[0]) challengeAdvance('kills',1); }
+    if (by && by !== e) {
+      by.kills++;
+      if(by===ents[0]) challengeAdvance('kills',1);
+      if (!ONLINE && SAVE.mode === 'gun') {
+        by.gunStage = (by.gunStage || 0) + 1;
+        if (by.gunStage < GUN_GAME_ORDER.length) {
+          setGunGameWeapon(by, by.gunStage);
+          if (by === ents[0]) toast('Gun Game · arme ' + (by.gunStage + 1) + '/' + GUN_GAME_ORDER.length + ' : ' + WP[by.cur].n);
+        }
+      }
+    }
     if (by && by.bot && e.bot && (e._playerAssistDamage || 0) >= 8) askBotTeamUp(by);
     const alive = ents.filter(x => x.alive).length;
     feed(by && by !== e ? by.name + '  ›  ' + e.name : e.quit ? e.name + ' a quitté' : e.name + '  ›  la zone', by === ents[0]);
@@ -2614,7 +2639,10 @@ body:not(.zm-playing) #tswap {
     if (ONLINE && e === ents[0] && NET.sock) NET.sock.emit('dead', { b: by && by.nid ? by.nid : null, dr: dl.map(q => ({ x: q.x, y: q.y, k: q.k, lv: q.lv ? 1 : 0, bi: q.bi === undefined ? -1 : q.bi, id: q.id })) });
     for (let i = 0; i < 14; i++) parts.push({ x: e.x, y: e.y, vx: rnd(-160, 160), vy: rnd(-160, 160), life: rnd(.3, .7), col: e.bot ? '#b5473d' : '#6fc3d9' });
     if (e === ents[0]) { G.place = alive + 1; beginKillcam(by, e); endGame(false); }
-    else if (alive === 1 && ents[0].alive) { beginKillcam(by, e); endGame(true); }
+    else if (!ONLINE && SAVE.mode === 'gun') {
+      if (by && by.gunStage >= GUN_GAME_ORDER.length) { beginKillcam(by, e); endGame(by === ents[0]); }
+      else if (alive === 1 && ents[0].alive) { beginKillcam(by, e); endGame(true); }
+    } else if (alive === 1 && ents[0].alive) { beginKillcam(by, e); endGame(true); }
   }
   function endGame(win) {
     if (G.over) return; G.over = true; G.win = win; G.endT = killReplay ? (KC_DURATION / 1000 + .35) : (win ? .8 : 1.2); if (win) G.place = 1;
@@ -4374,7 +4402,7 @@ body:not(.zm-playing) #tswap {
       for (const m of NET.party.members) { const d = document.createElement('div'); d.textContent = (m.id === NET.party.host ? '★ ' : '· ') + m.name + (m.id === NET.id ? ' (toi)' : ''); pl.appendChild(d); }
       const host = NET.party.host === NET.id;
       const curMode = NET.party.mode || 'br';
-      $('npmodes').innerHTML = Object.keys(MODES).filter(k => k !== 'zombie' && k !== 'train').map(k => '<button type="button" class="opt" data-pm="' + k + '" aria-pressed="' + (curMode === k) + '" ' + (host ? '' : 'disabled') + '><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
+      $('npmodes').innerHTML = Object.keys(MODES).filter(k => k !== 'zombie' && k !== 'train' && k !== 'gun').map(k => '<button type="button" class="opt" data-pm="' + k + '" aria-pressed="' + (curMode === k) + '" ' + (host ? '' : 'disabled') + '><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
       $('nstart').hidden = !host; $('nstart').disabled = NET.party.members.length < 2; $('nwait').hidden = host;
       if (NET.rank) {
         let r = $('rankCard'); if (!r) { r = document.createElement('div'); r.id = 'rankCard'; r.className = 'note'; $('nparty').appendChild(r); }
