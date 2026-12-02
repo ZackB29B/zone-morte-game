@@ -1729,7 +1729,7 @@
     if (glassState) blds.forEach((b, i) => { b.brokenWindows = { ...(glassState[i] || {}) }; });
     const delta = Math.max(0, (st.B.t - st.A.t) * st.m / 1000);
     const replayBullets = st.A.bl.map(b => ({
-      ...b, x: b.x + b.vx * delta, y: b.y + b.vy * delta,
+      ...b, vis: true, x: b.x + b.vx * delta, y: b.y + b.vy * delta,
       z: Number.isFinite(b.z) ? b.z + (b.vz || 0) * delta - 45 * delta * delta : 40
     }));
     ZM3D.pitch = kcLerp(st.A.pitch || 0, st.B.pitch || st.A.pitch || 0, st.m);
