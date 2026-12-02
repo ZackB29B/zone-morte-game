@@ -3919,11 +3919,12 @@
   }
   async function enter(touch) {
     setMode(touch);
-    // On mobile, try to switch to fullscreen and lock landscape. Browsers may reject
-    // this unless it is triggered directly by a user tap, so failures are harmless.
+    // Les demandes d'orientation ne doivent jamais bloquer l'ouverture du jeu.
+    // Certains navigateurs mobiles laissent ces promesses en attente si l'appel
+    // ne vient pas directement d'un geste utilisateur.
     if (touch && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
-      try { if (!document.fullscreenElement && $('stage').requestFullscreen) await $('stage').requestFullscreen(); } catch (_) {}
-      try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (_) {}
+      try { if (!document.fullscreenElement && $('stage').requestFullscreen) $('stage').requestFullscreen().catch(() => {}); } catch (_) {}
+      try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); } catch (_) {}
     }
     try { const me = await api('/api/auth/me'); AUTH.user = me.username; await loadUserData(); showLobby(); }
     catch (e) { AUTH.user = null; showAuth(e.status !== 401); }
@@ -4487,7 +4488,10 @@
         }
       } catch (_) { /* Refus navigateur : la cinématique démarre tout de même. */ }
     };
+    let introFinished = false;
     const finishIntro = () => {
+      if (introFinished) return;
+      introFinished = true;
       el.classList.add('out');
       setTimeout(() => {
         stop();
@@ -4496,17 +4500,18 @@
         enter(mobile);
       }, 950);
     };
-    // On lance la demande de rotation immédiatement pendant l'écran noir.
-    const orientationAttempt = requestLandscape();
-    setTimeout(async () => {
-      await orientationAttempt;
+    // La demande paysage est lancée sans être attendue : elle ne peut plus figer
+    // l'écran d'accueil sur certains navigateurs Android.
+    requestLandscape();
+    setTimeout(() => {
       if (center) center.style.visibility = 'visible';
       if (scene) scene.style.visibility = 'visible';
       const press = $('btPress');
-      if (press) press.style.display = 'none';
-      // La cinématique commence seulement après la phase noire et la tentative paysage.
+      if (press) press.style.display = 'block';
+      // La cinématique démarre automatiquement, mais un toucher permet de la passer.
       setTimeout(finishIntro, 7600);
     }, blackDelay);
+    el.addEventListener('pointerdown', finishIntro, { once: true });
   })();
   requestAnimationFrame(loop);
 })();
