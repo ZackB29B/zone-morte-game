@@ -1697,6 +1697,82 @@
     if (!a) return null;
     return { ...(st.m < .5 ? a : b), x: kcLerp(a.x, b.x, st.m), y: kcLerp(a.y, b.y, st.m), a: kcAng(a.a, b.a, st.m) };
   }
+  // Killcam FPS 3D : raycasting perspective, caméra à hauteur des yeux du tireur.
+  function renderKillcamFPS(c, R, st, k, v, el, endPh, w, h, fdt) {
+    const fov = Math.PI * .39, baseA = k.a || 0;
+    const camA = baseA + (v && endPh > .15 ? Math.atan2(v.y - k.y, v.x - k.x) - baseA : 0) * Math.min(.35, endPh * .35);
+    const horizon = h * .43, maxD = 1050, cols = Math.max(180, Math.min(420, Math.floor(w * .42)));
+    const sky = c.createLinearGradient(0, 0, 0, horizon);
+    sky.addColorStop(0, '#101a23'); sky.addColorStop(1, '#68747a');
+    c.setTransform(1,0,0,1,0,0); c.fillStyle = sky; c.fillRect(0,0,w,horizon);
+    const floor = c.createLinearGradient(0,horizon,0,h);
+    floor.addColorStop(0,'#55534a'); floor.addColorStop(1,'#151817');
+    c.fillStyle=floor; c.fillRect(0,horizon,w,h-horizon);
+    const zbuf = new Float32Array(cols); const wallObs = new Array(cols);
+    const step = w / cols;
+    for(let i=0;i<cols;i++){
+      const ra=camA-fov/2+(i/(cols-1))*fov, dx=Math.cos(ra), dy=Math.sin(ra);
+      let hit=null, hx=k.x, hy=k.y, dist=maxD;
+      for(let d=8;d<maxD;d+=7){
+        const x=k.x+dx*d, y=k.y+dy*d;
+        const o=hitObs(x,y,k.lv);
+        if(o && !o.dead && !o.open){
+          if(o.window) continue;
+          hit=o; hx=x; hy=y; dist=d; break;
+        }
+      }
+      const corrected=Math.max(1,dist*Math.cos(ra-camA)); zbuf[i]=corrected; wallObs[i]=hit;
+      const wallH=Math.min(h*2,(h*78)/corrected), top=horizon-wallH*.52;
+      let shade=Math.max(.2,1-corrected/1250);
+      if(hit && hit.door) shade*=.78;
+      const side=Math.abs(Math.sin(ra))>.7?.78:1;
+      const tint=hit&&hit.door?[111,78,43]:[88,105,109];
+      c.fillStyle='rgb('+Math.floor(tint[0]*shade*side)+','+Math.floor(tint[1]*shade*side)+','+Math.floor(tint[2]*shade*side)+')';
+      c.fillRect(i*step,top,step+1,wallH);
+      if(hit && hit.window){
+        c.fillStyle='rgba(100,205,225,.18)'; c.fillRect(i*step,top,step+1,wallH);
+      }
+      c.fillStyle='rgba(8,12,14,.22)'; c.fillRect(i*step,top,step+1,Math.max(1,wallH*.035));
+    }
+    // Perspective des personnages : sprites volumétriques simples orientés vers la caméra.
+    const actors=[];
+    for(const e of st.A.ents.keys()){
+      const q=kcEnt(st,e); if(!q||e===R.kRef||!q.alive||q.lv!==k.lv||(q.lv&&q.bi!==k.bi)) continue;
+      const dx=q.x-k.x,dy=q.y-k.y,dist=Math.hypot(dx,dy), rel=Math.atan2(dy,dx)-camA;
+      const ang=Math.atan2(Math.sin(rel),Math.cos(rel));
+      if(Math.abs(ang)>fov*.62||dist<8) continue;
+      const sx=w*(.5+Math.tan(ang)/(2*Math.tan(fov/2)));
+      const col=Math.max(0,Math.min(cols-1,Math.floor(sx/step)));
+      if(dist>zbuf[col]+28) continue;
+      actors.push({q,dist,sx});
+    }
+    actors.sort((a,b)=>b.dist-a.dist);
+    for(const a of actors){
+      const scale=Math.min(2.4,Math.max(.15,520/a.dist)), hh=92*scale, ww=25*scale, y0=horizon-hh*.48;
+      const x=a.sx;
+      c.save(); c.globalAlpha=.96;
+      c.fillStyle='rgba(0,0,0,.35)'; c.beginPath(); c.ellipse(x,horizon+hh*.08,ww*.9,ww*.28,0,0,Math.PI*2); c.fill();
+      c.fillStyle=a.q.bot?'#9d4038':a.q.zombie?'#72964c':a.q.rem?'#8a58b5':'#547e8a';
+      c.fillRect(x-ww*.42,y0+hh*.35,ww*.84,hh*.48);
+      c.fillStyle='#252b2d'; c.fillRect(x-ww*.32,y0+hh*.78,ww*.25,hh*.22); c.fillRect(x+ww*.07,y0+hh*.78,ww*.25,hh*.22);
+      c.fillStyle='#b8a58d'; c.beginPath(); c.arc(x,y0+hh*.2,ww*.32,0,Math.PI*2); c.fill();
+      c.fillStyle='#171d20'; c.fillRect(x+ww*.2,y0+hh*.4,ww*.75,Math.max(2,ww*.13));
+      c.restore();
+    }
+    // Arme du tireur visible en bas de l'écran (vue subjective).
+    const kick=Math.sin(Math.min(1,endPh*5)*Math.PI)*18;
+    c.save(); c.translate(w*.72,h*.91+kick); c.rotate(-.08);
+    c.fillStyle='#101416'; c.beginPath(); c.moveTo(-w*.035,0); c.lineTo(-w*.02,-h*.19); c.lineTo(w*.055,-h*.21); c.lineTo(w*.085,-h*.02); c.lineTo(w*.04,h*.04); c.closePath(); c.fill();
+    c.fillStyle='#66747a'; c.fillRect(-w*.018,-h*.205,w*.075,h*.12);
+    c.fillStyle='#252c30'; c.fillRect(w*.008,-h*.16,w*.025,h*.19);
+    c.fillStyle='#8c7654'; c.fillRect(w*.005,-h*.015,w*.025,h*.09);
+    c.restore();
+    // Viseur FPS et petit mouvement caméra.
+    const sway=Math.sin(el/175)*2.2;
+    c.strokeStyle='rgba(235,240,235,.78)'; c.lineWidth=2;
+    c.beginPath(); c.moveTo(w/2-13+sway,horizon+2); c.lineTo(w/2-4+sway,horizon+2); c.moveTo(w/2+4+sway,horizon+2); c.lineTo(w/2+13+sway,horizon+2); c.moveTo(w/2+sway,horizon-11); c.lineTo(w/2+sway,horizon-4); c.moveTo(w/2+sway,horizon+8); c.lineTo(w/2+sway,horizon+15); c.stroke();
+    if(endPh>0){c.fillStyle='rgba(255,190,115,'+(.18*(1-endPh))+')';c.fillRect(0,0,w,h);}
+  }
   function drawKillcam(now) {
     if (!killReplay || $('killcam').hidden) return;
     const R = killReplay, cvs = $('kc-canvas'), c = cvs.getContext('2d'), w = cvs.width, h = cvs.height;
@@ -1835,6 +1911,8 @@
         c.strokeStyle = '#3d4a52'; c.lineWidth = 2; c.strokeRect(b.x + WT + 6, b.y + WT + 6, b.w - 2 * WT - 12, b.h - 2 * WT - 12);
       }
       c.restore();
+      // Remplace le rendu vu du dessus par une vraie perspective subjective 3D.
+      renderKillcamFPS(c, R, st, k, v, el, endPh, w, h, fdt);
     } finally {
       ctx = realCtx;
       for (let i = 0; i < obs.length; i++) if (saved[i]) { obs[i].open = saved[i][0]; obs[i].dead = saved[i][1]; }
