@@ -4693,19 +4693,33 @@
           box(o.x, 0, o.y, o.x + 4, 88, o.y + o.h, F);
           box(o.x + o.w - 4, 0, o.y, o.x + o.w, 88, o.y + o.h, F);
           box(o.x + o.w * .5 - 2, 0, o.y, o.x + o.w * .5 + 2, 88, o.y + o.h, F);
-          if (!o.glassBroken) {
-            // Vitre légèrement bleutée, avec un reflet discret, posée dans le dormant.
-            box(o.x + 5, 18, o.y + .7, o.x + o.w - 5, 72, o.y + 1.5, G);
-            box(o.x + 8, 67, o.y + .45, o.x + o.w * .38, 68, o.y + .8, R);
+          box(o.x + 5, 18, o.y + .7, o.x + o.w - 5, 72, o.y + 1.5, G);
+          box(o.x + 8, 67, o.y + .45, o.x + o.w * .38, 68, o.y + .8, R);
+          // Fissures en étoile visibles sur la surface vitrée 3D.
+          for(const h of (o.glassHits||[])){
+            const span=Math.min(13,4+h.power*.13), px=h.x;
+            for(let j=0;j<8;j++){
+              const a=h.seed+j*Math.PI/4, ex=px+Math.cos(a)*span, ey=42+Math.sin(a)*span;
+              box(Math.min(px,ex),Math.min(ey,43),o.y+.55,Math.max(px,ex)+.45,Math.max(ey,43)+.45,o.y+1.65,R);
+            }
+            box(px-1,39,o.y+.5,px+1,44,o.y+1.7,R);
           }
+          for(const h of (o.glassHoles||[]))box(h.x-h.r,18,o.y+.45,h.x+h.r,72,o.y+1.7,col('#17252b',.5));
         } else {
           box(o.x, 0, o.y, o.x + o.w, 88, o.y + 4, F);
           box(o.x, 0, o.y + o.h - 4, o.x + o.w, 88, o.y + o.h, F);
           box(o.x, 0, o.y + o.h * .5 - 2, o.x + o.w, 88, o.y + o.h * .5 + 2, F);
-          if (!o.glassBroken) {
-            box(o.x + .7, 18, o.y + 5, o.x + 1.5, 72, o.y + o.h - 5, G);
-            box(o.x + .45, 67, o.y + 8, o.x + .8, 68, o.y + o.h * .38, R);
+          box(o.x + .7, 18, o.y + 5, o.x + 1.5, 72, o.y + o.h - 5, G);
+          box(o.x + .45, 67, o.y + 8, o.x + .8, 68, o.y + o.h * .38, R);
+          for(const h of (o.glassHits||[])){
+            const span=Math.min(13,4+h.power*.13), pz=h.y;
+            for(let j=0;j<8;j++){
+              const a=h.seed+j*Math.PI/4, ez=pz+Math.cos(a)*span, ey=42+Math.sin(a)*span;
+              box(o.x+.55,Math.min(ey,43),Math.min(pz,ez),o.x+1.7,Math.max(ey,43)+.45,Math.max(pz,ez)+.45,R);
+            }
+            box(o.x+.5,39,pz-1,o.x+1.7,44,pz+1,R);
           }
+          for(const h of (o.glassHoles||[]))box(o.x+.45,18,h.y-h.r,o.x+1.7,72,h.y+h.r,col('#17252b',.5));
         }
         continue;
       }
