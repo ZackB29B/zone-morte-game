@@ -4357,28 +4357,16 @@
     const el = $('bootIntro'); if (!el) return;
     const stop = startBriScene($('bootScene'), '#d4a537', 'br');
     const isMobile = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    let closed = false, started = false;
-    const startCinematic = () => {
-      if (started) return; started = true;
-      el.style.visibility = 'visible';
-      const t0 = performance.now();
-      const close = async () => {
-        if (closed || performance.now() - t0 < 700) return;
-        closed = true;
-        el.removeEventListener('pointerdown', close); removeEventListener('keydown', close);
-        try { playIntroTone(55, 1.5, 'sawtooth', .07); playIntroTone(110, 1, 'triangle', .05); playIntroTone(220, .6, 'sine', .04); } catch (_) {}
-        el.classList.add('out'); setTimeout(() => { stop(); el.remove(); }, 950);
-      };
-      el.addEventListener('pointerdown', close);
-      addEventListener('keydown', close);
-      if (isMobile()) $('btPress').textContent = 'TOUCHE L’ÉCRAN POUR COMMENCER';
-    };
-    if (!isMobile()) { startCinematic(); return; }
-    // Sur mobile, la cinématique reste masquée jusqu'au premier geste.
-    // Ce geste sert d'abord à demander le plein écran et le paysage.
-    el.style.visibility = 'hidden';
-    const prepare = async () => {
-      document.removeEventListener('pointerdown', prepare, true);
+    const mobile = isMobile();
+    const center = el.querySelector('.bt-center');
+    const scene = $('bootScene');
+    // Écran noir initial : laisse quelques secondes au navigateur pour tenter
+    // le plein écran et le verrouillage paysage avant d'afficher la cinématique.
+    if (center) center.style.visibility = 'hidden';
+    if (scene) scene.style.visibility = 'hidden';
+    const blackDelay = mobile ? 2200 : 500;
+    const requestLandscape = async () => {
+      if (!mobile) return;
       try {
         const root = document.documentElement;
         const fs = root.requestFullscreen || root.webkitRequestFullscreen;
@@ -4388,10 +4376,26 @@
         if (screen.orientation && typeof screen.orientation.lock === 'function') {
           await screen.orientation.lock('landscape');
         }
-      } catch (_) { /* Le navigateur peut refuser le verrouillage. */ }
-      startCinematic();
+      } catch (_) { /* Certains navigateurs refusent cette demande au chargement. */ }
     };
-    document.addEventListener('pointerdown', prepare, {capture:true, once:true});
+    const finishIntro = () => {
+      el.classList.add('out');
+      setTimeout(() => {
+        stop();
+        el.remove();
+        // La cinématique mène directement à l'authentification, jamais au menu JOUER.
+        enter(mobile);
+      }, 950);
+    };
+    setTimeout(async () => {
+      await requestLandscape();
+      if (center) center.style.visibility = 'visible';
+      if (scene) scene.style.visibility = 'visible';
+      const press = $('btPress');
+      if (press) press.style.display = 'none';
+      // Lecture automatique de toute la cinématique, sans clic intermédiaire.
+      setTimeout(finishIntro, 7600);
+    }, blackDelay);
   })();
   requestAnimationFrame(loop);
 })();
