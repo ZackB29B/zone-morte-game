@@ -4666,9 +4666,12 @@
     YO = 0; let ins = false;
     const win = (c, a0, a1, hz, lit) => {
       const bx = (u0, u1, y0, y1, pr, q, m) => hz ? box(c + u0, y0, a0 - pr, c + u1, y1, a1 + pr, q, m) : box(a0 - pr, y0, c + u0, a1 + pr, y1, c + u1, q, m);
-      bx(-17, 17, 31, 63, .5, lit ? WARM : GLASS, 4);
+      // Ouverture vitrée : le panneau plein est volontairement retiré pour laisser voir
+      // l'intérieur et l'extérieur. Les reflets fins suggèrent une vitre sans la rendre opaque.
       bx(-19.5, -17, 29, 65, 1, FRAME); bx(17, 19.5, 29, 65, 1, FRAME); bx(-19.5, 19.5, 63, 65, 1, FRAME); bx(-19.5, 19.5, 29, 31, 1, FRAME);
       bx(-.9, .9, 31, 63, .9, FRAME); bx(-17, 17, 46, 47.8, .9, FRAME);
+      bx(-16, -14.8, 33, 60, .12, GLASS, 2); bx(14.8, 16, 33, 60, .12, GLASS, 2);
+      bx(-14, 14, 32.8, 33.6, .12, GLASS, 2);
       bx(-23, 23, 26, 29, 3, SILL); bx(-21, 21, 65, 68, 1.6, PLINTH);
     };
     box(0, -3, 0, MAP, 0, MAP, col(base, 1.7), 2);
@@ -4718,17 +4721,18 @@
         continue;
       }
       if (o.window) {
-        const F = col('#6e8790', 1.15), G = col('#7dc9dc', .34);
+        const F = col('#6e8790', 1.15), G = col('#7dc9dc', .28);
         if (hz) {
           box(o.x, 0, o.y, o.x + 4, 88, o.y + o.h, F);
           box(o.x + o.w - 4, 0, o.y, o.x + o.w, 88, o.y + o.h, F);
           box(o.x + o.w * .5 - 2, 0, o.y, o.x + o.w * .5 + 2, 88, o.y + o.h, F);
-          box(o.x + 3, 83, o.y + 1, o.x + o.w - 3, 88, o.y + o.h - 1, G);
+          // Pas de panneau opaque : l'ouverture reste réellement traversante.
+          box(o.x + 5, 84, o.y + 2, o.x + o.w - 5, 85, o.y + 4, G);
         } else {
           box(o.x, 0, o.y, o.x + o.w, 88, o.y + 4, F);
           box(o.x, 0, o.y + o.h - 4, o.x + o.w, 88, o.y + o.h, F);
           box(o.x, 0, o.y + o.h * .5 - 2, o.x + o.w, 88, o.y + o.h * .5 + 2, F);
-          box(o.x + 1, 83, o.y + 3, o.x + o.w - 1, 88, o.y + o.h - 3, G);
+          box(o.x + 2, 84, o.y + 5, o.x + 4, 85, o.y + o.h - 5, G);
         }
         continue;
       }
