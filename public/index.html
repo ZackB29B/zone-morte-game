@@ -4364,28 +4364,45 @@
     const isMobile = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     const portrait = () => window.matchMedia('(orientation: portrait)').matches;
     const prompt = $('rotatePrompt'); let launchRequested = false;
+    // Première tentative dès l'ouverture du lien. Elle peut être refusée par Chrome
+    // tant qu'aucun geste utilisateur n'a eu lieu : on retente alors au lancement.
+    const lockLandscape = async (withFullscreen = false) => {
+      if (!isMobile()) return false;
+      try {
+        if (withFullscreen && !document.fullscreenElement) {
+          const root = document.documentElement;
+          const fs = root.requestFullscreen || root.webkitRequestFullscreen;
+          if (fs) await fs.call(root);
+        }
+      } catch (_) {}
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          await screen.orientation.lock('landscape');
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    };
     const syncOrientationPrompt = () => {
       if (prompt) prompt.classList.toggle('show', launchRequested && isMobile() && portrait());
     };
+    if (isMobile()) {
+      lockLandscape(false).then(syncOrientationPrompt);
+      window.addEventListener('pageshow', () => lockLandscape(false).then(syncOrientationPrompt));
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) lockLandscape(false).then(syncOrientationPrompt);
+      });
+    }
     window.addEventListener('orientationchange', syncOrientationPrompt);
     window.addEventListener('resize', syncOrientationPrompt);
     const close = async () => {
       if (closed || performance.now() - t0 < 700) return; closed = true;
       el.removeEventListener('pointerdown', close); removeEventListener('keydown', close);
       const mobile = isMobile(); launchRequested = true;
-      // Le geste sur la cinématique autorise le vrai plein écran du document entier.
-      // Sur mobile, le verrouillage paysage est demandé uniquement après l'entrée en plein écran.
-      const root = document.documentElement;
-      try {
-        const fs = root.requestFullscreen || root.webkitRequestFullscreen;
-        if (fs && !document.fullscreenElement) await fs.call(root);
-      } catch (_) {}
+      // Le clic donne au navigateur l'autorisation de passer en plein écran et
+      // de verrouiller l'orientation. On retente ici après la tentative au chargement.
       if (mobile) {
-        try {
-          if (screen.orientation && typeof screen.orientation.lock === 'function') {
-            await screen.orientation.lock('landscape');
-          }
-        } catch (_) { /* Certains navigateurs refusent le verrouillage : on demande une rotation physique. */ }
+        await lockLandscape(true);
         syncOrientationPrompt();
       }
       try { playIntroTone(55, 1.5, 'sawtooth', .07); playIntroTone(110, 1, 'triangle', .05); playIntroTone(220, .6, 'sine', .04); } catch (_) {}
