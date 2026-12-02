@@ -3328,10 +3328,12 @@
     for (const o of obs) {
       if (o.dead || !objVis(o, p) || o.x > cx + W || o.x + o.w < cx || o.y > cy + H || o.y + o.h < cy) continue;
       if (o.open) {
-        ctx.strokeStyle = '#b08a4a'; ctx.lineWidth = 5; ctx.beginPath();
-        if (o.w > o.h) { ctx.moveTo(o.x, o.y + o.h / 2); ctx.lineTo(o.x, o.y + o.h / 2 + o.w - 4); }
-        else { ctx.moveTo(o.x + o.w / 2, o.y); ctx.lineTo(o.x + o.w / 2 + o.h - 4, o.y); }
-        ctx.stroke(); continue;
+        const progress = Math.max(0, Math.min(1, (G.time - (o.openT == null ? G.time - .5 : o.openT)) / .42));
+        const swing = (1 - Math.pow(1 - progress, 3)) * Math.PI / 2;
+        ctx.strokeStyle = '#b08a4a'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.beginPath();
+        if (o.w > o.h) { ctx.moveTo(o.x + 2, o.y + o.h / 2); ctx.lineTo(o.x + 2 + Math.cos(swing) * (o.w - 4), o.y + o.h / 2 + Math.sin(swing) * (o.w - 4)); }
+        else { ctx.moveTo(o.x + o.w / 2, o.y + 2); ctx.lineTo(o.x + o.w / 2 + Math.sin(swing) * (o.h - 4), o.y + 2 + Math.cos(swing) * (o.h - 4)); }
+        ctx.stroke(); ctx.lineCap = 'butt'; continue;
       }
       if (o.window) {
         ctx.fillStyle = 'rgba(86,190,218,.22)'; ctx.fillRect(o.x, o.y, o.w, o.h);
@@ -3368,10 +3370,15 @@
         ctx.beginPath(); ctx.moveTo(-8, -12); ctx.lineTo(-8, 12); ctx.moveTo(8, -12); ctx.lineTo(8, 12); ctx.stroke();
         ctx.fillStyle = '#d4a537'; ctx.fillRect(-3, -3, 6, 7);
       } else {
+        const op = Math.max(0, Math.min(1, (G.time - (c.openT == null ? G.time - .55 : c.openT)) / .55));
+        const lift = (1 - Math.pow(1 - op, 3)) * 13;
         ctx.fillStyle = '#2a2014'; ctx.fillRect(-18, -12, 36, 24);
         ctx.strokeStyle = '#8a6a3b'; ctx.lineWidth = 2; ctx.strokeRect(-18, -12, 36, 24);
-        ctx.fillStyle = '#6b4f2a'; ctx.fillRect(-18, -25, 36, 10);
-        ctx.strokeStyle = '#d4a537'; ctx.strokeRect(-18, -25, 36, 10);
+        ctx.save(); ctx.translate(0, -12); ctx.rotate(-op * .82);
+        ctx.fillStyle = '#6b4f2a'; ctx.fillRect(-18, -10 - lift * .15, 36, 10);
+        ctx.strokeStyle = '#d4a537'; ctx.strokeRect(-18, -10 - lift * .15, 36, 10);
+        ctx.restore();
+        if (op < 1) { ctx.globalAlpha = .35 + .35 * Math.sin(performance.now() / 75); ctx.fillStyle = '#ffd36b'; ctx.fillRect(-10, -10, 20, 7); ctx.globalAlpha = 1; }
       }
       ctx.restore();
       if (!c.open && (c.x - p.x) ** 2 + (c.y - p.y) ** 2 < 180 * 180) {
