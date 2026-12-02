@@ -628,14 +628,30 @@
       gx.ellipse(sx, sy + 4, 7, 4, 0, 0, Math.PI * 2);
       gx.fill();
 
-      gx.fillStyle = types[g.type].color;
-      gx.beginPath();
-      gx.arc(sx, sy - height, 5, 0, Math.PI * 2);
-      gx.fill();
-
-      gx.strokeStyle = '#0c0e0f';
-      gx.lineWidth = 1.5;
-      gx.stroke();
+      const gy = sy - height, spin = g.t * 8;
+      gx.save(); gx.translate(sx, gy); gx.rotate(spin);
+      if (g.type === 'incend') {
+        // Silhouette de bouteille de jeu, non réaliste.
+        gx.fillStyle = '#294d45'; gx.strokeStyle = '#101b19'; gx.lineWidth = 1.5;
+        gx.beginPath(); gx.roundRect(-4.5,-5,9,12,2); gx.fill(); gx.stroke();
+        gx.fillStyle = '#527b62'; gx.fillRect(-3.2,-4,6.4,9);
+        gx.fillStyle = '#c7c1ad'; gx.fillRect(-2, -8, 4, 3);
+        gx.fillStyle = '#ff8a32'; gx.beginPath(); gx.moveTo(-1.5,-8); gx.lineTo(0,-14-Math.sin(now/70)*2); gx.lineTo(1.5,-8); gx.fill();
+        gx.fillStyle = '#ffe08a'; gx.fillRect(-.6,-11,1.2,3);
+      } else if (g.type === 'flash') {
+        gx.fillStyle='#dedecf'; gx.strokeStyle='#4b514c'; gx.lineWidth=1.5;
+        gx.beginPath(); gx.roundRect(-4,-6,8,12,2); gx.fill(); gx.stroke();
+        gx.fillStyle='#d4c78c'; gx.fillRect(-4,-7,8,2);
+      } else if (g.type === 'smoke') {
+        gx.fillStyle='#9da8aa'; gx.strokeStyle='#3d484b'; gx.lineWidth=1.5;
+        gx.beginPath(); gx.roundRect(-4.5,-6,9,12,2); gx.fill(); gx.stroke();
+        gx.fillStyle='#626c70'; gx.fillRect(-4.5,-6,9,2);
+      } else {
+        gx.fillStyle='#566c4c'; gx.strokeStyle='#202820'; gx.lineWidth=1.5;
+        gx.beginPath(); gx.roundRect(-4.5,-6,9,12,3); gx.fill(); gx.stroke();
+        gx.fillStyle='#303a30'; gx.fillRect(-4.5,-6,9,2);
+      }
+      gx.restore();
     }
 
     if (blind > 0 && api.G.state === 'play') {
