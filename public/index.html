@@ -1247,7 +1247,8 @@ body:not(.zm-playing) #tswap {
     train: { n: 'Entraînement', ent: 6, zs: 1, noZone: true, desc: '6 bots, sans zone, pour apprendre la carte.' },
     ranked: { n: 'Classé', ent: 16, zs: 1, desc: 'Parties compétitives : +25 points en victoire, −15 en défaite. Compte requis.' },
     zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
-    gun: { n: 'Gun Game', ent: 11, zs: .72, noZone: true, desc: 'Chaque élimination débloque automatiquement la prochaine arme. Premier à terminer la série : victoire.' }
+    gun: { n: 'Gun Game', ent: 11, zs: .72, noZone: true, desc: 'Chaque élimination débloque automatiquement la prochaine arme. Premier à terminer la série : victoire.' },
+    confirmed: { n: 'Élimination confirmée', ent: 9, zs: .72, noZone: true, desc: 'Élimine les adversaires puis récupère leurs plaques pour marquer. 10 plaques pour gagner.' }
   };
   const DIFF = [
     { n: 'Recrue',     desc: 'Tirent très mal et réagissent lentement. Armés de pistolets.', err: .32, turn: 2.2, dmg: .35, spd: 125, view: 380, spread: 2.2, hp: 70,  cd: 1.8, cone: 1.0,  hear: 140, ar: 0,   react: 1.6,  wk: [1, 0, 0] },
@@ -2410,6 +2411,8 @@ body:not(.zm-playing) #tswap {
     if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
       for (const e of ents) { e.gunStage = 0; setGunGameWeapon(e, 0); }
     }
+    // Élimination confirmée : le joueur forme une équipe contre les bots.
+    if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 10; }
     // Alliances dynamiques pour les bots en Battle Royale et Escouade rapide.
     // Le joueur reste dans sa propre équipe ; les bots forment des groupes de 2 à 3.
     if (!ONLINE && (SAVE.mode === 'br' || SAVE.mode === 'squad')) {
@@ -2631,7 +2634,8 @@ body:not(.zm-playing) #tswap {
     const alive = ents.filter(x => x.alive).length;
     feed(by && by !== e ? by.name + '  ›  ' + e.name : e.quit ? e.name + ' a quitté' : e.name + '  ›  la zone', by === ents[0]);
     const tag = 'd' + String(e.nid || NET.id || 'x').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20), dl = [];
-    if (e.rem) { for (const d of (e.dropsIn || [])) loot.push(d); }
+    if (!ONLINE && SAVE.mode === 'confirmed') { loot.push({ x:e.x, y:e.y, k:'dogtag', teamId:e.teamId, lv:e.lv||0, bi:e.bi, id:tag+'t' }); }
+    else if (e.rem) { for (const d of (e.dropsIn || [])) loot.push(d); }
     else {
       const o1 = { x: e.x, y: e.y, k: 'ammo', lv: e.lv || 0, bi: e.bi, id: tag + 'a' }; loot.push(o1); dl.push(o1);
       if (Math.random() < .6) { const o2 = { x: e.x + 12, y: e.y + 10, k: e.cur, lv: e.lv || 0, bi: e.bi, id: tag + 'w' }; loot.push(o2); dl.push(o2); }
@@ -2677,6 +2681,7 @@ body:not(.zm-playing) #tswap {
   // grenades trouvées dans les coffres / par terre : type du lanceur (grenades.js) + nom
   const GREN = { grenade: { t: 'lethal', n: 'mortelle' }, incend: { t: 'incend', n: 'incendiaire' }, flash: { t: 'flash', n: 'flash' }, smoke: { t: 'smoke', n: 'fumigène' } };
   function take(p, l) {
+    if (l.k === 'dogtag') { if (l.teamId === p.teamId) { toast('Plaque alliée récupérée · point refusé'); return true; } G.confirmed = (G.confirmed || 0) + 1; toast('Plaque confirmée · ' + G.confirmed + '/10'); if (G.confirmed >= 10) endGame(true); return true; }
     if (l.k === 'chance_token_unranked' || l.k === 'chance_token_ranked') { const kind=l.k==='chance_token_ranked'?'ranked':'unranked'; if(SAVE.battlePass.chanceUnlocked[kind]||SAVE.battlePass.chanceTokens[kind])return false; SAVE.battlePass.chanceTokens[kind]=1; persist(); renderChancePass(); toast(kind==='ranked'?'JETON PASS CHANCE CLASSÉ trouvé !':'JETON PASS CHANCE NON CLASSÉ trouvé !'); return true; }
     if (WP[l.k]) { SAVE.weapons[l.k] = (SAVE.weapons[l.k] || 0) + 1; persist(); }
     if (l.k === 'med') { if (p.hp >= 100) return false; p.hp = Math.min(100, p.hp + 35); toast('+ Soins'); return true; }
@@ -3321,8 +3326,8 @@ body:not(.zm-playing) #tswap {
   }
 
   // ---- rendu
-  const LOOTC = { med: '#6fbf73', armor: '#6fc3d9', ammo: '#d4a537', pistol: '#e7e1d3', rifle: '#ffd36b', shotgun: '#ff9f6b', grenade: '#e65a45', incend: '#ff6b35', flash: '#6fd9d9', smoke: '#b0b8bc' };
-  const LOOTG = { med: '+', armor: '◆', ammo: '•', pistol: 'P', rifle: 'F', shotgun: 'S', grenade: 'G', incend: 'I', flash: 'E', smoke: 'M', sniper: 'T', smg: 'M', dmr: 'D' };
+  const LOOTC = { dogtag: '#f0d36a', med: '#6fbf73', armor: '#6fc3d9', pistol: '#e7e1d3', rifle: '#ffd36b', shotgun: '#ff9f6b', grenade: '#e65a45', incend: '#ff6b35', flash: '#6fd9d9', smoke: '#b0b8bc' };
+  const LOOTG = { dogtag: '◆', med: '+', armor: '◆', ammo: '•', pistol: 'P', rifle: 'F', shotgun: 'S', grenade: 'G', incend: 'I', flash: 'E', smoke: 'M', sniper: 'T', smg: 'M', dmr: 'D' };
   // Armes ajoutées (ids composés) : couleur / symbole déduits du type d'arme.
   const lootCol = k => LOOTC[k] || (WP[k] && LOOTC[WP[k].type]) || LOOTC.rifle;
   const lootGly = k => LOOTG[k] || (WP[k] && LOOTG[WP[k].type]) || (WP[k] && WP[k].n ? WP[k].n[0].toUpperCase() : '?');
@@ -3516,11 +3521,12 @@ body:not(.zm-playing) #tswap {
         ctx.font = '500 10px "IBM Plex Mono", monospace'; ctx.fillStyle = '#9fd4e6'; ctx.fillText("PLAQUE D'ARMURE", l.x, l.y - 26);
         continue;
       }
-      const c = lootCol(l.k), pulse = 14 + Math.sin(t * 3 + l.x) * 2;
+      const c = l.k === 'dogtag' ? (l.teamId === p.teamId ? '#6fc3d9' : '#f0d36a') : lootCol(l.k), pulse = 14 + Math.sin(t * 3 + l.x) * 2;
       const rarityColors = { common: '#aeb7bd', rare: '#55a9ff', epic: '#bd75ff', legendary: '#ff9e38' };
       const rarityColor = l.rarity && rarityColors[l.rarity];
       ctx.strokeStyle = rarityColor || c; ctx.globalAlpha = rarityColor ? .9 : .45; ctx.lineWidth = rarityColor ? 3 : 1.5; ctx.beginPath(); ctx.arc(l.x, l.y, pulse, 0, 6.283); ctx.stroke();
       ctx.globalAlpha = 1; ctx.fillStyle = rarityColor || c; ctx.font = '700 13px "IBM Plex Mono", monospace'; ctx.fillText(lootGly(l.k), l.x, l.y + 1);
+      if (l.k === 'dogtag') { ctx.font = '700 10px "IBM Plex Mono", monospace'; ctx.fillStyle = c; ctx.fillText(l.teamId === p.teamId ? 'PLAQUE ALLIÉE' : 'PLAQUE ENNEMIE', l.x, l.y - 23); }
       if ((l.x - p.x) **  2 + (l.y - p.y) ** 2 < 110 * 110 && (WP[l.k] || GREN[l.k])) {
         ctx.font = '500 10px "IBM Plex Mono", monospace';
         ctx.fillStyle = rarityColor || c;
