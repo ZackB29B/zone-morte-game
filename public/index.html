@@ -568,16 +568,12 @@
   @keyframes btBlink{50%{opacity:.25}}
   @media(max-height:520px){#bootIntro .bt-bars:before,#bootIntro .bt-bars:after{height:6vh}#bootIntro .bt-title{font-size:clamp(46px,17vh,100px);margin:8px 0}#bootIntro .bt-bar{margin:14px auto 10px}}
   @media(prefers-reduced-motion:reduce){#bootIntro #bootScene{animation:none}}
-  /* Repli mobile : si le navigateur refuse le verrouillage natif, on pivote toute
-     l'interface en paysage pendant la transition de la cinématique. */
-  html.wl-auto-landscape, html.wl-auto-landscape body {
-    width:100%;height:100%;overflow:hidden;
-  }
-  html.wl-auto-landscape body {
-    position:absolute;top:0;left:100vw;width:100dvh;height:100vw;
-    transform:rotate(90deg);transform-origin:top left;
-    transition:transform .85s cubic-bezier(.2,.8,.2,1);
-  }
+  #rotatePrompt{position:fixed;inset:0;z-index:20000;display:none;place-items:center;background:#05090df2;color:#f0eadc;text-align:center;padding:28px;font:600 13px var(--mono);letter-spacing:.08em}
+  #rotatePrompt.show{display:grid}
+  #rotatePrompt .rp-card{max-width:340px;padding:28px;border:1px solid #c49b4b88;background:#101a20;box-shadow:0 20px 70px #000b}
+  #rotatePrompt .rp-icon{font:700 58px sans-serif;color:#d4a537;display:block;margin-bottom:18px;animation:rpTurn 1.8s ease-in-out infinite alternate}
+  #rotatePrompt b{display:block;color:#d4a537;margin-bottom:10px;font-size:15px}
+  @keyframes rpTurn{from{transform:rotate(0)}to{transform:rotate(90deg)}}
 
 
   .duel-marks{display:flex;justify-content:center;gap:9px;margin:20px auto 16px}
@@ -976,6 +972,7 @@
     <div class="bt-press" id="btPress">TOUCHE POUR COMMENCER</div>
   </div>
 </div>
+<div id="rotatePrompt" role="status" aria-live="polite"><div class="rp-card"><span class="rp-icon">▯</span><b>TOURNE TON TÉLÉPHONE</b>Pour jouer à WASTELAND, place ton téléphone à l’horizontale. L’écran ne sera pas pivoté artificiellement.</div></div>
 
 <div id="stage">
     <div id="weaponPickupHint" aria-live="polite"><b></b><small>ARME AU SOL · E POUR RAMASSER</small></div>
@@ -1000,8 +997,7 @@
     <div class="bar st"><i id="st"></i></div>
     <div id="weapon">Pistolet</div>
     <div id="apanel"><div><span class="al">Balles</span><b id="bul">12</b></div><div><span class="al">Chargeurs</span><b id="mags">2</b></div><div><span class="al">Réserve</span><b id="res">24</b></div></div>
-    <div id="reload"></div>
-    <div id="slots" aria-label="Emplacements d’armes"><span class="slot">1<br>Vide</span><span class="slot">2<br>Vide</span><span class="slot">3<br>Vide</span><span class="slot">4<br>Vide</span><span class="slot">5<br>Vide</span><span class="slot">6<br>Vide</span></div>
+    <div id="reload"></div>    <div id="slots" aria-label="Emplacements d’armes"><span class="slot">1<br>Vide</span><span class="slot">2<br>Vide</span><span class="slot">3<br>Vide</span><span class="slot">4<br>Vide</span><span class="slot">5<br>Vide</span><span class="slot">6<br>Vide</span></div>
   </div>
 
   <div class="hud" id="mmwrap"><canvas id="mm" width="150" height="150"></canvas></div>
@@ -1068,7 +1064,6 @@
         <button type="button" class="sec" data-n="2">Personnalisation & boutique</button>
         <button type="button" class="sec" data-n="3">Amis & social</button>
         <button type="button" class="sec" data-n="1">Multijoueur</button>
-        <button type="button" class="sec admin-nav" id="adminNav" data-n="4" hidden>⚙ ADMIN</button>
       </nav>
       <div class="cols">
         <section>
@@ -1099,6 +1094,15 @@
               <div class="social-box"><h4>Demandes envoyées</h4><div id="socialOutgoing" class="social-list"><p class="note">Aucune demande.</p></div></div>
               <div class="social-box"><h4>Mes amis</h4><div id="socialFriends" class="social-list"><p class="note">Tu n’as pas encore d’amis.</p></div></div>
             </div>
+            <section id="adminPanel" hidden>
+          <div class="admin-head"><div><b>WASTELAND // ADMIN CONTROL</b><p class="note">Console privée · actions appliquées directement aux comptes serveur</p></div><button type="button" class="small sec" id="adminRefresh">Actualiser</button></div>
+          <div class="admin-kpis"><div class="admin-kpi"><strong id="adminTotal">—</strong><small>COMPTES</small></div><div class="admin-kpi"><strong id="adminOnline">—</strong><small>EN LIGNE</small></div><div class="admin-kpi"><strong id="adminWeapons">—</strong><small>ARMES DISPONIBLES</small></div></div>
+          <div class="social-box"><h4>Gestion des joueurs</h4><div class="admin-tools"><input id="adminSearch" type="search" placeholder="Rechercher un pseudo"><select id="adminFilter"><option value="all">Tous les comptes</option><option value="online">En ligne uniquement</option><option value="offline">Hors ligne</option></select></div><div id="adminUsers" class="admin-users"><p class="note">Chargement des comptes…</p></div></div>
+          <div class="social-box"><h4>Modifier un compte</h4><div class="admin-edit"><label>Pseudo du joueur<input id="adminTarget" maxlength="20" placeholder="Pseudo exact"></label><label>XP à définir<input id="adminXp" type="number" min="0" max="100000000" value="0"></label><label>Arme<select id="adminWeapon"></select></label><label>Action arme<select id="adminWeaponAction"><option value="add">Ajouter / débloquer</option><option value="remove">Retirer</option></select></label><div class="wide admin-tools"><button type="button" class="small" id="adminSetXp">Appliquer les XP</button><button type="button" class="small" id="adminWeaponApply">Appliquer l’arme</button><button type="button" class="small sec" id="adminDelete">Supprimer le compte</button></div>
+                <label class="wide">Nouveau mot de passe<input id="adminNewPassword" type="password" minlength="8" maxlength="128" autocomplete="new-password" placeholder="8 caractères minimum"></label>
+                <div class="wide"><button type="button" class="small" id="adminResetPassword">Définir le mot de passe et déconnecter les sessions</button></div></div><p class="admin-msg" id="adminMsg" role="status" aria-live="polite"></p></div>
+          <p class="note">La suppression d’un compte est définitive. Le compte administrateur principal est protégé.</p>
+            </section>
           </div>
           <div id="offopts">
             <div class="label">Mode</div>
@@ -1134,13 +1138,7 @@
             </div>
           </div>
         </section>
-        <section id="adminPanel" hidden>
-          <div class="admin-head"><div><b>WASTELAND // ADMIN CONTROL</b><p class="note">Console privée · actions appliquées directement aux comptes serveur</p></div><button type="button" class="small sec" id="adminRefresh">Actualiser</button></div>
-          <div class="admin-kpis"><div class="admin-kpi"><strong id="adminTotal">—</strong><small>COMPTES</small></div><div class="admin-kpi"><strong id="adminOnline">—</strong><small>EN LIGNE</small></div><div class="admin-kpi"><strong id="adminWeapons">—</strong><small>ARMES DISPONIBLES</small></div></div>
-          <div class="social-box"><h4>Gestion des joueurs</h4><div class="admin-tools"><input id="adminSearch" type="search" placeholder="Rechercher un pseudo"><select id="adminFilter"><option value="all">Tous les comptes</option><option value="online">En ligne uniquement</option><option value="offline">Hors ligne</option></select></div><div id="adminUsers" class="admin-users"><p class="note">Chargement des comptes…</p></div></div>
-          <div class="social-box"><h4>Modifier un compte</h4><div class="admin-edit"><label>Pseudo du joueur<input id="adminTarget" maxlength="20" placeholder="Pseudo exact"></label><label>XP à définir<input id="adminXp" type="number" min="0" max="100000000" value="0"></label><label>Arme<select id="adminWeapon"></select></label><label>Action arme<select id="adminWeaponAction"><option value="add">Ajouter / débloquer</option><option value="remove">Retirer</option></select></label><div class="wide admin-tools"><button type="button" class="small" id="adminSetXp">Appliquer les XP</button><button type="button" class="small" id="adminWeaponApply">Appliquer l’arme</button><button type="button" class="small sec" id="adminDelete">Supprimer le compte</button></div></div><p class="admin-msg" id="adminMsg" role="status" aria-live="polite"></p></div>
-          <p class="note">La suppression d’un compte est définitive. Le compte administrateur principal est protégé.</p>
-        </section>
+
       </div>
       <div class="progress-zone" id="progressZone"></div>
       <div class="modes playbar"><button id="play" type="button">JOUER</button><span class="play-sum" id="playSum"></span><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><button id="sfxToggle" class="sec" type="button" aria-pressed="true">Effets sonores : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Deutschland — Rammstein (instrumental)</option><option value="1">Praying — Hacksaw Ridge</option><option value="2">Deutschland — Rammstein (WW2 EDIT)</option></select><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
@@ -1998,8 +1996,7 @@
   function nearChest(p) {
     for (const c of chests) {
       if (c.open || (c.lv || 0) !== (p.lv || 0) || (p.lv && c.bi !== p.bi)) continue;
-      if ((c.x - p.x) ** 2 + (c.y - p.y) ** 2 < 46 * 46) return c;
-    }
+      if ((c.x - p.x) ** 2 + (c.y - p.y) ** 2 < 46 * 46) return c;    }
     return null;
   }
   function openChest(c, seed, quiet) {
@@ -2998,8 +2995,7 @@
       const seed = ONLINE ? ((NET.seed ^ (0x45d9f3b * dropNo)) | 0) : ((Math.floor(MAP) ^ (SAVE.games * 7919) ^ (dropNo * 104729)) | 0);
       let point;
       seeded(seed, () => { point = freePoint(R0 - 120); });
-      const pool = ['sniper_heavy', 'rifle_scar', 'shotgun_auto', 'dmr_scout', 'smg_vector'];
-      const weapon = pool[Math.abs(seed) % pool.length];
+      const pool = ['sniper_heavy', 'rifle_scar', 'shotgun_auto', 'dmr_scout', 'smg_vector'];      const weapon = pool[Math.abs(seed) % pool.length];
       const drop = { x: point.x, y: point.y, k: weapon, rarity: 'legendary', id: 'airdrop-' + dropNo, airdrop: true, dropAt: G.time };
       loot.push(drop);
       G.airdropTimer = 100;
@@ -3871,11 +3867,10 @@
   $('adminWeapon').innerHTML = Object.entries(ADMIN_WEAPON_NAMES).map(([id,name]) => '<option value="'+id+'">'+name+'</option>').join('');
   async function checkAdminAccess() {
     ADMIN_UI.allowed = false;
-    if (!AUTH.user) { $('adminNav').hidden = true; if (LOBBY_TAB === 'admin') LOBBY_TAB = 'offline'; return; }
+    if (!AUTH.user) { if (LOBBY_TAB === 'admin') LOBBY_TAB = 'social'; return; }
     try { const result = await api('/api/admin/me'); ADMIN_UI.allowed = !!result.isAdmin; }
     catch (_) { ADMIN_UI.allowed = false; }
-    $('adminNav').hidden = !ADMIN_UI.allowed;
-    if (!ADMIN_UI.allowed && LOBBY_TAB === 'admin') LOBBY_TAB = 'offline';
+    if (!ADMIN_UI.allowed && LOBBY_TAB === 'admin') LOBBY_TAB = 'social';
     if (G.state === 'lobby') renderLobby();
   }
   function adminEscape(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
@@ -3921,6 +3916,18 @@
     try { await api('/api/admin/delete',{username}); $('adminTarget').value=''; $('adminMsg').textContent='Compte '+username+' supprimé.'; await loadAdminUsers(); }
     catch(error){$('adminMsg').textContent=error.message;}
   });
+  $('adminResetPassword').addEventListener('click', async () => {
+    const username=$('adminTarget').value.trim(), password=$('adminNewPassword').value;
+    if(!username){$('adminMsg').textContent='Sélectionne un joueur.';return;}
+    if(password.length<8 || new TextEncoder().encode(password).length>128){$('adminMsg').textContent='Le mot de passe doit contenir entre 8 et 128 octets.';return;}
+    if(!confirm('Définir un nouveau mot de passe pour '+username+' et déconnecter toutes ses sessions ?'))return;
+    try {
+      const result=await api('/api/admin/reset-password',{username,password});
+      $('adminNewPassword').value='';
+      $('adminMsg').textContent='Mot de passe modifié. '+result.revokedSessions+' session(s) déconnectée(s).';
+      await loadAdminUsers();
+    } catch(error){$('adminMsg').textContent=error.message;}
+  });
 
   let LOBBY_TAB = SAVE.online ? 'online' : 'offline';
   function renderLobby() {
@@ -3957,20 +3964,19 @@
     $('dnote').textContent = DIFF[s.diff].n + ' : ' + DIFF[s.diff].desc;
     $('playSum').textContent = (MODES[s.mode] ? MODES[s.mode].n : '') + ' · ' + DIFF[s.diff].n + (s.mode === 'train' ? ' · ' + (THEMES[s.map] ? THEMES[s.map].n : '') : '');
     document.querySelectorAll('#lobby .lobby-nav [data-n]').forEach(b => {
-      const tab = ({'0':'offline','1':'online','2':'shop','3':'social','4':'admin'})[b.dataset.n];
+      const tab = ({'0':'offline','1':'online','2':'shop','3':'social'})[b.dataset.n];
       b.setAttribute('aria-pressed', String(tab === LOBBY_TAB));
     });
-    const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social', inAdmin = LOBBY_TAB === 'admin';
-    $('adminNav').hidden = !ADMIN_UI.allowed;
-    $('adminPanel').hidden = !inAdmin || !ADMIN_UI.allowed;
+    const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social';
+    $('adminPanel').hidden = !inSocial || !ADMIN_UI.allowed;
     $('shopPanel').hidden = !inShop;
     $('socialPanel').hidden = !inSocial;
     $('socialLogin').hidden = !!AUTH.user;
     $('socialContent').hidden = !AUTH.user;
-    $('offopts').hidden = inShop || inOnline || inSocial || inAdmin;
-    $('onl').hidden = inShop || inSocial || inAdmin || !inOnline;
-    $('play').hidden = inShop || inOnline || inSocial || inAdmin;
-    if (inAdmin) loadAdminUsers();
+    $('offopts').hidden = inShop || inOnline || inSocial;
+    $('onl').hidden = inShop || inSocial || !inOnline;
+    $('play').hidden = inShop || inOnline || inSocial;
+    if (inSocial && ADMIN_UI.allowed) loadAdminUsers();
     if (inSocial) renderSocialMusic();
     if (inSocial && AUTH.user) loadSocial();
     if (inOnline) { if (AUTH.user && !$('nname').value) $('nname').value = AUTH.user; connectNet(); renderNet(); }
@@ -3988,8 +3994,7 @@
   document.addEventListener('click', e => { const b=e.target.closest('[data-bp-claim]'); if(b) { if(ACTIVE_PASS_TAB==='rankedFree') claimRankedFreeTier(Number(b.dataset.bpClaim)); else claimBattlePassTier(Number(b.dataset.bpClaim)); } const u=e.target.closest('[data-chance-unlock]'); if(u) unlockChancePass(u.dataset.chanceUnlock); const c=e.target.closest('[data-chance-claim]'); if(c) claimChancePassTier(c.dataset.chanceClaim,Number(c.dataset.tier)); });
   $('redeemBtn').addEventListener('click', async () => {
     const code = $('rewardCode').value.trim();
-    const msg = $('redeemMsg');
-    if (!code) { msg.textContent = 'Entre un code.'; return; }
+    const msg = $('redeemMsg');    if (!code) { msg.textContent = 'Entre un code.'; return; }
     if (!AUTH.user) { msg.textContent = 'Connecte-toi pour utiliser un code.'; return; }
     $('redeemBtn').disabled = true;
     try {
@@ -4009,7 +4014,6 @@
     const n=b.dataset.n;
     if(n==='2') LOBBY_TAB='shop';
     else if(n==='3') LOBBY_TAB='social';
-    else if(n==='4' && ADMIN_UI.allowed) LOBBY_TAB='admin';
     else { SAVE.online=n==='1'; LOBBY_TAB=SAVE.online?'online':'offline'; persist(); }
     renderLobby();
   });
@@ -4307,46 +4311,39 @@
   (function bootCinematic() {
     const el = $('bootIntro'); if (!el) return;
     const stop = startBriScene($('bootScene'), '#d4a537', 'br'), t0 = performance.now(); let closed = false;
-    const close = () => {
+    const isMobile = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+    const portrait = () => window.matchMedia('(orientation: portrait)').matches;
+    const prompt = $('rotatePrompt'); let launchRequested = false;
+    const syncOrientationPrompt = () => {
+      if (prompt) prompt.classList.toggle('show', launchRequested && isMobile() && portrait());
+    };
+    window.addEventListener('orientationchange', syncOrientationPrompt);
+    window.addEventListener('resize', syncOrientationPrompt);
+    const close = async () => {
       if (closed || performance.now() - t0 < 700) return; closed = true;
       el.removeEventListener('pointerdown', close); removeEventListener('keydown', close);
-      // Le geste de lancement déclenche la mise en grand écran sur PC et
-      // la bascule paysage sur mobile, pendant la sortie de la cinématique.
-      const mobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const mobile = isMobile(); launchRequested = true;
+      // Le geste sur la cinématique autorise le vrai plein écran du document entier.
+      // Sur mobile, le verrouillage paysage est demandé uniquement après l'entrée en plein écran.
       const root = document.documentElement;
-      const portrait = () => window.innerHeight > window.innerWidth;
-      let nativeLandscapeRequested = false;
       try {
         const fs = root.requestFullscreen || root.webkitRequestFullscreen;
-        if (fs) {
-          const result = fs.call(root);
-          if (mobile && screen.orientation && screen.orientation.lock) {
-            nativeLandscapeRequested = true;
-            Promise.resolve(result).then(() => screen.orientation.lock('landscape'))
-              .catch(() => { if (portrait()) root.classList.add('wl-auto-landscape'); });
-          }
-        }
+        if (fs && !document.fullscreenElement) await fs.call(root);
       } catch (_) {}
-      // iPhone/Safari et certains navigateurs n'autorisent pas l'orientation.lock.
-      // On applique alors une rotation CSS de secours pour garder le jeu en paysage.
-      if (mobile && portrait()) {
-        setTimeout(() => {
-          if (portrait() && !root.classList.contains('wl-auto-landscape')) {
-            root.classList.add('wl-auto-landscape');
+      if (mobile) {
+        try {
+          if (screen.orientation && typeof screen.orientation.lock === 'function') {
+            await screen.orientation.lock('landscape');
           }
-        }, nativeLandscapeRequested ? 700 : 120);
+        } catch (_) { /* Certains navigateurs refusent le verrouillage : on demande une rotation physique. */ }
+        syncOrientationPrompt();
       }
-      if (!mobile) {
-        // Sur ordinateur, le plein écran est demandé directement au clic de lancement.
-      }
-      window.addEventListener('orientationchange', () => {
-        if (!portrait()) root.classList.remove('wl-auto-landscape');
-      }, { once:false });
       try { playIntroTone(55, 1.5, 'sawtooth', .07); playIntroTone(110, 1, 'triangle', .05); playIntroTone(220, .6, 'sine', .04); } catch (_) {}
       el.classList.add('out'); setTimeout(() => { stop(); el.remove(); }, 950);
     };
     el.addEventListener('pointerdown', close); addEventListener('keydown', close);
-    if (matchMedia('(pointer:coarse)').matches) $('btPress').textContent = 'TOUCHE L’ÉCRAN POUR COMMENCER';
+    if (isMobile()) $('btPress').textContent = 'TOUCHE L’ÉCRAN POUR COMMENCER';
+    syncOrientationPrompt();
   })();
   requestAnimationFrame(loop);
 })();
