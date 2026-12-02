@@ -208,126 +208,136 @@ app.post("/api/auth/logout", (req, res) => {
 });
 
 
-// --- Administration : accès exclusivement contrôlé côté serveur ---
-// Définir ADMIN_USERNAME dans l'environnement Render avec le pseudo exact du propriétaire.
-const ADMIN_USERNAME = String(process.env.ADMIN_USERNAME || "").trim().toLowerCase();
-const ADMIN_WEAPONS = [
-  "pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "rifle", "rifle_burst",
-  "rifle_scar", "rifle_aug", "rifle_lmg", "smg_vector", "smg_mp5", "shotgun",
-  "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy",
-  "dmr_scout", "sniper_dragunov"
-];
-function adminOnly(req, res, next) {
+// --- Administration sécurisée : les actions sensibles sont toujours validées côté serveur.
+const ADMIN_USERNAME = String(process.env.ADMIN_USERNAME || "ZackB29B").trim().toLowerCase();
+const ADMIN_WEAPONS = new Set([
+  "pistol","pistol_mk2","pistol_heavy","pistol_silenced","rifle","rifle_burst","rifle_scar","rifle_aug","rifle_lmg",
+  "smg_vector","smg_mp5","shotgun","shotgun_auto","shotgun_slug","shotgun_tactical","sniper","sniper_heavy","dmr_scout","sniper_dragunov"
+]);
+function isAdminRequest(req) {
   const username = currentUser(req);
-  if (!ADMIN_USERNAME) return res.status(503).json({ error: "Administration non configurée : ajoute ADMIN_USERNAME dans Render." });
-  if (!username || username.toLowerCase() !== ADMIN_USERNAME) return res.status(403).json({ error: "Accès administrateur refusé." });
-  next();
+  return Boolean(username && username.toLowerCase() === ADMIN_USERNAME);
 }
-async function listAllAccounts() {
-  if (!useSupabase) return [...users.values()].map(u => ({ username: u.username, usernameKey: u.usernameKey, data: u.data || {} }));
-  const allRows = [];
-  for (let offset = 0; ; offset += 1000) {
-    const rows = await supabaseRequest("zm_users", { query: `?select=username,username_key,data&order=username.asc&limit=1000&offset=${offset}` });
-    const batch = Array.isArray(rows) ? rows : [];
-    allRows.push(...batch);
-    if (batch.length < 1000) break;
+function requireAdmin(req, res) {
+  if (!currentUser(req)) { res.status(401).json({ error: "Connecte-toi pour accéder à l’administration." }); return false; }
+  if (!isAdminRequest(req)) { res.status(403).json({ error: "Accès réservé à l’administrateur." }); return false; }
+  return true;
+}
+function revokeUserSessions(username) {
+  const key = String(username || "").toLowerCase();
+  let count = 0;
+  for (const [token, session] of sessions.entries()) {
+    if (String(session.username || "").toLowerCase() === key) { sessions.delete(token); count++; }
   }
-  return allRows.map(row => ({
-    username: row.username,
-    usernameKey: String(row.username_key || row.username || "").toLowerCase(),
-    data: row.data && typeof row.data === "object" ? row.data : {}
+  return count;
+}
+async function listAllUsers() {
+  if (!useSupabase) return [...users.values()];
+  const rows = await supabaseRequest("zm_users", { query: "?select=username,username_key,data&order=username.asc&limit=1000" });
+  return (Array.isArray(rows) ? rows : []).map(row => ({
+    username: row.username, usernameKey: String(row.username_key || row.username || "").toLowerCase(), data: row.data || {}
   }));
 }
-function onlineAccountNames() {
-  const names = new Set();
-  for (const socket of io.sockets.sockets.values()) {
-    const token = getCookie({ headers: socket.request.headers }, "zm_session");
-    const session = sessions.get(token);
-    if (session && session.expiresAt > Date.now()) names.add(session.username.toLowerCase());
-  }
-  return names;
-}
-app.get("/api/admin/me", adminOnly, (_req, res) => res.json({ isAdmin: true }));
-app.get("/api/admin/users", adminOnly, async (_req, res) => {
+app.get("/api/admin/me", (req, res) => res.json({ isAdmin: isAdminRequest(req) }));
+app.get("/api/admin/users", async (req, res) => {
   try {
-    const accounts = await listAllAccounts();
-    const online = onlineAccountNames();
-    res.json({ users: accounts.map(u => ({
-      username: u.username,
-      online: online.has(u.usernameKey),
-      xp: Math.max(0, Number(u.data && u.data.xp) || 0),
-      level: Math.max(1, Math.floor((Math.max(0, Number(u.data && u.data.xp) || 0)) / 500) + 1),
-      games: Math.max(0, Number(u.data && u.data.games) || 0),
-      wins: Math.max(0, Number(u.data && u.data.wins) || 0),
-      weapons: Object.keys(u.data && u.data.unlocked || {}).filter(k => u.data.unlocked[k] && ADMIN_WEAPONS.includes(k))
-    })) });
+    if (!requireAdmin(req, res)) return;
+    const all = await listAllUsers();
+    const onlineKeys = new Set([...sessions.values()].filter(x => x.expiresAt > Date.now()).map(x => String(x.username || "").toLowerCase()));
+    const result = all.map(user => {
+      const data = user.data || {};
+      return {
+        username: user.username,
+        online: onlineKeys.has(String(user.usernameKey || user.username || "").toLowerCase()),
+        xp: Math.max(0, Number(data.xp) || 0), games: Math.max(0, Number(data.games) || 0),
+        wins: Math.max(0, Number(data.wins) || 0),
+        weapons: Object.keys(data.unlocked || {}).filter(id => data.unlocked[id] && ADMIN_WEAPONS.has(id))
+      };
+    }).sort((a,b) => a.username.localeCompare(b.username));
+    res.json({ users: result });
   } catch (error) {
     console.error("Erreur liste admin:", error);
     res.status(500).json({ error: "Impossible de charger les comptes." });
   }
 });
-app.post("/api/admin/user", adminOnly, async (req, res) => {
+app.post("/api/admin/user", async (req, res) => {
   try {
+    if (!requireAdmin(req, res)) return;
     const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
     if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: "Pseudo invalide." });
     const target = await findUserByUsername(username);
     if (!target) return res.status(404).json({ error: "Compte introuvable." });
-    const action = String(req.body.action || "");
     const data = { ...(target.data || {}) };
-    if (action === "set-xp") {
+    if (req.body.action === "set-xp") {
       const xp = Number(req.body.xp);
-      if (!Number.isSafeInteger(xp) || xp < 0 || xp > 100000000) return res.status(400).json({ error: "XP invalide (0 à 100 000 000)." });
+      if (!Number.isSafeInteger(xp) || xp < 0 || xp > 100000000) return res.status(400).json({ error: "Valeur XP invalide." });
       data.xp = xp;
-    } else if (action === "weapon") {
-      const weaponId = String(req.body.weaponId || "");
-      if (!ADMIN_WEAPONS.includes(weaponId)) return res.status(400).json({ error: "Arme inconnue." });
-      if (weaponId === "pistol" && req.body.operation === "remove") return res.status(400).json({ error: "Le pistolet de base ne peut pas être retiré." });
-      const unlocked = { pistol: true, ...(data.unlocked || {}) };
-      const weapons = { pistol: 1, ...(data.weapons || {}) };
-      const slots = Array.isArray(data.loadoutSlots) ? data.loadoutSlots.filter(k => ADMIN_WEAPONS.includes(k)) : ["pistol"];
-      if (req.body.operation === "add") {
-        unlocked[weaponId] = true;
-        weapons[weaponId] = Math.max(0, Number(weapons[weaponId]) || 0) + 1;
-        if (!slots.includes(weaponId) && slots.length < 6) slots.push(weaponId);
-      } else if (req.body.operation === "remove") {
-        delete unlocked[weaponId]; delete weapons[weaponId];
-        const nextSlots = slots.filter(k => k !== weaponId);
-        if (!nextSlots.includes("pistol")) nextSlots.unshift("pistol");
-        data.loadoutSlots = nextSlots.slice(0, 6);
+    } else if (req.body.action === "weapon") {
+      const weaponId = String(req.body.weaponId || ""), operation = req.body.operation;
+      if (!ADMIN_WEAPONS.has(weaponId) || !["add","remove"].includes(operation)) return res.status(400).json({ error: "Action d’arme invalide." });
+      data.weapons = { ...(data.weapons || { pistol: 1 }) };
+      data.unlocked = { pistol: true, ...(data.unlocked || {}) };
+      data.loadoutSlots = Array.isArray(data.loadoutSlots) ? [...data.loadoutSlots] : ["pistol"];
+      if (operation === "add") {
+        data.weapons[weaponId] = Math.max(0, Number(data.weapons[weaponId]) || 0) + 1;
+        data.unlocked[weaponId] = true;
+        if (!data.loadoutSlots.includes(weaponId) && data.loadoutSlots.length < 6) data.loadoutSlots.push(weaponId);
+      } else {
+        delete data.weapons[weaponId];
+        if (weaponId !== "pistol") delete data.unlocked[weaponId];
+        data.loadoutSlots = data.loadoutSlots.filter(id => id !== weaponId);
         if (data.loadout === weaponId) data.loadout = "pistol";
-      } else return res.status(400).json({ error: "Opération d'arme invalide." });
-      data.unlocked = unlocked;
-      data.weapons = weapons;
-      if (req.body.operation === "add") data.loadoutSlots = slots.slice(0, 6);
+      }
     } else return res.status(400).json({ error: "Action inconnue." });
     await saveUserData(target.usernameKey, data);
-    res.json({ ok: true, username: target.username, data: { xp: data.xp || 0, unlocked: data.unlocked || {}, loadoutSlots: data.loadoutSlots || [] } });
+    res.json({ ok: true });
   } catch (error) {
     console.error("Erreur modification admin:", error);
     res.status(500).json({ error: "Impossible de modifier ce compte." });
   }
 });
-app.post("/api/admin/delete", adminOnly, async (req, res) => {
+app.post("/api/admin/reset-password", async (req, res) => {
   try {
+    if (!requireAdmin(req, res)) return;
     const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
+    const password = typeof req.body.password === "string" ? req.body.password : "";
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: "Pseudo invalide." });
+    if (password.length < 8 || Buffer.byteLength(password, "utf8") > 128) return res.status(400).json({ error: "Le mot de passe doit contenir entre 8 et 128 octets." });
     const target = await findUserByUsername(username);
     if (!target) return res.status(404).json({ error: "Compte introuvable." });
-    if (target.usernameKey === ADMIN_USERNAME) return res.status(400).json({ error: "Le compte administrateur principal ne peut pas être supprimé depuis ce panneau." });
-    if (useSupabase) {
-      await supabaseRequest("zm_users", { method: "DELETE", query: `?username_key=eq.${encodeURIComponent(target.usernameKey)}`, prefer: "return=minimal" });
-    } else {
-      users.delete(target.usernameKey);
+    const salt = crypto.randomBytes(16), passwordHash = await scrypt(password, salt, 64);
+    if (!useSupabase) {
+      const stored = users.get(target.usernameKey);
+      if (!stored) return res.status(404).json({ error: "Compte introuvable." });
+      stored.salt = salt.toString("hex"); stored.passwordHash = passwordHash.toString("hex");
       await persistUsers();
+    } else {
+      await supabaseRequest("zm_users", {
+        method: "PATCH", query: `?username_key=eq.${encodeURIComponent(target.usernameKey)}`,
+        prefer: "return=minimal", body: { salt: salt.toString("hex"), password_hash: passwordHash.toString("hex") }
+      });
     }
-    for (const socket of io.sockets.sockets.values()) {
-      const token = getCookie({ headers: socket.request.headers }, "zm_session");
-      const session = sessions.get(token);
-      if (session && String(session.username).toLowerCase() === target.usernameKey) socket.disconnect(true);
-    }
-    for (const [token, session] of sessions) if (String(session.username).toLowerCase() === target.usernameKey) sessions.delete(token);
-    res.json({ ok: true, username: target.username });
+    const revokedSessions = revokeUserSessions(target.username);
+    res.json({ ok: true, revokedSessions });
   } catch (error) {
-    console.error("Erreur suppression admin:", error);
+    console.error("Erreur réinitialisation mot de passe admin:", error);
+    res.status(500).json({ error: "Impossible de réinitialiser ce mot de passe." });
+  }
+});
+app.post("/api/admin/delete", async (req, res) => {
+  try {
+    if (!requireAdmin(req, res)) return;
+    const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: "Pseudo invalide." });
+    const target = await findUserByUsername(username);
+    if (!target) return res.status(404).json({ error: "Compte introuvable." });
+    if (target.usernameKey === ADMIN_USERNAME) return res.status(403).json({ error: "Le compte administrateur principal est protégé." });
+    if (!useSupabase) { users.delete(target.usernameKey); await persistUsers(); }
+    else await supabaseRequest("zm_users", { method: "DELETE", query: `?username_key=eq.${encodeURIComponent(target.usernameKey)}`, prefer: "return=minimal" });
+    revokeUserSessions(target.username);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error("Erreur suppression compte admin:", error);
     res.status(500).json({ error: "Impossible de supprimer ce compte." });
   }
 });
