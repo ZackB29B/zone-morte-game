@@ -4684,18 +4684,25 @@
         continue;
       }
       if (o.window) {
-        const F = col('#6e8790', 1.15), G = col('#7dc9dc', .28);
+        const F = col('#6e8790', 1.15), G = col('#91cbdc', .48), R = col('#d8f4fa', .72);
         if (hz) {
+          // Cadre fixe et traverse : ils restent en place même après la casse du carreau.
           box(o.x, 0, o.y, o.x + 4, 88, o.y + o.h, F);
           box(o.x + o.w - 4, 0, o.y, o.x + o.w, 88, o.y + o.h, F);
           box(o.x + o.w * .5 - 2, 0, o.y, o.x + o.w * .5 + 2, 88, o.y + o.h, F);
-          // Pas de panneau opaque : l'ouverture reste réellement traversante.
-          box(o.x + 5, 84, o.y + 2, o.x + o.w - 5, 85, o.y + 4, G);
+          if (!o.glassBroken) {
+            // Vitre légèrement bleutée, avec un reflet discret, posée dans le dormant.
+            box(o.x + 5, 18, o.y + .7, o.x + o.w - 5, 72, o.y + 1.5, G);
+            box(o.x + 8, 67, o.y + .45, o.x + o.w * .38, 68, o.y + .8, R);
+          }
         } else {
           box(o.x, 0, o.y, o.x + o.w, 88, o.y + 4, F);
           box(o.x, 0, o.y + o.h - 4, o.x + o.w, 88, o.y + o.h, F);
           box(o.x, 0, o.y + o.h * .5 - 2, o.x + o.w, 88, o.y + o.h * .5 + 2, F);
-          box(o.x + 2, 84, o.y + 5, o.x + 4, 85, o.y + o.h - 5, G);
+          if (!o.glassBroken) {
+            box(o.x + .7, 18, o.y + 5, o.x + 1.5, 72, o.y + o.h - 5, G);
+            box(o.x + .45, 67, o.y + 8, o.x + .8, 68, o.y + o.h * .38, R);
+          }
         }
         continue;
       }
