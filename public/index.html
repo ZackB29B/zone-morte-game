@@ -715,6 +715,12 @@
     display: none !important;
   }
 
+
+  #weaponPickupHint{position:absolute;left:50%;bottom:clamp(112px,16vh,170px);transform:translateX(-50%) translateY(8px);z-index:12;display:none;min-width:190px;max-width:min(86vw,360px);padding:10px 16px;text-align:center;pointer-events:none;background:linear-gradient(180deg,rgba(13,20,23,.94),rgba(4,8,10,.88));border:1px solid #d4a537;box-shadow:0 0 0 1px #0008,0 8px 28px #000b,0 0 22px #d4a53733;opacity:0;transition:opacity .14s,transform .14s}
+  #weaponPickupHint.show{display:block;opacity:1;transform:translateX(-50%) translateY(0)}
+  #weaponPickupHint b{display:block;color:#f4d17c;font:700 22px var(--display);letter-spacing:.1em;text-transform:uppercase}
+  #weaponPickupHint small{display:block;margin-top:2px;color:#b9c5c5;font:10px var(--mono);letter-spacing:.16em}
+
 </style>
 </head>
 <body>
@@ -730,6 +736,7 @@
 </div>
 
 <div id="stage">
+    <div id="weaponPickupHint" aria-live="polite"><b></b><small>ARME AU SOL · E POUR RAMASSER</small></div>
   <canvas id="c3"></canvas>
   <canvas id="c"></canvas>
 
@@ -2862,8 +2869,16 @@
   const lootCol = k => LOOTC[k] || (WP[k] && LOOTC[WP[k].type]) || LOOTC.rifle;
   const lootGly = k => LOOTG[k] || (WP[k] && LOOTG[WP[k].type]) || (WP[k] && WP[k].n ? WP[k].n[0].toUpperCase() : '?');
 
+  function updateWeaponPickupHint(p) {
+    const el = document.getElementById('weaponPickupHint'); if (!el || !p) return;
+    let best = null, bestD = 86 * 86;
+    for (const l of loot) { if (!lootVis(l, p) || !WP[l.k] || (l.lv || 0) !== (p.lv || 0)) continue; const d=(l.x-p.x)**2+(l.y-p.y)**2; if(d<bestD){bestD=d;best=l;} }
+    if(best){const w=WP[best.k], rarity=best.rarity?({common:'COMMUNE',rare:'RARE',epic:'ÉPIQUE',legendary:'LÉGENDAIRE'}[best.rarity]||''):'';el.querySelector('b').textContent=w.n;el.querySelector('small').textContent=(rarity?rarity+' · ':'')+'ARME AU SOL · E POUR RAMASSER';el.classList.add('show');}else el.classList.remove('show');
+  }
+
   function draw() {
     const p = ents[0];
+    updateWeaponPickupHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const R3 = window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) });
     if (R3) {
@@ -4163,8 +4178,32 @@
     YO = 0;
     for (const l of loot) {
       if (!inR(l.x, l.y) || (l.lv || 0) !== (p.lv || 0)) continue;
-      YO = l.lv ? LVH : 0; const c = col((LOOTC && LOOTC[l.k]) || '#ffd36b'), y = 6 + Math.sin(now / 300 + l.x) * 2;
-      box(l.x - 6, y, l.y - 6, l.x + 6, y + 8, l.y + 6, c);
+      YO = l.lv ? LVH : 0;
+      const wp = WP && WP[l.k], typ = wp ? wp.type : '';
+      const rarity = l.rarity || 'common';
+      const glow = rarity === 'legendary' ? '#ff9e38' : rarity === 'epic' ? '#bd75ff' : rarity === 'rare' ? '#55a9ff' : '#c4cbd0';
+      const metal = col((LOOTC && LOOTC[l.k]) || (typ === 'shotgun' ? '#a77b58' : typ === 'sniper' ? '#8ca9ba' : '#9da69c'), 1.15);
+      const darkMetal = col('#20282b'), grip = col('#59432f'), accent = col(glow, 1.2);
+      const bobY = 3 + Math.sin(now / 260 + l.x * .03) * 1.5;
+      const ang = Math.atan2(p.y - l.y, p.x - l.x) + Math.PI / 2;
+      if (wp) {
+        rbox(l.x, .5, l.y, 22, .7, 11, ang, col('#000000', .75));
+        rbox(l.x, 1.2, l.y, 18, .45, 8, ang, col(glow, .8));
+        const len = typ === 'sniper' ? 34 : typ === 'shotgun' ? 29 : typ === 'rifle' ? 27 : typ === 'smg' ? 21 : 16;
+        rbox(l.x, bobY + 2.2, l.y, len, 2.2, 3.2, ang, metal);
+        rbox(l.x, bobY + 3.5, l.y, len * .48, 1.5, 4.1, ang, darkMetal);
+        rbox(l.x + Math.cos(ang) * (len * .36), bobY + 2.4, l.y + Math.sin(ang) * (len * .36), len * .27, 1.4, 2.1, ang, darkMetal);
+        rbox(l.x - Math.cos(ang) * (len * .3), bobY + 1.6, l.y - Math.sin(ang) * (len * .3), len * .25, 2.8, 3.7, ang, grip);
+        rbox(l.x - Math.cos(ang) * 2, bobY + 1, l.y - Math.sin(ang) * 2, 4, 4.2, 4.2, ang, darkMetal);
+        if (typ === 'rifle' || typ === 'sniper' || typ === 'dmr') {
+          rbox(l.x + Math.cos(ang), bobY + 4.3, l.y + Math.sin(ang), 8, 2.3, 2.2, ang, col('#252c30'));
+          rbox(l.x + Math.cos(ang), bobY + 5.7, l.y + Math.sin(ang), 5, .8, 1.2, ang, accent);
+        }
+        rbox(l.x, bobY + 7, l.y, 2.2, 1, 2.2, 0, accent);
+      } else {
+        const c = col((LOOTC && LOOTC[l.k]) || '#ffd36b');
+        rbox(l.x, 1, l.y, 9, 2, 9, 0, c); rbox(l.x, 3.2, l.y, 5, 2, 5, 0, accent);
+      }
     }
     YO = 0;
     if (MAPT && MAPT.decor) for (const d of MAPT.decor) {
