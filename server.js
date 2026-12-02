@@ -207,6 +207,131 @@ app.post("/api/auth/logout", (req, res) => {
   res.json({ ok: true });
 });
 
+
+// --- Administration : accès exclusivement contrôlé côté serveur ---
+// Définir ADMIN_USERNAME dans l'environnement Render avec le pseudo exact du propriétaire.
+const ADMIN_USERNAME = String(process.env.ADMIN_USERNAME || "").trim().toLowerCase();
+const ADMIN_WEAPONS = [
+  "pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "rifle", "rifle_burst",
+  "rifle_scar", "rifle_aug", "rifle_lmg", "smg_vector", "smg_mp5", "shotgun",
+  "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy",
+  "dmr_scout", "sniper_dragunov"
+];
+function adminOnly(req, res, next) {
+  const username = currentUser(req);
+  if (!ADMIN_USERNAME) return res.status(503).json({ error: "Administration non configurée : ajoute ADMIN_USERNAME dans Render." });
+  if (!username || username.toLowerCase() !== ADMIN_USERNAME) return res.status(403).json({ error: "Accès administrateur refusé." });
+  next();
+}
+async function listAllAccounts() {
+  if (!useSupabase) return [...users.values()].map(u => ({ username: u.username, usernameKey: u.usernameKey, data: u.data || {} }));
+  const allRows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const rows = await supabaseRequest("zm_users", { query: `?select=username,username_key,data&order=username.asc&limit=1000&offset=${offset}` });
+    const batch = Array.isArray(rows) ? rows : [];
+    allRows.push(...batch);
+    if (batch.length < 1000) break;
+  }
+  return allRows.map(row => ({
+    username: row.username,
+    usernameKey: String(row.username_key || row.username || "").toLowerCase(),
+    data: row.data && typeof row.data === "object" ? row.data : {}
+  }));
+}
+function onlineAccountNames() {
+  const names = new Set();
+  for (const socket of io.sockets.sockets.values()) {
+    const token = getCookie({ headers: socket.request.headers }, "zm_session");
+    const session = sessions.get(token);
+    if (session && session.expiresAt > Date.now()) names.add(session.username.toLowerCase());
+  }
+  return names;
+}
+app.get("/api/admin/me", adminOnly, (_req, res) => res.json({ isAdmin: true }));
+app.get("/api/admin/users", adminOnly, async (_req, res) => {
+  try {
+    const accounts = await listAllAccounts();
+    const online = onlineAccountNames();
+    res.json({ users: accounts.map(u => ({
+      username: u.username,
+      online: online.has(u.usernameKey),
+      xp: Math.max(0, Number(u.data && u.data.xp) || 0),
+      level: Math.max(1, Math.floor((Math.max(0, Number(u.data && u.data.xp) || 0)) / 500) + 1),
+      games: Math.max(0, Number(u.data && u.data.games) || 0),
+      wins: Math.max(0, Number(u.data && u.data.wins) || 0),
+      weapons: Object.keys(u.data && u.data.unlocked || {}).filter(k => u.data.unlocked[k] && ADMIN_WEAPONS.includes(k))
+    })) });
+  } catch (error) {
+    console.error("Erreur liste admin:", error);
+    res.status(500).json({ error: "Impossible de charger les comptes." });
+  }
+});
+app.post("/api/admin/user", adminOnly, async (req, res) => {
+  try {
+    const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return res.status(400).json({ error: "Pseudo invalide." });
+    const target = await findUserByUsername(username);
+    if (!target) return res.status(404).json({ error: "Compte introuvable." });
+    const action = String(req.body.action || "");
+    const data = { ...(target.data || {}) };
+    if (action === "set-xp") {
+      const xp = Number(req.body.xp);
+      if (!Number.isSafeInteger(xp) || xp < 0 || xp > 100000000) return res.status(400).json({ error: "XP invalide (0 à 100 000 000)." });
+      data.xp = xp;
+    } else if (action === "weapon") {
+      const weaponId = String(req.body.weaponId || "");
+      if (!ADMIN_WEAPONS.includes(weaponId)) return res.status(400).json({ error: "Arme inconnue." });
+      if (weaponId === "pistol" && req.body.operation === "remove") return res.status(400).json({ error: "Le pistolet de base ne peut pas être retiré." });
+      const unlocked = { pistol: true, ...(data.unlocked || {}) };
+      const weapons = { pistol: 1, ...(data.weapons || {}) };
+      const slots = Array.isArray(data.loadoutSlots) ? data.loadoutSlots.filter(k => ADMIN_WEAPONS.includes(k)) : ["pistol"];
+      if (req.body.operation === "add") {
+        unlocked[weaponId] = true;
+        weapons[weaponId] = Math.max(0, Number(weapons[weaponId]) || 0) + 1;
+        if (!slots.includes(weaponId) && slots.length < 6) slots.push(weaponId);
+      } else if (req.body.operation === "remove") {
+        delete unlocked[weaponId]; delete weapons[weaponId];
+        const nextSlots = slots.filter(k => k !== weaponId);
+        if (!nextSlots.includes("pistol")) nextSlots.unshift("pistol");
+        data.loadoutSlots = nextSlots.slice(0, 6);
+        if (data.loadout === weaponId) data.loadout = "pistol";
+      } else return res.status(400).json({ error: "Opération d'arme invalide." });
+      data.unlocked = unlocked;
+      data.weapons = weapons;
+      if (req.body.operation === "add") data.loadoutSlots = slots.slice(0, 6);
+    } else return res.status(400).json({ error: "Action inconnue." });
+    await saveUserData(target.usernameKey, data);
+    res.json({ ok: true, username: target.username, data: { xp: data.xp || 0, unlocked: data.unlocked || {}, loadoutSlots: data.loadoutSlots || [] } });
+  } catch (error) {
+    console.error("Erreur modification admin:", error);
+    res.status(500).json({ error: "Impossible de modifier ce compte." });
+  }
+});
+app.post("/api/admin/delete", adminOnly, async (req, res) => {
+  try {
+    const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
+    const target = await findUserByUsername(username);
+    if (!target) return res.status(404).json({ error: "Compte introuvable." });
+    if (target.usernameKey === ADMIN_USERNAME) return res.status(400).json({ error: "Le compte administrateur principal ne peut pas être supprimé depuis ce panneau." });
+    if (useSupabase) {
+      await supabaseRequest("zm_users", { method: "DELETE", query: `?username_key=eq.${encodeURIComponent(target.usernameKey)}`, prefer: "return=minimal" });
+    } else {
+      users.delete(target.usernameKey);
+      await persistUsers();
+    }
+    for (const socket of io.sockets.sockets.values()) {
+      const token = getCookie({ headers: socket.request.headers }, "zm_session");
+      const session = sessions.get(token);
+      if (session && String(session.username).toLowerCase() === target.usernameKey) socket.disconnect(true);
+    }
+    for (const [token, session] of sessions) if (String(session.username).toLowerCase() === target.usernameKey) sessions.delete(token);
+    res.json({ ok: true, username: target.username });
+  } catch (error) {
+    console.error("Erreur suppression admin:", error);
+    res.status(500).json({ error: "Impossible de supprimer ce compte." });
+  }
+});
+
 // --- Social : recherche de pseudos et demandes d'amis stockées dans les données du compte ---
 function socialFor(user) {
   const raw = user.data && user.data.social && typeof user.data.social === "object" ? user.data.social : {};
