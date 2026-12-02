@@ -1767,6 +1767,14 @@
           if (o.w > o.h) { c.moveTo(o.x, o.y + o.h / 2); c.lineTo(o.x, o.y + o.h / 2 + o.w - 4); } else { c.moveTo(o.x + o.w / 2, o.y); c.lineTo(o.x + o.w / 2 + o.h - 4, o.y); }
           c.stroke(); c.globalAlpha = 1; continue;
         }
+        if (o.window) {
+          c.fillStyle = 'rgba(86,190,218,.22)'; c.fillRect(o.x, o.y, o.w, o.h);
+          c.strokeStyle = '#7cc9d9'; c.lineWidth = 2; c.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2);
+          c.strokeStyle = 'rgba(220,248,255,.72)'; c.lineWidth = 1; c.beginPath();
+          if (o.w > o.h) { c.moveTo(o.x + o.w * .5, o.y + 2); c.lineTo(o.x + o.w * .5, o.y + o.h - 2); }
+          else { c.moveTo(o.x + 2, o.y + o.h * .5); c.lineTo(o.x + o.w - 2, o.y + o.h * .5); }
+          c.stroke(); c.globalAlpha = 1; continue;
+        }
         c.fillStyle = o.door ? '#6b4f2a' : '#242a2e'; c.fillRect(o.x, o.y, o.w, o.h);
         c.fillStyle = o.door ? '#8a6a3b' : '#2d363b'; c.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
         c.strokeStyle = o.door ? '#b08a4a' : '#46525a'; c.lineWidth = 2; c.strokeRect(o.x, o.y, o.w, o.h);
@@ -1920,9 +1928,17 @@
   const WT = 14, DW = 50;
   function wallLine(x0, y0, len, vert, withDoor) {
     const R = (a, l) => vert ? { x: x0, y: y0 + a, w: WT, h: l } : { x: x0 + a, y: y0, w: l, h: WT };
-    if (!withDoor) { obs.push(R(0, len)); return; }
+    // Les murs sont générés en tronçons pour intégrer de vraies ouvertures vitrées.
+    const wallSpan = (a, l) => {
+      if (l < 118) { obs.push(R(a, l)); return; }
+      const ww = Math.min(64, Math.max(48, l * .22)), at = a + (l - ww) / 2;
+      if (at > a + 8) obs.push(R(a, at - a));
+      const win = R(at, ww); win.window = true; win.hp = 32; win.glass = true; win.dead = false; obs.push(win);
+      if (a + l > at + ww + 8) obs.push(R(at + ww, a + l - at - ww));
+    };
+    if (!withDoor) { wallSpan(0, len); return; }
     const g = rnd(WT + 4, len - WT - 4 - DW);
-    obs.push(R(0, g)); obs.push(R(g + DW, len - g - DW));
+    wallSpan(0, g); wallSpan(g + DW, len - g - DW);
     const d = R(g, DW); d.door = true; d.hp = 100; d.dead = false; obs.push(d);
   }
   function addBuilding(x, y, w, h) {
@@ -2044,9 +2060,18 @@
   }
   function breakDoor(o, by) {
     if (o.dead) return; o.dead = true;
-    for (let i = 0; i < 12; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-200, 200), vy: rnd(-200, 200), life: rnd(.3, .8), col: '#b08a4a' });
+    // Éclats de bois de tailles et vitesses variées, avec poussière et petits copeaux.
+    for (let i = 0; i < 24; i++) parts.push({ x: o.x + o.w / 2 + rnd(-o.w * .28, o.w * .28), y: o.y + o.h / 2 + rnd(-o.h * .28, o.h * .28), vx: rnd(-260, 260), vy: rnd(-260, 260), life: rnd(.35, 1.05), col: i % 4 === 0 ? '#d0a45f' : i % 3 === 0 ? '#76512d' : '#a77a43' });
+    for (let i = 0; i < 9; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-110, 110), vy: rnd(-110, 110), life: rnd(.25, .55), col: '#aaa092' });
     if (ONLINE && !NET.applying && by === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'b' });
     if (by && !by.bot) { playDoorBreakSound(); toast('Porte défoncée'); }
+  }
+  function breakWindow(o, by) {
+    if (!o || o.dead || !o.window) return;
+    o.dead = true;
+    for (let i = 0; i < 22; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-250, 250), vy: rnd(-250, 250), life: rnd(.18, .62), col: i % 3 ? '#8fd5e8' : '#d8f4fa' });
+    for (let i = 0; i < 7; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-90, 90), vy: rnd(-90, 90), life: rnd(.25, .5), col: '#b7c5c8' });
+    if (by === ents[0]) toast('Vitre brisée');
   }
 
   function mkEnt(x, y, bot, name, wk) {
@@ -2335,7 +2360,10 @@
 
   function los(a, b) {
     const dx = b.x - a.x, dy = b.y - a.y, n = Math.ceil(Math.hypot(dx, dy) / 8);
-    for (let i = 1; i < n; i++) if (inObs(a.x + dx * i / n, a.y + dy * i / n, 0, a.lv)) return false;
+    for (let i = 1; i < n; i++) {
+      const x = a.x + dx * i / n, y = a.y + dy * i / n;
+      if (obs.some(o => !o.dead && !o.open && !o.window && (o.lv || 0) === (a.lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h)) return false;
+    }
     return true;
   }
 
@@ -3118,9 +3146,10 @@
         if (ho && b.z !== undefined && b.z > objH(ho)) ho = null;
         if (ho && ho === b.penDoor) ho = null; else if (!ho) b.penDoor = null;
         if (ho || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) {
+          if (ho && ho.window) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakWindow(ho, b.own); dead = true; break; }
           if (ho && ho.door && !ho.open && !b.vis) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakDoor(ho, b.own); }
           if (ho && ho.door && !b.pen) { b.pen = 1; b.penDoor = ho; b.dmg = (b.dmg || 0) * .5; }
-          else if (ho && !ho.door && !b.rico && ricochet(b, ho, dt / ns)) { /* ricochet */ }
+          else if (ho && !ho.door && !ho.window && !b.rico && ricochet(b, ho, dt / ns)) { /* ricochet */ }
           else { dead = true; break; }
         }
         for (const e of ents) {
@@ -3221,6 +3250,14 @@
         ctx.strokeStyle = '#b08a4a'; ctx.lineWidth = 5; ctx.beginPath();
         if (o.w > o.h) { ctx.moveTo(o.x, o.y + o.h / 2); ctx.lineTo(o.x, o.y + o.h / 2 + o.w - 4); }
         else { ctx.moveTo(o.x + o.w / 2, o.y); ctx.lineTo(o.x + o.w / 2 + o.h - 4, o.y); }
+        ctx.stroke(); continue;
+      }
+      if (o.window) {
+        ctx.fillStyle = 'rgba(86,190,218,.22)'; ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.strokeStyle = '#7cc9d9'; ctx.lineWidth = 2; ctx.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2);
+        ctx.strokeStyle = 'rgba(220,248,255,.72)'; ctx.lineWidth = 1; ctx.beginPath();
+        if (o.w > o.h) { ctx.moveTo(o.x + o.w * .5, o.y + 2); ctx.lineTo(o.x + o.w * .5, o.y + o.h - 2); }
+        else { ctx.moveTo(o.x + 2, o.y + o.h * .5); ctx.lineTo(o.x + o.w - 2, o.y + o.h * .5); }
         ctx.stroke(); continue;
       }
       ctx.fillStyle = o.door ? '#6b4f2a' : '#242a2e'; ctx.fillRect(o.x, o.y, o.w, o.h);
@@ -4567,6 +4604,21 @@
         if (hz) { box(o.x, 0, o.y, o.x + 3, 82, o.y + o.h, FRAME); box(o.x + o.w - 3, 0, o.y, o.x + o.w, 82, o.y + o.h, FRAME); }
         else { box(o.x, 0, o.y, o.x + o.w, 82, o.y + 3, FRAME); box(o.x, 0, o.y + o.h - 3, o.x + o.w, 82, o.y + o.h, FRAME); }
         box(o.x, 78, o.y, o.x + o.w, 88, o.y + o.h, WALL, 1);
+        continue;
+      }
+      if (o.window) {
+        const F = col('#6e8790', 1.15), G = col('#7dc9dc', .34);
+        if (hz) {
+          box(o.x, 0, o.y, o.x + 4, 88, o.y + o.h, F);
+          box(o.x + o.w - 4, 0, o.y, o.x + o.w, 88, o.y + o.h, F);
+          box(o.x + o.w * .5 - 2, 0, o.y, o.x + o.w * .5 + 2, 88, o.y + o.h, F);
+          box(o.x + 3, 83, o.y + 1, o.x + o.w - 3, 88, o.y + o.h - 1, G);
+        } else {
+          box(o.x, 0, o.y, o.x + o.w, 88, o.y + 4, F);
+          box(o.x, 0, o.y + o.h - 4, o.x + o.w, 88, o.y + o.h, F);
+          box(o.x, 0, o.y + o.h * .5 - 2, o.x + o.w, 88, o.y + o.h * .5 + 2, F);
+          box(o.x + 1, 83, o.y + 3, o.x + o.w - 1, 88, o.y + o.h - 3, G);
+        }
         continue;
       }
       const big = o.w > 40 && o.h > 40 && o.bi === undefined;
