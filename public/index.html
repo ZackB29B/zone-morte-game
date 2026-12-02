@@ -4364,9 +4364,11 @@
     // le plein écran et le verrouillage paysage avant d'afficher la cinématique.
     if (center) center.style.visibility = 'hidden';
     if (scene) scene.style.visibility = 'hidden';
-    const blackDelay = mobile ? 2200 : 500;
+    const blackDelay = mobile ? 2600 : 500;
     const requestLandscape = async () => {
       if (!mobile) return;
+      // Cette demande part dès l'apparition de l'écran noir, pas à sa fin.
+      // Le navigateur peut toutefois exiger un geste utilisateur pour l'autoriser.
       try {
         const root = document.documentElement;
         const fs = root.requestFullscreen || root.webkitRequestFullscreen;
@@ -4376,7 +4378,7 @@
         if (screen.orientation && typeof screen.orientation.lock === 'function') {
           await screen.orientation.lock('landscape');
         }
-      } catch (_) { /* Certains navigateurs refusent cette demande au chargement. */ }
+      } catch (_) { /* Refus navigateur : la cinématique démarre tout de même. */ }
     };
     const finishIntro = () => {
       el.classList.add('out');
@@ -4387,13 +4389,15 @@
         enter(mobile);
       }, 950);
     };
+    // On lance la demande de rotation immédiatement pendant l'écran noir.
+    const orientationAttempt = requestLandscape();
     setTimeout(async () => {
-      await requestLandscape();
+      await orientationAttempt;
       if (center) center.style.visibility = 'visible';
       if (scene) scene.style.visibility = 'visible';
       const press = $('btPress');
       if (press) press.style.display = 'none';
-      // Lecture automatique de toute la cinématique, sans clic intermédiaire.
+      // La cinématique commence seulement après la phase noire et la tentative paysage.
       setTimeout(finishIntro, 7600);
     }, blackDelay);
   })();
