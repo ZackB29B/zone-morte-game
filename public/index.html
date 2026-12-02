@@ -503,13 +503,6 @@
   #brIntro:after{transform:rotate(18deg);animation-direction:reverse;border-color:#c49b4b33;inset:-45%}
   #brIntro .bri-grid{position:absolute;inset:0;opacity:.16;background-image:linear-gradient(#9bb9bd22 1px,transparent 1px),linear-gradient(90deg,#9bb9bd22 1px,transparent 1px);background-size:58px 58px;mask-image:radial-gradient(ellipse,#000 12%,transparent 78%);animation:briGrid 24s linear infinite}
   #brIntro .bri-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#020608c9,transparent 28%,transparent 72%,#020608c9),linear-gradient(0deg,#020608a8,transparent 35%,#02060870);pointer-events:none}
-  .bri-weapon{position:absolute;z-index:1;width:min(34vw,480px);height:auto;opacity:.62;filter:drop-shadow(0 0 16px color-mix(in srgb,var(--intro-accent) 32%,transparent));pointer-events:none;animation:briWeaponFloat 6s ease-in-out infinite alternate}
-  .bri-weapon.left{left:-3.5%;top:50%;transform:translateY(-50%) rotate(-12deg)}
-  .bri-weapon.right{right:-3.5%;top:50%;transform:translateY(-50%) scaleX(-1) rotate(-12deg);animation-delay:-2.5s}
-  .bri-weapon svg{display:block;width:100%;height:auto;overflow:visible}
-  .bri-weapon .gun-main{fill:#101a20;stroke:#8b9ba0;stroke-width:2.2;stroke-linejoin:round}
-  .bri-weapon .gun-detail{fill:#263943;stroke:var(--intro-accent);stroke-width:1.6}
-  .bri-weapon .gun-line{fill:none;stroke:#c4d0d0;stroke-width:1.4;opacity:.72}
   .bri-content{position:relative;z-index:2;width:min(780px,90vw);padding:clamp(26px,4.5vw,56px);border:1px solid color-mix(in srgb,var(--intro-accent) 48%,#53616a);border-radius:3px;background:linear-gradient(135deg,#0b141bf2,#101a20e8);box-shadow:0 24px 100px #000b,0 0 70px color-mix(in srgb,var(--intro-accent) 12%,transparent),inset 0 0 45px #ffffff08;backdrop-filter:blur(14px);animation:brReveal .65s cubic-bezier(.2,.8,.2,1) both}
   .bri-content:before,.bri-content:after{content:"";position:absolute;width:48px;height:3px;background:var(--intro-accent);box-shadow:0 0 16px var(--intro-accent)}
   .bri-content:before{top:-1px;left:-1px}.bri-content:after{right:-1px;bottom:-1px}
@@ -532,6 +525,29 @@
   @media(max-width:700px){.bri-weapon{width:48vw;opacity:.16}.bri-weapon.left{left:-22%;top:18%}.bri-weapon.right{right:-22%;top:78%}.bri-content{width:min(94vw,620px);padding:30px 17px}.bri-kicker{font-size:8px;letter-spacing:.18em}.bri-title{margin:18px 0 12px}.bri-sub{font-size:9px;line-height:1.8;letter-spacing:.1em}.bri-line{margin:22px auto 14px}.bri-corner{left:12px;top:12px;font-size:8px}.bri-skip{right:12px;bottom:12px;padding:9px 12px}}
   @media(max-height:520px){.bri-content{padding:14px 22px}.bri-title{font-size:clamp(44px,10vh,76px);margin:10px 0}.bri-line{margin:12px auto 8px}.bri-count{font-size:32px}.bri-corner{font-size:7px}.bri-weapon{opacity:.12}}
   @media(prefers-reduced-motion:reduce){#brIntro:before,#brIntro:after,#brIntro .bri-grid,.bri-content,.bri-line i,.bri-flash,.bri-weapon{animation-duration:.01ms!important}}
+
+  /* Cinématique v2 : scène animée plein écran */
+  #brIntro:before,#brIntro:after{display:none}
+  #brIntro{background:#04080c}
+  #brIntro #briScene{position:absolute;inset:0;width:100%;height:100%;z-index:0;animation:briPush 14s ease-out both}
+  #brIntro .bri-grid{opacity:.05}
+  #brIntro .bri-vignette{z-index:1;background:radial-gradient(ellipse at 50% 50%,transparent 42%,#000c 100%),linear-gradient(0deg,#000a,transparent 30%,transparent 70%,#0008)}
+  #brIntro .bri-bars:before,#brIntro .bri-bars:after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000;z-index:4;animation:briBar 1.1s cubic-bezier(.2,.8,.2,1) both}
+  #brIntro .bri-bars:before{top:0}#brIntro .bri-bars:after{bottom:0}
+  #brIntro .bri-content{border:0;border-radius:0;background:linear-gradient(180deg,transparent,#02060a66 30%,#02060a66 70%,transparent);box-shadow:none;backdrop-filter:blur(3px);animation:none}
+  #brIntro .bri-content:before,#brIntro .bri-content:after{display:none}
+  #brIntro .bri-kicker{animation:briFade 1s .25s both;font-size:11px}
+  #brIntro .bri-title{background:linear-gradient(180deg,#fff 8%,#f3e6c0 48%,var(--intro-accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 4px 0 #0009) drop-shadow(0 0 26px color-mix(in srgb,var(--intro-accent) 55%,transparent));animation:briTitle 1.6s cubic-bezier(.2,.8,.2,1) .1s both}
+  #brIntro .bri-sub{animation:briFade 1s .9s both}
+  #brIntro .bri-line{animation:briFade .8s 1.1s both}
+  #brIntro .bri-count{animation:briFade .8s 1.2s both;text-shadow:0 0 24px var(--intro-accent)}
+  #brIntro .bri-corner,#brIntro .bri-skip{z-index:5}
+  @keyframes briPush{from{transform:scale(1)}to{transform:scale(1.14)}}
+  @keyframes briBar{from{height:50vh}to{height:11vh}}
+  @keyframes briFade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes briTitle{from{opacity:0;letter-spacing:.32em;filter:blur(16px)}to{opacity:1;letter-spacing:.045em;filter:blur(0) drop-shadow(0 4px 0 #0009) drop-shadow(0 0 26px color-mix(in srgb,var(--intro-accent) 55%,transparent))}}
+  @media(max-height:520px){#brIntro .bri-bars:before,#brIntro .bri-bars:after{height:6vh}}
+  @media(prefers-reduced-motion:reduce){#brIntro #briScene{animation:none}}
 
 
   .duel-marks{display:flex;justify-content:center;gap:9px;margin:20px auto 16px}
@@ -846,10 +862,9 @@
 
 
   <div id="brIntro" hidden aria-live="assertive">
+    <canvas id="briScene"></canvas><div class="bri-bars"></div>
     <div class="bri-grid"></div><div class="bri-vignette"></div>
     <div class="bri-corner">BASTION 9<br><b>COMBAT SYSTEM // ACTIVE</b><br>SECTEUR : 09-ALPHA</div>
-    <div class="bri-weapon left" aria-hidden="true"><svg viewBox="0 0 560 190"><path class="gun-main" d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24z"/><path class="gun-main" d="M172 96h45l-8 55h-25zM286 96h48l-8 34h-33zM400 96h40l-8 22h-26z"/><path class="gun-detail" d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76zM458 79h42v8h-42z"/><path class="gun-line" d="M112 68v-13h45v13m70 2V48h22v22m104 1V47h32v24M28 87h470M145 111h24m111-2h18m118-1h20"/></svg></div>
-    <div class="bri-weapon right" aria-hidden="true"><svg viewBox="0 0 560 190"><path class="gun-main" d="M24 78h70l18-18h48l12 18h76l18-15h112l18 15h70v19h-76l-14 15H270l-17-15H178l-14 18h-35l-16-18H24z"/><path class="gun-main" d="M172 96h45l-8 55h-25zM286 96h48l-8 34h-33zM400 96h40l-8 22h-26z"/><path class="gun-detail" d="M206 60h82v17h-82zM300 52h60v8h-60zM76 78h30v19H76zM458 79h42v8h-42z"/><path class="gun-line" d="M112 68v-13h45v13m70 2V48h22v22m104 1V47h32v24M28 87h470M145 111h24m111-2h18m118-1h20"/></svg></div>
     <div class="bri-flash"></div>
     <div class="bri-content"><div class="bri-kicker" id="brIntroKicker">BASTION 9 · PROTOCOLE DE DÉPLOIEMENT</div><div class="bri-title" id="brIntroTitle">BATTLE<br>ROYALE</div><div class="bri-sub" id="brIntroSub">ZONE DE COMBAT DÉTECTÉE · INSERTION IMMINENTE</div><div class="bri-line"><i></i></div><div class="bri-count" id="brIntroCount">04</div><div class="bri-sub" id="brIntroFooter">PRÉPARE-TOI À SURVIVRE</div></div>
     <button class="bri-skip" id="brIntroSkip" type="button">PASSER ›</button>
@@ -3311,6 +3326,55 @@
     ranked: { kicker:'LIGUE COMPÉTITIVE · MATCH HOMOLOGUÉ', title:'MODE<br>CLASSÉ', sub:'RANG EN JEU · CHAQUE POINT COMPTE', footer:'PROUVE TA VALEUR SUR LE TERRAIN', color:'#c58cff', tone:130 },
     zombie: { kicker:'ALERTE BIOLOGIQUE · SECTEUR CONTAMINÉ', title:'SURVIE<br>ZOMBIE', sub:'SIGNATURES HOSTILES DÉTECTÉES · VAGUE IMMINENTE', footer:'TIENS JUSQU’À LA DERNIÈRE VAGUE', color:'#a6d65b', tone:65 }
   };
+
+  let brSceneStop = null;
+  function startBriScene(cv, accent, mode) {
+    if (!cv || !cv.getContext) return () => {};
+    const g = cv.getContext('2d'); let W = 0, H = 0, raf = 0, dead = false; const t0 = performance.now();
+    const A = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16));
+    const mix = (k, b) => b.map((v, i) => Math.round(v + (A[i] - v) * k));
+    const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
+    const fit = () => { const d = Math.min(window.devicePixelRatio || 1, 1.5); W = cv.clientWidth || innerWidth; H = cv.clientHeight || innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); g.setTransform(d, 0, 0, d, 0, 0); };
+    fit(); window.addEventListener('resize', fit);
+    const rd = (s, a, f) => x => a * (Math.sin(x * f + s) * .5 + Math.sin(x * f * 2.3 + s * 1.7) * .3 + Math.sin(x * f * 5.1 + s * .6) * .2);
+    const L = [{ f: rd(1, .1, .004), y: .58, sp: 5, k: .34 }, { f: rd(3, .12, .0035), y: .68, sp: 12, k: .2 }, { f: rd(7, .09, .005), y: .79, sp: 26, k: .1 }, { f: rd(11, .07, .006), y: .93, sp: 55, k: .04 }];
+    const stars = Array.from({ length: 110 }, () => ({ x: Math.random(), y: Math.random() * .5, r: Math.random() * 1.2 + .2, p: Math.random() * 6 }));
+    const dust = Array.from({ length: 80 }, () => ({ x: Math.random(), y: Math.random(), z: .3 + Math.random() * .9, p: Math.random() * 6 }));
+    const air = mode === 'br' || mode === 'squad' || mode === 'ranked';
+    const chutes = air ? Array.from({ length: 8 }, () => ({ x: Math.random(), y: Math.random() * 1.3 - .2, s: .35 + Math.random() * .8, v: .02 + Math.random() * .022, p: Math.random() * 6 })) : [];
+    const branch = (x, y, len, ang, d) => { if (d > 6 || len < 4) return; const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len; g.lineWidth = Math.max(.8, d === 0 ? 7 : 5 - d); g.beginPath(); g.moveTo(x, y); g.lineTo(x2, y2); g.stroke(); branch(x2, y2, len * .72, ang - .5 + Math.sin(x2 * .1) * .2, d + 1); branch(x2, y2, len * .68, ang + .5 + Math.cos(y2 * .1) * .2, d + 1); };
+    const frame = now => {
+      if (dead) return; const t = (now - t0) / 1000;
+      const sk = g.createLinearGradient(0, 0, 0, H); sk.addColorStop(0, '#03060a'); sk.addColorStop(.38, rgba(mix(.22, [6, 10, 16]), 1)); sk.addColorStop(.6, rgba(mix(.78, [18, 22, 26]), 1)); sk.addColorStop(1, '#05080a');
+      g.fillStyle = sk; g.fillRect(0, 0, W, H);
+      for (const s of stars) { g.fillStyle = 'rgba(255,255,255,' + (.25 + .45 * Math.abs(Math.sin(t * .9 + s.p))) + ')'; g.fillRect(s.x * W, s.y * H, s.r, s.r); }
+      const sx = W * .5 + Math.sin(t * .12) * W * .03, sy = H * (.6 - Math.min(t, 6) * .006), rad = Math.max(W, H) * .55;
+      const sg = g.createRadialGradient(sx, sy, 0, sx, sy, rad); sg.addColorStop(0, rgba(A, .75)); sg.addColorStop(.12, rgba(A, .35)); sg.addColorStop(.45, rgba(A, .1)); sg.addColorStop(1, rgba(A, 0));
+      g.fillStyle = sg; g.fillRect(0, 0, W, H);
+      g.fillStyle = 'rgba(255,248,225,.95)'; g.beginPath(); g.arc(sx, sy, Math.min(W, H) * .055, 0, 6.283); g.fill();
+      g.save(); g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 5; i++) { const gx = W * (.15 + i * .18) + Math.sin(t * .3 + i) * 30; g.fillStyle = rgba(A, .035 + .02 * Math.sin(t * .8 + i * 1.7)); g.beginPath(); g.moveTo(gx, 0); g.lineTo(gx + W * .1, 0); g.lineTo(gx + W * .32, H); g.lineTo(gx + W * .14, H); g.fill(); }
+      g.restore();
+      L.forEach((l, li) => {
+        g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W + 10; x += 10) g.lineTo(x, H * l.y + l.f(x + t * l.sp) * H); g.lineTo(W, H); g.closePath();
+        g.fillStyle = rgba(mix(l.k, [5, 8, 11]), 1); g.fill();
+        const fg = g.createLinearGradient(0, H * (l.y - .08), 0, H * (l.y + .1)); fg.addColorStop(0, rgba(A, 0)); fg.addColorStop(.5, rgba(A, .13 - li * .02)); fg.addColorStop(1, rgba(A, 0));
+        g.fillStyle = fg; g.fillRect(((t * (8 + li * 6)) % W) - W, H * (l.y - .08), W * 2, H * .18);
+        if (li === 3 && mode === 'zombie') { g.strokeStyle = 'rgba(3,6,8,.95)'; g.lineCap = 'round'; [.14, .55, .86].forEach((px, k) => { const bx = ((px * W - t * 55 + W * 2) % (W * 1.2)) - W * .1; branch(bx, H * l.y + l.f(bx + t * l.sp) * H + 6, H * (.1 + k * .02), -Math.PI / 2 + (k - 1) * .12, 0); }); }
+      });
+      for (const c of chutes) {
+        const y = (((c.y + t * c.v) % 1.3) + 1.3) % 1.3 - .15, px = c.x * W + Math.sin(t * .8 + c.p) * 22, py = y * H, s = c.s * Math.min(W, H) * .045;
+        g.fillStyle = 'rgba(4,7,9,.92)'; g.strokeStyle = rgba(A, .55); g.lineWidth = 1;
+        g.beginPath(); g.arc(px, py, s * 2, Math.PI, 0); g.quadraticCurveTo(px + s * 1.4, py + s * .6, px, py + s * .4); g.quadraticCurveTo(px - s * 1.4, py + s * .6, px - 2 * s, py); g.fill(); g.stroke();
+        g.strokeStyle = 'rgba(180,190,190,.35)'; g.beginPath(); g.moveTo(px - 2 * s, py); g.lineTo(px, py + s * 3.2); g.moveTo(px + 2 * s, py); g.lineTo(px, py + s * 3.2); g.moveTo(px, py + s * .4); g.lineTo(px, py + s * 3.2); g.stroke();
+        g.fillStyle = 'rgba(4,7,9,.95)'; g.fillRect(px - s * .3, py + s * 3.2, s * .6, s * 1.1);
+      }
+      for (const d of dust) { const x = ((d.x + t * .012 * d.z) % 1) * W, y = (((d.y - t * .02 * d.z) % 1) + 1) % 1 * H; g.fillStyle = rgba(A, (.12 + .3 * Math.abs(Math.sin(t * 1.4 + d.p))) * d.z); g.beginPath(); g.arc(x, y, d.z * 1.6, 0, 6.283); g.fill(); }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => { dead = true; cancelAnimationFrame(raf); window.removeEventListener('resize', fit); };
+  }
   function runBattleIntro(mode, done) {
     const panel = $('brIntro');
     if (!panel) { if (typeof done === 'function') done(); return; }
@@ -3321,6 +3385,8 @@
     const cfg = MODE_INTROS[mode] || MODE_INTROS.br;
     panel.hidden = false;
     panel.style.setProperty('--intro-accent', cfg.color);
+    if (brSceneStop) brSceneStop();
+    brSceneStop = startBriScene($('briScene'), cfg.color, mode);
     $('brIntroKicker').textContent = cfg.kicker;
     $('brIntroTitle').innerHTML = cfg.title;
     $('brIntroSub').textContent = cfg.sub;
@@ -3343,6 +3409,7 @@
       const callback = brIntroDone;
       brIntroDone = null;
       panel.hidden = true;
+      if (brSceneStop) { brSceneStop(); brSceneStop = null; }
       callback();
     };
     $('brIntroSkip').onclick = finish;
