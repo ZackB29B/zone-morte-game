@@ -4663,6 +4663,9 @@
     adsV += ((api.ads ? 1 : 0) - adsV) * Math.min(1, dt * 12);
     const sp = Math.hypot(p.x - lx, p.y - ly); lx = p.x; ly = p.y;
     if (sp < 40) bob += sp * .09;
+    const grenadeAnim = window.__zmGrenadeThrowAnim || null;
+    const grenadeAnimT = grenadeAnim ? Math.max(0, Math.min(1, (now - grenadeAnim.start) / 720)) : 1;
+    if (grenadeAnim && grenadeAnimT >= 1) window.__zmGrenadeThrowAnim = null;
     kick = Math.max(0, kick - dt * 7); kick2 = Math.max(0, kick2 - dt * 1.4); rlv += ((p.rl > 0 ? 1 : 0) - rlv) * Math.min(1, dt * 9);
     for (const b of bullets) if (b.own === p && !b._k) { b._k = 1; kick = 1; kick2 = 1; }
 
@@ -4909,6 +4912,34 @@
         }
       }
       if (k > .7) { const fs = wid === 'pistol_silenced' ? .5 : 1; B(-3.5 * fs, -1, tip - 7, 3.5 * fs, 3.6, tip, FL); B(-1, -3.4, tip - 7, 1, 6.2, tip, FL); }
+    }
+    // Animation de lancer à la première personne : bras libre + grenade visible.
+    if (grenadeAnim && grenadeAnimT < 1 && !scoped) {
+      const t = grenadeAnimT, ease = t * t * (3 - 2 * t);
+      const flashThrow = grenadeAnim.type === 'flash';
+      // Flash : geste court en dessous de la main, à hauteur du bassin.
+      // Explosive, fumigène et incendiaire : grand mouvement bas depuis la hanche.
+      const startX = -25, startY = -30;
+      const endX = flashThrow ? 13 : 18;
+      const endY = flashThrow ? -8 : -2;
+      const arc = Math.sin(t * Math.PI) * (flashThrow ? 5 : 10);
+      const hx = startX + (endX - startX) * ease;
+      const hy = startY + (endY - startY) * ease + arc;
+      const pull = t < .22 ? t / .22 : 1;
+      const release = t < .42 ? 0 : Math.min(1, (t - .42) / .2);
+      const retract = t > .68 ? (t - .68) / .32 : 0;
+      // Avant-bras qui part de la hanche et suit la trajectoire.
+      B(-28 + pull * 5, -37 + pull * 3, -13, -19 + hx * .38, -28 + hy * .25, -5, SKC);
+      B(-22 + hx * .52, -31 + hy * .45, -12, hx + 3, hy + 3, -5, SKC);
+      B(hx - 3, hy - 2, -13, hx + 4, hy + 3, -5, col('#c7a58a', 1));
+      if (release < 1) {
+        const gx = hx + (flashThrow ? 9 : 12) * release;
+        const gy = hy - 2 - release * (flashThrow ? 3 : 6);
+        const gc = grenadeAnim.type === 'flash' ? col('#e4dfc9',1.2) : grenadeAnim.type === 'smoke' ? col('#9da8aa',1.2) : grenadeAnim.type === 'incend' ? col('#df6a36',1.2) : col('#566348',1.2);
+        B(gx - 2.2, gy - 2.2, -20, gx + 2.2, gy + 2.2, -15, gc);
+      }
+      // Le bras revient naturellement après le lâcher.
+      if (retract > 0) B(hx - retract * 7 - 3, hy - retract * 8 - 2, -13, hx + 3, hy + 2, -5, col('#c7a58a',1));
     }
     gl.uniformMatrix4fv(uM, false, wproj); flush();
     return true;
