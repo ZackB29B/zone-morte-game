@@ -957,18 +957,6 @@
 </style>
 </head>
 <body>
-<div id="bootIntro" aria-live="polite">
-  <canvas id="bootScene"></canvas><div class="bt-vig"></div><div class="bt-bars"></div>
-  <div class="bt-center">
-    <div class="bt-kicker">BASTION 9 PRÉSENTE</div>
-    <div class="bt-title">WASTELAND</div>
-    <div class="bt-tag">SURVIS · ÉLIMINE · DOMINE</div>
-    <div class="bt-bar"><i></i></div>
-    <div class="bt-press" id="btPress">TOUCHE POUR COMMENCER</div>
-  </div>
-</div>
-
-
 <div id="stage">
     <div id="weaponPickupHint" aria-live="polite"><b></b><small>ARME AU SOL · E POUR RAMASSER</small></div>
   <canvas id="c3"></canvas>
@@ -4461,58 +4449,10 @@
   document.addEventListener('wheel', e => { if (locked() && G.state === 'play' && !G.over) cycleW(e.deltaY > 0 ? 1 : -1); }, { passive: true });
   document.addEventListener('mousemove', e => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && document.pointerLockElement) { const ss = ZM3D.sens || 1; ents[0].a += e.movementX * .0024 * ss; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - e.movementY * .0022 * ss)); } });
   $('stage').addEventListener('click', () => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && !document.pointerLockElement && $('stage').requestPointerLock) $('stage').requestPointerLock(); });
-  (function bootCinematic() {
-    const el = $('bootIntro'); if (!el) return;
-    const stop = startBriScene($('bootScene'), '#d4a537', 'br');
-    const isMobile = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    const mobile = isMobile();
-    const center = el.querySelector('.bt-center');
-    const scene = $('bootScene');
-    // Écran noir initial : laisse quelques secondes au navigateur pour tenter
-    // le plein écran et le verrouillage paysage avant d'afficher la cinématique.
-    if (center) center.style.visibility = 'hidden';
-    if (scene) scene.style.visibility = 'hidden';
-    const blackDelay = mobile ? 2600 : 500;
-    const requestLandscape = async () => {
-      if (!mobile) return;
-      // Cette demande part dès l'apparition de l'écran noir, pas à sa fin.
-      // Le navigateur peut toutefois exiger un geste utilisateur pour l'autoriser.
-      try {
-        const root = document.documentElement;
-        const fs = root.requestFullscreen || root.webkitRequestFullscreen;
-        if (fs && !document.fullscreenElement) await fs.call(root);
-      } catch (_) {}
-      try {
-        if (screen.orientation && typeof screen.orientation.lock === 'function') {
-          await screen.orientation.lock('landscape');
-        }
-      } catch (_) { /* Refus navigateur : la cinématique démarre tout de même. */ }
-    };
-    let introFinished = false;
-    const finishIntro = () => {
-      if (introFinished) return;
-      introFinished = true;
-      el.classList.add('out');
-      setTimeout(() => {
-        stop();
-        el.remove();
-        // La cinématique mène directement à l'authentification, jamais au menu JOUER.
-        enter(mobile);
-      }, 950);
-    };
-    // La demande paysage est lancée sans être attendue : elle ne peut plus figer
-    // l'écran d'accueil sur certains navigateurs Android.
-    requestLandscape();
-    setTimeout(() => {
-      if (center) center.style.visibility = 'visible';
-      if (scene) scene.style.visibility = 'visible';
-      const press = $('btPress');
-      if (press) press.style.display = 'block';
-      // La cinématique démarre automatiquement, mais un toucher permet de la passer.
-      setTimeout(finishIntro, 7600);
-    }, blackDelay);
-    el.addEventListener('pointerdown', finishIntro, { once: true });
-  })();
+  // Démarrage direct : la cinématique d'introduction a été retirée
+  // car son canvas/animation pouvait bloquer l'écran sur mobile.
+  const startupMobile = matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  enter(startupMobile);
   requestAnimationFrame(loop);
 })();
 </script>
