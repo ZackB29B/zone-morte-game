@@ -162,6 +162,8 @@
 
     inventory[key]--;
     setHud();
+    // Déclenche le geste de lancer 3D : flash en lancer bas court, autres en geste ample bas.
+    window.__zmGrenadeThrowAnim = { type: key, start: performance.now() };
 
     const rect = gameCanvas.getBoundingClientRect();
 
