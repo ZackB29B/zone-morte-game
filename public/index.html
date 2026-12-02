@@ -2071,6 +2071,7 @@
     o.dead = true;
     for (let i = 0; i < 22; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-250, 250), vy: rnd(-250, 250), life: rnd(.18, .62), col: i % 3 ? '#8fd5e8' : '#d8f4fa' });
     for (let i = 0; i < 7; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-90, 90), vy: rnd(-90, 90), life: rnd(.25, .5), col: '#b7c5c8' });
+    if (ONLINE && !NET.applying && by === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'w' });
     if (by === ents[0]) toast('Vitre brisée');
   }
 
@@ -4267,7 +4268,9 @@
     }
   }
   function onDoor(m) {
-    if (!NET.inMatch || !m) return; const o = obs[m.i]; if (!o || !o.door) return;
+    if (!NET.inMatch || !m) return; const o = obs[m.i]; if (!o) return;
+    if (m.t === 'w' && o.window) { NET.applying = true; breakWindow(o, null); NET.applying = false; return; }
+    if (!o.door) return;
     if (m.t === 'o') { if (!o.open) playDoorOpenSound(); o.open = true; } else { NET.applying = true; playDoorBreakSound(); breakDoor(o, null); NET.applying = false; }
   }
   function onPk(m) { if (!NET.inMatch || !m) return; const i = loot.findIndex(l => l.id === m.id); if (i >= 0) loot.splice(i, 1); }
