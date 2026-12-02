@@ -2407,7 +2407,7 @@ body:not(.zm-playing) #tswap {
     }
     }
     // Gun Game hors ligne : tous les combattants commencent avec la même première arme.
-    if (!ONLINE && SAVE.mode === 'gun') {
+    if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
       for (const e of ents) { e.gunStage = 0; setGunGameWeapon(e, 0); }
     }
     // Alliances dynamiques pour les bots en Battle Royale et Escouade rapide.
@@ -2639,9 +2639,9 @@ body:not(.zm-playing) #tswap {
     if (ONLINE && e === ents[0] && NET.sock) NET.sock.emit('dead', { b: by && by.nid ? by.nid : null, dr: dl.map(q => ({ x: q.x, y: q.y, k: q.k, lv: q.lv ? 1 : 0, bi: q.bi === undefined ? -1 : q.bi, id: q.id })) });
     for (let i = 0; i < 14; i++) parts.push({ x: e.x, y: e.y, vx: rnd(-160, 160), vy: rnd(-160, 160), life: rnd(.3, .7), col: e.bot ? '#b5473d' : '#6fc3d9' });
     if (e === ents[0]) { G.place = alive + 1; beginKillcam(by, e); endGame(false); }
-    else if (!ONLINE && SAVE.mode === 'gun') {
-      if (by && by.gunStage >= GUN_GAME_ORDER.length) { beginKillcam(by, e); endGame(by === ents[0]); }
-      else if (alive === 1 && ents[0].alive) { beginKillcam(by, e); endGame(true); }
+    else if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
+      if (!ONLINE && by && by.gunStage >= GUN_GAME_ORDER.length) { beginKillcam(by, e); endGame(by === ents[0]); }
+      else if (!ONLINE && alive === 1 && ents[0].alive) { beginKillcam(by, e); endGame(true); }
     } else if (alive === 1 && ents[0].alive) { beginKillcam(by, e); endGame(true); }
   }
   function endGame(win) {
@@ -4384,7 +4384,7 @@ body:not(.zm-playing) #tswap {
     s.on('party-mode', q => { if (NET.party) { NET.party.mode = q.mode; renderNet(); } });
     s.on('match-start', startOnline);
     s.on('st', onSt); s.on('shot', onShot); s.on('door', onDoor); s.on('pk', onPk); s.on('wd', onWeaponDrop); s.on('ch', onCh);
-    s.on('dead', onDead); s.on('hit', onHit); s.on('downed', onDowned); s.on('revived', onRevived); s.on('gone', onGone); s.on('match-end', onEnd);
+    s.on('dead', onDead); s.on('gun-game-progress', onGunGameProgress); s.on('hit', onHit); s.on('downed', onDowned); s.on('revived', onRevived); s.on('gone', onGone); s.on('match-end', onEnd);
   }
   function renderNet() {
     if ($('onl').hidden) return;
@@ -4508,13 +4508,20 @@ body:not(.zm-playing) #tswap {
     e.dropsIn = (m.dr || []).map(d => ({ x: d.x, y: d.y, k: d.k, lv: d.lv ? 1 : 0, bi: d.bi, id: d.id }));
     kill(e, m.b === NET.id ? ents[0] : (m.b ? remById(m.b) : null));
   }
+  function onGunGameProgress(m) {
+    if (!NET.inMatch || !m || !Number.isFinite(+m.s)) return;
+    const e = remById(m.i); if (!e) return;
+    e.gunStage = Math.max(0, Math.min(GUN_GAME_ORDER.length, +m.s));
+    if (e.gunStage < GUN_GAME_ORDER.length) setGunGameWeapon(e, e.gunStage);
+    if (e === ents[0]) toast('Gun Game · arme ' + Math.min(GUN_GAME_ORDER.length, e.gunStage + 1) + '/' + GUN_GAME_ORDER.length + (e.gunStage >= GUN_GAME_ORDER.length ? ' · série terminée !' : ' : ' + WP[e.cur].n));
+  }
   function onHit(m) {
     if (!NET.inMatch || !m || G.over || !ents[0].alive) return;
     const by = remById(m.f);
     if (m.k) hurtLocal(ents[0], 999, by); else hurtLocal(ents[0], Math.min(160, +m.d || 0), by);
   }
   function onGone(m) { if (!NET.inMatch || !m) return; const e = remById(m.i); if (!e || !e.alive) return; e.quit = true; kill(e, null); }
-  function onEnd(m) { if (NET.inMatch && m && m.w === NET.id && !G.over && ents[0].alive) endGame(true); }
+  function onEnd(m) { if (NET.inMatch && m && !G.over) endGame(m.w === NET.id); }
 
   function startLobbyMusic() {
     if (!AUDIO.music) return;
