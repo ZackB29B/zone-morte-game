@@ -27,7 +27,7 @@ const WEAPON_AMMO = {
   sniper:[5,30,1], sniper_heavy:[3,18,1], dmr_scout:[10,60,1], sniper_dragunov:[10,60,1]
 };
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
-const MODES = new Set(["br", "squad", "duel", "train", "ranked"]);
+const MODES = new Set(["br", "squad", "duel", "train", "ranked", "gun"]);
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function num(v, lo, hi) { v = Number(v); return Number.isFinite(v) && v >= lo && v <= hi ? v : null; }
@@ -165,7 +165,7 @@ module.exports = function attachOnline(io, opts = {}) {
     for (const s of list) {
       s.data.match = id; s.join(m.room);
       m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null),
-      ammo: { pistol: { mag: 12, reserve: 72 } }, reloadUntil: Object.create(null),
+      ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
       lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
     }
     matches.set(id, m);
@@ -175,6 +175,13 @@ module.exports = function attachOnline(io, opts = {}) {
   function checkEnd(m) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
+    if (m.mode === "gun") {
+      if (alive.length > 1) return;
+      m.over = true;
+      io.to(m.room).emit("match-end", { w: alive.length ? alive[0].id : null });
+      const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
+      return;
+    }
     if (alive.length > 1) return;
     m.over = true;
     const winner = alive.length ? alive[0].id : null;
@@ -460,6 +467,19 @@ module.exports = function attachOnline(io, opts = {}) {
         dr.push({ x, y, k: d.k, lv: d.lv ? 1 : 0, bi: int(d.bi, -1, 500) ?? -1, id: String(d.id) });
       }
       socket.to(m.room).emit("dead", { i: socket.id, b: by, dr });
+      if (m.mode === "gun" && by) {
+        const killer = m.players.get(by);
+        if (killer && killer.alive) {
+          killer.gunStage = (killer.gunStage || 0) + 1;
+          io.to(m.room).emit("gun-game-progress", { i: killer.id, s: killer.gunStage });
+          if (killer.gunStage >= 10) {
+            m.over = true;
+            io.to(m.room).emit("match-end", { w: killer.id });
+            const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
+            return;
+          }
+        }
+      }
       checkEnd(m);
     });
     socket.on("leave-match", () => leaveMatch(socket));
