@@ -926,6 +926,33 @@
   #lobby #play{flex:1;min-width:120px}
 }
 
+
+/* Admin console */
+#lobby .admin-nav{border-color:#9c7944!important;color:#f0d18a!important;background:linear-gradient(180deg,#49371f,#1c292d)!important;box-shadow:0 0 18px #d4a65322}
+#adminPanel[hidden]{display:none!important}
+#adminPanel{display:grid;gap:14px}
+#adminPanel .admin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #6b5938;border-radius:6px;background:linear-gradient(110deg,#2c2a20,#111b1f)}
+#adminPanel .admin-head b{color:#f2d18a;letter-spacing:.14em}
+#adminPanel .admin-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#adminPanel .admin-kpi{padding:12px;border:1px solid #3c5056;border-radius:5px;background:#0d171b}
+#adminPanel .admin-kpi strong{display:block;color:#f0d18a;font:700 26px var(--display)}
+#adminPanel .admin-kpi small{color:#9eadaa;font:10px var(--mono);letter-spacing:.1em}
+#adminPanel .admin-tools{display:flex;gap:8px;flex-wrap:wrap}
+#adminPanel .admin-tools input,#adminPanel .admin-tools select{min-width:0;flex:1;padding:10px;border:1px solid #43565d;border-radius:4px;background:#091216;color:#e8e5d9}
+#adminPanel .admin-users{display:grid;gap:8px;max-height:430px;overflow:auto}
+#adminPanel .admin-user{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:11px;border:1px solid #35484e;border-radius:5px;background:linear-gradient(100deg,#1b2a2f,#10191d)}
+#adminPanel .admin-user b{color:#e9e4d7}
+#adminPanel .admin-user small{display:block;margin-top:3px;color:#9eadaa;font:10px var(--mono)}
+#adminPanel .admin-user .admin-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+#adminPanel .admin-user .online-dot{display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:#68777b}
+#adminPanel .admin-user .online-dot.on{background:#69d49a;box-shadow:0 0 9px #69d49a}
+#adminPanel .admin-edit{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:13px;border:1px solid #45585d;border-radius:5px;background:#101b1f}
+#adminPanel .admin-edit label{display:grid;gap:5px;color:#b5c1bd;font:10px var(--mono);letter-spacing:.08em}
+#adminPanel .admin-edit input,#adminPanel .admin-edit select{width:100%;min-width:0;padding:10px;border:1px solid #43565d;border-radius:4px;background:#091216;color:#e8e5d9}
+#adminPanel .admin-edit .wide{grid-column:1/-1}
+#adminPanel .admin-msg{min-height:18px;color:#e3c47f;font-size:11px}
+@media(max-width:600px){#adminPanel .admin-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#adminPanel .admin-user{grid-template-columns:1fr}#adminPanel .admin-user .admin-actions{justify-content:flex-start}#adminPanel .admin-edit{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -1031,6 +1058,7 @@
         <button type="button" class="sec" data-n="2">Personnalisation & boutique</button>
         <button type="button" class="sec" data-n="3">Amis & social</button>
         <button type="button" class="sec" data-n="1">Multijoueur</button>
+        <button type="button" class="sec admin-nav" id="adminNav" data-n="4" hidden>⚙ ADMIN</button>
       </nav>
       <div class="cols">
         <section>
@@ -1095,6 +1123,13 @@
               <button type="button" class="sec small" id="nleave">Quitter le salon</button>
             </div>
           </div>
+        </section>
+        <section id="adminPanel" hidden>
+          <div class="admin-head"><div><b>WASTELAND // ADMIN CONTROL</b><p class="note">Console privée · actions appliquées directement aux comptes serveur</p></div><button type="button" class="small sec" id="adminRefresh">Actualiser</button></div>
+          <div class="admin-kpis"><div class="admin-kpi"><strong id="adminTotal">—</strong><small>COMPTES</small></div><div class="admin-kpi"><strong id="adminOnline">—</strong><small>EN LIGNE</small></div><div class="admin-kpi"><strong id="adminWeapons">—</strong><small>ARMES DISPONIBLES</small></div></div>
+          <div class="social-box"><h4>Gestion des joueurs</h4><div class="admin-tools"><input id="adminSearch" type="search" placeholder="Rechercher un pseudo"><select id="adminFilter"><option value="all">Tous les comptes</option><option value="online">En ligne uniquement</option><option value="offline">Hors ligne</option></select></div><div id="adminUsers" class="admin-users"><p class="note">Chargement des comptes…</p></div></div>
+          <div class="social-box"><h4>Modifier un compte</h4><div class="admin-edit"><label>Pseudo du joueur<input id="adminTarget" maxlength="20" placeholder="Pseudo exact"></label><label>XP à définir<input id="adminXp" type="number" min="0" max="100000000" value="0"></label><label>Arme<select id="adminWeapon"></select></label><label>Action arme<select id="adminWeaponAction"><option value="add">Ajouter / débloquer</option><option value="remove">Retirer</option></select></label><div class="wide admin-tools"><button type="button" class="small" id="adminSetXp">Appliquer les XP</button><button type="button" class="small" id="adminWeaponApply">Appliquer l’arme</button><button type="button" class="small sec" id="adminDelete">Supprimer le compte</button></div></div><p class="admin-msg" id="adminMsg" role="status" aria-live="polite"></p></div>
+          <p class="note">La suppression d’un compte est définitive. Le compte administrateur principal est protégé.</p>
         </section>
       </div>
       <div class="progress-zone" id="progressZone"></div>
@@ -3814,6 +3849,69 @@
     const accent = t === 'sniper' ? '#9bc8ff' : t === 'shotgun' ? '#ff9f6b' : (t === 'rifle' || t === 'smg') ? '#ffd36b' : '#f0dc9a';
     return '<svg viewBox="0 0 80 34" aria-hidden="true"><path class="gunbody" d="' + GUN[t === 'smg' ? 'rifle' : t] + '"/><path class="gundetail" d="' + GUN_DETAIL[t === 'smg' ? 'rifle' : t] + '"/><path class="gunaccent" d="M4 5h' + (t === 'sniper' ? '22' : '12') + 'M' + (t === 'sniper' ? '28' : '42') + ' 25h8"/></svg>';
   }
+
+  // ---- Console admin : tous les contrôles sensibles restent validés par le serveur.
+  const ADMIN_UI = { allowed: false, users: [], loading: false };
+  const ADMIN_WEAPON_NAMES = {
+    pistol:'Pistolet M9', pistol_mk2:'Pistolet MK2', pistol_heavy:'Pistolet lourd', pistol_silenced:'Pistolet silencieux',
+    rifle:'Fusil d’assaut AK', rifle_burst:'Fusil rafale', rifle_scar:'Fusil SCAR', rifle_aug:'Fusil AUG', rifle_lmg:'Mitrailleuse M249',
+    smg_vector:'Mitraillette Vector', smg_mp5:'Mitraillette MP5', shotgun:'Pompe M870', shotgun_auto:'Pompe automatique', shotgun_slug:'Pompe slug', shotgun_tactical:'Pompe tactique',
+    sniper:'Sniper M24', sniper_heavy:'Sniper lourd', dmr_scout:'Fusil Scout', sniper_dragunov:'Sniper Dragunov'
+  };
+  $('adminWeapon').innerHTML = Object.entries(ADMIN_WEAPON_NAMES).map(([id,name]) => '<option value="'+id+'">'+name+'</option>').join('');
+  async function checkAdminAccess() {
+    ADMIN_UI.allowed = false;
+    if (!AUTH.user) { $('adminNav').hidden = true; if (LOBBY_TAB === 'admin') LOBBY_TAB = 'offline'; return; }
+    try { const result = await api('/api/admin/me'); ADMIN_UI.allowed = !!result.isAdmin; }
+    catch (_) { ADMIN_UI.allowed = false; }
+    $('adminNav').hidden = !ADMIN_UI.allowed;
+    if (!ADMIN_UI.allowed && LOBBY_TAB === 'admin') LOBBY_TAB = 'offline';
+    if (G.state === 'lobby') renderLobby();
+  }
+  function adminEscape(value) { return String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+  async function loadAdminUsers() {
+    if (!ADMIN_UI.allowed || ADMIN_UI.loading) return;
+    ADMIN_UI.loading = true;
+    $('adminUsers').innerHTML = '<p class="note">Synchronisation des comptes…</p>';
+    try {
+      const result = await api('/api/admin/users');
+      ADMIN_UI.users = Array.isArray(result.users) ? result.users : [];
+      $('adminTotal').textContent = ADMIN_UI.users.length;
+      $('adminOnline').textContent = ADMIN_UI.users.filter(u => u.online).length;
+      $('adminWeapons').textContent = Object.keys(ADMIN_WEAPON_NAMES).length;
+      renderAdminUsers();
+    } catch (error) { $('adminUsers').innerHTML = '<p class="note">'+adminEscape(error.message)+'</p>'; }
+    finally { ADMIN_UI.loading = false; }
+  }
+  function renderAdminUsers() {
+    const q = $('adminSearch').value.trim().toLowerCase(), filter = $('adminFilter').value;
+    const rows = ADMIN_UI.users.filter(u => (!q || u.username.toLowerCase().includes(q)) && (filter === 'all' || (filter === 'online' ? u.online : !u.online)));
+    $('adminUsers').innerHTML = rows.length ? rows.map(u => '<div class="admin-user"><div><b><i class="online-dot '+(u.online?'on':'')+'"></i>'+adminEscape(u.username)+'</b><small>'+(u.online?'EN LIGNE':'HORS LIGNE')+' · '+u.xp+' XP · '+u.games+' parties · '+u.wins+' victoires · '+u.weapons.length+' armes</small></div><div class="admin-actions"><button type="button" class="small sec" data-admin-edit="'+adminEscape(u.username)+'">Gérer</button></div></div>').join('') : '<p class="note">Aucun compte correspondant.</p>';
+  }
+  $('adminUsers').addEventListener('click', e => { const b=e.target.closest('[data-admin-edit]'); if(!b)return; const u=ADMIN_UI.users.find(x=>x.username===b.dataset.adminEdit); if(!u)return; $('adminTarget').value=u.username; $('adminXp').value=u.xp; $('adminMsg').textContent='Compte sélectionné : '+u.username; });
+  $('adminSearch').addEventListener('input', renderAdminUsers);
+  $('adminFilter').addEventListener('change', renderAdminUsers);
+  $('adminRefresh').addEventListener('click', loadAdminUsers);
+  $('adminSetXp').addEventListener('click', async () => {
+    const username=$('adminTarget').value.trim(), xp=Number($('adminXp').value);
+    if(!username || !Number.isSafeInteger(xp) || xp<0 || xp>100000000){$('adminMsg').textContent='Vérifie le pseudo et la valeur XP.';return;}
+    try { await api('/api/admin/user',{username,action:'set-xp',xp}); $('adminMsg').textContent='XP mis à jour pour '+username+'.'; await loadAdminUsers(); }
+    catch(error){$('adminMsg').textContent=error.message;}
+  });
+  $('adminWeaponApply').addEventListener('click', async () => {
+    const username=$('adminTarget').value.trim(), weaponId=$('adminWeapon').value, operation=$('adminWeaponAction').value;
+    if(!username){$('adminMsg').textContent='Sélectionne un joueur.';return;}
+    try { await api('/api/admin/user',{username,action:'weapon',weaponId,operation}); $('adminMsg').textContent=(operation==='add'?'Arme ajoutée à ':'Arme retirée de ')+username+'.'; await loadAdminUsers(); }
+    catch(error){$('adminMsg').textContent=error.message;}
+  });
+  $('adminDelete').addEventListener('click', async () => {
+    const username=$('adminTarget').value.trim();
+    if(!username){$('adminMsg').textContent='Sélectionne un joueur.';return;}
+    if(!confirm('Supprimer définitivement le compte '+username+' et sa progression ? Cette action est irréversible.'))return;
+    try { await api('/api/admin/delete',{username}); $('adminTarget').value=''; $('adminMsg').textContent='Compte '+username+' supprimé.'; await loadAdminUsers(); }
+    catch(error){$('adminMsg').textContent=error.message;}
+  });
+
   let LOBBY_TAB = SAVE.online ? 'online' : 'offline';
   function renderLobby() {
     const s = SAVE;
@@ -3849,17 +3947,20 @@
     $('dnote').textContent = DIFF[s.diff].n + ' : ' + DIFF[s.diff].desc;
     $('playSum').textContent = (MODES[s.mode] ? MODES[s.mode].n : '') + ' · ' + DIFF[s.diff].n + (s.mode === 'train' ? ' · ' + (THEMES[s.map] ? THEMES[s.map].n : '') : '');
     document.querySelectorAll('#lobby .lobby-nav [data-n]').forEach(b => {
-      const tab = ({'0':'offline','1':'online','2':'shop','3':'social'})[b.dataset.n];
+      const tab = ({'0':'offline','1':'online','2':'shop','3':'social','4':'admin'})[b.dataset.n];
       b.setAttribute('aria-pressed', String(tab === LOBBY_TAB));
     });
-    const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social';
+    const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social', inAdmin = LOBBY_TAB === 'admin';
+    $('adminNav').hidden = !ADMIN_UI.allowed;
+    $('adminPanel').hidden = !inAdmin || !ADMIN_UI.allowed;
     $('shopPanel').hidden = !inShop;
     $('socialPanel').hidden = !inSocial;
     $('socialLogin').hidden = !!AUTH.user;
     $('socialContent').hidden = !AUTH.user;
-    $('offopts').hidden = inShop || inOnline || inSocial;
-    $('onl').hidden = inShop || inSocial || !inOnline;
-    $('play').hidden = inShop || inOnline || inSocial;
+    $('offopts').hidden = inShop || inOnline || inSocial || inAdmin;
+    $('onl').hidden = inShop || inSocial || inAdmin || !inOnline;
+    $('play').hidden = inShop || inOnline || inSocial || inAdmin;
+    if (inAdmin) loadAdminUsers();
     if (inSocial) renderSocialMusic();
     if (inSocial && AUTH.user) loadSocial();
     if (inOnline) { if (AUTH.user && !$('nname').value) $('nname').value = AUTH.user; connectNet(); renderNet(); }
@@ -3898,6 +3999,7 @@
     const n=b.dataset.n;
     if(n==='2') LOBBY_TAB='shop';
     else if(n==='3') LOBBY_TAB='social';
+    else if(n==='4' && ADMIN_UI.allowed) LOBBY_TAB='admin';
     else { SAVE.online=n==='1'; LOBBY_TAB=SAVE.online?'online':'offline'; persist(); }
     renderLobby();
   });
@@ -4124,6 +4226,7 @@
     $('menu').hidden = true; $('over').hidden = true; $('auth').hidden = true; $('lobby').hidden = false;
     $('auser').hidden = !AUTH.user; $('aname').textContent = AUTH.user || '';
     renderLobby();
+    checkAdminAccess();
     startLobbyMusic();
     $('play').focus();
   }
