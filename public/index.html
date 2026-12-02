@@ -2108,8 +2108,17 @@
     else if (e.lv && u < .5) { e.lv = 0; e.bi = -1; toast('Rez-de-chaussée'); }
   }
   function hitObs(x, y, lv) {
-    // Une vitre cassée ne bloque plus les projectiles, mais son cadre reste dans le mur.
-    for (const o of obs) if (!o.dead && !o.open && !(o.window && o.glassBroken) && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) return o;
+    for (const o of obs) {
+      if (o.dead || o.open || (o.lv || 0) !== (lv || 0) || x <= o.x || x >= o.x + o.w || y <= o.y || y >= o.y + o.h) continue;
+      if (o.window && o.glassBroken) {
+        // Le trou laisse passer les tirs, mais les montants et la traverse restent solides.
+        const frame = o.w > o.h
+          ? (y - o.y <= 3.5 || o.y + o.h - y <= 3.5 || Math.abs(x - (o.x + o.w / 2)) <= 1.5)
+          : (x - o.x <= 3.5 || o.x + o.w - x <= 3.5 || Math.abs(y - (o.y + o.h / 2)) <= 1.5);
+        if (!frame) continue;
+      }
+      return o;
+    }
     return null;
   }
   function nearChest(p) {
