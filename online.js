@@ -367,7 +367,7 @@ module.exports = function attachOnline(io, opts = {}) {
     socket.on("door", p => {
       if (!allow() || !p) return;
       const m = cur(); if (!m) return;
-      const i = int(p.i, 0, 20000); if (i === null || (p.t !== "o" && p.t !== "b")) return;
+      const i = int(p.i, 0, 20000); if (i === null || (p.t !== "o" && p.t !== "b" && p.t !== "w")) return;
       socket.to(m.room).emit("door", { i, t: p.t });
     });
     socket.on("pk", p => {
