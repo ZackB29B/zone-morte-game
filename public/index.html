@@ -972,7 +972,7 @@
     <div class="bt-press" id="btPress">TOUCHE POUR COMMENCER</div>
   </div>
 </div>
-<div id="rotatePrompt" role="status" aria-live="polite"><div class="rp-card"><span class="rp-icon">▯</span><b>TOURNE TON TÉLÉPHONE</b>Pour jouer à WASTELAND, place ton téléphone à l’horizontale. L’écran ne sera pas pivoté artificiellement.</div></div>
+
 
 <div id="stage">
     <div id="weaponPickupHint" aria-live="polite"><b></b><small>ARME AU SOL · E POUR RAMASSER</small></div>
@@ -3773,8 +3773,18 @@
     // On mobile, try to switch to fullscreen and lock landscape. Browsers may reject
     // this unless it is triggered directly by a user tap, so failures are harmless.
     if (touch && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) {
-      try { if (!document.fullscreenElement && $('stage').requestFullscreen) await $('stage').requestFullscreen(); } catch (_) {}
-      try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape'); } catch (_) {}
+      // La rotation est demandée uniquement après le clic sur « Jouer »,
+      // pendant un vrai geste utilisateur (après la cinématique).
+      try {
+        const root = document.documentElement;
+        const fs = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (!document.fullscreenElement && fs) await fs.call(root);
+      } catch (_) {}
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === 'function') {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (_) {}
     }
     try { const me = await api('/api/auth/me'); AUTH.user = me.username; await loadUserData(); showLobby(); }
     catch (e) { AUTH.user = null; showAuth(e.status !== 401); }
@@ -4312,38 +4322,14 @@
     const el = $('bootIntro'); if (!el) return;
     const stop = startBriScene($('bootScene'), '#d4a537', 'br'), t0 = performance.now(); let closed = false;
     const isMobile = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    const portrait = () => window.matchMedia('(orientation: portrait)').matches;
-    const prompt = $('rotatePrompt'); let launchRequested = false;
-    const syncOrientationPrompt = () => {
-      if (prompt) prompt.classList.toggle('show', launchRequested && isMobile() && portrait());
-    };
-    window.addEventListener('orientationchange', syncOrientationPrompt);
-    window.addEventListener('resize', syncOrientationPrompt);
     const close = async () => {
       if (closed || performance.now() - t0 < 700) return; closed = true;
       el.removeEventListener('pointerdown', close); removeEventListener('keydown', close);
-      const mobile = isMobile(); launchRequested = true;
-      // Le geste sur la cinématique autorise le vrai plein écran du document entier.
-      // Sur mobile, le verrouillage paysage est demandé uniquement après l'entrée en plein écran.
-      const root = document.documentElement;
-      try {
-        const fs = root.requestFullscreen || root.webkitRequestFullscreen;
-        if (fs && !document.fullscreenElement) await fs.call(root);
-      } catch (_) {}
-      if (mobile) {
-        try {
-          if (screen.orientation && typeof screen.orientation.lock === 'function') {
-            await screen.orientation.lock('landscape');
-          }
-        } catch (_) { /* Certains navigateurs refusent le verrouillage : on demande une rotation physique. */ }
-        syncOrientationPrompt();
-      }
       try { playIntroTone(55, 1.5, 'sawtooth', .07); playIntroTone(110, 1, 'triangle', .05); playIntroTone(220, .6, 'sine', .04); } catch (_) {}
       el.classList.add('out'); setTimeout(() => { stop(); el.remove(); }, 950);
     };
     el.addEventListener('pointerdown', close); addEventListener('keydown', close);
     if (isMobile()) $('btPress').textContent = 'TOUCHE L’ÉCRAN POUR COMMENCER';
-    syncOrientationPrompt();
   })();
   requestAnimationFrame(loop);
 })();
