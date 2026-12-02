@@ -2068,18 +2068,30 @@
     if (!e.lv && u > .5) { e.lv = 1; e.bi = blds.indexOf(b); toast('Étage'); }
     else if (e.lv && u < .5) { e.lv = 0; e.bi = -1; toast('Rez-de-chaussée'); }
   }
-  function shatterWindow(w) {
+  function shatterWindow(w, ix, iy, ivx, ivy) {
     if (!w || w.broken) return;
     w.broken = true;
-    for (let i = 0; i < 16; i++) parts.push({
-      x: w.x + rnd(-14, 14), y: w.y + rnd(-5, 5), vx: rnd(-190, 190), vy: rnd(-190, 190),
-      life: rnd(.35, .9), col: '#9edbe8', glass: true, z: 140, vz: rnd(35, 145)
-    });
+    const building = blds.find(b => b.windows && b.windows.includes(w));
+    if (building) { building.brokenWindows = building.brokenWindows || {}; building.brokenWindows[w.id] = true; }
+    // Fragments de jeu : impulsion de l'impact, tailles variées, rotation, gravité et rebonds amortis.
+    const impact = Math.hypot(ivx || 0, ivy || 0) || 1, nx = (ivx || 0) / impact, ny = (ivy || 0) / impact;
+    const count = 30;
+    for (let i = 0; i < count; i++) {
+      const a = (i / count) * Math.PI * 2 + rnd(-.16, .16), speed = rnd(95, 285);
+      const size = rnd(2.2, 7.5), side = rnd(0, 1) < .5 ? -1 : 1;
+      parts.push({
+        x: (ix == null ? w.x : ix) + rnd(-5, 5), y: (iy == null ? w.y : iy) + rnd(-5, 5),
+        vx: Math.cos(a) * speed + nx * 95, vy: Math.sin(a) * speed + ny * 95,
+        life: rnd(1.15, 2.4), maxLife: 2.4, col: i % 4 ? '#9edbe8' : '#d7f4fa',
+        glass: true, z: rnd(128, 154), vz: rnd(85, 235), size, angle: a,
+        spin: rnd(-10, 10) * side, bounce: 0, opacity: rnd(.55, .9)
+      });
+    }
   }
-  function hitObs(x, y, lv, z) {
+  function hitObs(x, y, lv, z, vx, vy) {
     for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) {
       const gw = glassWindowAt(o, x, y, 0, lv);
-      if (gw && Number.isFinite(z) && z >= 124 && z <= 158) { shatterWindow(gw); return null; }
+      if (gw && Number.isFinite(z) && z >= 124 && z <= 158) { shatterWindow(gw, x, y, vx, vy); return null; }
       return o;
     }
     return null;
@@ -3169,7 +3181,7 @@
         const step = dt / ns;
         b.x += b.vx * step; b.y += b.vy * step;
         if (Number.isFinite(b.z)) { b.z += (b.vz || 0) * step - .5 * (b.gravity || 90) * step * step; b.vz = (b.vz || 0) - (b.gravity || 90) * step; }
-        const ho = hitObs(b.x, b.y, b.lv, b.z);
+        const ho = hitObs(b.x, b.y, b.lv, b.z, b.vx, b.vy);
         if (ho || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) {
           if (ho && ho.door && !ho.open && !b.vis) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakDoor(ho, b.own); }
           dead = true; break;
@@ -3194,7 +3206,12 @@
     }
     for (let i = parts.length - 1; i >= 0; i--) {
       const q = parts[i]; q.x += q.vx * dt; q.y += q.vy * dt;
-      if (q.glass) { q.z += (q.vz || 0) * dt - 135 * dt * dt; q.vz = (q.vz || 0) - 270 * dt; if (q.z < 0) { q.z = 0; q.vz *= -.22; q.vx *= .72; q.vy *= .72; } }
+      if (q.glass) {
+        q.z += (q.vz || 0) * dt - 180 * dt * dt; q.vz = (q.vz || 0) - 360 * dt;
+        q.angle = (q.angle || 0) + (q.spin || 0) * dt;
+        q.vx *= Math.pow(.985, dt * 60); q.vy *= Math.pow(.985, dt * 60);
+        if (q.z < 0) { q.z = 0; q.vz = Math.abs(q.vz) * (q.bounce === 0 ? .34 : .12); q.vx *= .68; q.vy *= .68; q.spin *= .58; q.bounce = (q.bounce || 0) + 1; if (q.bounce > 2 || Math.abs(q.vz) < 18) { q.vz = 0; q.spin *= .82; } }
+      }
       q.life -= dt;
       if (q.life <= 0) parts.splice(i, 1);
     }
@@ -3400,7 +3417,12 @@
         ctx.fillStyle = '#b5473d'; ctx.fillRect(e.x - 15, e.y - 25, 30 * e.hp / e.mhp, 3);
       }
     }
-    for (const q of parts) { ctx.globalAlpha = clamp(q.life * 3, 0, 1); ctx.fillStyle = q.col; ctx.fillRect(q.x - 2, q.y - 2, 4, 4); }
+    for (const q of parts) {
+      ctx.globalAlpha = q.glass ? clamp(q.life * .9, 0, 1) * (q.opacity || .8) : clamp(q.life * 3, 0, 1);
+      ctx.fillStyle = q.col;
+      if (q.glass) { const zScale = .55 + Math.max(0, q.z || 0) / 170; ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.angle || 0); ctx.beginPath(); ctx.moveTo(0, -(q.size || 4) * zScale); ctx.lineTo((q.size || 4) * .55, (q.size || 4) * zScale); ctx.lineTo(-(q.size || 4) * .7, (q.size || 4) * .55); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(230,250,255,.65)'; ctx.lineWidth = .7; ctx.stroke(); ctx.restore(); }
+      else ctx.fillRect(q.x - 2, q.y - 2, 4, 4);
+    }
     for (const b of blds) {
       if (b.roofA < .02 || b.x > cx + W || b.x + b.w < cx || b.y > cy + H || b.y + b.h < cy) continue;
       ctx.globalAlpha = b.roofA; ctx.fillStyle = b.st ? '#34414a' : '#2b3338'; ctx.fillRect(b.x + WT, b.y + WT, b.w - 2 * WT, b.h - 2 * WT);
@@ -4653,7 +4675,7 @@
       rbox(zx, 0, zy, 28, 260, 2, a0 + 1.5708, col('#c4483a', 1.1));
     }
     YO = p.lv ? LVH : 0;
-    if (parts) for (const q of parts) { if (!inR(q.x, q.y)) continue; const hh = Number.isFinite(q.z) ? q.z : 10 + Math.max(0, q.life) * 40; box(q.x - 1.5, hh, q.y - 1.5, q.x + 1.5, hh + 3, q.y + 1.5, col(q.col || '#b5473d', 1.2)); }
+    if (parts) for (const q of parts) { if (!inR(q.x, q.y)) continue; const hh = Number.isFinite(q.z) ? q.z : 10 + Math.max(0, q.life) * 40; if (q.glass) { const sz = (q.size || 4) * .65; rbox(q.x, hh, q.y, sz, hh + 1.2, sz * .38, q.angle || 0, col(q.col || '#9edbe8', 1.35)); } else box(q.x - 1.5, hh, q.y - 1.5, q.x + 1.5, hh + 3, q.y + 1.5, col(q.col || '#b5473d', 1.2)); }
     YO = p.lv ? LVH : 0;
     const ZG = window.ZoneMorteGrenades;
     if (ZG) {
