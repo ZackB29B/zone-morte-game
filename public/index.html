@@ -1854,12 +1854,16 @@
           c.stroke(); c.globalAlpha = 1; continue;
         }
         if (o.window) {
-          c.fillStyle = 'rgba(86,190,218,.22)'; c.fillRect(o.x, o.y, o.w, o.h);
-          c.strokeStyle = '#7cc9d9'; c.lineWidth = 2; c.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2);
-          c.strokeStyle = 'rgba(220,248,255,.72)'; c.lineWidth = 1; c.beginPath();
-          if (o.w > o.h) { c.moveTo(o.x + o.w * .5, o.y + 2); c.lineTo(o.x + o.w * .5, o.y + o.h - 2); }
-          else { c.moveTo(o.x + 2, o.y + o.h * .5); c.lineTo(o.x + o.w - 2, o.y + o.h * .5); }
-          c.stroke(); c.globalAlpha = 1; continue;
+          if (!o.glassBroken) {
+            c.fillStyle = 'rgba(86,190,218,.20)'; c.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
+            c.strokeStyle = 'rgba(220,248,255,.72)'; c.lineWidth = 1; c.beginPath();
+            if (o.w > o.h) { c.moveTo(o.x + o.w * .5, o.y + 3); c.lineTo(o.x + o.w * .5, o.y + o.h - 3); }
+            else { c.moveTo(o.x + 3, o.y + o.h * .5); c.lineTo(o.x + o.w - 3, o.y + o.h * .5); }
+            c.stroke();
+          }
+          c.strokeStyle = '#26363d'; c.lineWidth = 5; c.strokeRect(o.x + 1.5, o.y + 1.5, o.w - 3, o.h - 3);
+          c.strokeStyle = '#7c9ba4'; c.lineWidth = 1.5; c.strokeRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
+          c.globalAlpha = 1; continue;
         }
         c.fillStyle = o.door ? '#6b4f2a' : '#242a2e'; c.fillRect(o.x, o.y, o.w, o.h);
         c.fillStyle = o.door ? '#8a6a3b' : '#2d363b'; c.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
@@ -2104,7 +2108,8 @@
     else if (e.lv && u < .5) { e.lv = 0; e.bi = -1; toast('Rez-de-chaussée'); }
   }
   function hitObs(x, y, lv) {
-    for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) return o;
+    // Une vitre cassée ne bloque plus les projectiles, mais son cadre reste dans le mur.
+    for (const o of obs) if (!o.dead && !o.open && !(o.window && o.glassBroken) && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) return o;
     return null;
   }
   function nearChest(p) {
@@ -2155,12 +2160,13 @@
     if (by && !by.bot) { playDoorBreakSound(); toast('Porte défoncée'); }
   }
   function breakWindow(o, by) {
-    if (!o || o.dead || !o.window) return;
-    o.dead = true;
+    if (!o || o.dead || !o.window || o.glassBroken) return;
+    // Seul le carreau disparaît : le cadre et les montants restent en place.
+    o.glassBroken = true;
     for (let i = 0; i < 22; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-250, 250), vy: rnd(-250, 250), life: rnd(.18, .62), col: i % 3 ? '#8fd5e8' : '#d8f4fa' });
     for (let i = 0; i < 7; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-90, 90), vy: rnd(-90, 90), life: rnd(.25, .5), col: '#b7c5c8' });
     if (ONLINE && !NET.applying && by === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'w' });
-    if (by === ents[0]) toast('Vitre brisée');
+    if (by === ents[0]) toast('Carreau brisé');
   }
 
   function mkEnt(x, y, bot, name, wk) {
@@ -3346,68 +3352,16 @@
         ctx.stroke(); ctx.lineCap = 'butt'; continue;
       }
       if (o.window) {
-        ctx.fillStyle = 'rgba(86,190,218,.22)'; ctx.fillRect(o.x, o.y, o.w, o.h);
-        ctx.strokeStyle = '#7cc9d9'; ctx.lineWidth = 2; ctx.strokeRect(o.x + 1, o.y + 1, o.w - 2, o.h - 2);
-        ctx.strokeStyle = 'rgba(220,248,255,.72)'; ctx.lineWidth = 1; ctx.beginPath();
-        if (o.w > o.h) { ctx.moveTo(o.x + o.w * .5, o.y + 2); ctx.lineTo(o.x + o.w * .5, o.y + o.h - 2); }
-        else { ctx.moveTo(o.x + 2, o.y + o.h * .5); ctx.lineTo(o.x + o.w - 2, o.y + o.h * .5); }
-        ctx.stroke(); continue;
-      }
-      ctx.fillStyle = o.door ? '#6b4f2a' : '#242a2e'; ctx.fillRect(o.x, o.y, o.w, o.h);
-      ctx.fillStyle = o.door ? '#8a6a3b' : '#2d363b'; ctx.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
-      ctx.strokeStyle = o.door ? '#b08a4a' : '#46525a'; ctx.lineWidth = 2; ctx.strokeRect(o.x, o.y, o.w, o.h);
-    }
-
-    for (const b of blds) {
-      if (!b.st || (p.lv && blds[p.bi] !== b)) continue;
-      const s = b.st;
-      ctx.fillStyle = '#26323a'; ctx.fillRect(s.x, s.y, s.w, s.h);
-      ctx.strokeStyle = '#7f949f'; ctx.lineWidth = 2; ctx.beginPath();
-      for (let sy = s.y + 6; sy < s.y + s.h - 2; sy += 6) { ctx.moveTo(s.x, sy); ctx.lineTo(s.x + s.w, sy); }
-      ctx.stroke();
-      ctx.strokeStyle = '#b9c9d1'; ctx.lineWidth = 3; ctx.strokeRect(s.x, s.y, s.w, s.h);
-      ctx.fillStyle = 'rgba(12,14,15,.78)'; ctx.beginPath(); ctx.arc(s.x + s.w / 2, s.y + s.h / 2, 13, 0, 6.283); ctx.fill();
-      ctx.fillStyle = '#6fc3d9'; ctx.font = '700 22px "IBM Plex Mono", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(p.lv ? '▼' : '▲', s.x + s.w / 2, s.y + s.h / 2 + 1);
-    }
-    for (const c of chests) {
-      if (!lootVis(c, p) || c.x < cx - 40 || c.x > cx + W + 40 || c.y < cy - 40 || c.y > cy + H + 40) continue;
-      ctx.save(); ctx.translate(c.x, c.y);
-      ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(-15, -8, 36, 26);
-      if (!c.open) {
-        ctx.fillStyle = '#6b4f2a'; ctx.fillRect(-18, -12, 36, 24);
-        ctx.strokeStyle = '#d4a537'; ctx.lineWidth = 2; ctx.strokeRect(-18, -12, 36, 24);
-        ctx.beginPath(); ctx.moveTo(-8, -12); ctx.lineTo(-8, 12); ctx.moveTo(8, -12); ctx.lineTo(8, 12); ctx.stroke();
-        ctx.fillStyle = '#d4a537'; ctx.fillRect(-3, -3, 6, 7);
-      } else {
-        const op = Math.max(0, Math.min(1, (G.time - (c.openT == null ? G.time - .55 : c.openT)) / .55));
-        const lift = (1 - Math.pow(1 - op, 3)) * 13;
-        ctx.fillStyle = '#2a2014'; ctx.fillRect(-18, -12, 36, 24);
-        ctx.strokeStyle = '#8a6a3b'; ctx.lineWidth = 2; ctx.strokeRect(-18, -12, 36, 24);
-        ctx.save(); ctx.translate(0, -12); ctx.rotate(-op * .82);
-        ctx.fillStyle = '#6b4f2a'; ctx.fillRect(-18, -10 - lift * .15, 36, 10);
-        ctx.strokeStyle = '#d4a537'; ctx.strokeRect(-18, -10 - lift * .15, 36, 10);
-        ctx.restore();
-        if (op < 1) { ctx.globalAlpha = .35 + .35 * Math.sin(performance.now() / 75); ctx.fillStyle = '#ffd36b'; ctx.fillRect(-10, -10, 20, 7); ctx.globalAlpha = 1; }
-      }
-      ctx.restore();
-      if (!c.open && (c.x - p.x) ** 2 + (c.y - p.y) ** 2 < 180 * 180) {
-        ctx.font = '500 10px "IBM Plex Mono", monospace'; ctx.fillStyle = '#d4a537'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('COFFRE', c.x, c.y - 26);
-      }
-    }
-    const t = performance.now() / 1000;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    for (const l of loot) {
-      if (!lootVis(l, p) || l.x < cx - 30 || l.x > cx + W + 30 || l.y < cy - 30 || l.y > cy + H + 30) continue;
-      if (l.airdrop) {
-        const age = G.time - (l.dropAt || 0);
-        ctx.save(); ctx.translate(l.x, l.y);
-        if (age < 10) {
-          const sway = Math.sin(age * 2.1) * 5;
-          ctx.strokeStyle = '#e9e4d7'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-17 + sway, -22); ctx.quadraticCurveTo(0, -49, 17 + sway, -22); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(-17 + sway, -22); ctx.lineTo(-8, -3); ctx.moveTo(17 + sway, -22); ctx.lineTo(8, -3); ctx.stroke();
-          ctx.fillStyle = '#d6d0c3'; ctx.beginPath(); ctx.arc(sway, -25, 21, Math.PI, 0); ctx.fill(); ctx.strokeStyle = '#fff0d0'; ctx.stroke();
+          if (!o.glassBroken) {
+            ctx.fillStyle = 'rgba(86,190,218,.20)'; ctx.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
+            ctx.strokeStyle = 'rgba(220,248,255,.72)'; ctx.lineWidth = 1; ctx.beginPath();
+            if (o.w > o.h) { ctx.moveTo(o.x + o.w * .5, o.y + 3); ctx.lineTo(o.x + o.w * .5, o.y + o.h - 3); }
+            else { ctx.moveTo(o.x + 3, o.y + o.h * .5); ctx.lineTo(o.x + o.w - 3, o.y + o.h * .5); }
+            ctx.stroke();
+          }
+          ctx.strokeStyle = '#26363d'; ctx.lineWidth = 5; ctx.strokeRect(o.x + 1.5, o.y + 1.5, o.w - 3, o.h - 3);
+          ctx.strokeStyle = '#7c9ba4'; ctx.lineWidth = 1.5; ctx.strokeRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
+          continue;
         }
         ctx.fillStyle = '#b66b24'; ctx.fillRect(-15, -3, 30, 22); ctx.strokeStyle = '#ffb34e'; ctx.lineWidth = 3; ctx.strokeRect(-15, -3, 30, 22);
         ctx.fillStyle = '#402b1a'; ctx.fillRect(-3, -3, 6, 22); ctx.fillRect(-15, 5, 30, 5);
