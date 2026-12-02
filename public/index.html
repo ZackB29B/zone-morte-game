@@ -2503,7 +2503,7 @@
   function reload(e) {
     const w = weaponStats(e.cur), s = e.ws[e.cur];
     if (e.rl > 0 || s.mag >= w.mag || s.res <= 0) return;
-    e.rl = w.rel; e.rlW = e.cur;
+    e.rl = w.rel; e.rlW = e.cur; e.reloadAnimDur = w.rel;
     if (e === P()) playReloadSound();
     if (ONLINE && e === P()) netEmit('reload', { w: e.cur });
   }
@@ -4835,6 +4835,56 @@
     const ox = 8 * (1 - adsV) + sw * (1 - adsV), oy = -8 * (1 - adsV) - ay * adsV + sy * (1 - adsV) + k * 1.1 - rlv * 9, oz = -k * 5 + rlv * 4;
     const B = (a, b2, c, d, e, f, q) => box(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
     const mg = rlv * 10, pump = (wid === 'shotgun' || wid === 'shotgun_slug' || wid === 'shotgun_tactical') && kick2 > 0 ? Math.sin(kick2 * Math.PI) * 7 : 0;
+    const clamp01 = v => Math.max(0, Math.min(1, v));
+    const reloadP = p.rl > 0 ? clamp01(1 - p.rl / Math.max(.1, p.reloadAnimDur || 2)) : 0;
+    const throwState = api.throwAnim;
+    const throwP = throwState ? clamp01((now - throwState.start) / throwState.duration) : 1;
+    if (throwState && throwP >= 1) api.throwAnim = null;
+    const throwing = !!throwState && throwP < 1;
+    // Avant-bras visibles : le bras gauche rejoint le chargeur pendant le rechargement.
+    const reloadReach = reloadP > 0 ? Math.sin(Math.PI * clamp01(reloadP * 1.35)) : 0;
+    const reloadDrop = reloadP > 0 ? Math.sin(Math.PI * clamp01(reloadP)) : 0;
+    if (!scoped) {
+      // Manche et main de soutien, toujours visibles au premier plan.
+      B(-15 + reloadReach * 7, -25 - reloadDrop * 3, -9, -8 + reloadReach * 8, -14 - reloadDrop * 3, -1, SKC);
+      B(-10 + reloadReach * 8, -18 - reloadDrop * 4, -26, -5 + reloadReach * 8, -13 - reloadDrop * 4, -8, SKC);
+      B(-8 + reloadReach * 8, -16 - reloadDrop * 4, -29, -3 + reloadReach * 8, -12 - reloadDrop * 4, -24, col((skin && skin.color) || '#8a7562', 1));
+      if (reloadP > .08 && reloadP < .82) {
+        const magY = -18 - reloadDrop * 9;
+        B(-1.5, magY - 5, -19, 1.5, magY + 2, -15, D);
+      }
+      // Bras droit : mouvement distinct pendant le lancer d'une grenade.
+      let hx = 10, hy = -13, hz = -23, grenadeColor = '#b7c3c4', showHeld = false;
+      if (throwing) {
+        const flashThrow = throwState.type === 'flash';
+        if (flashThrow) {
+          // La flash reste à hauteur du torse et suit un arc circulaire qui redescend vers le bassin.
+          const arc = clamp01(throwP / .72);
+          hx = 10 + 17 * arc;
+          hy = -8 - 12 * arc - Math.sin(arc * Math.PI) * 5;
+          hz = -23 - Math.sin(arc * Math.PI) * 9;
+          showHeld = throwP < .64;
+          grenadeColor = '#e6e1c8';
+        } else {
+          // Les autres grenades montent au-dessus de la tête avant le mouvement vers l'avant.
+          const lift = clamp01(throwP / .46);
+          const swing = clamp01((throwP - .34) / .48);
+          hx = 9 + 17 * swing - 3 * lift;
+          hy = throwP < .46 ? -7 + 30 * lift : 23 - 28 * swing;
+          hz = -20 - 13 * Math.sin(Math.min(1, throwP) * Math.PI);
+          showHeld = throwP < .57;
+          grenadeColor = throwState.type === 'incend' ? '#ff6b35' : throwState.type === 'lethal' ? '#e65a45' : '#b7c3c4';
+        }
+      }
+      B(7, -25, -8, 15, -14, -1, SKC);
+      B(9, -18, -24, 14, -12, -9, SKC);
+      B(hx - 2.5, hy - 2.5, hz - 3, hx + 2.5, hy + 2.5, hz + 3, SKC);
+      B(hx - 1.8, hy - 2, hz - 5, hx + 2.2, hy + 2, hz - 2, col((skin && skin.color) || '#8a7562', 1));
+      if (showHeld) {
+        B(hx - 2.2, hy - 2.8, hz - 8, hx + 2.2, hy + 2.8, hz - 3, col(grenadeColor, 1.15));
+        B(hx - .8, hy + 2.5, hz - 7.5, hx + .8, hy + 3.8, hz - 3.5, D);
+      }
+    }
     const dot = (zz, hh) => { B(-2, 3.4, zz - 6, 2, hh, zz, D); B(-1.5, 4.2, zz, 1.5, hh - .6, zz + .4, GS); B(-.3, hh - 2, zz + .45, .3, hh - 1.4, zz + .55, RD); };
     if (kf > 0) {
       const kx = 12 - 22 * kf;
@@ -4889,7 +4939,7 @@
     gl.uniformMatrix4fv(uM, false, wproj); flush();
     return true;
   }
-  const api = { on: true, pitch: 0, ads: false, render(S) { try { return renderInner(S); } catch (e) { console.error('ZM3D : retour au rendu 2D', e); api.on = false; const gf = document.getElementById('grenadeFx'); if (gf) gf.style.display = ''; return false; } } };
+  const api = { on: true, pitch: 0, ads: false, throwAnim: null, playGrenadeThrow(type) { api.throwAnim = { type: type || 'lethal', start: performance.now(), duration: type === 'flash' ? 820 : 940 }; }, render(S) { try { return renderInner(S); } catch (e) { console.error('ZM3D : retour au rendu 2D', e); api.on = false; const gf = document.getElementById('grenadeFx'); if (gf) gf.style.display = ''; return false; } } };
   window.ZM3D = api;
   console.log('ZM3D : rendu 3D actif');
 })();
