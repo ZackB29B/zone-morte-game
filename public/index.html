@@ -1659,7 +1659,17 @@
     if (!killer || !victim || killer === victim) return;
     const now = performance.now();
     killSnaps.push(takeSnap(now));
-    const snaps = killSnaps.filter(s => s.ents.has(killer));
+    let snaps = killSnaps.filter(s => s.ents.has(killer));
+    // En cas d'élimination très rapide après le départ, conserver un replay minimal
+    // plutôt que d'annuler complètement la killcam faute de trois captures.
+    if (snaps.length > 0 && snaps.length < 3) {
+      const last = snaps[snaps.length - 1];
+      while (snaps.length < 3) {
+        const copy = { ...last, t: last.t - (3 - snaps.length) * 33,
+          ents: new Map(last.ents), bl: last.bl.slice(), dr: last.dr.slice(), pt: last.pt.slice() };
+        snaps.unshift(copy);
+      }
+    }
     if (snaps.length < 3) return;
     killReplay = { snaps, started: now, killer: killer.name || 'Joueur', victim: victim.name || 'Joueur', kRef: killer, vRef: victim, cam: null,
       shot: killActionHistory.filter(a => a.actor === killer).length, hits: [], lastT: now, shake: 0 };
@@ -3712,10 +3722,16 @@
 
   let duelSeries = null;
   function showOver() {
-    // Empêche un double déclenchement de fin de manche (ex. élimination + fin de partie).
+    // La transition vers l'écran de fin attend que le replay soit réellement terminé.
+    // Avant, cette fonction masquait la killcam dès que le compte à rebours arrivait à zéro.
     if (G.state === 'over') return;
+    if (killReplay && !$('killcam').hidden) {
+      G.endT = .12;
+      return;
+    }
     G.state = 'over';
-    $('killcam').hidden = true; killReplay = null; killSnaps = []; lastKillCapture = 0;
+    $('killcam').hidden = true;
+    killReplay = null; killSnaps = []; lastKillCapture = 0;
     if (SAVE.mode === 'duel' && !ONLINE) {
       if (!duelSeries) duelSeries = { wins: 0, losses: 0, results: [] };
       duelSeries.results.push(!!G.win);
