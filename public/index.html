@@ -242,7 +242,10 @@
   #ncount[hidden] { display: none; }
   @media (prefers-reduced-motion: reduce) { #feed div { animation: none; } .bar > i { transition: none; } }
 
-  #killcam { position:absolute; inset:0; z-index:20; display:grid; grid-template-rows:auto 1fr auto; gap:clamp(10px,2vh,18px); padding:clamp(12px,3vw,30px); background:radial-gradient(ellipse at 50% 42%,rgba(27,35,39,.94),rgba(3,5,6,.985) 78%); animation:kcEnter .45s ease-out both; }
+  #killcam { position:absolute; inset:0; z-index:20; isolation:isolate; display:grid; grid-template-rows:auto 1fr auto; gap:clamp(10px,2vh,18px); padding:clamp(12px,3vw,30px); background:radial-gradient(ellipse at 50% 42%,rgba(3,5,6,.20),rgba(3,5,6,.62) 100%); animation:kcEnter .45s ease-out both; }
+  #killcam #c3 { position:absolute; inset:0; z-index:0; width:100%; height:100%; pointer-events:none; }
+  #killcam .kc-head, #killcam .kc-foot { position:relative; z-index:2; pointer-events:none; }
+  #killcam #kc-canvas { display:none; }
   #killcam[hidden] { display:none; }
   #killcam .kc-head { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--brass); letter-spacing:.2em; font-weight:700; text-transform:uppercase; text-shadow:0 0 18px #d4a53755; font-size:clamp(10px,1.4vw,13px); }
   #killcam .kc-head span:first-child:before { content:' '; display:inline-block; width:7px; height:7px; margin:0 10px 1px 0; border-radius:50%; background:var(--rust); box-shadow:0 0 12px var(--rust); }
@@ -1635,7 +1638,7 @@
   // toutes les 50 ms pendant ~5 s, puis on le redessine du point de vue du tueur
   // avec les vrais murs / portes / décors. Aucune capture d'écran n'est stockée.
   let killSnaps = [], killReplay = null, kcFx = null, lastKillCapture = 0, lastElimShot = null;
-  const KC_DURATION = 5200, KC_CAPTURE_EVERY = 33, KC_HISTORY = 5200, KC_SLOW_TAIL = 900, KC_SLOW_REAL = 1700;
+  const KC_DURATION = 5000, KC_CAPTURE_EVERY = 33, KC_HISTORY = 5000, KC_SLOW_TAIL = 850, KC_SLOW_REAL = 1600;
   let killActionHistory = [];
   function recordKillAction(type, actor, data = {}) {
     if (!actor) return;
@@ -1644,12 +1647,12 @@
     while (killActionHistory.length && killActionHistory[0].t < cutoff) killActionHistory.shift();
   }
   function takeSnap(now) {
-    const s = { t: now, ents: new Map(), bl: [], dr: [], pt: [], zn: zone ? { cx: zone.cx, cy: zone.cy, r: zone.r } : null };
+    const s = { t: now, ents: new Map(), bl: [], dr: [], gw: blds.map(b => ({ ...(b.brokenWindows || {}) })), pitch: window.ZM3D && ZM3D.on ? ZM3D.pitch || 0 : 0, pt: [], zn: zone ? { cx: zone.cx, cy: zone.cy, r: zone.r } : null };
     for (const e of ents) {
       if (!e) continue;
-      s.ents.set(e, { x: e.x, y: e.y, a: e.a || 0, alive: !!e.alive, cur: e.cur, flash: (e.flash || 0) > 0, hp: e.hp, mhp: e.mhp, ar: e.ar || 0, lv: e.lv || 0, bi: e.bi, bot: !!e.bot, zombie: !!e.zombie, rem: !!e.rem, name: e.name, r: e.r || 14 });
+      s.ents.set(e, { x: e.x, y: e.y, a: e.a || 0, alive: !!e.alive, cur: e.cur, flash: (e.flash || 0) > 0, hp: e.hp, mhp: e.mhp, ar: e.ar || 0, lv: e.lv || 0, bi: e.bi, bot: !!e.bot, zombie: !!e.zombie, rem: !!e.rem, name: e.name, r: e.r || 14, pitch: e === ents[0] && window.ZM3D ? ZM3D.pitch || 0 : e.pitch || 0 });
     }
-    for (const b of bullets) s.bl.push({ x: b.x, y: b.y, vx: b.vx, vy: b.vy, col: b.col, lv: b.lv || 0, own: b.own });
+    for (const b of bullets) s.bl.push({ x: b.x, y: b.y, z: b.z, vz: b.vz, vx: b.vx, vy: b.vy, col: b.col, lv: b.lv || 0, own: b.own });
     for (let i = 0; i < obs.length; i++) { const o = obs[i]; if (o.door) s.dr.push(i, o.dead ? 2 : o.open ? 1 : 0); }
     return s;
   }
@@ -1677,6 +1680,9 @@
     }
     const k = $('kc-canvas'); k.width = 1280; k.height = 720;
     $('killcam').hidden = false;
+    const replayCanvas = $('c3');
+    $('kc-canvas').style.display = window.ZM3D && ZM3D.on ? 'none' : 'block';
+    if (replayCanvas && window.ZM3D && ZM3D.on) $('killcam').appendChild(replayCanvas);
     $('kc-killer').textContent = 'Éliminateur : ' + killReplay.killer;
     $('kc-victim').textContent = 'Éliminé : ' + killReplay.victim;
   }
@@ -1701,6 +1707,48 @@
     if (!a) return null;
     return { ...(st.m < .5 ? a : b), x: kcLerp(a.x, b.x, st.m), y: kcLerp(a.y, b.y, st.m), a: kcAng(a.a, b.a, st.m) };
   }
+  function renderKillcam3D(R, st, k, v, el) {
+    if (!window.ZM3D || !ZM3D.on) return false;
+    const refs = new Map(), replayEnts = [];
+    for (const e of st.A.ents.keys()) {
+      const q = kcEnt(st, e); if (!q) continue;
+      const ent = Object.assign({}, e, q, { ws: e.ws || {}, rl: 0, kflash: 0, flash: q.flash ? .08 : 0,
+        lv: q.lv || 0, bi: q.bi == null ? -1 : q.bi, pitch: q.pitch || 0 });
+      if (e === R.vRef && el < KC_DURATION - 180) ent.alive = true;
+      refs.set(e, ent); replayEnts.push(ent);
+    }
+    const shooter = refs.get(R.kRef); if (!shooter) return false;
+    const drs = st.m < .5 ? st.A.dr : st.B.dr;
+    const savedDoors = obs.map(o => o.door ? [o.open, o.dead] : null);
+    for (let i = 0; i < drs.length; i += 2) {
+      const o = obs[drs[i]];
+      if (o) { o.open = drs[i + 1] === 1; o.dead = drs[i + 1] === 2; }
+    }
+    const savedGlass = blds.map(b => ({ ...(b.brokenWindows || {}) }));
+    const glassState = st.m < .5 ? st.A.gw : st.B.gw;
+    if (glassState) blds.forEach((b, i) => { b.brokenWindows = { ...(glassState[i] || {}) }; });
+    const delta = Math.max(0, (st.B.t - st.A.t) * st.m / 1000);
+    const replayBullets = st.A.bl.map(b => ({
+      ...b, x: b.x + b.vx * delta, y: b.y + b.vy * delta,
+      z: Number.isFinite(b.z) ? b.z + (b.vz || 0) * delta - 45 * delta * delta : 40
+    }));
+    ZM3D.pitch = kcLerp(st.A.pitch || 0, st.B.pitch || st.A.pitch || 0, st.m);
+    const snapZone = st.m < .5 ? st.A.zn : st.B.zn;
+    let ok = false;
+    try {
+      ok = ZM3D.render({
+        p: shooter, ents: replayEnts, obs, blds, bullets: replayBullets, loot, MAP, W, H, dpr, MAPT,
+        objVis, LOOTC, zone: snapZone || zone, parts: [], chests,
+        skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin),
+        zOf: e => e.lv ? 94 : 0, WP,
+        wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin)
+      });
+    } finally {
+      obs.forEach((o, i) => { if (savedDoors[i]) { o.open = savedDoors[i][0]; o.dead = savedDoors[i][1]; } });
+      blds.forEach((b, i) => { b.brokenWindows = savedGlass[i]; });
+    }
+    return !!ok;
+  }
   function drawKillcam(now) {
     if (!killReplay || $('killcam').hidden) return;
     const R = killReplay, cvs = $('kc-canvas'), c = cvs.getContext('2d'), w = cvs.width, h = cvs.height;
@@ -1711,6 +1759,11 @@
     const fdt = Math.min(.1, Math.max(.001, (now - R.lastT) / 1000)); R.lastT = now;
     const k = kcEnt(st, R.kRef); if (!k) return;
     const v = kcEnt(st, R.vRef);
+    if (renderKillcam3D(R, st, k, v, el)) {
+      $('kc-time').textContent = 'VUE 1RE PERSONNE · ' + String(Math.ceil((KC_DURATION - el) / 1000)).padStart(2, '0') + 's';
+      return;
+    }
+    const cvsFallback = $('kc-canvas'); if (cvsFallback.style.display !== 'block') cvsFallback.style.display = 'block';
     const u = el / KC_DURATION, endPh = Math.max(0, (el - (KC_DURATION - KC_SLOW_REAL)) / KC_SLOW_REAL);
     // Caméra : suit le tueur (lissée), décalée vers sa visée, zoom qui se resserre sur l'impact.
     const intro = Math.min(1, el / 700), introE = 1 - Math.pow(1 - intro, 3);
@@ -1897,6 +1950,8 @@
   function finishKillcam() {
     if (killReplay && performance.now() - killReplay.started >= KC_DURATION) {
       killReplay = null; $('killcam').hidden = true;
+      const replayCanvas = $('c3'); if (replayCanvas && replayCanvas.parentNode !== $('stage')) $('stage').insertBefore(replayCanvas, cv);
+      $('kc-canvas').style.display = 'block';
     }
   }
   const P = () => ents[0];
@@ -1908,8 +1963,22 @@
   let ZR = Math.random;
   function netEmit(ev, data) { if (NET.sock && NET.ok && NET.inMatch) NET.sock.emit(ev, data); }
 
+  function glassWindowAt(o, x, y, pad, lv) {
+    if (!o || o.bi == null || (lv || 0) !== 1) return null;
+    const b = blds[o.bi]; if (!b || !b.windows) return null;
+    for (const w of b.windows) {
+      const across = w.axis === 'x' ? Math.abs(x - w.x) <= 17 + pad : Math.abs(y - w.y) <= 17 + pad;
+      const depth = w.axis === 'x' ? Math.abs(y - w.y) <= 8 + pad : Math.abs(x - w.x) <= 8 + pad;
+      if (across && depth) return w;
+    }
+    return null;
+  }
   function inObs(x, y, pad, lv) {
-    for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x - pad && x < o.x + o.w + pad && y > o.y - pad && y < o.y + o.h + pad) return true;
+    for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x - pad && x < o.x + o.w + pad && y > o.y - pad && y < o.y + o.h + pad) {
+      const gw = glassWindowAt(o, x, y, pad, lv);
+      if (gw && gw.broken) continue;
+      return true;
+    }
     return false;
   }
   function freePoint(rad) {
@@ -1940,6 +2009,16 @@
     if (w > 260 && !hasSt) wallLine(x + w / 2 - WT / 2, y + WT, h - 2 * WT, true, true);
     if (hasSt) {
       const bi = blds.length - 1;
+      blds[bi].windows = [];
+      for (let wi = 0; wi < 2; wi++) {
+        const f = wi === 0 ? .28 : .72;
+        blds[bi].windows.push(
+          { id: 'n' + wi, axis: 'x', x: x + w * f, y: y + WT / 2, broken: false },
+          { id: 's' + wi, axis: 'x', x: x + w * f, y: y + h - WT / 2, broken: false },
+          { id: 'w' + wi, axis: 'y', x: x + WT / 2, y: y + h * f, broken: false },
+          { id: 'e' + wi, axis: 'y', x: x + w - WT / 2, y: y + h * f, broken: false }
+        );
+      }
       const SL = 180, SW = 52, sx = x + WT + 34, sy = y + h / 2 - SW / 2;
       blds[bi].st = { x: sx, y: sy, w: SL, h: SW, dir: 'x' };
       const U = (rx, ry, rw, rh) => { if (rw > 1 && rh > 1) obs.push({ x: rx, y: ry, w: rw, h: rh, lv: 1, bi }); };
@@ -1989,8 +2068,20 @@
     if (!e.lv && u > .5) { e.lv = 1; e.bi = blds.indexOf(b); toast('Étage'); }
     else if (e.lv && u < .5) { e.lv = 0; e.bi = -1; toast('Rez-de-chaussée'); }
   }
-  function hitObs(x, y, lv) {
-    for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) return o;
+  function shatterWindow(w) {
+    if (!w || w.broken) return;
+    w.broken = true;
+    for (let i = 0; i < 16; i++) parts.push({
+      x: w.x + rnd(-14, 14), y: w.y + rnd(-5, 5), vx: rnd(-190, 190), vy: rnd(-190, 190),
+      life: rnd(.35, .9), col: '#9edbe8', glass: true, z: 140, vz: rnd(35, 145)
+    });
+  }
+  function hitObs(x, y, lv, z) {
+    for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) {
+      const gw = glassWindowAt(o, x, y, 0, lv);
+      if (gw && Number.isFinite(z) && z >= 124 && z <= 158) { shatterWindow(gw); return null; }
+      return o;
+    }
     return null;
   }
   function nearChest(p) {
@@ -2333,14 +2424,16 @@
     const w = weaponStats(e.cur), s = e.ws[e.cur];
     if (s.mag <= 0) { reload(e); return; }
     s.mag--; e.cd = w.rate * (e.d ? e.d.cd : 1); e.flash = .06; e.shotT = 1.5;
-    recordKillAction('shot', e, { weapon: e.cur, angle: e.a, x: e.x, y: e.y });
+    recordKillAction('shot', e, { weapon: e.cur, angle: e.a, pitch: e === P() && window.ZM3D ? ZM3D.pitch || 0 : 0, x: e.x, y: e.y });
     if (e === P()) playShotSound(e);
+    const aimPitch = e === P() && window.ZM3D && ZM3D.on ? Math.max(-.75, Math.min(.75, ZM3D.pitch || 0)) : 0;
     let mx0 = e.x + Math.cos(e.a) * 22, my0 = e.y + Math.sin(e.a) * 22;
     for (const f of [.35, .7, 1]) if (inObs(e.x + (mx0 - e.x) * f, e.y + (my0 - e.y) * f, 0, e.lv)) { mx0 = e.x; my0 = e.y; break; }
     for (let i = 0; i < w.pel; i++) {
       const a = e.a + (Math.random() - .5) * 2 * w.spread * (e.d ? e.d.spread : 1);
-      bullets.push({ x: mx0, y: my0, sx: mx0, sy: my0, vx: Math.cos(a) * w.spd, vy: Math.sin(a) * w.spd,
-        dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, own: e, lv: e.lv || 0, life: w.rng / w.spd, col: w.col });
+      const hs = w.spd * Math.cos(aimPitch);
+      bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e), vz: Math.sin(aimPitch) * w.spd, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
+        dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, own: e, lv: e.lv || 0, life: w.rng / Math.max(1, hs), col: w.col });
     }
     if (ONLINE && e === ents[0]) netEmit('shot', { x: mx0, y: my0, a: e.a, w: e.cur });
     if (s.mag <= 0) reload(e);
@@ -3073,15 +3166,18 @@
       let dead = false;
       const ns = Math.max(2, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 5));
       for (let s = 0; s < ns && !dead; s++) {
-        b.x += b.vx * dt / ns; b.y += b.vy * dt / ns;
-        const ho = hitObs(b.x, b.y, b.lv);
+        const step = dt / ns;
+        b.x += b.vx * step; b.y += b.vy * step;
+        if (Number.isFinite(b.z)) { b.z += (b.vz || 0) * step - .5 * (b.gravity || 90) * step * step; b.vz = (b.vz || 0) - (b.gravity || 90) * step; }
+        const ho = hitObs(b.x, b.y, b.lv, b.z);
         if (ho || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) {
           if (ho && ho.door && !ho.open && !b.vis) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakDoor(ho, b.own); }
           dead = true; break;
         }
         for (const e of ents) {
           if (!e.alive || e === b.own || (e.lv || 0) !== (b.lv || 0) || (b.lv && e.bi !== b.own.bi)) continue;
-          if ((e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
+          const targetZ = stairZ(e), bulletZ = Number.isFinite(b.z) ? b.z : targetZ + 46;
+          if (bulletZ >= targetZ + 18 && bulletZ <= targetZ + 62 && (e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
             if (!b.vis) {
               lastElimShot = { owner: b.own, sx: Number.isFinite(b.sx) ? b.sx : b.x - b.vx * .15, sy: Number.isFinite(b.sy) ? b.sy : b.y - b.vy * .15, ex: b.x, ey: b.y };
               hurt(e, b.dmg, b.own, b.weapon);
@@ -3097,7 +3193,9 @@
       if (dead || b.life <= 0) bullets.splice(i, 1);
     }
     for (let i = parts.length - 1; i >= 0; i--) {
-      const q = parts[i]; q.x += q.vx * dt; q.y += q.vy * dt; q.life -= dt;
+      const q = parts[i]; q.x += q.vx * dt; q.y += q.vy * dt;
+      if (q.glass) { q.z += (q.vz || 0) * dt - 135 * dt * dt; q.vz = (q.vz || 0) - 270 * dt; if (q.z < 0) { q.z = 0; q.vz *= -.22; q.vx *= .72; q.vy *= .72; } }
+      q.life -= dt;
       if (q.life <= 0) parts.splice(i, 1);
     }
     if (G.hurt > 0) G.hurt = Math.max(0, G.hurt - dt * .5);
@@ -4451,9 +4549,9 @@
 
     const base = (MAPT && MAPT.th && MAPT.th.base) || '#2d312d';
     YO = 0; let ins = false;
-    const win = (c, a0, a1, hz, lit) => {
+    const win = (c, a0, a1, hz, lit, broken) => {
       const bx = (u0, u1, y0, y1, pr, q, m) => hz ? box(c + u0, y0, a0 - pr, c + u1, y1, a1 + pr, q, m) : box(a0 - pr, y0, c + u0, a1 + pr, y1, c + u1, q, m);
-      bx(-17, 17, 31, 63, .5, lit ? WARM : GLASS, 4);
+      if (!broken) bx(-17, 17, 31, 63, .5, lit ? WARM : GLASS, 4);
       bx(-19.5, -17, 29, 65, 1, FRAME); bx(17, 19.5, 29, 65, 1, FRAME); bx(-19.5, 19.5, 63, 65, 1, FRAME); bx(-19.5, 19.5, 29, 31, 1, FRAME);
       bx(-.9, .9, 31, 63, .9, FRAME); bx(-17, 17, 46, 47.8, .9, FRAME);
       bx(-23, 23, 26, 29, 3, SILL); bx(-21, 21, 65, 68, 1.6, PLINTH);
@@ -4477,7 +4575,7 @@
           box(x0, 94, y0, x1, 182, y0 + 14, WALL, 1); box(x0, 94, y1 - 14, x1, 182, y1, WALL, 1);
           box(x0, 94, y0 + 14, x0 + 14, 182, y1 - 14, WALL, 1); box(x1 - 14, 94, y0 + 14, x1, 182, y1 - 14, WALL, 1);
           YO = LVH;
-          for (const f of [.28, .72]) { win(x0 + b.w * f, y0, y0 + 14, true, f > .5); win(x0 + b.w * f, y1 - 14, y1, true, f < .5); win(y0 + b.h * f, x0, x0 + 14, false, f < .5); win(y0 + b.h * f, x1 - 14, x1, false, f > .5); }
+          for (let wi = 0; wi < 2; wi++) { const f = wi === 0 ? .28 : .72, bw = b.brokenWindows || {}; win(x0 + b.w * f, y0, y0 + 14, true, f > .5, !!bw['n' + wi]); win(x0 + b.w * f, y1 - 14, y1, true, f < .5, !!bw['s' + wi]); win(y0 + b.h * f, x0, x0 + 14, false, f < .5, !!bw['w' + wi]); win(y0 + b.h * f, x1 - 14, x1, false, f > .5, !!bw['e' + wi]); }
           YO = 0;
         } else box(x0 + b.w / 2 - 8, 179, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 182, y0 + b.h / 2 + 8, LIGHT);
       } else box(x0 + b.w / 2 - 8, 85, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 88, y0 + b.h / 2 + 8, LIGHT);
@@ -4555,7 +4653,7 @@
       rbox(zx, 0, zy, 28, 260, 2, a0 + 1.5708, col('#c4483a', 1.1));
     }
     YO = p.lv ? LVH : 0;
-    if (parts) for (const q of parts) { if (!inR(q.x, q.y)) continue; const hh = 10 + Math.max(0, q.life) * 40; box(q.x - 1.5, hh, q.y - 1.5, q.x + 1.5, hh + 3, q.y + 1.5, col(q.col || '#b5473d', 1.2)); }
+    if (parts) for (const q of parts) { if (!inR(q.x, q.y)) continue; const hh = Number.isFinite(q.z) ? q.z : 10 + Math.max(0, q.life) * 40; box(q.x - 1.5, hh, q.y - 1.5, q.x + 1.5, hh + 3, q.y + 1.5, col(q.col || '#b5473d', 1.2)); }
     YO = p.lv ? LVH : 0;
     const ZG = window.ZoneMorteGrenades;
     if (ZG) {
@@ -4583,7 +4681,8 @@
     YO = p.lv ? LVH : 0;
     for (const b of bullets) {
       if (!b.vis && b.own !== p || !inR(b.x, b.y)) continue;
-      box(b.x - 1.5, 40, b.y - 1.5, b.x + 1.5, 43, b.y + 1.5, col('#ffd77a', 1.5));
+      const bz = Number.isFinite(b.z) ? b.z : 40;
+      box(b.x - 1.5, bz, b.y - 1.5, b.x + 1.5, bz + 3, b.y + 1.5, col('#ffd77a', 1.5));
     }
 
     YO = 0; gl.uniform3fv(uF, FOG); gl.uniform1f(uK, 2.4e-6); gl.uniform1f(uT, 1); gl.uniform1f(uB, ins ? .78 : 1);
