@@ -962,6 +962,18 @@
 #adminPanel .admin-msg{min-height:18px;color:#e3c47f;font-size:11px}
 @media(max-width:600px){#adminPanel .admin-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}#adminPanel .admin-user{grid-template-columns:1fr}#adminPanel .admin-user .admin-actions{justify-content:flex-start}#adminPanel .admin-edit{grid-template-columns:1fr}}
 
+
+/* Le HUD d'arme et les éléments de partie n'existent visuellement qu'en match. */
+body:not(.zm-playing) .hud,
+body:not(.zm-playing) #weaponPickupHint,
+body:not(.zm-playing) #tbtns,
+body:not(.zm-playing) #grenadeHud,
+body:not(.zm-playing) #tc,
+body:not(.zm-playing) #tk,
+body:not(.zm-playing) #tf,
+body:not(.zm-playing) #tswap {
+  display: none !important;
+}
 </style>
 </head>
 <body>
@@ -4487,6 +4499,8 @@
   let last = performance.now();
   function loop(now) {
     try {
+      // Les panneaux d'arme, munitions et commandes tactiles sont réservés au gameplay.
+      document.body.classList.toggle('zm-playing', G.state === 'play');
       const rawDt = (now - last) / 1000;
       const dt = Math.min(0.05, Math.max(0.001, rawDt));
       last = now;
