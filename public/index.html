@@ -2095,6 +2095,22 @@
       });
     }
     if (w.chips.length > 18) w.chips.splice(0, w.chips.length - 18);
+    // Après plusieurs impacts, le panneau cède entièrement et tous ses morceaux tombent.
+    if (w.damage >= 5 && !w.broken) {
+      w.broken = true;
+      for (let i = 0; i < 18; i++) {
+        const a = rnd(0, Math.PI * 2), speed = rnd(35, 155);
+        parts.push({
+          x: w.x + rnd(-13, 13), y: w.y + rnd(-5, 5),
+          vx: Math.cos(a) * speed + (ivx || 0) * .12,
+          vy: Math.sin(a) * speed + (ivy || 0) * .12,
+          life: rnd(.7, 1.5), maxLife: 1.5, col: '#c8f2fa',
+          glass: true, z: rnd(120, 158), vz: rnd(65, 175),
+          size: rnd(2.5, 6), angle: a, spin: rnd(-13, 13), bounce: 0, opacity: rnd(.7, 1)
+        });
+      }
+      w.chips.length = 0;
+    }
   }
   function hitObs(x, y, lv, z, vx, vy) {
     for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) {
@@ -2143,8 +2159,15 @@
     if (ONLINE) netEmit('ch', { i: chests.indexOf(c), s });
   }
   function breakDoor(o, by) {
-    if (o.dead) return; o.dead = true;
-    for (let i = 0; i < 12; i++) parts.push({ x: o.x + o.w / 2, y: o.y + o.h / 2, vx: rnd(-200, 200), vy: rnd(-200, 200), life: rnd(.3, .8), col: '#b08a4a' });
+    if (o.broken) return;
+    // La porte reste visible : elle pivote depuis ses gonds au lieu de disparaître.
+    o.broken = true; o.open = true; o.openT = 0; o.hp = 0;
+    o.swingDir = (by && by.x < o.x + o.w / 2) ? 1 : -1;
+    for (let i = 0; i < 10; i++) parts.push({
+      x: o.x + o.w / 2, y: o.y + o.h / 2,
+      vx: rnd(-155, 155), vy: rnd(-155, 155), life: rnd(.35, .9),
+      col: i % 2 ? '#8a6a3b' : '#b08a4a', size: rnd(2, 5)
+    });
     if (ONLINE && !NET.applying && by === ents[0]) netEmit('door', { i: obs.indexOf(o), t: 'b' });
     if (by && !by.bot) { playDoorBreakSound(); toast('Porte défoncée'); }
   }
@@ -3212,6 +3235,10 @@
       b.life -= dt;
       if (dead || b.life <= 0) bullets.splice(i, 1);
     }
+    // Ouverture progressive des portes : le panneau prend de l'élan comme poussé par le joueur.
+    for (const o of obs) if (o.door && o.open && (o.openT || 0) < 1) {
+      o.openT = Math.min(1, (o.openT || 0) + dt * (o.broken ? 1.35 : 2.1));
+    }
     for (let i = parts.length - 1; i >= 0; i--) {
       const q = parts[i]; q.x += q.vx * dt; q.y += q.vy * dt;
       if (q.glass) {
@@ -3297,10 +3324,19 @@
     for (const o of obs) {
       if (o.dead || !objVis(o, p) || o.x > cx + W || o.x + o.w < cx || o.y > cy + H || o.y + o.h < cy) continue;
       if (o.open) {
-        ctx.strokeStyle = '#b08a4a'; ctx.lineWidth = 5; ctx.beginPath();
-        if (o.w > o.h) { ctx.moveTo(o.x, o.y + o.h / 2); ctx.lineTo(o.x, o.y + o.h / 2 + o.w - 4); }
-        else { ctx.moveTo(o.x + o.w / 2, o.y); ctx.lineTo(o.x + o.w / 2 + o.h - 4, o.y); }
-        ctx.stroke(); continue;
+        const t = Math.max(0, Math.min(1, o.openT || 0));
+        ctx.save(); ctx.strokeStyle = o.broken ? '#76502f' : '#b08a4a';
+        ctx.fillStyle = o.broken ? '#76502f' : '#8a6a3b'; ctx.lineWidth = 2;
+        if (o.w > o.h) {
+          ctx.translate(o.x, o.y + o.h / 2);
+          ctx.rotate((o.swingDir || 1) * -Math.PI * .5 * t);
+          ctx.fillRect(0, -5, o.w, 10); ctx.strokeRect(0, -5, o.w, 10);
+        } else {
+          ctx.translate(o.x + o.w / 2, o.y);
+          ctx.rotate((o.swingDir || 1) * Math.PI * .5 * t);
+          ctx.fillRect(-5, 0, 10, o.h); ctx.strokeRect(-5, 0, 10, o.h);
+        }
+        ctx.restore(); continue;
       }
       ctx.fillStyle = o.door ? '#6b4f2a' : '#242a2e'; ctx.fillRect(o.x, o.y, o.w, o.h);
       ctx.fillStyle = o.door ? '#8a6a3b' : '#2d363b'; ctx.fillRect(o.x + 3, o.y + 3, o.w - 6, o.h - 6);
@@ -4661,8 +4697,19 @@
       if (o.lv === 1) { if (!(p.lv && p.bi === o.bi)) continue; YO = LVH; } else YO = 0;
       const hz = o.w > o.h, len = Math.max(o.w, o.h);
       if (o.door) {
-        if (o.open) { if (hz) box(o.x, 0, o.y, o.x + 4, 78, o.y + o.w, DOOR); else box(o.x, 0, o.y, o.x + o.h, 78, o.y + 4, DOOR); }
-        else if (hz) { box(o.x + 3, 0, o.y + o.h / 2 - 2, o.x + o.w - 3, 78, o.y + o.h / 2 + 2, DOOR); box(o.x + o.w - 11, 36, o.y - .8, o.x + o.w - 6, 40, o.y + o.h + .8, HANDLE); }
+        if (o.open) {
+          const t = Math.max(0, Math.min(1, o.openT || 0));
+          // En 3D, le battant pivote progressivement dans l'axe du passage.
+          if (hz) {
+            const travel = o.w * t;
+            const xEnd = o.x + o.w - travel;
+            box(xEnd, 0, o.y + o.h / 2 - 2, xEnd + 4, 78, o.y + o.h / 2 + 2, o.broken ? col('#76502f') : DOOR);
+          } else {
+            const travel = o.h * t;
+            const yEnd = o.y + o.h - travel;
+            box(o.x + o.w / 2 - 2, 0, yEnd, o.x + o.w / 2 + 2, 78, yEnd + 4, o.broken ? col('#76502f') : DOOR);
+          }
+        } else if (hz) { box(o.x + 3, 0, o.y + o.h / 2 - 2, o.x + o.w - 3, 78, o.y + o.h / 2 + 2, DOOR); box(o.x + o.w - 11, 36, o.y - .8, o.x + o.w - 6, 40, o.y + o.h + .8, HANDLE); }
         else { box(o.x + o.w / 2 - 2, 0, o.y + 3, o.x + o.w / 2 + 2, 78, o.y + o.h - 3, DOOR); box(o.x - .8, 36, o.y + o.h - 11, o.x + o.w + .8, 40, o.y + o.h - 6, HANDLE); }
         if (hz) { box(o.x, 0, o.y, o.x + 3, 82, o.y + o.h, FRAME); box(o.x + o.w - 3, 0, o.y, o.x + o.w, 82, o.y + o.h, FRAME); }
         else { box(o.x, 0, o.y, o.x + o.w, 82, o.y + 3, FRAME); box(o.x, 0, o.y + o.h - 3, o.x + o.w, 82, o.y + o.h, FRAME); }
