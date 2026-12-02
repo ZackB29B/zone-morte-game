@@ -568,11 +568,6 @@
   @keyframes btBlink{50%{opacity:.25}}
   @media(max-height:520px){#bootIntro .bt-bars:before,#bootIntro .bt-bars:after{height:6vh}#bootIntro .bt-title{font-size:clamp(46px,17vh,100px);margin:8px 0}#bootIntro .bt-bar{margin:14px auto 10px}}
   @media(prefers-reduced-motion:reduce){#bootIntro #bootScene{animation:none}}
-  #rotatePrompt{position:fixed;inset:0;z-index:20000;display:none;place-items:center;background:#05090df2;color:#f0eadc;text-align:center;padding:28px;font:600 13px var(--mono);letter-spacing:.08em}
-  #rotatePrompt.show{display:grid}
-  #rotatePrompt .rp-card{max-width:340px;padding:28px;border:1px solid #c49b4b88;background:#101a20;box-shadow:0 20px 70px #000b}
-  #rotatePrompt .rp-icon{font:700 58px sans-serif;color:#d4a537;display:block;margin-bottom:18px;animation:rpTurn 1.8s ease-in-out infinite alternate}
-  #rotatePrompt b{display:block;color:#d4a537;margin-bottom:10px;font-size:15px}
   @keyframes rpTurn{from{transform:rotate(0)}to{transform:rotate(90deg)}}
 
 
@@ -972,7 +967,7 @@
     <div class="bt-press" id="btPress">TOUCHE POUR COMMENCER</div>
   </div>
 </div>
-<div id="rotatePrompt" role="status" aria-live="polite"><div class="rp-card"><span class="rp-icon">▯</span><b>TOURNE TON TÉLÉPHONE</b>Pour jouer à WASTELAND, place ton téléphone à l’horizontale. L’écran ne sera pas pivoté artificiellement.</div></div>
+
 
 <div id="stage">
     <div id="weaponPickupHint" aria-live="polite"><b></b><small>ARME AU SOL · E POUR RAMASSER</small></div>
@@ -4360,57 +4355,43 @@
   $('stage').addEventListener('click', () => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && !document.pointerLockElement && $('stage').requestPointerLock) $('stage').requestPointerLock(); });
   (function bootCinematic() {
     const el = $('bootIntro'); if (!el) return;
-    const stop = startBriScene($('bootScene'), '#d4a537', 'br'), t0 = performance.now(); let closed = false;
+    const stop = startBriScene($('bootScene'), '#d4a537', 'br');
     const isMobile = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    const portrait = () => window.matchMedia('(orientation: portrait)').matches;
-    const prompt = $('rotatePrompt'); let launchRequested = false;
-    // Première tentative dès l'ouverture du lien. Elle peut être refusée par Chrome
-    // tant qu'aucun geste utilisateur n'a eu lieu : on retente alors au lancement.
-    const lockLandscape = async (withFullscreen = false) => {
-      if (!isMobile()) return false;
+    let closed = false, started = false;
+    const startCinematic = () => {
+      if (started) return; started = true;
+      el.style.visibility = 'visible';
+      const t0 = performance.now();
+      const close = async () => {
+        if (closed || performance.now() - t0 < 700) return;
+        closed = true;
+        el.removeEventListener('pointerdown', close); removeEventListener('keydown', close);
+        try { playIntroTone(55, 1.5, 'sawtooth', .07); playIntroTone(110, 1, 'triangle', .05); playIntroTone(220, .6, 'sine', .04); } catch (_) {}
+        el.classList.add('out'); setTimeout(() => { stop(); el.remove(); }, 950);
+      };
+      el.addEventListener('pointerdown', close);
+      addEventListener('keydown', close);
+      if (isMobile()) $('btPress').textContent = 'TOUCHE L’ÉCRAN POUR COMMENCER';
+    };
+    if (!isMobile()) { startCinematic(); return; }
+    // Sur mobile, la cinématique reste masquée jusqu'au premier geste.
+    // Ce geste sert d'abord à demander le plein écran et le paysage.
+    el.style.visibility = 'hidden';
+    const prepare = async () => {
+      document.removeEventListener('pointerdown', prepare, true);
       try {
-        if (withFullscreen && !document.fullscreenElement) {
-          const root = document.documentElement;
-          const fs = root.requestFullscreen || root.webkitRequestFullscreen;
-          if (fs) await fs.call(root);
-        }
+        const root = document.documentElement;
+        const fs = root.requestFullscreen || root.webkitRequestFullscreen;
+        if (fs && !document.fullscreenElement) await fs.call(root);
       } catch (_) {}
       try {
         if (screen.orientation && typeof screen.orientation.lock === 'function') {
           await screen.orientation.lock('landscape');
-          return true;
         }
-      } catch (_) {}
-      return false;
+      } catch (_) { /* Le navigateur peut refuser le verrouillage. */ }
+      startCinematic();
     };
-    const syncOrientationPrompt = () => {
-      if (prompt) prompt.classList.toggle('show', launchRequested && isMobile() && portrait());
-    };
-    if (isMobile()) {
-      lockLandscape(false).then(syncOrientationPrompt);
-      window.addEventListener('pageshow', () => lockLandscape(false).then(syncOrientationPrompt));
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden) lockLandscape(false).then(syncOrientationPrompt);
-      });
-    }
-    window.addEventListener('orientationchange', syncOrientationPrompt);
-    window.addEventListener('resize', syncOrientationPrompt);
-    const close = async () => {
-      if (closed || performance.now() - t0 < 700) return; closed = true;
-      el.removeEventListener('pointerdown', close); removeEventListener('keydown', close);
-      const mobile = isMobile(); launchRequested = true;
-      // Le clic donne au navigateur l'autorisation de passer en plein écran et
-      // de verrouiller l'orientation. On retente ici après la tentative au chargement.
-      if (mobile) {
-        await lockLandscape(true);
-        syncOrientationPrompt();
-      }
-      try { playIntroTone(55, 1.5, 'sawtooth', .07); playIntroTone(110, 1, 'triangle', .05); playIntroTone(220, .6, 'sine', .04); } catch (_) {}
-      el.classList.add('out'); setTimeout(() => { stop(); el.remove(); }, 950);
-    };
-    el.addEventListener('pointerdown', close); addEventListener('keydown', close);
-    if (isMobile()) $('btPress').textContent = 'TOUCHE L’ÉCRAN POUR COMMENCER';
-    syncOrientationPrompt();
+    document.addEventListener('pointerdown', prepare, {capture:true, once:true});
   })();
   requestAnimationFrame(loop);
 })();
