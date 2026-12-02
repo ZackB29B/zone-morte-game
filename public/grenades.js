@@ -174,14 +174,14 @@
       sx - rect.width / 2
     );
 
-    const speed = CFG.throwSpeed;
+    const speed = CFG.throwSpeed, p3 = !!(window.ZM3D && window.ZM3D.on), pt = p3 ? (window.ZM3D.pitch || 0) : 0;
 
     grenades.push({
       type: key,
       x: player.x,
       y: player.y,
-      z: 8,
-      vz: -CFG.throwLift,
+      z: p3 ? 36 : 8,
+      vz: p3 ? -(CFG.throwLift * .88 + speed * Math.tan(pt) * .9) : -CFG.throwLift,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       t: 0,
@@ -215,9 +215,24 @@
 
   setHud();
 
+  function botThrow(bot, tgt, type, rank) {
+    if (api.G.state !== 'play' || api.G.over || !bot.alive || !types[type]) return false;
+    let tx = tgt.x, ty = tgt.y;
+    if (type === 'smoke') { tx = bot.x + (tgt.x - bot.x) * .4; ty = bot.y + (tgt.y - bot.y) * .4; }
+    const err = Math.max(4, 36 - (rank || 0) * 6);
+    tx += (Math.random() - .5) * 2 * err; ty += (Math.random() - .5) * 2 * err;
+    const dx = tx - bot.x, dy = ty - bot.y, dist = Math.hypot(dx, dy);
+    if (dist < 70 || !clearPath({ x: bot.x, y: bot.y, lv: bot.lv }, { x: tx, y: ty, lv: bot.lv })) return false;
+    const T = Math.min(1.25, Math.max(.45, dist / 330)), z0 = 36, k = 1.08;
+    grenades.push({ type, x: bot.x, y: bot.y, z: z0, vz: (z0 - .5 * CFG.gravity * T * T) / T, vx: dx / T * k, vy: dy / T * k, t: 0, fuse: Math.max(CFG.fuse, T + .3), owner: bot, lv: bot.lv || 0, bi: bot.bi, grounded: false, dead: false });
+    return true;
+  }
+
   function getObstacles() {
     return Array.isArray(api.obs) ? api.obs : [];
   }
+
+  const objHeight = o => o.door ? 78 : (o.bi === undefined && o.w > 40 && o.h > 40) ? 58 : 88;
 
   function obstacleAt(x, y, g) {
     const obs = getObstacles();
@@ -440,11 +455,14 @@
 
     g.vz += CFG.gravity * dt;
     g.z -= g.vz * dt;
+    { const dr = Math.max(0, 1 - .2 * dt); g.vx *= dr; g.vy *= dr; }
+    if (g.z > 88 && g.vz < 0) { const bs = api.blds; if (bs && bs.some(bb => g.x > bb.x && g.x < bb.x + bb.w && g.y > bb.y && g.y < bb.y + bb.h)) { g.z = 88; g.vz = Math.abs(g.vz) * .3; } }
 
     g.x += g.vx * dt;
     g.y += g.vy * dt;
 
-    const hit = obstacleAt(g.x, g.y, g);
+    let hit = obstacleAt(g.x, g.y, g);
+    if (hit && g.z > objHeight(hit)) hit = null;
 
     if (hit) {
       if (g.type === 'lethal' || g.type === 'incend') {
@@ -455,11 +473,8 @@
       const dx = g.x - oldX;
       const dy = g.y - oldY;
 
-      if (Math.abs(dx) > Math.abs(dy)) {
-        g.vx = -g.vx * CFG.bounce;
-      } else {
-        g.vy = -g.vy * CFG.bounce;
-      }
+      const hw = hit.w || hit.width || 0, fromX = oldX + CFG.radius <= hit.x || oldX - CFG.radius >= hit.x + hw;
+      if (fromX) g.vx = -g.vx * CFG.bounce; else g.vy = -g.vy * CFG.bounce;
 
       g.x = oldX;
       g.y = oldY;
@@ -660,6 +675,7 @@
   }
 
   window.zmGrenades = {
+    botThrow,
     add(type, n) {
       if (inventory[type] === undefined) return;
 
