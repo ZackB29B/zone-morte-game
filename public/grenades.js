@@ -162,6 +162,8 @@
 
     inventory[key]--;
     setHud();
+    // Animation purement visuelle du bras en vue 3D, sans modifier la trajectoire de jeu.
+    if (window.ZM3D && window.ZM3D.on && typeof window.ZM3D.playGrenadeThrow === 'function') window.ZM3D.playGrenadeThrow(key);
 
     const rect = gameCanvas.getBoundingClientRect();
 
