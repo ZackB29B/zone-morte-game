@@ -549,6 +549,26 @@
   @media(max-height:520px){#brIntro .bri-bars:before,#brIntro .bri-bars:after{height:6vh}}
   @media(prefers-reduced-motion:reduce){#brIntro #briScene{animation:none}}
 
+  /* Cinématique de lancement */
+  #bootIntro{position:fixed;inset:0;z-index:10000;background:#020406;color:#f0eadc;display:grid;place-items:center;overflow:hidden;cursor:pointer;--intro-accent:#d4a537;transition:opacity .9s ease,transform .9s ease;user-select:none;-webkit-user-select:none}
+  #bootIntro.out{opacity:0;transform:scale(1.07);pointer-events:none}
+  #bootIntro #bootScene{position:absolute;inset:0;width:100%;height:100%;animation:briPush 16s ease-out both}
+  #bootIntro .bt-vig{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 50%,transparent 40%,#000d 100%),linear-gradient(0deg,#000b,transparent 35%,transparent 65%,#000a)}
+  #bootIntro .bt-bars:before,#bootIntro .bt-bars:after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000;z-index:4;animation:briBar 1.4s cubic-bezier(.2,.8,.2,1) both}
+  #bootIntro .bt-bars:before{top:0}#bootIntro .bt-bars:after{bottom:0}
+  #bootIntro .bt-center{position:relative;z-index:3;text-align:center;padding:0 5vw}
+  #bootIntro .bt-kicker{font:600 11px var(--mono);letter-spacing:.55em;color:var(--intro-accent);text-shadow:0 0 18px var(--intro-accent);animation:briFade 1.2s .6s both}
+  #bootIntro .bt-title{font:700 clamp(68px,16vw,190px)/.88 var(--display);letter-spacing:.06em;margin:22px 0 18px;background:linear-gradient(180deg,#fff 6%,#f4e7c2 46%,var(--intro-accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #000a) drop-shadow(0 0 34px color-mix(in srgb,var(--intro-accent) 60%,transparent));animation:btTitle 2.2s cubic-bezier(.2,.8,.2,1) 1.1s both,btFlick 7s 4s infinite}
+  #bootIntro .bt-tag{font:clamp(10px,1.4vw,15px) var(--mono);letter-spacing:.42em;color:#c9d4d3;animation:briFade 1.1s 2.7s both}
+  #bootIntro .bt-bar{width:min(420px,70vw);height:2px;background:#ffffff22;margin:36px auto 18px;overflow:hidden;animation:briFade .6s 3s both}
+  #bootIntro .bt-bar i{display:block;height:100%;background:linear-gradient(90deg,transparent,var(--intro-accent),#fff);box-shadow:0 0 14px var(--intro-accent);transform:scaleX(0);transform-origin:left;animation:brLoad 2.2s ease-out 3.1s forwards}
+  #bootIntro .bt-press{font:600 12px var(--mono);letter-spacing:.38em;color:var(--intro-accent);opacity:0;animation:briFade .8s 5s both,btBlink 1.5s 5.8s infinite}
+  @keyframes btTitle{from{opacity:0;letter-spacing:.45em;transform:scale(1.18);filter:blur(22px)}to{opacity:1;letter-spacing:.06em;transform:scale(1);filter:blur(0) drop-shadow(0 5px 0 #000a) drop-shadow(0 0 34px color-mix(in srgb,var(--intro-accent) 60%,transparent))}}
+  @keyframes btFlick{0%,91%,100%{transform:none;opacity:1}93%{transform:translateX(-4px) skewX(-2deg);opacity:.65}95%{transform:translateX(4px);opacity:1}97%{transform:translateX(-2px);opacity:.8}}
+  @keyframes btBlink{50%{opacity:.25}}
+  @media(max-height:520px){#bootIntro .bt-bars:before,#bootIntro .bt-bars:after{height:6vh}#bootIntro .bt-title{font-size:clamp(46px,17vh,100px);margin:8px 0}#bootIntro .bt-bar{margin:14px auto 10px}}
+  @media(prefers-reduced-motion:reduce){#bootIntro #bootScene{animation:none}}
+
 
   .duel-marks{display:flex;justify-content:center;gap:9px;margin:20px auto 16px}
   .duel-mark{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;box-shadow:0 3px 14px #0008;animation:duelPop .35s cubic-bezier(.2,1.6,.4,1) both}
@@ -698,6 +718,16 @@
 </style>
 </head>
 <body>
+<div id="bootIntro" aria-live="polite">
+  <canvas id="bootScene"></canvas><div class="bt-vig"></div><div class="bt-bars"></div>
+  <div class="bt-center">
+    <div class="bt-kicker">BASTION 9 PRÉSENTE</div>
+    <div class="bt-title">ZONE<br>MORTE</div>
+    <div class="bt-tag">SURVIS · ÉLIMINE · DOMINE</div>
+    <div class="bt-bar"><i></i></div>
+    <div class="bt-press" id="btPress">TOUCHE POUR COMMENCER</div>
+  </div>
+</div>
 
 <div id="stage">
   <canvas id="c3"></canvas>
@@ -905,9 +935,9 @@
   }
   addEventListener('resize', resize); resize();
 
-  const MAP = 5000;
-  let N = 25, R0 = 2450;
-  const PH0 = [1550, 960, 560, 300, 120, 0];
+  const MAP = 6500, MAPK = MAP / 5000;
+  let N = 25, R0 = 3200;
+  const PH0 = [1550, 960, 560, 300, 120, 0].map(v => Math.round(v * MAPK));
   let PH = PH0.slice();          // rayons successifs de la zone
   const ZDMG = [1.5, 3, 5, 8, 12, 20];             // dégâts par seconde hors zone
   const ZWAIT = [35, 30, 25, 20, 15, 10];          // attente avant chaque contraction
@@ -1651,15 +1681,18 @@
     for (let i = 0; i < nd; i++) op[sides[i]] = true;
     wallLine(x, y, w, false, !!op.n); wallLine(x, y + h - WT, w, false, !!op.s);
     wallLine(x, y, h, true, !!op.w); wallLine(x + w - WT, y, h, true, !!op.e);
-    if (w > 260) wallLine(x + w / 2 - WT / 2, y + WT, h - 2 * WT, true, true);
-    if (Math.random() < .35) {
+    const hasSt = Math.random() < .4 && w >= 300 && h >= 220;
+    if (w > 260 && !hasSt) wallLine(x + w / 2 - WT / 2, y + WT, h - 2 * WT, true, true);
+    if (hasSt) {
       const bi = blds.length - 1;
-      blds[bi].st = { x: x + WT + 8, y: y + WT + 8, w: 44, h: 44 };
+      const SL = 180, SW = 52, sx = x + WT + 34, sy = y + h / 2 - SW / 2;
+      blds[bi].st = { x: sx, y: sy, w: SL, h: SW, dir: 'x' };
       const U = (rx, ry, rw, rh) => { if (rw > 1 && rh > 1) obs.push({ x: rx, y: ry, w: rw, h: rh, lv: 1, bi }); };
       U(x, y, w, WT); U(x, y + h - WT, w, WT); U(x, y, WT, h); U(x + w - WT, y, WT, h);
-      const G2 = 60;
-      if (w >= 230) { const px = x + w * .55, len = h - 2 * WT, g = rnd(10, len - 10 - G2); U(px, y + WT, WT, g); U(px, y + WT + g + G2, WT, len - g - G2); }
-      else { const py = y + h * .55, len = w - 2 * WT, g = rnd(60, len - 10 - G2); U(x + WT, py, g, WT); U(x + WT + g + G2, py, len - g - G2, WT); }
+      const RL = (rx, ry, rw, rh, lv) => obs.push({ x: rx, y: ry, w: rw, h: rh, lv, bi, rail: true });
+      RL(sx, sy - 4, SL, 4, 0); RL(sx, sy + SW, SL, 4, 0); RL(sx, sy - 4, SL, 4, 1); RL(sx, sy + SW, SL, 4, 1);
+      RL(sx + SL, sy - 4, 4, SW + 8, 0); RL(sx - 4, sy - 4, 4, SW + 8, 1);
+      if (w >= 420) { const px = x + w * .72, len = h - 2 * WT, g = rnd(10, len - 70); U(px, y + WT, WT, g); U(px, y + WT + g + 60, WT, len - g - 60); }
     }
     for (let i = n0; i < obs.length; i++) if (obs[i].bi === undefined) obs[i].bi = blds.length - 1;
   }
@@ -1688,18 +1721,18 @@
   function objVis(o, p) { const ol = o.lv || 0; if (!p.lv) return ol === 0; return o.bi === p.bi ? ol === 1 : ol === 0; }
   function entVis(e, p) { const el = e.lv || 0; if (!p.lv) return el === 0; if (el) return e.bi === p.bi; return !insideB(e, blds[p.bi]); }
   function lootVis(l, p) { const ll = l.lv || 0; if (!p.lv) return ll === 0; if (ll) return l.bi === p.bi; return !insideB(l, blds[p.bi]); }
+  function nearSt(b, x, y, m) { const s = b.st; return !!s && x > s.x - m && x < s.x + s.w + m && y > s.y - m && y < s.y + s.h + m; }
+  function stairZ(e) {
+    const b = e.lv ? blds[e.bi] : blds.find(bb => bb.st && insideB(e, bb)), s = b && b.st;
+    if (s && e.x > s.x && e.x < s.x + s.w && e.y > s.y && e.y < s.y + s.h) return (e.x - s.x) / s.w * 94;
+    return e.lv ? 94 : 0;
+  }
   function useStairs(e) {
-    const bs = e.lv ? [blds[e.bi]] : blds.filter(b => b.st && insideB(e, b));
-    let on = false;
-    for (const b of bs) {
-      const s = b.st;
-      if (e.x > s.x && e.x < s.x + s.w && e.y > s.y && e.y < s.y + s.h) {
-        on = true;
-        if (!e.onPad) { e.lv = e.lv ? 0 : 1; e.bi = e.lv ? blds.indexOf(b) : -1; e.onPad = true; toast(e.lv ? 'Étage' : 'Rez-de-chaussée'); }
-        break;
-      }
-    }
-    if (!on) e.onPad = false;
+    const b = e.lv ? blds[e.bi] : blds.find(bb => bb.st && insideB(e, bb)), s = b && b.st;
+    if (!s || !(e.x > s.x && e.x < s.x + s.w && e.y > s.y && e.y < s.y + s.h)) return;
+    const u = (e.x - s.x) / s.w;
+    if (!e.lv && u > .5) { e.lv = 1; e.bi = blds.indexOf(b); toast('Étage'); }
+    else if (e.lv && u < .5) { e.lv = 0; e.bi = -1; toast('Rez-de-chaussée'); }
   }
   function hitObs(x, y, lv) {
     for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) return o;
@@ -1831,12 +1864,12 @@
       bunker: [{ n: 'ENTRÉE BUNKER', x: 900, y: 900 }, { n: 'CENTRE DE COMMANDE', x: 3500, y: 900 }, { n: 'ARMURERIE', x: 2200, y: 3500 }]
     };
     for (const site of (specs[th.site] || [])) {
-      const x = site.x, y = site.y;
-      if (blds.some(b => x < b.x + b.w + 100 && x + 360 + 100 > b.x && y < b.y + b.h + 100 && y + 280 + 100 > b.y)) continue;
+      const x = site.x * MAPK, y = site.y * MAPK;
+      if (blds.some(b => x < b.x + b.w + 100 && x + 440 + 100 > b.x && y < b.y + b.h + 100 && y + 340 + 100 > b.y)) continue;
       const first = blds.length;
-      addBuilding(x, y, 360, 280);
-      addBuilding(x + 410, y + 30, 190, 150);
-      MAPT.sites.push({ n: site.n, x, y, w: 600, h: 300, bi: first });
+      addBuilding(x, y, 440, 340);
+      addBuilding(x + 490, y + 30, 260, 200);
+      MAPT.sites.push({ n: site.n, x, y, w: 750, h: 380, bi: first });
     }
   }
 
@@ -1882,11 +1915,11 @@
   function initWorld() {
     const M0 = ONLINE ? onlineMode() : (MODES[SAVE.mode] || MODES.br);
     G.zWave = SAVE.mode === 'zombie' && !ONLINE ? 1 : 0; G.zTimer = 0; G.airdropTimer = 35; G.airdropIndex = 0;
-    N = M0.ent; R0 = Math.round(2450 * M0.zs); PH = PH0.map(v => Math.round(v * M0.zs));
+    N = M0.ent; R0 = Math.round((MAP / 2 - 50) * M0.zs); PH = PH0.map(v => Math.round(v * M0.zs));
     obs = []; blds = [];
     const nB = Math.max(10, Math.round(80 * M0.zs * M0.zs));
     for (let i = 0, tries = 0; i < nB && tries < 1600; tries++) {
-      const w = rnd(160, 340), h = rnd(140, 260), x = rnd(60, MAP - w - 60), y = rnd(60, MAP - h - 60);
+      const w = rnd(260, 480), h = rnd(220, 360), x = rnd(60, MAP - w - 60), y = rnd(60, MAP - h - 60);
       if (Math.hypot(x + w / 2 - MAP / 2, y + h / 2 - MAP / 2) > R0 - 40) continue;
       if (blds.some(b => x < b.x + b.w + 90 && x + w + 90 > b.x && y < b.y + b.h + 90 && y + h + 90 > b.y)) continue;
       addBuilding(x, y, w, h); i++;
@@ -1944,7 +1977,7 @@
       const e = ents[nb++]; e.lv = 1; e.bi = blds.indexOf(b); let ok = false;
       for (let t = 0; t < 20; t++) {
         const x = rnd(b.x + WT + 20, b.x + b.w - WT - 20), y = rnd(b.y + WT + 20, b.y + b.h - WT - 20);
-        if (!inObs(x, y, 18, 1) && !(x < b.st.x + b.st.w + 30 && y < b.st.y + b.st.h + 30)) { e.x = x; e.y = y; ok = true; break; }
+        if (!inObs(x, y, 18, 1) && !(nearSt(b, x, y, 30))) { e.x = x; e.y = y; ok = true; break; }
       }
       if (!ok) { e.lv = 0; e.bi = -1; }
     }
@@ -1980,7 +2013,7 @@
     const upk = ['rifle', 'rifle', 'shotgun', 'shotgun', 'armor', 'armor', 'med', 'ammo', 'ammo', 'grenade', 'incend', 'flash'];
     for (const b of blds) if (b.st) for (let i = 0; i < 4; i++) for (let t = 0; t < 14; t++) {
       const x = rnd(b.x + WT + 20, b.x + b.w - WT - 20), y = rnd(b.y + WT + 20, b.y + b.h - WT - 20);
-      if (!inObs(x, y, 18, 1) && !(x < b.st.x + b.st.w + 24 && y < b.st.y + b.st.h + 24)) { loot.push({ x, y, k: upk[Math.floor(Math.random() * upk.length)], lv: 1, bi: blds.indexOf(b) }); break; }
+      if (!inObs(x, y, 18, 1) && !(nearSt(b, x, y, 24))) { loot.push({ x, y, k: upk[Math.floor(Math.random() * upk.length)], lv: 1, bi: blds.indexOf(b) }); break; }
     }
     // Rareté des armes : tirage déterministe en ligne grâce à la génération de carte seedée.
     const weaponRarity = () => { const r = Math.random(); return r < .62 ? 'common' : r < .88 ? 'rare' : r < .98 ? 'epic' : 'legendary'; };
@@ -2001,11 +2034,11 @@
       const bi = blds.indexOf(b);
       if (Math.random() < .6) for (let t = 0; t < 14; t++) {
         const x = rnd(b.x + WT + 28, b.x + b.w - WT - 28), y = rnd(b.y + WT + 28, b.y + b.h - WT - 28);
-        if (!inObs(x, y, 24) && !(b.st && x < b.st.x + b.st.w + 34 && y < b.st.y + b.st.h + 34)) { putChest(x, y, 0, bi); break; }
+        if (!inObs(x, y, 24) && !(b.st && nearSt(b, x, y, 34))) { putChest(x, y, 0, bi); break; }
       }
       if (b.st && Math.random() < .8) for (let t = 0; t < 14; t++) {
         const x = rnd(b.x + WT + 28, b.x + b.w - WT - 28), y = rnd(b.y + WT + 28, b.y + b.h - WT - 28);
-        if (!inObs(x, y, 24, 1) && !(x < b.st.x + b.st.w + 34 && y < b.st.y + b.st.h + 34)) { putChest(x, y, 1, bi); break; }
+        if (!inObs(x, y, 24, 1) && !(nearSt(b, x, y, 34))) { putChest(x, y, 1, bi); break; }
       }
     }
     bullets = []; parts = [];
@@ -2424,7 +2457,7 @@
       if (b.lv) {
         const bl = blds[b.bi];
         if (b.rush || Math.hypot(bl.x + bl.w / 2 - zone.cx, bl.y + bl.h / 2 - zone.cy) > zone.r - 120) {
-          b.lv = 0; b.x = bl.st.x + bl.st.w / 2; b.y = bl.st.y + bl.st.h / 2; b.bi = -1; b.gT = 0; b.lootT = b.chestT = null;
+          b.lv = 0; b.x = bl.st.x - 16; b.y = bl.st.y + bl.st.h / 2; b.bi = -1; b.gT = 0; b.lootT = b.chestT = null;
         }
       }
 
@@ -2832,7 +2865,7 @@
   function draw() {
     const p = ents[0];
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R3 = window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) });
+    const R3 = window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) });
     if (R3) {
       ctx.clearRect(0, 0, W, H);
       if ((ZM3D.scopeA || 0) > .6) {
@@ -3938,6 +3971,18 @@
   document.addEventListener('wheel', e => { if (locked() && G.state === 'play' && !G.over) cycleW(e.deltaY > 0 ? 1 : -1); }, { passive: true });
   document.addEventListener('mousemove', e => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && document.pointerLockElement) { const ss = ZM3D.sens || 1; ents[0].a += e.movementX * .0024 * ss; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - e.movementY * .0022 * ss)); } });
   $('stage').addEventListener('click', () => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && !document.pointerLockElement && $('stage').requestPointerLock) $('stage').requestPointerLock(); });
+  (function bootCinematic() {
+    const el = $('bootIntro'); if (!el) return;
+    const stop = startBriScene($('bootScene'), '#d4a537', 'br'), t0 = performance.now(); let closed = false;
+    const close = () => {
+      if (closed || performance.now() - t0 < 700) return; closed = true;
+      el.removeEventListener('pointerdown', close); removeEventListener('keydown', close);
+      try { playIntroTone(55, 1.5, 'sawtooth', .07); playIntroTone(110, 1, 'triangle', .05); playIntroTone(220, .6, 'sine', .04); } catch (_) {}
+      el.classList.add('out'); setTimeout(() => { stop(); el.remove(); }, 950);
+    };
+    el.addEventListener('pointerdown', close); addEventListener('keydown', close);
+    if (matchMedia('(pointer:coarse)').matches) $('btPress').textContent = 'TOUCHE L’ÉCRAN POUR COMMENCER';
+  })();
   requestAnimationFrame(loop);
 })();
 </script>
@@ -3973,8 +4018,9 @@
     'float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
     'float vz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}' +
     'void main(){vec3 k=vc*vl;if(tx>.5){' +
-    'if(vm>.5&&vm<1.5&&vn<.5){float r=floor(vp.y/6.),u=(vp.x+vp.z)/16.+mod(r,2.)*.5;vec2 f=fract(vec2(u,vp.y/6.));float mo=clamp(step(f.x,.07)+step(f.y,.14),0.,1.);k*=(.8+.35*h(vec2(floor(u),r)))*(1.-.3*mo);}' +
-    'else if(vm>2.5){vec2 f=fract(vp.xz/22.);k*=(1.-.22*clamp(step(f.x,.04)+step(f.y,.04),0.,1.))*(.9+.2*h(floor(vp.xz/22.)));}' +
+    'if(vm>3.5){if(vc.r>1.){k=vc*(.85+.2*h(floor(vp.xz*.4)));}else{float s=(vp.x+vp.z)*.06-vp.y*.05;k=mix(vc*vl*.55,mix(vec3(.3,.45,.55),vec3(.95,.85,.6),smoothstep(30.,66.,vp.y)),.5)+.32*step(.86,fract(s))+.1*step(.5,fract(s*3.));}}' +
+    'else if(vm>.5&&vm<1.5&&vn<.5){float r=floor(vp.y/6.),u=(vp.x+vp.z)/16.+mod(r,2.)*.5;vec2 f=fract(vec2(u,vp.y/6.));float mo=clamp(step(f.x,.07)+step(f.y,.14),0.,1.);k*=(.8+.35*h(vec2(floor(u),r)))*(1.-.3*mo);}' +
+    'else if(vm>2.5&&vm<3.5){vec2 f=fract(vp.xz/22.);k*=(1.-.22*clamp(step(f.x,.04)+step(f.y,.04),0.,1.))*(.9+.2*h(floor(vp.xz/22.)));}' +
     'else if(vm>1.5){k*=mix(.7,1.2,vz(vp.xz*.011))*mix(.88,1.12,vz(vp.xz*.07))*(.94+.12*h(floor(vp.xz*.8)));}' +
     'else{k*=.9+.14*h(floor(vp.xz*1.3)+floor(vp.y*.4));}' +
     'k*=mix(.72+.28*smoothstep(0.,55.,vp.y),1.,vn);}' +
@@ -4028,11 +4074,11 @@
   const GI = { pistol: [4.6, -34], smg: [5.2, -46], rifle: [5.6, -70], shotgun: [3.9, -66], sniper: [6.4, -90], pistol_heavy: [5.2, -36], pistol_silenced: [4.6, -54], rifle_aug: [5.6, -58], rifle_lmg: [6.4, -84], smg_vector: [6.6, -48], dmr_scout: [6.4, -76], sniper_dragunov: [6.4, -82], rifle_scar: [6, -72] };
   const gInfo = (id, t) => GI[id] || GI[t] || GI.pistol;
   const FOG = [.72, .67, .55];
-  const WALL = col('#6a625a'), DOOR = col('#7a5530'), CRATE = col('#5a4a33'), ROOF = col('#34393b'), FLOOR = col('#585c58'), SLAB = col('#4a4d4b'), FRAME = col('#2e2a26'), PLINTH = col('#3a3733'), GLASS = col('#6f93a3', 1.25), RIM = col('#454c4f'), LIGHT = col('#fff2c0', 2.4), STEP = col('#6d5a43'), HANDLE = col('#d6b34a', 1.4), AC = col('#767c80');
+  const WALL = col('#6a625a'), DOOR = col('#7a5530'), CRATE = col('#5a4a33'), ROOF = col('#34393b'), FLOOR = col('#585c58'), SLAB = col('#4a4d4b'), FRAME = col('#2e2a26'), PLINTH = col('#3a3733'), GLASS = col('#6f93a3', 1.25), WARM = col('#ffc870', 1.35), SILL = col('#8a857b'), RIM = col('#454c4f'), LIGHT = col('#fff2c0', 2.4), STEP = col('#6d5a43'), HANDLE = col('#d6b34a', 1.4), AC = col('#767c80');
   let adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now();
 
   function renderInner(S) {
-    const { p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, parts, skin, WP, wskin } = S;
+    const { p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, parts, skin, zOf, WP, wskin } = S;
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
@@ -4047,7 +4093,7 @@
     { const bx = (-(p.a / 6.283) * 4.83 * W) + 'px'; cv.style.backgroundPositionX = bx + ',' + bx + ',' + bx + ',' + bx + ',0'; }
     gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const a = p.a, ca = Math.cos(a), sa = Math.sin(a), ey = 46 + Math.sin(bob) * 1.8 + (p.lv ? LVH : 0);
+    const a = p.a, ca = Math.cos(a), sa = Math.sin(a), ey = 46 + Math.sin(bob) * 1.8 + zOf(p);
     const fov = 1.3 + (fovFor(wid, wt) - 1.3) * adsV, pit = api.pitch || 0, cp = Math.cos(pit), sp2 = Math.sin(pit);
     const view = mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * p.x + ca * p.y), -ey, ca * p.x + sa * p.y, 1]);
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
@@ -4057,6 +4103,13 @@
 
     const base = (MAPT && MAPT.th && MAPT.th.base) || '#2d312d';
     YO = 0; let ins = false;
+    const win = (c, a0, a1, hz, lit) => {
+      const bx = (u0, u1, y0, y1, pr, q, m) => hz ? box(c + u0, y0, a0 - pr, c + u1, y1, a1 + pr, q, m) : box(a0 - pr, y0, c + u0, a1 + pr, y1, c + u1, q, m);
+      bx(-17, 17, 31, 63, .5, lit ? WARM : GLASS, 4);
+      bx(-19.5, -17, 29, 65, 1, FRAME); bx(17, 19.5, 29, 65, 1, FRAME); bx(-19.5, 19.5, 63, 65, 1, FRAME); bx(-19.5, 19.5, 29, 31, 1, FRAME);
+      bx(-.9, .9, 31, 63, .9, FRAME); bx(-17, 17, 46, 47.8, .9, FRAME);
+      bx(-23, 23, 26, 29, 3, SILL); bx(-21, 21, 65, 68, 1.6, PLINTH);
+    };
     box(0, -3, 0, MAP, 0, MAP, col(base, 1.7), 2);
     blds.forEach((b, bi) => {
       if (!inR(b.x + b.w / 2, b.y + b.h / 2)) return;
@@ -4068,12 +4121,16 @@
         top = 182;
         box(x0, 88, y0, s.x, 94, y1, SLAB, 3); box(s.x + s.w, 88, y0, x1, 94, y1, SLAB, 3);
         box(s.x, 88, y0, s.x + s.w, 94, s.y, SLAB, 3); box(s.x, 88, s.y + s.h, s.x + s.w, 94, y1, SLAB, 3);
-        for (let i = 0; i < 8; i++) box(s.x + i * s.w / 8, 0, s.y, s.x + (i + 1) * s.w / 8, 11.5 * (i + 1), s.y + s.h, STEP);
+        for (let i = 0; i < 18; i++) box(s.x + i * s.w / 18, 0, s.y - 4, s.x + (i + 1) * s.w / 18, 94 / 18 * (i + 1), s.y + s.h + 4, i % 2 ? STEP : col('#5f4e39'));
+        for (const sd of [s.y - 3, s.y + s.h - 1]) { box(s.x, 124, sd, s.x + s.w, 128, sd + 4, RIM); box(s.x, 108, sd, s.x + s.w, 110, sd + 4, RIM); for (let i = 0; i <= 6; i++) box(s.x + i * (s.w - 3) / 6, 94, sd, s.x + i * (s.w - 3) / 6 + 3, 126, sd + 4, RIM); }
+        box(s.x - 3, 124, s.y - 3, s.x + 1, 128, s.y + s.h + 3, RIM); box(s.x - 3, 108, s.y - 3, s.x + 1, 110, s.y + s.h + 3, RIM);
         box(x0 + b.w / 2 - 8, 85, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 88, y0 + b.h / 2 + 8, LIGHT);
         if (!(p.lv && p.bi === bi)) {
           box(x0, 94, y0, x1, 182, y0 + 14, WALL, 1); box(x0, 94, y1 - 14, x1, 182, y1, WALL, 1);
           box(x0, 94, y0 + 14, x0 + 14, 182, y1 - 14, WALL, 1); box(x1 - 14, 94, y0 + 14, x1, 182, y1 - 14, WALL, 1);
-          box(x0 + b.w * .3 - 14, 118, y0 - .6, x0 + b.w * .3 + 14, 156, y0 + 14.6, GLASS); box(x0 + b.w * .7 - 14, 118, y1 - 14.6, x0 + b.w * .7 + 14, 156, y1 + .6, GLASS);
+          YO = LVH;
+          for (const f of [.28, .72]) { win(x0 + b.w * f, y0, y0 + 14, true, f > .5); win(x0 + b.w * f, y1 - 14, y1, true, f < .5); win(y0 + b.h * f, x0, x0 + 14, false, f < .5); win(y0 + b.h * f, x1 - 14, x1, false, f > .5); }
+          YO = 0;
         } else box(x0 + b.w / 2 - 8, 179, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 182, y0 + b.h / 2 + 8, LIGHT);
       } else box(x0 + b.w / 2 - 8, 85, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 88, y0 + b.h / 2 + 8, LIGHT);
       box(x0 - 3, top, y0 - 3, x1 + 3, top + 5, y1 + 3, ROOF, 3);
@@ -4082,7 +4139,7 @@
       box(x0 + b.w * .35, top + 5, y0 + b.h * .3, x0 + b.w * .35 + 28, top + 19, y0 + b.h * .3 + 20, AC);
     });
     for (const o of obs) {
-      if (o.dead || !inR(o.x, o.y)) continue;
+      if (o.dead || o.rail || !inR(o.x, o.y)) continue;
       if (o.lv === 1) { if (!(p.lv && p.bi === o.bi)) continue; YO = LVH; } else YO = 0;
       const hz = o.w > o.h, len = Math.max(o.w, o.h);
       if (o.door) {
@@ -4098,9 +4155,9 @@
       if (big) { box(o.x, 0, o.y, o.x + o.w, 54, o.y + o.h, CRATE); box(o.x + 2, 54, o.y + 2, o.x + o.w - 2, 58, o.y + o.h - 2, col('#6b5a3d')); continue; }
       box(o.x, 0, o.y, o.x + o.w, 88, o.y + o.h, WALL, 1);
       box(o.x - .5, 0, o.y - .5, o.x + o.w + .5, 5, o.y + o.h + .5, PLINTH, 1);
-      if (len >= 110) {
-        if (hz) box(o.x + o.w / 2 - 20, 30, o.y - .7, o.x + o.w / 2 + 20, 62, o.y + o.h + .7, GLASS);
-        else box(o.x - .7, 30, o.y + o.h / 2 - 20, o.x + o.w + .7, 62, o.y + o.h / 2 + 20, GLASS);
+      if (len >= 110 && Math.hypot(o.x - p.x, o.y - p.y) < 800) {
+        const cnt = Math.min(4, Math.max(1, Math.floor((len - 40) / 75))), a0 = hz ? o.y : o.x, a1 = hz ? o.y + o.h : o.x + o.w, st = hz ? o.x : o.y;
+        for (let i = 0; i < cnt; i++) win(st + len * (i + .5) / cnt, a0, a1, hz, ((o.x * 31 + o.y * 17 + i * 7) | 0) % 5 === 0);
       }
     }
     YO = 0;
@@ -4137,7 +4194,7 @@
     for (const c of S.chests || []) { if (!inR(c.x, c.y) || (c.lv || 0) !== (p.lv || 0)) continue; YO = c.lv ? LVH : 0; rbox(c.x, 0, c.y, 14, 12, 9, 0, col(c.open ? '#4a3a24' : '#7a5a2c')); rbox(c.x, 12, c.y, 14, 16, 9, 0, col('#b08a3a')); }
     for (const e of ents) {
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0)) continue;
-      YO = e.lv ? LVH : 0; const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
+      YO = zOf(e); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
       const suit = z ? '#52633c' : e.bot ? '#6b4a3b' : e.rem ? '#6a4b8a' : '#4d6a78', skin = z ? '#8aa86a' : '#c9a98a', dark = '#23272a';
       rbox(e.x, .2, e.y, 11, .6, 11, 0, col('#000000'));
       rbox(e.x + Math.cos(ya) * mv * 7, 0, e.y + Math.sin(ya) * mv * 7 - 3, 3.2, 22, 3.2, ya, col(dark));
