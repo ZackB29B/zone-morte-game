@@ -3764,6 +3764,23 @@ body:not(.zm-playing) #tswap {
     if (panel._duelIntroTimer) clearTimeout(panel._duelIntroTimer);
     const round = (duelSeries?.results?.length || 0) + 1;
     panel.querySelector('#duelRoundIntroNum').textContent = 'MANCHE ' + round;
+    // Affiche le résultat des manches déjà jouées dans les cinq petits rectangles.
+    panel.querySelectorAll('.dri-score i').forEach((mark, index) => {
+      const result = duelSeries?.results?.[index];
+      if (result === true) {
+        mark.style.background = '#1685ff';
+        mark.style.boxShadow = '0 0 12px #1685ffb0';
+        mark.title = 'Manche gagnée';
+      } else if (result === false) {
+        mark.style.background = '#e3424f';
+        mark.style.boxShadow = '0 0 12px #e3424fb0';
+        mark.title = 'Manche perdue';
+      } else {
+        mark.style.background = '#235078';
+        mark.style.boxShadow = '0 0 8px #1685ff55';
+        mark.title = 'Manche à jouer';
+      }
+    });
     const progress = panel.querySelector('#duelRoundIntroProgress');
     progress.style.animation = 'none';
     void progress.offsetWidth;
