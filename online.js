@@ -142,6 +142,15 @@ module.exports = function attachOnline(io, opts = {}) {
         const winnerTeam = m.objective.scores[0] >= 100 ? 0 : m.objective.scores[1] >= 100 ? 1 : null;
         if (winnerTeam !== null) { m.over = true; io.to(m.room).emit("match-end", { w:null, team:winnerTeam, reason:"domination-score" }); const timer=setTimeout(()=>matches.delete(m.id),60000); if(timer.unref)timer.unref(); }
       }
+      if (m.mode === "convoy" && m.objective && m.objective.start && m.objective.end) {
+        const o=m.objective, dt=Math.min(.5,Math.max(0,(now-(o.lastTick||now))/1000));o.lastTick=now;
+        const nearby=[...m.players.values()].filter(p=>!p.left&&p.alive&&p.x!==null&&p.lv===o.start.lv&&(!p.lv||p.bi===o.start.bi)&&Math.hypot(p.x-o.x,p.y-o.y)<155);
+        const escort=nearby.some(p=>p.teamId===0), contested=nearby.some(p=>p.teamId===1);
+        o.paused=!escort||contested;
+        if(!o.paused){o.progress=Math.min(o.length,o.progress+dt*34);const t=o.length?o.progress/o.length:1;o.x=o.start.x+(o.end.x-o.start.x)*t;o.y=o.start.y+(o.end.y-o.start.y)*t;}
+        io.to(m.room).emit("objective-state",{mode:"convoy",convoy:o});
+        if(o.progress>=o.length){m.over=true;io.to(m.room).emit("match-end",{w:null,team:0,reason:"convoy-arrived"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+      }
       if (m.mode === "data" && m.objective && Array.isArray(m.objective.chips)) {
         const dt = Math.min(1, Math.max(0, (now - (m.objective.lastTick || now)) / 1000));
         m.objective.lastTick = now;
@@ -245,7 +254,7 @@ module.exports = function attachOnline(io, opts = {}) {
   function checkEnd(m) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
-    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf" || m.mode === "data") return; // Ces modes se terminent par leur objectif, pas par élimination.
+    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf" || m.mode === "data" || m.mode === "convoy") return; // Ces modes se terminent par leur objectif, pas par élimination.
     if (m.teamMode) {
       const teams = [0, 1].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
       if (teams[0].some(p => p.alive) && teams[1].some(p => p.alive)) return;
@@ -556,6 +565,12 @@ module.exports = function attachOnline(io, opts = {}) {
         const points=p.points.slice(0,3).map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{name:["A","B","C"][i],x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1,owner:-1,team:-1,progress:0};});
         if(points.length!==3||points.some(q=>!q))return;
         m.objective={points,scores:[0,0],lastTick:Date.now()};io.to(m.room).emit("objective-state",{mode:"domination",points,scores:[0,0]});
+      }else if(m.mode==="convoy"&&p.start&&p.end&&m.players.get(socket.id)?.teamId===0){
+        const point=q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1};};
+        const start=point(p.start),end=point(p.end);if(!start||!end||start.lv!==end.lv||(start.lv&&start.bi!==end.bi))return;
+        const length=Math.hypot(end.x-start.x,end.y-start.y);if(length<180)return;
+        m.objective={start,end,x:start.x,y:start.y,progress:0,length,paused:true,lastTick:Date.now()};
+        io.to(m.room).emit("objective-state",{mode:"convoy",convoy:m.objective});
       }else if(m.mode==="data"&&Array.isArray(p.chips)&&p.chips.length===3&&Array.isArray(p.bases)&&p.bases.length===2&&m.players.get(socket.id)?.teamId===0){
         const chips=p.chips.map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{id:"data-"+i,x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1,takenBy:null};});
         const bases=p.bases.map(q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1};});
