@@ -984,6 +984,16 @@ body:not(.zm-playing) #tswap {
 #dropIntro{position:absolute;inset:0;z-index:38;background:linear-gradient(115deg,#050a0edc,#111c24ee);color:#f1eee5;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:clamp(12px,3vw,34px);font-family:monospace}
 .drop-left{min-width:0;flex:1;display:flex;flex-direction:column;gap:12px}.drop-kicker{font-size:11px;letter-spacing:.2em;color:#c7a65b}.drop-title{font:900 clamp(28px,6vw,58px)/.95 Impact,'Arial Narrow',sans-serif;letter-spacing:.04em}.drop-desc{font-size:12px;color:#c1cbd0;line-height:1.6;max-width:520px}.drop-plane-scene{position:relative;height:clamp(100px,24vh,210px);overflow:hidden;border:1px solid #53616a;background:linear-gradient(#172832,#7a8990 62%,#263238 63%,#11191e);border-radius:8px}.drop-cloud{position:absolute;left:-15%;top:20%;width:130%;height:2px;background:#d7e1e4;opacity:.28;box-shadow:0 28px 0 #d7e1e4,0 62px 0 #d7e1e4,0 95px 0 #d7e1e4;transform:rotate(-8deg)}.drop-plane{position:absolute;top:38%;left:0;font-size:clamp(36px,6vw,62px);filter:drop-shadow(0 5px 5px #0008);transform:translateX(-20%);animation:dropPlane 5s linear infinite}.drop-plane.drop-falling{left:48%;top:20%;animation:dropFall 1.3s ease-in infinite alternate}.drop-plane.parachute-open{left:46%;top:10%;font-size:clamp(54px,8vw,82px);animation:dropFloat 2.8s ease-in-out infinite alternate}@keyframes dropPlane{to{left:88%;transform:translateX(0)}}@keyframes dropFall{to{top:68%;transform:translateX(10px) rotate(12deg)}}@keyframes dropFloat{to{top:15%;transform:translateX(9px) rotate(4deg)}}.drop-map-wrap{width:min(42vw,390px);flex:0 0 min(42vw,390px);display:flex;flex-direction:column;gap:8px}.drop-map-label{font-size:11px;letter-spacing:.12em;color:#d4bd80}.drop-map{width:100%;aspect-ratio:1;border:1px solid #a78c53;background:#10171b;touch-action:manipulation;border-radius:6px;cursor:crosshair}.drop-actions{display:flex;gap:10px;flex-wrap:wrap}.drop-btn{border:1px solid #c49b43;background:#202b30;color:#f6e5b7;padding:12px 18px;font:800 13px monospace;letter-spacing:.08em;border-radius:4px;cursor:pointer}.drop-btn.primary{background:#b18a3d;color:#101417}.drop-btn:disabled{opacity:.45}.drop-hint{font-size:10px;color:#b8c2c6;line-height:1.5}.drop-status{font-size:12px;color:#e3c77f;min-height:18px}
 @media(max-width:650px){#dropIntro{flex-direction:column;justify-content:center;overflow:auto}.drop-left{width:100%;gap:8px}.drop-plane-scene{height:90px}.drop-map-wrap{width:min(68vw,300px);flex-basis:auto}.drop-desc{font-size:10px}.drop-btn{padding:10px 13px}}
+
+/* Nouvelle insertion aérienne en perspective, sans carte de destination */
+#dropIntro{display:block!important;overflow:hidden;padding:0;background:#111b23;color:#f4f1e8;touch-action:none}
+#dropIntro[hidden]{display:none!important}#drop3D{position:absolute;inset:0;width:100%;height:100%;display:block}
+.drop-hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(10px,2.4vw,28px);font-family:monospace;text-shadow:0 2px 5px #000}
+.drop-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:clamp(10px,1.6vw,14px);letter-spacing:.13em;color:#e7d6a5}.drop-top strong{color:#fff;font-size:clamp(10px,1.5vw,13px);text-align:right}
+.drop-controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}.drop-pad{pointer-events:auto;position:relative;width:clamp(126px,19vw,174px);height:clamp(126px,19vw,174px);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:4px;touch-action:none;user-select:none}
+.drop-pad button{border:1px solid #d5bd7b;background:#18242dcc;color:#fff4d1;border-radius:10px;font-size:clamp(18px,3vw,26px);font-weight:900;touch-action:none}.drop-pad button:active,.drop-pad button.active{background:#b18a3d;color:#101417}.pad-up{grid-area:1/2}.pad-left{grid-area:2/1}.pad-right{grid-area:2/3}.pad-down{grid-area:3/2}.pad-center{grid-area:2/2;display:grid;place-items:center;color:#e0c47e;font-size:10px}
+.drop-main{pointer-events:auto;align-self:center;justify-self:center;min-width:clamp(130px,19vw,210px);min-height:clamp(54px,9vw,76px);font-size:clamp(15px,2.2vw,21px);border-radius:50px;box-shadow:0 5px 25px #0009}.drop-hint{grid-column:3;justify-self:end;align-self:end;max-width:230px;text-align:right;font-size:10px;color:#e0e6e8;line-height:1.5}
+@media(max-width:650px){.drop-hud{padding:10px}.drop-controls{grid-template-columns:1fr auto 1fr;gap:5px}.drop-pad{width:clamp(112px,27vw,150px);height:clamp(112px,27vw,150px)}.drop-main{min-width:108px;min-height:58px;padding:10px;font-size:13px}.drop-hint{font-size:9px;max-width:105px}.drop-top{align-items:flex-start}.drop-top strong{max-width:48%}}
 </style>
 </head>
 <body>
@@ -1184,8 +1194,21 @@ body:not(.zm-playing) #tswap {
 
   <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-progress"><i></i></div><div class="ml-sub">INITIALISATION DU SECTEUR</div></div></div>
   <div id="dropIntro" hidden aria-live="polite">
-    <div class="drop-left"><div class="drop-kicker">BASTION 9 · INSERTION AÉRIENNE</div><div class="drop-title">CHOISIS TON POINT<br>D’ATTERRISSAGE</div><div class="drop-desc">Le transport survole la zone. Sélectionne un endroit sur la carte, puis saute quand tu es prêt. Tu peux encore modifier ta destination pendant la descente.</div><div class="drop-plane-scene"><div class="drop-cloud"></div><div class="drop-plane" id="dropPlaneIcon">✈</div></div><div class="drop-status" id="dropStatus">AVION EN APPROCHE · SÉLECTIONNE TA DESTINATION</div><div class="drop-actions"><button class="drop-btn primary" id="dropJump" type="button">SAUTER</button><button class="drop-btn" id="dropChute" type="button" hidden>OUVRIR LE PARACHUTE · ESPACE</button></div><div class="drop-hint" id="dropHint">Carte : touche/clic pour choisir · Espace : parachute · Le parachute peut être ouvert pendant la chute.</div></div>
-    <div class="drop-map-wrap"><div class="drop-map-label">CARTE TACTIQUE · TOUCHE POUR MARQUER</div><canvas class="drop-map" id="dropMapCanvas" width="420" height="420" aria-label="Carte de sélection du point d'atterrissage"></canvas></div>
+    <canvas id="drop3D" aria-label="Vue en perspective de la descente aérienne"></canvas>
+    <div class="drop-hud">
+      <div class="drop-top"><span class="drop-kicker">BASTION 9 · INSERTION AÉRIENNE</span><strong id="dropStatus">AVION EN APPROCHE</strong></div>
+      <div class="drop-controls">
+        <div class="drop-pad" id="dropPad" aria-label="Commandes de direction">
+          <button type="button" class="pad-up" data-dir="up" aria-label="Avancer">▲</button>
+          <button type="button" class="pad-left" data-dir="left" aria-label="Aller à gauche">◀</button>
+          <button type="button" class="pad-right" data-dir="right" aria-label="Aller à droite">▶</button>
+          <button type="button" class="pad-down" data-dir="down" aria-label="Reculer">▼</button>
+          <span class="pad-center">DIR.</span>
+        </div>
+        <button class="drop-btn primary drop-main" id="dropJump" type="button">SAUTER</button>
+        <div class="drop-hint" id="dropHint">Glisse ou maintiens une direction pour piloter · Espace pour sauter / ouvrir le parachute</div>
+      </div>
+    </div>
   </div>
 
   <div id="killcam" hidden aria-live="polite">
@@ -4620,53 +4643,88 @@ body:not(.zm-playing) #tswap {
     runBattleIntro(NET.mode, launch);
   }
 
-  function drawDropMap() {
-    const c=$('dropMapCanvas'); if(!c||!dropPhase)return;
-    const g=c.getContext('2d'),S=c.width,k=S/MAP;
-    g.clearRect(0,0,S,S);g.fillStyle='#11191d';g.fillRect(0,0,S,S);
-    g.fillStyle='#253138';for(const b of blds)g.fillRect(b.x*k,b.y*k,Math.max(1,b.w*k),Math.max(1,b.h*k));
-    g.strokeStyle='#b05bd2';g.lineWidth=2;g.beginPath();g.arc(zone.cx*k,zone.cy*k,Math.max(2,zone.r*k),0,Math.PI*2);g.stroke();
-    g.strokeStyle='rgba(215,225,230,.38)';g.setLineDash([6,5]);g.lineWidth=2;g.beginPath();g.moveTo(dropPhase.planeStartX*k,dropPhase.planeStartY*k);g.lineTo(dropPhase.planeEndX*k,dropPhase.planeEndY*k);g.stroke();g.setLineDash([]);
-    if(dropPhase.stage==='plane'){const p=dropPlanePosition();g.fillStyle='#f0d27e';g.font='bold 22px monospace';g.fillText('✈',p.x*k-10,p.y*k+8);}
-    g.strokeStyle='#f4d36f';g.fillStyle='rgba(244,211,111,.18)';g.lineWidth=3;g.beginPath();g.arc(dropPhase.targetX*k,dropPhase.targetY*k,11,0,Math.PI*2);g.fill();g.stroke();
-    g.fillStyle='#fff0b0';g.beginPath();g.arc(dropPhase.targetX*k,dropPhase.targetY*k,3,0,Math.PI*2);g.fill();
-    g.strokeStyle='rgba(255,255,255,.15)';g.lineWidth=1;g.strokeRect(1,1,S-2,S-2);
+  // Descente pilotable : trajectoire libre dans le monde, avec rendu en perspective.
+  const dropInput={x:0,y:0,keys:new Set()};
+  function dropDirection(){
+    let x=0,y=0;
+    if(dropInput.keys.has('left')||dropInput.keys.has('a')||dropInput.keys.has('arrowleft'))x--;
+    if(dropInput.keys.has('right')||dropInput.keys.has('d')||dropInput.keys.has('arrowright'))x++;
+    if(dropInput.keys.has('up')||dropInput.keys.has('w')||dropInput.keys.has('arrowup'))y--;
+    if(dropInput.keys.has('down')||dropInput.keys.has('s')||dropInput.keys.has('arrowdown'))y++;
+    x+=dropInput.x;y+=dropInput.y;const m=Math.hypot(x,y)||1;return{x:x/m,y:y/m,active:Math.hypot(x,y)>.08};
   }
-  function dropPlanePosition(){const d=dropPhase;if(!d)return{x:MAP/2,y:MAP/2};const t=Math.max(0,Math.min(1,d.elapsed/d.planeDuration));return{x:d.planeStartX+(d.planeEndX-d.planeStartX)*t,y:d.planeStartY+(d.planeEndY-d.planeStartY)*t};}
-  function chooseDropPoint(ev){
-    if(!dropPhase)return;const c=$('dropMapCanvas'),r=c.getBoundingClientRect(),x=clamp((ev.clientX-r.left)/r.width*MAP,45,MAP-45),y=clamp((ev.clientY-r.top)/r.height*MAP,45,MAP-45);
-    let dx=x-dropPhase.originX,dy=y-dropPhase.originY,dist=Math.hypot(dx,dy);if(dist>2800){dx=dx/dist*2800;dy=dy/dist*2800;}
-    dropPhase.targetX=dropPhase.originX+dx;dropPhase.targetY=dropPhase.originY+dy;
-    if(dropPhase.stage==='fall'||dropPhase.stage==='parachute'){const p=P(),remaining=Math.hypot(dropPhase.targetX-p.x,dropPhase.targetY-p.y);dropPhase.fromX=p.x;dropPhase.fromY=p.y;dropPhase.fallElapsed=0;dropPhase.fallDuration=Math.max(2,remaining/(dropPhase.parachute?115:220));}
-    drawDropMap();$('dropStatus').textContent='DESTINATION MARQUÉE · '+Math.round(dropPhase.targetX/MAP*100)+'% / '+Math.round(dropPhase.targetY/MAP*100)+'%';
+  function drawDrop3D(){
+    const c=$('drop3D');if(!c||!dropPhase)return;
+    const r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,r.width),h=Math.max(1,r.height);
+    if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
+    const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+    const d=dropPhase,t=d.elapsed||0,fall=d.stage!=='plane',chute=d.stage==='parachute';
+    const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#172d40');sky.addColorStop(.48,'#72909a');sky.addColorStop(1,'#c2b9a1');g.fillStyle=sky;g.fillRect(0,0,w,h);
+    // horizon and layered clouds
+    for(let i=0;i<8;i++){const x=((i*197-t*18)%(w+260)+w+260)%(w+260)-130,y=h*(.18+(i%3)*.12);g.fillStyle='rgba(239,245,239,'+(.12+(i%3)*.05)+')';g.beginPath();g.ellipse(x,y,90+(i%3)*30,18+(i%2)*12,0,0,Math.PI*2);g.fill();}
+    // Terrain recedes to a vanishing point; grid motion gives depth and speed.
+    const horizon=h*.43,vanX=w*.5,vanY=horizon;
+    g.fillStyle='#414b3f';g.beginPath();g.moveTo(0,horizon);g.lineTo(w,horizon);g.lineTo(w,h);g.lineTo(0,h);g.closePath();g.fill();
+    for(let i=0;i<15;i++){const z=((i/15+(t*(chute?.025:.075))%1)%1),y=horizon+Math.pow(z,1.65)*(h-horizon),spread=(y-horizon)*.95;g.strokeStyle='rgba(190,190,157,'+(.1+z*.22)+')';g.lineWidth=1;g.beginPath();g.moveTo(vanX-spread,y);g.lineTo(vanX+spread,y);g.stroke();}
+    for(let i=-9;i<=9;i++){g.strokeStyle='rgba(24,36,31,.18)';g.beginPath();g.moveTo(vanX+i*2,vanY);g.lineTo(vanX+i*w*.13,h);g.stroke();}
+    // Buildings / tree masses in perspective, moving outward from the vanishing point.
+    for(let i=0;i<34;i++){const seed=i*73.17,side=i%2?1:-1,z=((i*.137+t*(chute?.018:.055))%1+.0),y=horizon+Math.pow(z,1.8)*(h-horizon),scale=.12+z*1.35,x=vanX+side*(45+((seed*17)%w*.43)*scale);const bw=(12+(i%5)*7)*scale,bh=(18+(i%7)*8)*scale;g.fillStyle=i%3?'#293b32':'#4a493c';g.fillRect(x,y-bh,bw*side,y===horizon?1:bw*0+bh);g.fillStyle='#7d7964';g.fillRect(x,y-bh,bw*side*.16,bh);}
+    // Player silhouette and animated body pose
+    const sway=Math.sin(t*7)*4,px=w*.5+sway,py=h*.60+(fall?Math.sin(t*5)*5:0);
+    if(chute){g.strokeStyle='#e7e1d2';g.lineWidth=3;g.beginPath();g.moveTo(px-34,py-105);g.lineTo(px-13,py-28);g.moveTo(px+34,py-105);g.lineTo(px+13,py-28);g.stroke();g.fillStyle='#c9b36f';g.beginPath();g.moveTo(px-88,py-108);g.quadraticCurveTo(px,py-190,px+88,py-108);g.quadraticCurveTo(px,py-75,px-88,py-108);g.fill();g.strokeStyle='#f0d99c';g.stroke();}
+    g.fillStyle='#172027';g.beginPath();g.ellipse(px,py-7,17,24,0,0,Math.PI*2);g.fill();g.fillStyle='#d5c7a6';g.beginPath();g.arc(px,py-37,11,0,Math.PI*2);g.fill();
+    g.strokeStyle='#172027';g.lineWidth=8;g.lineCap='round';g.beginPath();g.moveTo(px-8,py-4);g.lineTo(px-31-sway,py+13);g.moveTo(px+8,py-4);g.lineTo(px+31+sway,py+13);g.moveTo(px-7,py+11);g.lineTo(px-18,py+43);g.moveTo(px+7,py+11);g.lineTo(px+18,py+43);g.stroke();
+    if(fall&&!chute){g.fillStyle='rgba(255,255,255,.25)';g.font='bold 12px monospace';g.textAlign='center';g.fillText('CHUTE LIBRE',px,py+74);}
+    // Speed and altitude bars
+    g.fillStyle='rgba(0,0,0,.4)';g.fillRect(w-116, h*.27, 8, h*.36);g.fillStyle='#d5bd7b';g.fillRect(w-116,h*.27,8,h*.36*(1-Math.min(1,d.altitude/1000)));
   }
   function beginDropSequence(){
     const p=P();if(!p)return;NET.cd=0;NET.sendT=0;$('ncount').hidden=true;clearKeys();
-    // Le joueur embarque depuis son point de spawn : la position initiale reste valide côté serveur.
     const sx=p.x,sy=p.y,angle=rnd(0,Math.PI*2),length=1450;
     const ex=clamp(sx+Math.cos(angle)*length,35,MAP-35),ey=clamp(sy+Math.sin(angle)*length,35,MAP-35);
-    dropPhase={stage:'plane',elapsed:0,planeDuration:5,planeStartX:sx,planeStartY:sy,planeEndX:ex,planeEndY:ey,targetX:MAP/2,targetY:MAP/2,originX:sx,originY:sy,fromX:sx,fromY:sy,fallDuration:5,fallElapsed:0,parachute:false};
-    p.lv=0;p.a=angle;p.seen=true;
-    $('dropPlaneIcon').textContent='✈';$('dropPlaneIcon').className='drop-plane';
-    $('dropIntro').hidden=false;$('dropJump').hidden=false;$('dropChute').hidden=true;$('dropJump').disabled=false;
-    $('dropStatus').textContent='AVION EN APPROCHE · CHOISIS TA DESTINATION';drawDropMap();
+    dropPhase={stage:'plane',elapsed:0,planeDuration:4.5,planeStartX:sx,planeStartY:sy,planeEndX:ex,planeEndY:ey,originX:sx,originY:sy,altitude:1000,fallTime:0,parachute:false,vx:0,vy:0};
+    dropInput.x=dropInput.y=0;dropInput.keys.clear();p.lv=0;p.a=angle;p.seen=true;
+    $('dropIntro').hidden=false;$('dropJump').textContent='SAUTER';$('dropJump').disabled=false;
+    $('dropStatus').textContent='AVION EN APPROCHE · PRÉPARE-TOI';drawDrop3D();
   }
   function startDrop(){
-    if(!dropPhase||dropPhase.stage!=='plane')return;const p=P(),pos={x:p.x,y:p.y};
-    let dx=dropPhase.targetX-pos.x,dy=dropPhase.targetY-pos.y,dist=Math.hypot(dx,dy),maxRange=2800;
-    if(dist>maxRange){dropPhase.targetX=pos.x+dx/dist*maxRange;dropPhase.targetY=pos.y+dy/dist*maxRange;}
-    dx=dropPhase.targetX-pos.x;dy=dropPhase.targetY-pos.y;dist=Math.hypot(dx,dy);
-    dropPhase.stage='fall';dropPhase.fromX=pos.x;dropPhase.fromY=pos.y;dropPhase.fallElapsed=0;dropPhase.fallDuration=Math.max(7,dist/245);dropPhase.parachute=false;
-    $('dropPlaneIcon').textContent='↘';$('dropPlaneIcon').className='drop-plane drop-falling';
-    $('dropJump').hidden=true;$('dropChute').hidden=false;
-    $('dropStatus').textContent='SAUT EFFECTUÉ · ESPACE POUR OUVRIR LE PARACHUTE';$('dropChute').textContent='OUVRIR LE PARACHUTE · ESPACE';drawDropMap();
+    if(!dropPhase||dropPhase.stage!=='plane')return;const p=P(),d=dropPhase;
+    d.stage='fall';d.fallTime=0;d.altitude=1000;d.vx=0;d.vy=0;d.elapsed=0;
+    $('dropJump').textContent='OUVRIR LE PARACHUTE';$('dropStatus').textContent='CHUTE LIBRE · DIRIGE-TOI VERS LA ZONE';
+    p.a=Math.atan2(d.planeEndY-p.y,d.planeEndX-p.x);drawDrop3D();
   }
   function deployDropChute(){
     if(!dropPhase||dropPhase.stage!=='fall')return;
-    const d=dropPhase,p=P(),remaining=Math.hypot(d.targetX-p.x,d.targetY-p.y);
-    d.stage='parachute';d.parachute=true;d.fromX=p.x;d.fromY=p.y;d.fallElapsed=0;d.fallDuration=Math.max(2,remaining/115);
-    $('dropPlaneIcon').textContent='🪂';$('dropPlaneIcon').className='drop-plane parachute-open';
-    $('dropChute').textContent='PARACHUTE OUVERT';$('dropChute').disabled=true;$('dropStatus').textContent='PARACHUTE OUVERT · AJUSTE TON POINT D’ARRIVÉE SUR LA CARTE';
+    const d=dropPhase;d.stage='parachute';d.parachute=true;d.altitude=Math.max(240,d.altitude);
+    $('dropJump').textContent='PARACHUTE OUVERT';$('dropStatus').textContent='PARACHUTE OUVERT · GUIDE TON ATTERRISSAGE';
+  }
+  function dropAction(){if(!dropPhase)return;if(dropPhase.stage==='plane')startDrop();else if(dropPhase.stage==='fall')deployDropChute();}
+  $('dropJump').addEventListener('click',dropAction);
+  $('dropPad').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-dir]');if(!b)return;e.preventDefault();b.setPointerCapture?.(e.pointerId);b.classList.add('active');dropInput.keys.add(b.dataset.dir);});
+  $('dropPad').addEventListener('pointerup',e=>{const b=e.target.closest('[data-dir]');if(b){b.classList.remove('active');dropInput.keys.delete(b.dataset.dir);}});
+  $('dropPad').addEventListener('pointercancel',()=>{dropInput.keys.clear();$('dropPad').querySelectorAll('.active').forEach(b=>b.classList.remove('active'));});
+  addEventListener('keydown',e=>{if(!dropPhase)return;const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();dropInput.keys.add(k);}if(k===' '){e.preventDefault();dropAction();}});
+  addEventListener('keyup',e=>{if(!dropPhase)return;dropInput.keys.delete(e.key.toLowerCase());});
+  function updateDrop(dt){
+    const d=dropPhase;if(!d)return;const p=P();
+    if(d.stage==='plane'){
+      d.elapsed+=dt;const q=Math.min(1,d.elapsed/d.planeDuration);p.x=d.planeStartX+(d.planeEndX-d.planeStartX)*q;p.y=d.planeStartY+(d.planeEndY-d.planeStartY)*q;p.a=Math.atan2(d.planeEndY-d.planeStartY,d.planeEndX-d.planeStartX);
+      if(d.elapsed>=d.planeDuration)startDrop();
+    }else{
+      d.elapsed+=dt;d.fallTime+=dt;const dir=dropDirection(),speed=d.stage==='parachute'?190:340;
+      const response=d.stage==='parachute'?3.2:2.2;d.vx+=(dir.x*speed-d.vx)*Math.min(1,response*dt);d.vy+=(dir.y*speed-d.vy)*Math.min(1,response*dt);
+      const oldX=p.x,oldY=p.y;p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);
+      if(inObs(p.x,p.y,18)){p.x=oldX;p.y=oldY;d.vx*=.25;d.vy*=.25;}
+      if(dir.active)p.a=Math.atan2(d.vy,d.vx);
+      d.altitude=Math.max(0,d.altitude-dt*(d.stage==='parachute'?72:205));
+      if(d.stage==='fall'&&d.altitude<=260)deployDropChute();
+      if(d.altitude<=0){
+        const landing=safeDropLanding(p.x,p.y);p.x=landing.x;p.y=landing.y;collide(p);dropPhase=null;$('dropIntro').hidden=true;
+        if(ONLINE){NET.sendT=0;netStep(.07);}toast('Atterrissage effectué · bonne mission !');
+      }
+    }
+    if(ONLINE&&NET.sock&&NET.ok)netStep(dt);
+    if(dropPhase)drawDrop3D();
   }
   function safeDropLanding(x,y){
     x=clamp(x,60,MAP-60);y=clamp(y,60,MAP-60);
@@ -4674,27 +4732,7 @@ body:not(.zm-playing) #tswap {
     for(let r=40;r<=420;r+=35)for(let a=0;a<Math.PI*2;a+=Math.PI/8){const nx=clamp(x+Math.cos(a)*r,60,MAP-60),ny=clamp(y+Math.sin(a)*r,60,MAP-60);if(!inObs(nx,ny,24))return{x:nx,y:ny};}
     return freePoint();
   }
-  function updateDrop(dt){
-    const d=dropPhase;if(!d)return;const p=P();
-    if(d.stage==='plane'){
-      d.elapsed+=dt;const pos=dropPlanePosition();p.x=pos.x;p.y=pos.y;p.a=Math.atan2(d.planeEndY-d.planeStartY,d.planeEndX-d.planeStartX);
-      if(d.elapsed>=d.planeDuration)startDrop();
-    }else{
-      d.fallElapsed+=dt;const progress=Math.min(1,d.fallElapsed/d.fallDuration);
-      p.x=d.fromX+(d.targetX-d.fromX)*progress;p.y=d.fromY+(d.targetY-d.fromY)*progress;
-      if(d.stage==='fall'&&progress>=.78){deployDropChute();}
-      if(progress>=1){
-        const landing=safeDropLanding(d.targetX,d.targetY);p.x=landing.x;p.y=landing.y;collide(p);dropPhase=null;$('dropIntro').hidden=true;$('dropChute').disabled=false;$('dropPlaneIcon').className='drop-plane';$('dropPlaneIcon').textContent='✈';
-        if(ONLINE){NET.sendT=0;netStep(.07);}
-        toast('Atterrissage effectué · bonne mission !');
-      }
-    }
-    if(ONLINE&&NET.sock&&NET.ok)netStep(dt);
-    if(d.stage==='plane'||d.stage==='fall'||d.stage==='parachute')drawDropMap();
-  }
-  $('dropMapCanvas').addEventListener('pointerdown',e=>{e.preventDefault();chooseDropPoint(e);});
-  $('dropJump').addEventListener('click',startDrop);
-  $('dropChute').addEventListener('click',deployDropChute);
+
 
   function leaveMatch() {
     if (NET.sock && NET.inMatch) NET.sock.emit('leave-match');
