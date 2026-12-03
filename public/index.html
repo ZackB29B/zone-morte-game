@@ -1253,7 +1253,8 @@ body:not(.zm-playing) #tswap {
     gun: { n: 'Gun Game', ent: 11, zs: .72, noZone: true, desc: 'Chaque élimination débloque automatiquement la prochaine arme. Premier à terminer la série : victoire.' },
     confirmed: { n: 'Élimination confirmée', ent: 9, zs: .72, noZone: true, desc: 'Récupère les plaques des adversaires éliminés. 6 plaques pour gagner.' },
     data: { n: 'Récupération de données', ent: 9, zs: .82, noZone: true, desc: 'Récupère les 3 données dispersées puis rapporte-les au point de départ.' },
-    domination: { n: 'Domination', ent: 10, zs: .9, noZone: true, desc: 'Capture les secteurs A, B et C et conserve-les pour atteindre 100 points.' }
+    domination: { n: 'Domination', ent: 10, zs: .9, noZone: true, desc: 'Capture les secteurs A, B et C et conserve-les pour atteindre 100 points.' },
+    ctf: { n: 'Capture du drapeau', ent: 10, zs: .9, noZone: true, desc: 'Récupère le drapeau adverse et rapporte-le à ta base. Ton drapeau doit être à la base pour marquer.' }
   };
   const DIFF = [
     { n: 'Recrue',     desc: 'Tirent très mal et réagissent lentement. Armés de pistolets.', err: .32, turn: 2.2, dmg: .35, spd: 125, view: 380, spread: 2.2, hp: 70,  cd: 1.8, cone: 1.0,  hear: 140, ar: 0,   react: 1.6,  wk: [1, 0, 0] },
@@ -2439,6 +2440,13 @@ body:not(.zm-playing) #tswap {
     }
     if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 6; }
     if (!ONLINE && SAVE.mode === 'domination') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.domScore = [0,0]; G.domPoints = ['A','B','C'].map(name => { const pt = freePoint(); return { name, x:pt.x, y:pt.y, lv:0, bi:-1, owner:-1, progress:0, team:-1 }; }); }
+    if (!ONLINE && SAVE.mode === 'ctf') {
+      ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1;
+      const home0 = { x:ents[0].x, y:ents[0].y, lv:ents[0].lv||0, bi:ents[0].bi??-1 };
+      let home1 = freePoint(), tries = 0;
+      while (Math.hypot(home1.x-home0.x,home1.y-home0.y) < Math.min(MAP.w,MAP.h)*.42 && tries++ < 80) home1 = freePoint();
+      G.ctf = { score:[0,0], target:3, flags:[{team:0,home:home0,x:home0.x,y:home0.y,lv:home0.lv,bi:home0.bi,carrier:null,dropped:false},{team:1,home:home1,x:home1.x,y:home1.y,lv:home1.lv,bi:home1.bi,carrier:null,dropped:false}] };
+    }
     loot = [];
     if (!ONLINE && SAVE.mode === 'data') { G.dataRecovered = 0; G.dataTarget = 3; G.dataBase = { x: ents[0].x, y: ents[0].y, lv: ents[0].lv || 0, bi: ents[0].bi }; for (let di = 0; di < 3; di++) { const dp = freePoint(); loot.push({ x: dp.x, y: dp.y, k: 'datachip', id: 'data-' + di }); } }
     const kinds = ['ammo','ammo','ammo','med','med','armor','armor', ...WEAPON_IDS, 'rifle','shotgun','incend'];
@@ -2642,6 +2650,11 @@ body:not(.zm-playing) #tswap {
     const alive = ents.filter(x => x.alive).length;
     feed(by && by !== e ? by.name + '  ›  ' + e.name : e.quit ? e.name + ' a quitté' : e.name + '  ›  la zone', by === ents[0]);
     const tag = 'd' + String(e.nid || NET.id || 'x').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 20), dl = [];
+    if (!ONLINE && SAVE.mode === 'ctf' && e.carriedFlagTeam !== undefined && e.carriedFlagTeam !== null) {
+      const flag = G.ctf && G.ctf.flags.find(q=>q.team===e.carriedFlagTeam);
+      if(flag){flag.x=e.x;flag.y=e.y;flag.lv=e.lv||0;flag.bi=e.bi??-1;flag.carrier=null;flag.dropped=true;}
+      e.carriedFlagTeam = null;
+    }
     if (!ONLINE && SAVE.mode === 'confirmed') { loot.push({ x:e.x, y:e.y, k:'dogtag', teamId:e.teamId, lv:e.lv||0, bi:e.bi, id:tag+'t' }); }
     else if (e.rem) { for (const d of (e.dropsIn || [])) loot.push(d); }
     else {
@@ -3211,6 +3224,22 @@ body:not(.zm-playing) #tswap {
     const p = ents[0];
     updateRevive(dt);
     G.time += dt;
+    if (!ONLINE && SAVE.mode === 'ctf' && G.ctf && !G.over) {
+      const flags = G.ctf.flags;
+      for (const flag of flags) { const carrier=flag.carrier&&ents.find(e=>e.nid===flag.carrier); if(carrier&&carrier.alive){flag.x=carrier.x;flag.y=carrier.y;flag.lv=carrier.lv||0;flag.bi=carrier.bi??-1;} else if(flag.carrier){flag.carrier=null;flag.dropped=true;} }
+      for (const flag of flags) {
+        const near=ents.filter(e=>e.alive&&(e.lv||0)===flag.lv&&(e.bi??-1)===(flag.bi??-1)&&Math.hypot(e.x-flag.x,e.y-flag.y)<38);
+        for(const e of near){if(flag.carrier||(e.carriedFlagTeam!==undefined&&e.carriedFlagTeam!==null))continue;
+          if(e.teamId===flag.team){if(flag.dropped){flag.x=flag.home.x;flag.y=flag.home.y;flag.lv=flag.home.lv;flag.bi=flag.home.bi;flag.dropped=false;toast('Drapeau allié ramené à la base');}}
+          else{flag.carrier=e.nid;e.carriedFlagTeam=flag.team;flag.dropped=false;if(e===ents[0])toast('Drapeau ennemi récupéré · retourne à ta base');}
+        }
+      }
+      const player=ents[0], enemyFlag=flags.find(q=>q.team===1), ownFlag=flags.find(q=>q.team===0);
+      if(player&&player.alive&&player.carriedFlagTeam===1&&!ownFlag.carrier&&!ownFlag.dropped&&(player.lv||0)===ownFlag.home.lv&&(player.bi??-1)===(ownFlag.home.bi??-1)&&Math.hypot(player.x-ownFlag.home.x,player.y-ownFlag.home.y)<70){
+        player.carriedFlagTeam=null;enemyFlag.carrier=null;enemyFlag.x=enemyFlag.home.x;enemyFlag.y=enemyFlag.home.y;enemyFlag.lv=enemyFlag.home.lv;enemyFlag.bi=enemyFlag.home.bi;enemyFlag.dropped=false;
+        G.ctf.score[0]++;toast('Drapeau capturé · '+G.ctf.score[0]+'/'+G.ctf.target);if(G.ctf.score[0]>=G.ctf.target)endGame(true);
+      }
+    }
     if (!ONLINE && SAVE.mode === 'domination' && G.domPoints && !G.over) {
       for (const point of G.domPoints) {
         const nearby = ents.filter(e => e.alive && (e.lv || 0) === point.lv && (!e.lv || e.bi === point.bi) && Math.hypot(e.x-point.x,e.y-point.y) < 105);
@@ -3645,6 +3674,9 @@ body:not(.zm-playing) #tswap {
     }
     ctx.globalAlpha = 1;
 
+    if (!ONLINE && SAVE.mode === 'ctf' && G.ctf) {
+      for(const flag of G.ctf.flags){const col=flag.team===0?'#55b9ee':'#ef795f';ctx.save();ctx.translate(flag.x,flag.y);ctx.globalAlpha=flag.carrier?.35:.95;ctx.strokeStyle=col;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(0,-24);ctx.stroke();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(2,-23);ctx.lineTo(24,-15);ctx.lineTo(2,-7);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(0,0,31+Math.sin(G.time*4)*2,0,6.283);ctx.stroke();ctx.restore();ctx.fillStyle=col;ctx.font='700 10px "IBM Plex Mono", monospace';ctx.textAlign='center';ctx.fillText(flag.carrier?'DRAPEAU PORTÉ':flag.dropped?'DRAPEAU AU SOL':flag.team===0?'BASE ALLIÉE':'DRAPEAU ENNEMI',flag.x,flag.y-38);}
+    }
     if (!ONLINE && SAVE.mode === 'domination' && G.domPoints) {
       for (const q of G.domPoints) {
         const col = q.owner === 0 ? '#55b9ee' : q.owner === 1 ? '#ef795f' : '#d7bd75';
@@ -3732,7 +3764,7 @@ body:not(.zm-playing) #tswap {
     }).join('');
     $('alive').textContent = ents.filter(e => e.alive).length;
     $('kills').textContent = p.kills;
-    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || (SAVE.mode !== 'confirmed' && SAVE.mode !== 'data' && SAVE.mode !== 'domination'); confirmedHud.textContent = SAVE.mode === 'domination' ? 'DOMINATION · ' + Math.floor(G.domScore?.[0] || 0) + ' / 100 · SECTEURS ' + (G.domPoints || []).filter(q=>q.owner===0).map(q=>q.name).join(' ') : SAVE.mode === 'data' ? 'Données : ' + (G.dataRecovered || 0) + '/' + (G.dataTarget || 3) + (G.dataRecovered >= (G.dataTarget || 3) ? ' · Retour au point de départ' : ' · Récupère les modules') : 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
+    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || !['confirmed','data','domination','ctf'].includes(SAVE.mode); confirmedHud.textContent = SAVE.mode === 'ctf' ? 'CAPTURE DU DRAPEAU · ' + (G.ctf?.score?.[0]||0) + '/' + (G.ctf?.target||3) + ' · ' + (ents[0]?.carriedFlagTeam===1?'DRAPEAU ENNEMI EN MAIN':G.ctf?.flags?.[0]?.dropped?'DRAPEAU ALLIÉ À RÉCUPÉRER':'DRAPEAU ALLIÉ À LA BASE') : SAVE.mode === 'domination' ? 'DOMINATION · ' + Math.floor(G.domScore?.[0] || 0) + ' / 100 · SECTEURS ' + (G.domPoints || []).filter(q=>q.owner===0).map(q=>q.name).join(' ') : SAVE.mode === 'data' ? 'Données : ' + (G.dataRecovered || 0) + '/' + (G.dataTarget || 3) + (G.dataRecovered >= (G.dataTarget || 3) ? ' · Retour au point de départ' : ' · Récupère les modules') : 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
     $('tk').hidden = !(G.state === 'play' && !G.over && p.alive && stabTarget(p));
     $('tc').hidden = !(G.state === 'play' && !G.over && p.alive && nearChest(p));
     $('tc').textContent = touchMode ? 'Ouvrir' : 'E · Ouvrir';
@@ -4504,7 +4536,7 @@ body:not(.zm-playing) #tswap {
       for (const m of NET.party.members) { const d = document.createElement('div'); d.textContent = (m.id === NET.party.host ? '★ ' : '· ') + m.name + (m.id === NET.id ? ' (toi)' : ''); pl.appendChild(d); }
       const host = NET.party.host === NET.id;
       const curMode = NET.party.mode || 'br';
-      $('npmodes').innerHTML = Object.keys(MODES).filter(k => k !== 'zombie' && k !== 'train' && k !== 'confirmed' && k !== 'data').map(k => '<button type="button" class="opt" data-pm="' + k + '" aria-pressed="' + (curMode === k) + '" ' + (host ? '' : 'disabled') + '><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
+      $('npmodes').innerHTML = Object.keys(MODES).filter(k => k !== 'zombie' && k !== 'train' && k !== 'confirmed' && k !== 'data' && k !== 'domination' && k !== 'ctf').map(k => '<button type="button" class="opt" data-pm="' + k + '" aria-pressed="' + (curMode === k) + '" ' + (host ? '' : 'disabled') + '><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
       $('nstart').hidden = !host; $('nstart').disabled = NET.party.members.length < 2; $('nwait').hidden = host;
       if (NET.rank) {
         let r = $('rankCard'); if (!r) { r = document.createElement('div'); r.id = 'rankCard'; r.className = 'note'; $('nparty').appendChild(r); }
