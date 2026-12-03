@@ -166,7 +166,7 @@ module.exports = function attachOnline(io, opts = {}) {
     const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode), objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
-      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null),
+      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null),
       ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
       lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
     }
@@ -338,7 +338,7 @@ module.exports = function attachOnline(io, opts = {}) {
         const maxStep = (me.downed ? 105 : 300) * elapsed * 1.4 + 22;
         if (Math.hypot(x - me.x, y - me.y) > maxStep) return;
       }
-      me.x = x; me.y = y; me.moveAt = now;
+      me.x = x; me.y = y; me.lv = int(p.l, 0, 1) ?? 0; me.bi = int(p.b, -1, 500) ?? -1; me.moveAt = now;
       me.weapon = WEAPONS.has(p.c) ? p.c : me.weapon;
       if (!me.ammo[me.weapon]) {
         const spec = WEAPON_AMMO[me.weapon];
@@ -397,6 +397,7 @@ module.exports = function attachOnline(io, opts = {}) {
       const x = num(p.x, -1e4, 1e5), y = num(p.y, -1e4, 1e5);
       if (!me || !me.alive || me.x === null || x === null || y === null) return;
       if (Math.hypot(x - me.x, y - me.y) > 90) return;
+      if (m.mode === "confirmed" && ((int(p.l, 0, 1) ?? 0) !== me.lv || (int(p.b, -1, 500) ?? -1) !== me.bi)) return;
       const id = String(p.id);
       if (m.lootClaims.has(id)) return;
       if (m.mode === "confirmed" && m.objectiveLoot.has(id)) {
@@ -496,7 +497,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (m.mode === "confirmed" && Number.isFinite(me.x) && Number.isFinite(me.y)) {
         const tagId = ("tag_" + socket.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
         m.objectiveLoot.set(tagId, me.teamId);
-        dr.push({ x: me.x, y: me.y, k: "dogtag", lv: 0, bi: -1, id: tagId, teamId: me.teamId });
+        dr.push({ x: me.x, y: me.y, k: "dogtag", lv: me.lv, bi: me.bi, id: tagId, teamId: me.teamId });
       }
       io.to(m.room).emit("dead", { i: socket.id, b: by, dr });
       if (m.mode === "gun" && by) {
