@@ -1248,7 +1248,7 @@ body:not(.zm-playing) #tswap {
     ranked: { n: 'Classé', ent: 16, zs: 1, desc: 'Parties compétitives : +25 points en victoire, −15 en défaite. Compte requis.' },
     zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
     gun: { n: 'Gun Game', ent: 11, zs: .72, noZone: true, desc: 'Chaque élimination débloque automatiquement la prochaine arme. Premier à terminer la série : victoire.' },
-    confirmed: { n: 'Élimination confirmée', ent: 9, zs: .72, noZone: true, desc: 'Élimine les adversaires puis récupère leurs plaques pour marquer. 10 plaques pour gagner.' }
+    confirmed: { n: 'Élimination confirmée', ent: 9, zs: .72, noZone: true, desc: 'Récupère les plaques des adversaires éliminés. 6 plaques pour gagner.' }
   };
   const DIFF = [
     { n: 'Recrue',     desc: 'Tirent très mal et réagissent lentement. Armés de pistolets.', err: .32, turn: 2.2, dmg: .35, spd: 125, view: 380, spread: 2.2, hp: 70,  cd: 1.8, cone: 1.0,  hear: 140, ar: 0,   react: 1.6,  wk: [1, 0, 0] },
@@ -2412,7 +2412,7 @@ body:not(.zm-playing) #tswap {
       for (const e of ents) { e.gunStage = 0; setGunGameWeapon(e, 0); }
     }
     // Élimination confirmée : le joueur forme une équipe contre les bots.
-    if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 10; }
+    if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 6; }
     // Alliances dynamiques pour les bots en Battle Royale et Escouade rapide.
     // Le joueur reste dans sa propre équipe ; les bots forment des groupes de 2 à 3.
     if (!ONLINE && (SAVE.mode === 'br' || SAVE.mode === 'squad')) {
@@ -2433,7 +2433,7 @@ body:not(.zm-playing) #tswap {
     } else {
       for (let i = 0; i < ents.length; i++) ents[i].teamId = i;
     }
-    if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 10; }
+    if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 6; }
     loot = [];
     const kinds = ['ammo','ammo','ammo','med','med','armor','armor', ...WEAPON_IDS, 'rifle','shotgun','incend'];
     for (let i = 0, nl = Math.max(25, Math.round(150 * M0.zs * M0.zs)); i < nl; i++) { const pt = freePoint(); loot.push({ x: pt.x, y: pt.y, k: kinds[Math.floor(Math.random() * kinds.length)] }); }
@@ -2647,7 +2647,7 @@ body:not(.zm-playing) #tswap {
     else if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
       if (!ONLINE && by && by.gunStage >= GUN_GAME_ORDER.length) { beginKillcam(by, e); endGame(by === ents[0]); }
       else if (!ONLINE && alive === 1 && ents[0].alive) { beginKillcam(by, e); endGame(true); }
-    } else if (alive === 1 && ents[0].alive) { beginKillcam(by, e); endGame(true); }
+    } else if (alive === 1 && ents[0].alive && !(!ONLINE && SAVE.mode === 'confirmed')) { beginKillcam(by, e); endGame(true); }
   }
   function endGame(win) {
     if (G.over) return; G.over = true; G.win = win; G.endT = killReplay ? (KC_DURATION / 1000 + .35) : (win ? .8 : 1.2); if (win) G.place = 1;
