@@ -205,7 +205,7 @@ module.exports = function attachOnline(io, opts = {}) {
   function checkEnd(m) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
-    if (m.mode === "confirmed") return; // Kill Confirmed se termine au score de plaques, pas par élimination.
+    if (m.mode === "confirmed" || m.mode === "domination") return; // Ces modes se terminent par leur objectif, pas par élimination.
     if (m.teamMode) {
       const teams = [0, 1].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
       if (teams[0].some(p => p.alive) && teams[1].some(p => p.alive)) return;
