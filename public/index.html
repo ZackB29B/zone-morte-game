@@ -1249,7 +1249,8 @@ body:not(.zm-playing) #tswap {
     ranked: { n: 'Classé', ent: 16, zs: 1, desc: 'Parties compétitives : +25 points en victoire, −15 en défaite. Compte requis.' },
     zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
     gun: { n: 'Gun Game', ent: 11, zs: .72, noZone: true, desc: 'Chaque élimination débloque automatiquement la prochaine arme. Premier à terminer la série : victoire.' },
-    confirmed: { n: 'Élimination confirmée', ent: 9, zs: .72, noZone: true, desc: 'Récupère les plaques des adversaires éliminés. 6 plaques pour gagner.' }
+    confirmed: { n: 'Élimination confirmée', ent: 9, zs: .72, noZone: true, desc: 'Récupère les plaques des adversaires éliminés. 6 plaques pour gagner.' },
+    data: { n: 'Récupération de données', ent: 9, zs: .82, noZone: true, desc: 'Récupère les 3 données dispersées puis rapporte-les au point de départ.' }
   };
   const DIFF = [
     { n: 'Recrue',     desc: 'Tirent très mal et réagissent lentement. Armés de pistolets.', err: .32, turn: 2.2, dmg: .35, spd: 125, view: 380, spread: 2.2, hp: 70,  cd: 1.8, cone: 1.0,  hear: 140, ar: 0,   react: 1.6,  wk: [1, 0, 0] },
@@ -2435,6 +2436,7 @@ body:not(.zm-playing) #tswap {
     }
     if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 6; }
     loot = [];
+    if (!ONLINE && SAVE.mode === 'data') { G.dataRecovered = 0; G.dataTarget = 3; G.dataBase = { x: ents[0].x, y: ents[0].y, lv: ents[0].lv || 0, bi: ents[0].bi }; for (let di = 0; di < 3; di++) { const dp = freePoint(); loot.push({ x: dp.x, y: dp.y, k: 'datachip', id: 'data-' + di }); } }
     const kinds = ['ammo','ammo','ammo','med','med','armor','armor', ...WEAPON_IDS, 'rifle','shotgun','incend'];
     for (let i = 0, nl = Math.max(25, Math.round(150 * M0.zs * M0.zs)); i < nl; i++) { const pt = freePoint(); loot.push({ x: pt.x, y: pt.y, k: kinds[Math.floor(Math.random() * kinds.length)] }); }
     const bk = ['ammo', 'ammo', 'med', 'armor', 'rifle', 'rifle', 'shotgun', 'shotgun', 'pistol', 'grenade', 'incend', 'flash'];
@@ -2683,6 +2685,7 @@ body:not(.zm-playing) #tswap {
   // grenades trouvées dans les coffres / par terre : type du lanceur (grenades.js) + nom
   const GREN = { grenade: { t: 'lethal', n: 'mortelle' }, incend: { t: 'incend', n: 'incendiaire' }, flash: { t: 'flash', n: 'flash' }, smoke: { t: 'smoke', n: 'fumigène' } };
   function take(p, l) {
+    if (l.k === 'datachip' && !ONLINE && SAVE.mode === 'data') { G.dataRecovered = Math.min(G.dataTarget || 3, (G.dataRecovered || 0) + 1); toast('Donnée récupérée · ' + G.dataRecovered + '/' + (G.dataTarget || 3)); return true; }
     if (l.k === 'dogtag') { if (l.teamId === p.teamId) { toast('Plaque alliée récupérée · point refusé'); return true; } G.confirmed = (G.confirmed || 0) + 1; const target = G.confirmedTarget || 6; toast('Plaque confirmée · ' + G.confirmed + '/' + target); if (G.confirmed >= target) endGame(true); return true; }
     if (l.k === 'chance_token_unranked' || l.k === 'chance_token_ranked') { const kind=l.k==='chance_token_ranked'?'ranked':'unranked'; if(SAVE.battlePass.chanceUnlocked[kind]||SAVE.battlePass.chanceTokens[kind])return false; SAVE.battlePass.chanceTokens[kind]=1; persist(); renderChancePass(); toast(kind==='ranked'?'JETON PASS CHANCE CLASSÉ trouvé !':'JETON PASS CHANCE NON CLASSÉ trouvé !'); return true; }
     if (WP[l.k]) { SAVE.weapons[l.k] = (SAVE.weapons[l.k] || 0) + 1; persist(); }
@@ -3261,6 +3264,7 @@ body:not(.zm-playing) #tswap {
         if (l2.airdrop && G.time - (l2.dropAt || 0) < 10) continue;
         if ((l2.x - p.x) ** 2 + (l2.y - p.y) ** 2 < (p.r + 14) ** 2 && (l2.lv || 0) === (p.lv || 0) && (!p.lv || l2.bi === p.bi) && take(p, l2)) { loot.splice(i, 1); if (ONLINE && l2.id) netEmit('pk', { id: l2.id, x: Math.round(p.x), y: Math.round(p.y), k: l2.k }); }
       }
+      if (!ONLINE && SAVE.mode === 'data' && G.dataRecovered >= (G.dataTarget || 3) && G.dataBase && p.alive && (p.lv || 0) === G.dataBase.lv && (!p.lv || p.bi === G.dataBase.bi) && Math.hypot(p.x - G.dataBase.x, p.y - G.dataBase.y) < 95) { toast('Données sécurisées · extraction réussie'); endGame(true); }
     }
 
     for (const e of ents) {
@@ -3360,8 +3364,8 @@ body:not(.zm-playing) #tswap {
   }
 
   // ---- rendu
-  const LOOTC = { dogtag: '#f0d36a', med: '#6fbf73', armor: '#6fc3d9', pistol: '#e7e1d3', rifle: '#ffd36b', shotgun: '#ff9f6b', grenade: '#e65a45', incend: '#ff6b35', flash: '#6fd9d9', smoke: '#b0b8bc' };
-  const LOOTG = { dogtag: '◆', med: '+', armor: '◆', ammo: '•', pistol: 'P', rifle: 'F', shotgun: 'S', grenade: 'G', incend: 'I', flash: 'E', smoke: 'M', sniper: 'T', smg: 'M', dmr: 'D' };
+  const LOOTC = { datachip: '#65e6d1', dogtag: '#f0d36a', med: '#6fbf73', armor: '#6fc3d9', pistol: '#e7e1d3', rifle: '#ffd36b', shotgun: '#ff9f6b', grenade: '#e65a45', incend: '#ff6b35', flash: '#6fd9d9', smoke: '#b0b8bc' };
+  const LOOTG = { datachip: 'D', dogtag: '◆', med: '+', armor: '◆', ammo: '•', pistol: 'P', rifle: 'F', shotgun: 'S', grenade: 'G', incend: 'I', flash: 'E', smoke: 'M', sniper: 'T', smg: 'M', dmr: 'D' };
   // Armes ajoutées (ids composés) : couleur / symbole déduits du type d'arme.
   const lootCol = k => LOOTC[k] || (WP[k] && LOOTC[WP[k].type]) || LOOTC.rifle;
   const lootGly = k => LOOTG[k] || (WP[k] && LOOTG[WP[k].type]) || (WP[k] && WP[k].n ? WP[k].n[0].toUpperCase() : '?');
@@ -3545,6 +3549,7 @@ body:not(.zm-playing) #tswap {
         ctx.save(); ctx.translate(l.x,l.y+Math.sin(t*3+l.x)*2); ctx.shadowColor=col; ctx.shadowBlur=18; ctx.fillStyle=ranked?'#57202a':'#173e58'; ctx.strokeStyle=col; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,0,13+Math.sin(t*4)*1.5,0,6.283); ctx.fill(); ctx.stroke(); ctx.fillStyle=col; ctx.font='900 13px "IBM Plex Mono", monospace'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(ranked?'C':'N',0,1); ctx.restore();
         ctx.font='700 10px "IBM Plex Mono", monospace'; ctx.textAlign='center'; ctx.fillStyle=col; ctx.fillText(ranked?'JETON PASS CLASSÉ · 1 %':'JETON PASS NON CLASSÉ · 1 %',l.x,l.y-25); ctx.textAlign='left'; continue;
       }
+      if (l.k === 'datachip') { ctx.save(); ctx.translate(l.x, l.y + Math.sin(t * 3 + l.x) * 2); ctx.shadowColor = '#65e6d1'; ctx.shadowBlur = 16; ctx.fillStyle = '#123d3b'; ctx.strokeStyle = '#65e6d1'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-10,-8); ctx.lineTo(7,-8); ctx.lineTo(12,0); ctx.lineTo(7,8); ctx.lineTo(-10,8); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#bafff4'; ctx.font = '900 10px monospace'; ctx.fillText('D',0,1); ctx.restore(); ctx.font = '700 10px monospace'; ctx.fillStyle = '#65e6d1'; ctx.fillText('MODULE DE DONNÉES', l.x, l.y - 22); continue; }
       if (l.k === 'armor') {
         ctx.save(); ctx.translate(l.x, l.y + Math.sin(t * 2 + l.x) * 1.5);
         ctx.beginPath(); ctx.moveTo(-12, -12); ctx.lineTo(12, -12); ctx.lineTo(12, 2); ctx.quadraticCurveTo(12, 12, 0, 17); ctx.quadraticCurveTo(-12, 12, -12, 2); ctx.closePath();
@@ -3695,7 +3700,7 @@ body:not(.zm-playing) #tswap {
     }).join('');
     $('alive').textContent = ents.filter(e => e.alive).length;
     $('kills').textContent = p.kills;
-    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || SAVE.mode !== 'confirmed'; if (!confirmedHud.hidden) confirmedHud.textContent = 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
+    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || (SAVE.mode !== 'confirmed' && SAVE.mode !== 'data'); if (!confirmedHud.hidden) confirmedHud.textContent = SAVE.mode === 'data' ? 'Données : ' + (G.dataRecovered || 0) + '/' + (G.dataTarget || 3) + (G.dataRecovered >= (G.dataTarget || 3) ? ' · Retour au point de départ' : ' · Récupère les modules') : 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
     $('tk').hidden = !(G.state === 'play' && !G.over && p.alive && stabTarget(p));
     $('tc').hidden = !(G.state === 'play' && !G.over && p.alive && nearChest(p));
     $('tc').textContent = touchMode ? 'Ouvrir' : 'E · Ouvrir';
