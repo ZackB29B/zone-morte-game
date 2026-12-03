@@ -4634,16 +4634,18 @@ body:not(.zm-playing) #tswap {
   }
   function dropPlanePosition(){const d=dropPhase;if(!d)return{x:MAP/2,y:MAP/2};const t=Math.max(0,Math.min(1,d.elapsed/d.planeDuration));return{x:d.planeStartX+(d.planeEndX-d.planeStartX)*t,y:d.planeStartY+(d.planeEndY-d.planeStartY)*t};}
   function chooseDropPoint(ev){
-    if(!dropPhase)return;const c=$('dropMapCanvas'),r=c.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*MAP,y=(ev.clientY-r.top)/r.height*MAP;
-    dropPhase.targetX=clamp(x,45,MAP-45);dropPhase.targetY=clamp(y,45,MAP-45);drawDropMap();
-    $('dropStatus').textContent='DESTINATION MARQUÉE · '+Math.round(dropPhase.targetX/MAP*100)+'% / '+Math.round(dropPhase.targetY/MAP*100)+'%';
+    if(!dropPhase)return;const c=$('dropMapCanvas'),r=c.getBoundingClientRect(),x=clamp((ev.clientX-r.left)/r.width*MAP,45,MAP-45),y=clamp((ev.clientY-r.top)/r.height*MAP,45,MAP-45);
+    let dx=x-dropPhase.originX,dy=y-dropPhase.originY,dist=Math.hypot(dx,dy);if(dist>2800){dx=dx/dist*2800;dy=dy/dist*2800;}
+    dropPhase.targetX=dropPhase.originX+dx;dropPhase.targetY=dropPhase.originY+dy;
+    if(dropPhase.stage==='fall'||dropPhase.stage==='parachute'){const p=P(),remaining=Math.hypot(dropPhase.targetX-p.x,dropPhase.targetY-p.y);dropPhase.fromX=p.x;dropPhase.fromY=p.y;dropPhase.fallElapsed=0;dropPhase.fallDuration=Math.max(2,remaining/(dropPhase.parachute?115:220));}
+    drawDropMap();$('dropStatus').textContent='DESTINATION MARQUÉE · '+Math.round(dropPhase.targetX/MAP*100)+'% / '+Math.round(dropPhase.targetY/MAP*100)+'%';
   }
   function beginDropSequence(){
     const p=P();if(!p)return;NET.cd=0;NET.sendT=0;$('ncount').hidden=true;clearKeys();
     // Le joueur embarque depuis son point de spawn : la position initiale reste valide côté serveur.
     const sx=p.x,sy=p.y,angle=rnd(0,Math.PI*2),length=1450;
     const ex=clamp(sx+Math.cos(angle)*length,35,MAP-35),ey=clamp(sy+Math.sin(angle)*length,35,MAP-35);
-    dropPhase={stage:'plane',elapsed:0,planeDuration:5,planeStartX:sx,planeStartY:sy,planeEndX:ex,planeEndY:ey,targetX:MAP/2,targetY:MAP/2,fromX:sx,fromY:sy,fallDuration:5,fallElapsed:0,parachute:false};
+    dropPhase={stage:'plane',elapsed:0,planeDuration:5,planeStartX:sx,planeStartY:sy,planeEndX:ex,planeEndY:ey,targetX:MAP/2,targetY:MAP/2,originX:sx,originY:sy,fromX:sx,fromY:sy,fallDuration:5,fallElapsed:0,parachute:false};
     p.lv=0;p.a=angle;p.seen=true;
     $('dropPlaneIcon').textContent='✈';$('dropPlaneIcon').className='drop-plane';
     $('dropIntro').hidden=false;$('dropJump').hidden=false;$('dropChute').hidden=true;$('dropJump').disabled=false;
@@ -4687,7 +4689,7 @@ body:not(.zm-playing) #tswap {
         toast('Atterrissage effectué · bonne mission !');
       }
     }
-    if(ONLINE&&NET.sock&&NET.ok){NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=.066;netStep(0);}}
+    if(ONLINE&&NET.sock&&NET.ok)netStep(dt);
     if(d.stage==='plane'||d.stage==='fall'||d.stage==='parachute')drawDropMap();
   }
   $('dropMapCanvas').addEventListener('pointerdown',e=>{e.preventDefault();chooseDropPoint(e);});
