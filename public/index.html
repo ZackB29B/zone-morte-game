@@ -1213,26 +1213,28 @@ body:not(.zm-playing) #tswap {
   const ZDMG = [1.5, 3, 5, 8, 12, 20];             // dégâts par seconde hors zone
   const ZWAIT = [35, 30, 25, 20, 15, 10];          // attente avant chaque contraction
   const ZDUR = [30, 26, 22, 18, 14, 11];           // contractions de plus en plus rapides
+  // Vitesses arcade fictives en unités de jeu/seconde : elles règlent la sensation de tir, sans reproduire de données balistiques réelles.
+  // Pistolets 1080–1180 | SMG 1320–1380 | fusils 1450–1650 | pompes 980–1420 | précision 1820–2250.
   const WP = {
-    pistol:       { n: 'Pistolet M9',       type: 'pistol',  dmg: 24, rate: .30, mag: 12, spd: 820, spread: .02, pel: 1, rng: 560, rel: 1.0, col: '#f0dc9a' },
-    pistol_mk2:   { n: 'Pistolet MK2',      type: 'pistol',  dmg: 31, rate: .36, mag: 15, spd: 850, spread: .018, pel: 1, rng: 590, rel: 1.1, col: '#f0dc9a' },
-    pistol_heavy: { n: 'Pistolet lourd',    type: 'pistol',  dmg: 48, rate: .55, mag: 8,  spd: 900, spread: .035, pel: 1, rng: 620, rel: 1.3, col: '#f0dc9a' },
-    rifle:        { n: 'Fusil d’assaut AK', type: 'rifle',   dmg: 13, rate: .095,mag: 30, spd: 900, spread: .05, pel: 1, rng: 700, rel: 1.5, col: '#ffd36b' },
-    rifle_burst:  { n: 'Fusil rafale',      type: 'rifle',   dmg: 19, rate: .16, mag: 24, spd: 940, spread: .035,pel: 1, rng: 760, rel: 1.6, col: '#ffd36b' },
-    rifle_scar:   { n: 'Fusil SCAR',        type: 'rifle',   dmg: 17, rate: .11, mag: 36, spd: 980, spread: .04, pel: 1, rng: 820, rel: 1.7, col: '#ffd36b' },
-    shotgun:     { n: 'Pompe M870',        type: 'shotgun', dmg: 10, rate: .85, mag: 6,  spd: 760, spread: .20, pel: 8, rng: 300, rel: 2.2, col: '#ff9f6b' },
-    shotgun_auto:{ n: 'Pompe automatique', type: 'shotgun', dmg: 7,  rate: .48, mag: 10, spd: 790, spread: .24, pel: 7, rng: 320, rel: 2.5, col: '#ff9f6b' },
-    sniper:      { n: 'Sniper M24',         type: 'sniper',  dmg: 85, rate: 1.25,mag: 5,  spd: 1500,spread: .006,pel: 1, rng: 1250,rel: 2.6, col: '#9bc8ff' },
-    sniper_heavy:{ n: 'Sniper lourd',      type: 'sniper',  dmg: 90,rate: 1.8, mag: 3,  spd: 1700,spread: .003,pel: 1, rng: 1500,rel: 3.1, col: '#9bc8ff' },
-    pistol_silenced:{ n: 'Pistolet silencieux', type: 'pistol', dmg: 27, rate: .25, mag: 17, spd: 840, spread: .012, pel: 1, rng: 640, rel: 1.0, col: '#f0dc9a' },
-    smg_vector:{ n: 'Mitraillette Vector', type: 'smg', dmg: 9, rate: .055, mag: 35, spd: 870, spread: .075, pel: 1, rng: 460, rel: 1.35, col: '#ffd36b' },
-    smg_mp5:{ n: 'Mitraillette MP5', type: 'smg', dmg: 12, rate: .075, mag: 30, spd: 900, spread: .045, pel: 1, rng: 540, rel: 1.3, col: '#ffd36b' },
-    rifle_aug:{ n: 'Fusil AUG', type: 'rifle', dmg: 18, rate: .105, mag: 30, spd: 1020, spread: .026, pel: 1, rng: 860, rel: 1.55, col: '#ffd36b' },
-    rifle_lmg:{ n: 'Mitrailleuse M249', type: 'rifle', dmg: 11, rate: .065, mag: 60, spd: 930, spread: .085, pel: 1, rng: 760, rel: 2.4, col: '#ffd36b' },
-    shotgun_slug:{ n: 'Fusil à pompe slug', type: 'shotgun', dmg: 62, rate: .95, mag: 5, spd: 1100, spread: .018, pel: 1, rng: 520, rel: 2.1, col: '#ff9f6b' },
-    shotgun_tactical:{ n: 'Pompe tactique', type: 'shotgun', dmg: 8, rate: .62, mag: 8, spd: 800, spread: .19, pel: 9, rng: 340, rel: 2.0, col: '#ff9f6b' },
-    dmr_scout:{ n: 'Fusil de précision Scout', type: 'sniper', dmg: 68, rate: .72, mag: 10, spd: 1350, spread: .009, pel: 1, rng: 1080, rel: 1.9, col: '#9bc8ff' },
-    sniper_dragunov:{ n: 'Sniper Dragunov', type: 'sniper', dmg: 82, rate: .82, mag: 10, spd: 1450, spread: .008, pel: 1, rng: 1180, rel: 2.2, col: '#9bc8ff' }
+    pistol:       { n: 'Pistolet M9',       type: 'pistol',  dmg: 24, rate: .30, mag: 12, spd: 1080, spread: .02, pel: 1, rng: 560, rel: 1.0, col: '#f0dc9a' },
+    pistol_mk2:   { n: 'Pistolet MK2',      type: 'pistol',  dmg: 31, rate: .36, mag: 15, spd: 1120, spread: .018, pel: 1, rng: 590, rel: 1.1, col: '#f0dc9a' },
+    pistol_heavy: { n: 'Pistolet lourd',    type: 'pistol',  dmg: 48, rate: .55, mag: 8,  spd: 1180, spread: .035, pel: 1, rng: 620, rel: 1.3, col: '#f0dc9a' },
+    rifle:        { n: 'Fusil d’assaut AK', type: 'rifle',   dmg: 13, rate: .095,mag: 30, spd: 1480, spread: .05, pel: 1, rng: 700, rel: 1.5, col: '#ffd36b' },
+    rifle_burst:  { n: 'Fusil rafale',      type: 'rifle',   dmg: 19, rate: .16, mag: 24, spd: 1540, spread: .035,pel: 1, rng: 760, rel: 1.6, col: '#ffd36b' },
+    rifle_scar:   { n: 'Fusil SCAR',        type: 'rifle',   dmg: 17, rate: .11, mag: 36, spd: 1600, spread: .04, pel: 1, rng: 820, rel: 1.7, col: '#ffd36b' },
+    shotgun:     { n: 'Pompe M870',        type: 'shotgun', dmg: 10, rate: .85, mag: 6,  spd: 980, spread: .20, pel: 8, rng: 300, rel: 2.2, col: '#ff9f6b' },
+    shotgun_auto:{ n: 'Pompe automatique', type: 'shotgun', dmg: 7,  rate: .48, mag: 10, spd: 1040, spread: .24, pel: 7, rng: 320, rel: 2.5, col: '#ff9f6b' },
+    sniper:      { n: 'Sniper M24',         type: 'sniper',  dmg: 85, rate: 1.25,mag: 5,  spd: 2050,spread: .006,pel: 1, rng: 1250,rel: 2.6, col: '#9bc8ff' },
+    sniper_heavy:{ n: 'Sniper lourd',      type: 'sniper',  dmg: 90,rate: 1.8, mag: 3,  spd: 2250,spread: .003,pel: 1, rng: 1500,rel: 3.1, col: '#9bc8ff' },
+    pistol_silenced:{ n: 'Pistolet silencieux', type: 'pistol', dmg: 27, rate: .25, mag: 17, spd: 1100, spread: .012, pel: 1, rng: 640, rel: 1.0, col: '#f0dc9a' },
+    smg_vector:{ n: 'Mitraillette Vector', type: 'smg', dmg: 9, rate: .055, mag: 35, spd: 1320, spread: .075, pel: 1, rng: 460, rel: 1.35, col: '#ffd36b' },
+    smg_mp5:{ n: 'Mitraillette MP5', type: 'smg', dmg: 12, rate: .075, mag: 30, spd: 1380, spread: .045, pel: 1, rng: 540, rel: 1.3, col: '#ffd36b' },
+    rifle_aug:{ n: 'Fusil AUG', type: 'rifle', dmg: 18, rate: .105, mag: 30, spd: 1650, spread: .026, pel: 1, rng: 860, rel: 1.55, col: '#ffd36b' },
+    rifle_lmg:{ n: 'Mitrailleuse M249', type: 'rifle', dmg: 11, rate: .065, mag: 60, spd: 1450, spread: .085, pel: 1, rng: 760, rel: 2.4, col: '#ffd36b' },
+    shotgun_slug:{ n: 'Fusil à pompe slug', type: 'shotgun', dmg: 62, rate: .95, mag: 5, spd: 1420, spread: .018, pel: 1, rng: 520, rel: 2.1, col: '#ff9f6b' },
+    shotgun_tactical:{ n: 'Pompe tactique', type: 'shotgun', dmg: 8, rate: .62, mag: 8, spd: 1020, spread: .19, pel: 9, rng: 340, rel: 2.0, col: '#ff9f6b' },
+    dmr_scout:{ n: 'Fusil de précision Scout', type: 'sniper', dmg: 68, rate: .72, mag: 10, spd: 1820, spread: .009, pel: 1, rng: 1080, rel: 1.9, col: '#9bc8ff' },
+    sniper_dragunov:{ n: 'Sniper Dragunov', type: 'sniper', dmg: 82, rate: .82, mag: 10, spd: 1950, spread: .008, pel: 1, rng: 1180, rel: 2.2, col: '#9bc8ff' }
   };
   const WEAPON_IDS = Object.keys(WP);
   const WEAPON_TYPES = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper'];
