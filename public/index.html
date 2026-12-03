@@ -2445,7 +2445,7 @@ body:not(.zm-playing) #tswap {
     if (!ONLINE && SAVE.mode === 'convoy') { ents[0].teamId=0; for(const e of ents.slice(1))e.teamId=1; const start={x:ents[0].x,y:ents[0].y,lv:ents[0].lv||0,bi:ents[0].bi??-1}; let end=freePoint(), tries=0; while(Math.hypot(end.x-start.x,end.y-start.y)<MAP*.4&&tries++<80)end=freePoint(); G.convoy={start,end,x:start.x,y:start.y,progress:0,length:Math.hypot(end.x-start.x,end.y-start.y),paused:false}; }
     if (!ONLINE && SAVE.mode === 'extraction') { ents[0].teamId=0; for(const e of ents.slice(1))e.teamId=1; const item=freePoint(); let evac=freePoint(),tries=0; while(Math.hypot(evac.x-item.x,evac.y-item.y)<MAP*.3&&tries++<80)evac=freePoint(); G.extraction={item,evac,hasCore:false,timer:0,contested:false}; }
     if (!ONLINE && SAVE.mode === 'ctf') {
-      ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1;
+      ents.forEach((e,i)=>{e.teamId=i===0?0:1;e.nid='ctf-'+i;});
       const home0 = { x:ents[0].x, y:ents[0].y, lv:ents[0].lv||0, bi:ents[0].bi??-1 };
       let home1 = freePoint(), tries = 0;
       while (Math.hypot(home1.x-home0.x,home1.y-home0.y) < MAP*.42 && tries++ < 80) home1 = freePoint();
