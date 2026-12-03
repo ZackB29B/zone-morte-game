@@ -982,7 +982,7 @@ body:not(.zm-playing) #tswap {
 .ml-frame:before,.ml-frame:after{content:'';position:absolute;width:34px;height:34px;border-color:#c49b43;border-style:solid}.ml-frame:before{left:8px;top:8px;border-width:2px 0 0 2px}.ml-frame:after{right:8px;bottom:8px;border-width:0 2px 2px 0}
 .ml-kicker{font:700 11px monospace;letter-spacing:.24em;color:#c8a75d}.ml-title{font:900 clamp(34px,8vw,72px)/.95 Impact,'Arial Narrow',sans-serif;letter-spacing:.03em;margin:20px 0;text-transform:uppercase}.ml-sub{font:600 11px monospace;letter-spacing:.14em;color:#aab4b6}.ml-progress{height:3px;background:#354148;margin:28px auto 12px;max-width:380px;overflow:hidden}.ml-progress i{display:block;width:100%;height:100%;background:#c49b43;transform-origin:left;animation:mlLoad 1.65s linear forwards}@keyframes mlLoad{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 #dropIntro{position:absolute;inset:0;z-index:38;background:linear-gradient(115deg,#050a0edc,#111c24ee);color:#f1eee5;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:clamp(12px,3vw,34px);font-family:monospace}
-.drop-left{min-width:0;flex:1;display:flex;flex-direction:column;gap:12px}.drop-kicker{font-size:11px;letter-spacing:.2em;color:#c7a65b}.drop-title{font:900 clamp(28px,6vw,58px)/.95 Impact,'Arial Narrow',sans-serif;letter-spacing:.04em}.drop-desc{font-size:12px;color:#c1cbd0;line-height:1.6;max-width:520px}.drop-plane-scene{position:relative;height:clamp(100px,24vh,210px);overflow:hidden;border:1px solid #53616a;background:linear-gradient(#172832,#7a8990 62%,#263238 63%,#11191e);border-radius:8px}.drop-cloud{position:absolute;left:-15%;top:20%;width:130%;height:2px;background:#d7e1e4;opacity:.28;box-shadow:0 28px 0 #d7e1e4,0 62px 0 #d7e1e4,0 95px 0 #d7e1e4;transform:rotate(-8deg)}.drop-plane{position:absolute;top:38%;left:0;font-size:clamp(36px,6vw,62px);filter:drop-shadow(0 5px 5px #0008);transform:translateX(-20%);animation:dropPlane 5s linear infinite}@keyframes dropPlane{to{left:88%;transform:translateX(0)}}.drop-map-wrap{width:min(42vw,390px);flex:0 0 min(42vw,390px);display:flex;flex-direction:column;gap:8px}.drop-map-label{font-size:11px;letter-spacing:.12em;color:#d4bd80}.drop-map{width:100%;aspect-ratio:1;border:1px solid #a78c53;background:#10171b;touch-action:manipulation;border-radius:6px;cursor:crosshair}.drop-actions{display:flex;gap:10px;flex-wrap:wrap}.drop-btn{border:1px solid #c49b43;background:#202b30;color:#f6e5b7;padding:12px 18px;font:800 13px monospace;letter-spacing:.08em;border-radius:4px;cursor:pointer}.drop-btn.primary{background:#b18a3d;color:#101417}.drop-btn:disabled{opacity:.45}.drop-hint{font-size:10px;color:#b8c2c6;line-height:1.5}.drop-status{font-size:12px;color:#e3c77f;min-height:18px}
+.drop-left{min-width:0;flex:1;display:flex;flex-direction:column;gap:12px}.drop-kicker{font-size:11px;letter-spacing:.2em;color:#c7a65b}.drop-title{font:900 clamp(28px,6vw,58px)/.95 Impact,'Arial Narrow',sans-serif;letter-spacing:.04em}.drop-desc{font-size:12px;color:#c1cbd0;line-height:1.6;max-width:520px}.drop-plane-scene{position:relative;height:clamp(100px,24vh,210px);overflow:hidden;border:1px solid #53616a;background:linear-gradient(#172832,#7a8990 62%,#263238 63%,#11191e);border-radius:8px}.drop-cloud{position:absolute;left:-15%;top:20%;width:130%;height:2px;background:#d7e1e4;opacity:.28;box-shadow:0 28px 0 #d7e1e4,0 62px 0 #d7e1e4,0 95px 0 #d7e1e4;transform:rotate(-8deg)}.drop-plane{position:absolute;top:38%;left:0;font-size:clamp(36px,6vw,62px);filter:drop-shadow(0 5px 5px #0008);transform:translateX(-20%);animation:dropPlane 5s linear infinite}.drop-plane.drop-falling{left:48%;top:20%;animation:dropFall 1.3s ease-in infinite alternate}.drop-plane.parachute-open{left:46%;top:10%;font-size:clamp(54px,8vw,82px);animation:dropFloat 2.8s ease-in-out infinite alternate}@keyframes dropPlane{to{left:88%;transform:translateX(0)}}@keyframes dropFall{to{top:68%;transform:translateX(10px) rotate(12deg)}}@keyframes dropFloat{to{top:15%;transform:translateX(9px) rotate(4deg)}}.drop-map-wrap{width:min(42vw,390px);flex:0 0 min(42vw,390px);display:flex;flex-direction:column;gap:8px}.drop-map-label{font-size:11px;letter-spacing:.12em;color:#d4bd80}.drop-map{width:100%;aspect-ratio:1;border:1px solid #a78c53;background:#10171b;touch-action:manipulation;border-radius:6px;cursor:crosshair}.drop-actions{display:flex;gap:10px;flex-wrap:wrap}.drop-btn{border:1px solid #c49b43;background:#202b30;color:#f6e5b7;padding:12px 18px;font:800 13px monospace;letter-spacing:.08em;border-radius:4px;cursor:pointer}.drop-btn.primary{background:#b18a3d;color:#101417}.drop-btn:disabled{opacity:.45}.drop-hint{font-size:10px;color:#b8c2c6;line-height:1.5}.drop-status{font-size:12px;color:#e3c77f;min-height:18px}
 @media(max-width:650px){#dropIntro{flex-direction:column;justify-content:center;overflow:auto}.drop-left{width:100%;gap:8px}.drop-plane-scene{height:90px}.drop-map-wrap{width:min(68vw,300px);flex-basis:auto}.drop-desc{font-size:10px}.drop-btn{padding:10px 13px}}
 </style>
 </head>
@@ -4639,24 +4639,31 @@ body:not(.zm-playing) #tswap {
     $('dropStatus').textContent='DESTINATION MARQUÉE · '+Math.round(dropPhase.targetX/MAP*100)+'% / '+Math.round(dropPhase.targetY/MAP*100)+'%';
   }
   function beginDropSequence(){
-    const p=P();if(!p)return;NET.cd=0;$('ncount').hidden=true;clearKeys();
-    const horizontal=Math.random()<.5,reverse=Math.random()<.5,edge=horizontal?rnd(700,MAP-700):rnd(700,MAP-700);
-    const sx=horizontal?(reverse?MAP-35:35):edge,sy=horizontal?edge:(reverse?MAP-35:35);
-    const ex=horizontal?(reverse?35:MAP-35):edge,ey=horizontal?edge:(reverse?35:MAP-35);
+    const p=P();if(!p)return;NET.cd=0;NET.sendT=0;$('ncount').hidden=true;clearKeys();
+    // Le joueur embarque depuis son point de spawn : la position initiale reste valide côté serveur.
+    const sx=p.x,sy=p.y,angle=rnd(0,Math.PI*2),length=1450;
+    const ex=clamp(sx+Math.cos(angle)*length,35,MAP-35),ey=clamp(sy+Math.sin(angle)*length,35,MAP-35);
     dropPhase={stage:'plane',elapsed:0,planeDuration:5,planeStartX:sx,planeStartY:sy,planeEndX:ex,planeEndY:ey,targetX:MAP/2,targetY:MAP/2,fromX:sx,fromY:sy,fallDuration:5,fallElapsed:0,parachute:false};
-    p.x=sx;p.y=sy;p.lv=0;p.a=Math.atan2(ey-sy,ex-sx);p.seen=true;
+    p.lv=0;p.a=angle;p.seen=true;
+    $('dropPlaneIcon').textContent='✈';$('dropPlaneIcon').className='drop-plane';
     $('dropIntro').hidden=false;$('dropJump').hidden=false;$('dropChute').hidden=true;$('dropJump').disabled=false;
     $('dropStatus').textContent='AVION EN APPROCHE · CHOISIS TA DESTINATION';drawDropMap();
   }
   function startDrop(){
-    if(!dropPhase||dropPhase.stage!=='plane')return;const p=P(),pos=dropPlanePosition();
-    dropPhase.stage='fall';dropPhase.fromX=pos.x;dropPhase.fromY=pos.y;dropPhase.fallElapsed=0;dropPhase.fallDuration=5;dropPhase.parachute=false;
-    p.x=pos.x;p.y=pos.y;$('dropJump').hidden=true;$('dropChute').hidden=false;
+    if(!dropPhase||dropPhase.stage!=='plane')return;const p=P(),pos={x:p.x,y:p.y};
+    let dx=dropPhase.targetX-pos.x,dy=dropPhase.targetY-pos.y,dist=Math.hypot(dx,dy),maxRange=2800;
+    if(dist>maxRange){dropPhase.targetX=pos.x+dx/dist*maxRange;dropPhase.targetY=pos.y+dy/dist*maxRange;}
+    dx=dropPhase.targetX-pos.x;dy=dropPhase.targetY-pos.y;dist=Math.hypot(dx,dy);
+    dropPhase.stage='fall';dropPhase.fromX=pos.x;dropPhase.fromY=pos.y;dropPhase.fallElapsed=0;dropPhase.fallDuration=Math.max(7,dist/245);dropPhase.parachute=false;
+    $('dropPlaneIcon').textContent='↘';$('dropPlaneIcon').className='drop-plane drop-falling';
+    $('dropJump').hidden=true;$('dropChute').hidden=false;
     $('dropStatus').textContent='SAUT EFFECTUÉ · ESPACE POUR OUVRIR LE PARACHUTE';$('dropChute').textContent='OUVRIR LE PARACHUTE · ESPACE';drawDropMap();
   }
   function deployDropChute(){
     if(!dropPhase||dropPhase.stage!=='fall')return;
-    const d=dropPhase,progress=Math.max(0,Math.min(.92,d.fallElapsed/d.fallDuration));d.stage='parachute';d.parachute=true;d.fallDuration=13;d.fallElapsed=progress*d.fallDuration;
+    const d=dropPhase,p=P(),remaining=Math.hypot(d.targetX-p.x,d.targetY-p.y);
+    d.stage='parachute';d.parachute=true;d.fromX=p.x;d.fromY=p.y;d.fallElapsed=0;d.fallDuration=Math.max(2,remaining/115);
+    $('dropPlaneIcon').textContent='🪂';$('dropPlaneIcon').className='drop-plane parachute-open';
     $('dropChute').textContent='PARACHUTE OUVERT';$('dropChute').disabled=true;$('dropStatus').textContent='PARACHUTE OUVERT · AJUSTE TON POINT D’ARRIVÉE SUR LA CARTE';
   }
   function safeDropLanding(x,y){
@@ -4671,11 +4678,11 @@ body:not(.zm-playing) #tswap {
       d.elapsed+=dt;const pos=dropPlanePosition();p.x=pos.x;p.y=pos.y;p.a=Math.atan2(d.planeEndY-d.planeStartY,d.planeEndX-d.planeStartX);
       if(d.elapsed>=d.planeDuration)startDrop();
     }else{
-      d.fallElapsed+=dt;const progress=Math.min(1,d.fallElapsed/d.fallDuration),ease=d.parachute?progress:progress*progress;
-      p.x=d.fromX+(d.targetX-d.fromX)*ease;p.y=d.fromY+(d.targetY-d.fromY)*ease;
-      if(d.stage==='fall'&&progress>=.82){deployDropChute();}
+      d.fallElapsed+=dt;const progress=Math.min(1,d.fallElapsed/d.fallDuration);
+      p.x=d.fromX+(d.targetX-d.fromX)*progress;p.y=d.fromY+(d.targetY-d.fromY)*progress;
+      if(d.stage==='fall'&&progress>=.78){deployDropChute();}
       if(progress>=1){
-        const landing=safeDropLanding(d.targetX,d.targetY);p.x=landing.x;p.y=landing.y;collide(p);dropPhase=null;$('dropIntro').hidden=true;$('dropChute').disabled=false;
+        const landing=safeDropLanding(d.targetX,d.targetY);p.x=landing.x;p.y=landing.y;collide(p);dropPhase=null;$('dropIntro').hidden=true;$('dropChute').disabled=false;$('dropPlaneIcon').className='drop-plane';$('dropPlaneIcon').textContent='✈';
         if(ONLINE){NET.sendT=0;netStep(.07);}
         toast('Atterrissage effectué · bonne mission !');
       }
