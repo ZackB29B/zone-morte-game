@@ -207,6 +207,28 @@ app.post("/api/auth/logout", (req, res) => {
   res.json({ ok: true });
 });
 
+// Heartbeat de présence : le serveur vérifie le cookie de session, jamais un pseudo fourni par le navigateur.
+app.post("/api/presence/heartbeat", async (req, res) => {
+  try {
+    const username = currentUser(req);
+    if (!username) return res.status(401).json({ error: "Non connecté." });
+    const usernameKey = String(username).toLowerCase();
+    const seenAt = new Date().toISOString();
+    if (useSupabase) {
+      await supabaseRequest("zm_users", { method: "PATCH", query: `?username_key=eq.${encodeURIComponent(usernameKey)}`, prefer: "return=minimal", body: { last_seen_at: seenAt } });
+    } else {
+      const user = users.get(usernameKey);
+      if (!user) return res.status(404).json({ error: "Compte introuvable." });
+      user.lastSeenAt = seenAt;
+      await persistUsers();
+    }
+    res.json({ ok: true, lastSeenAt: seenAt });
+  } catch (error) {
+    console.error("Erreur heartbeat présence:", error);
+    res.status(500).json({ error: "Impossible de mettre à jour la présence." });
+  }
+});
+
 
 // --- Administration sécurisée : les actions sensibles sont toujours validées côté serveur.
 const ADMIN_USERNAME = String(process.env.ADMIN_USERNAME || "ZackB29B").trim().toLowerCase();
@@ -233,9 +255,9 @@ function revokeUserSessions(username) {
 }
 async function listAllUsers() {
   if (!useSupabase) return [...users.values()];
-  const rows = await supabaseRequest("zm_users", { query: "?select=username,username_key,data&order=username.asc&limit=1000" });
+  const rows = await supabaseRequest("zm_users", { query: "?select=username,username_key,data,last_seen_at&order=username.asc&limit=1000" });
   return (Array.isArray(rows) ? rows : []).map(row => ({
-    username: row.username, usernameKey: String(row.username_key || row.username || "").toLowerCase(), data: row.data || {}
+    username: row.username, usernameKey: String(row.username_key || row.username || "").toLowerCase(), data: row.data || {}, lastSeenAt: row.last_seen_at || null
   }));
 }
 app.get("/api/admin/me", (req, res) => res.json({ isAdmin: isAdminRequest(req) }));
@@ -243,12 +265,13 @@ app.get("/api/admin/users", async (req, res) => {
   try {
     if (!requireAdmin(req, res)) return;
     const all = await listAllUsers();
-    const onlineKeys = new Set([...activeAccountSockets.keys()]);
+    const now = Date.now();
     const result = all.map(user => {
       const data = user.data || {};
+      const seenAt = Date.parse(user.lastSeenAt || "");
       return {
         username: user.username,
-        online: onlineKeys.has(String(user.usernameKey || user.username || "").toLowerCase()),
+        online: Number.isFinite(seenAt) && seenAt <= now + 30000 && now - seenAt <= 35000,
         xp: Math.max(0, Number(data.xp) || 0), games: Math.max(0, Number(data.games) || 0),
         wins: Math.max(0, Number(data.wins) || 0),
         weapons: Object.keys(data.unlocked || {}).filter(id => data.unlocked[id] && ADMIN_WEAPONS.has(id))
