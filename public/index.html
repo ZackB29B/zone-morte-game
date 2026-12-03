@@ -81,6 +81,20 @@
 
   /* Fond noir opaque derrière connexion, inscription et lobby */
   #auth.screen, #lobby.screen { background: #000 !important; }
+  #settingsPanel { display:grid; gap:14px; padding:16px; border:1px solid var(--steel); background:rgba(20,25,28,.72); }
+  #settingsPanel .setting-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  #settingsPanel .setting { display:grid; gap:7px; padding:12px; border:1px solid #303a40; background:#101416; }
+  #settingsPanel label { color:var(--bone); font-size:11px; letter-spacing:.08em; }
+  #settingsPanel select, #settingsPanel input[type=range] { width:100%; }
+  #settingsPanel select { background:#151b1e; color:var(--bone); border:1px solid var(--steel); padding:9px; font:inherit; }
+  #settingsPanel input[type=range] { accent-color:var(--brass); }
+  #settingsPanel .bind-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:8px; }
+  #settingsPanel .bind-grid button { width:100%; justify-self:stretch; font-size:18px; padding:5px 8px; letter-spacing:.06em; }
+  #settingsPanel .bind-grid button.waiting { background:var(--ice); }
+  #settingsPanel .setting-check { display:flex; align-items:center; gap:9px; }
+  #settingsPanel .setting-check input { accent-color:var(--brass); width:18px; height:18px; }
+  #settingsPanel .setting-note { color:#9aa7ad; font-size:10px; line-height:1.5; }
+  @media (max-width:640px) { #settingsPanel { padding:10px; } #settingsPanel .setting-grid { grid-template-columns:1fr; } }
   #auth.screen::before, #lobby.screen::before { content: ""; position: fixed; inset: 0; background: #000; z-index: 0; pointer-events: none; }
   #auth.screen > *, #lobby.screen > * { position: relative; z-index: 1; }
   .card { width: min(520px, 100%); display: grid; gap: 22px; }
@@ -1080,6 +1094,7 @@ body:not(.zm-playing) #tswap {
         <button type="button" class="sec" data-n="2">Personnalisation & boutique</button>
         <button type="button" class="sec" data-n="3">Amis & social</button>
         <button type="button" class="sec" data-n="1">Multijoueur</button>
+        <button type="button" class="sec" data-n="4">Réglages</button>
       </nav>
       <div class="cols">
         <section>
@@ -1119,6 +1134,21 @@ body:not(.zm-playing) #tswap {
                 <div class="wide"><button type="button" class="small" id="adminResetPassword">Définir le mot de passe et déconnecter les sessions</button></div></div><p class="admin-msg" id="adminMsg" role="status" aria-live="polite"></p></div>
           <p class="note">La suppression d’un compte est définitive. Le compte administrateur principal est protégé.</p>
             </section>
+          </div>
+          <div id="settingsPanel" hidden>
+            <div><div class="tag">Configuration · WASTELAND</div><h3>Réglages du jeu</h3><p class="note">Les préférences sont enregistrées sur cet appareil et conservées après fermeture du jeu.</p></div>
+            <div class="setting-grid">
+              <div class="setting"><label for="settingQuality">Qualité graphique</label><select id="settingQuality"><option value="low">Basse · performances</option><option value="medium">Moyenne · équilibrée</option><option value="high">Haute</option><option value="ultra">Très haute · appareil puissant</option></select><span class="setting-note">Ajuste la résolution de rendu pour privilégier la fluidité ou la netteté.</span></div>
+              <div class="setting"><label for="settingCamera">Sensibilité caméra · <b id="settingCameraVal">100 %</b></label><input id="settingCamera" type="range" min="40" max="200" step="5"><label for="settingAim">Sensibilité visée · <b id="settingAimVal">100 %</b></label><input id="settingAim" type="range" min="40" max="200" step="5"></div>
+              <div class="setting"><label for="settingMusic">Volume musique · <b id="settingMusicVal">62 %</b></label><input id="settingMusic" type="range" min="0" max="100" step="1"><label for="settingSfx">Volume effets · <b id="settingSfxVal">90 %</b></label><input id="settingSfx" type="range" min="0" max="100" step="1"></div>
+              <div class="setting"><label class="setting-check"><input id="settingMinimap" type="checkbox"> Afficher la mini-carte</label><label for="settingTouchScale">Taille des commandes tactiles · <b id="settingTouchVal">100 %</b></label><input id="settingTouchScale" type="range" min="75" max="135" step="5"><span class="setting-note">Le réglage de taille s’applique aux commandes tactiles compatibles.</span></div>
+            </div>
+            <div class="setting">
+              <h4>Touches PC · AZERTY ou QWERTY</h4><p class="setting-note">Clique sur une touche puis appuie sur la nouvelle touche. Les modifications sont sauvegardées automatiquement.</p>
+              <div class="bind-grid" id="settingBinds"></div>
+              <button type="button" class="sec small" id="settingResetBinds">Rétablir les touches par défaut</button>
+            </div>
+            <p class="note" id="settingsMessage" role="status" aria-live="polite">Réglages enregistrés automatiquement.</p>
           </div>
           <div id="offopts">
             <div class="label">Mode</div>
@@ -1196,11 +1226,25 @@ body:not(.zm-playing) #tswap {
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  const SETTINGS_KEY = 'wasteland.settings.v1';
+  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, aimSensitivity:1, musicVolume:.62, sfxVolume:.9, minimap:true, touchScale:1, keybinds:{up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
+  try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
+  const saveSettings=()=>{try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(_){}};
+  const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
+  const keyMatches=(e,k)=>keyToken(e)===k;
+  function applySettings(){
+    const caps={low:.85,medium:1,high:1.5,ultra:2};dpr=Math.min(window.devicePixelRatio||1,caps[SETTINGS.quality]||1.5);
+    const wrap=$('mmwrap');if(wrap)wrap.hidden=!SETTINGS.minimap;
+    document.documentElement.style.setProperty('--touch-scale',String(Math.max(.75,Math.min(1.35,Number(SETTINGS.touchScale)||1))));
+    if(AUDIO.player)AUDIO.player.volume=Math.max(0,Math.min(1,Number(SETTINGS.musicVolume)||0));
+    if(AUDIO.sfxBus)AUDIO.sfxBus.gain.value=Math.max(0,Math.min(1,Number(SETTINGS.sfxVolume)||0));
+  }
   const cv = $('c'), mm = $('mm'), mctx = mm.getContext('2d'); let ctx = cv.getContext('2d');
   let W = 800, H = 600, dpr = 1;
   function resize() {
     const r = $('stage').getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const caps={low:.85,medium:1,high:1.5,ultra:2};dpr=Math.min(window.devicePixelRatio||1,caps[SETTINGS.quality]||1.5);
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
@@ -1494,7 +1538,7 @@ body:not(.zm-playing) #tswap {
         AUDIO.player.dataset.track = String(AUDIO.track);
         AUDIO.player.loop = true;
         AUDIO.player.preload = 'auto';
-        AUDIO.player.volume = 0.62;
+        AUDIO.player.volume = Math.max(0,Math.min(1,Number(SETTINGS.musicVolume)||0));
       }
       const wantedTrack = Math.max(0, Math.min(AUDIO.track, LOBBY_TRACKS.length - 1));
       if (AUDIO.player.dataset.track !== String(wantedTrack)) {
@@ -1514,7 +1558,7 @@ body:not(.zm-playing) #tswap {
           AUDIO.ctx = new AC(); AUDIO.master = AUDIO.ctx.createGain();
           AUDIO.master.gain.value = .82; AUDIO.master.connect(AUDIO.ctx.destination);
           AUDIO.musicBus = AUDIO.ctx.createGain(); AUDIO.musicBus.gain.value = .72; AUDIO.musicBus.connect(AUDIO.master);
-          AUDIO.sfxBus = AUDIO.ctx.createGain(); AUDIO.sfxBus.gain.value = .9; AUDIO.sfxBus.connect(AUDIO.master);
+          AUDIO.sfxBus = AUDIO.ctx.createGain(); AUDIO.sfxBus.gain.value = Math.max(0,Math.min(1,Number(SETTINGS.sfxVolume)||0)); AUDIO.sfxBus.connect(AUDIO.master);
         }
       }
       if (AUDIO.ctx && AUDIO.ctx.state === 'suspended') AUDIO.ctx.resume().catch(() => {});
@@ -3116,32 +3160,32 @@ body:not(.zm-playing) #tswap {
   const isTyping = t => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   // Z Q S D suivent la lettre écrite sur la touche (clavier AZERTY), les flèches marchent aussi
   function moveDir(e) {
-    switch (e.key) {
-      case 'ArrowUp': return 'up'; case 'ArrowDown': return 'down'; case 'ArrowLeft': return 'left'; case 'ArrowRight': return 'right';
-    }
-    switch ((e.key || '').toLowerCase()) { case 'z': return 'up'; case 's': return 'down'; case 'q': return 'left'; case 'd': return 'right'; }
+    for(const dir of ['up','down','left','right'])if(keyMatches(e,SETTINGS.keybinds[dir]))return dir;
+    switch (e.key) { case 'ArrowUp': return 'up'; case 'ArrowDown': return 'down'; case 'ArrowLeft': return 'left'; case 'ArrowRight': return 'right'; }
     return null;
   }
+  const PRESSED_KEYS=new Set();
   addEventListener('keydown', e => {
     if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    PRESSED_KEYS.add(keyToken(e));
     const d = moveDir(e);
     if (d) { MV[d] = true; e.preventDefault(); return; }
     if (e.code === 'Space') e.preventDefault();
     KEYS[e.code] = true;
     if (G.state !== 'play' || G.over) return;
-    if (e.code === 'KeyR') reload(P());
-    if (e.code === 'KeyF') knife();
-    if (e.code === 'KeyE') { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); }
-    if (e.code === 'KeyA') { e.preventDefault(); dropWeapon(P()); }
-    if (/^Digit[1-6]$/.test(e.code)) { const k = ownedWeaponIds(P())[Number(e.code.slice(-1)) - 1]; if (k) switchTo(P(), k); }
+    if (keyMatches(e,SETTINGS.keybinds.reload)) reload(P());
+    if (keyMatches(e,SETTINGS.keybinds.knife)) knife();
+    if (keyMatches(e,SETTINGS.keybinds.interact)) { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); }
+    if (keyMatches(e,SETTINGS.keybinds.drop)) { e.preventDefault(); dropWeapon(P()); }
+    for(let wi=1;wi<=6;wi++)if(keyMatches(e,SETTINGS.keybinds['weapon'+wi])){const k=ownedWeaponIds(P())[wi-1];if(k)switchTo(P(),k);break;}
   });
-  addEventListener('keyup', e => { const d = moveDir(e); if (d) MV[d] = false; KEYS[e.code] = false; });
-  addEventListener('blur', () => { clearKeys(); M.down = false; });
+  addEventListener('keyup', e => { const d = moveDir(e); if (d) MV[d] = false; KEYS[e.code] = false; PRESSED_KEYS.delete(keyToken(e)); });
+  addEventListener('blur', () => { clearKeys(); PRESSED_KEYS.clear(); M.down = false; });
   addEventListener('focusin', e => { if (isTyping(e.target)) clearKeys(); });
   const T = { move: null, aim: null, look: null, fire: false }, SR = 55;
   let LOOKSIDE = 'left'; try { LOOKSIDE = localStorage.getItem('zm3dLook') || 'left'; } catch (_) {}
   const is3 = () => !!(window.ZM3D && ZM3D.on);
-  function look3(dx, dy) { ents[0].a += dx; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - dy)); }
+  function look3(dx, dy) { ents[0].a += dx * SETTINGS.cameraSensitivity; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - dy * SETTINGS.cameraSensitivity)); }
   let touchMode = false;
   function setTouch() { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); } }
   function setMode(b) {
@@ -3321,7 +3365,7 @@ body:not(.zm-playing) #tswap {
       if (MV.down) my += 1;
       if (MV.left) mx -= 1;
       if (MV.right) mx += 1;
-      let l = Math.hypot(mx, my) || 1, sp = p.downed ? 58 : ((KEYS.ShiftLeft || KEYS.ShiftRight) ? 300 : 215);
+      let l = Math.hypot(mx, my) || 1, sp = p.downed ? 58 : (PRESSED_KEYS.has(SETTINGS.keybinds.sprint) ? 300 : 215);
       if (T.move) { mx = T.move.dx; my = T.move.dy; const m = Math.hypot(mx, my); l = 1; sp = m > 1.7 ? 300 : 215; if (m > 1) { mx /= m; my /= m; } if (m < .1) { mx = 0; my = 0; } }
       if (window.ZM3D && ZM3D.on) { const fw = -my, rt = mx, ca = Math.cos(p.a), sa = Math.sin(p.a); mx = fw * ca - rt * sa; my = fw * sa + rt * ca; }
       const wantSprint = sp > 250 && (mx !== 0 || my !== 0);
@@ -3331,7 +3375,7 @@ body:not(.zm-playing) #tswap {
       p.sprint = sp > 250 && (mx !== 0 || my !== 0); p.noisy = p.sprint;
       p.x += mx / l * sp * dt; p.y += my / l * sp * dt; collide(p); p.sprint = false; useStairs(p);
       if (is3() && touchMode && !p.downed && T.fire) fire(p);
-      if (!p.downed && T.aim) { const m = Math.hypot(T.aim.dx, T.aim.dy); if (m > .15) { if (window.ZM3D && ZM3D.on) p.a += T.aim.dx * 3.2 * dt; else p.a = Math.atan2(T.aim.dy, T.aim.dx); } if (window.ZM3D && ZM3D.on ? T.aim.dy < -.4 : m > .4) fire(p); }
+      if (!p.downed && T.aim) { const m = Math.hypot(T.aim.dx, T.aim.dy); if (m > .15) { if (window.ZM3D && ZM3D.on) p.a += T.aim.dx * 3.2 * dt * SETTINGS.aimSensitivity; else p.a = Math.atan2(T.aim.dy, T.aim.dx); } if (window.ZM3D && ZM3D.on ? T.aim.dy < -.4 : m > .4) fire(p); }
       else if (!touchMode && !p.downed) { if (!(window.ZM3D && ZM3D.on)) p.a = Math.atan2(M.y - H / 2, M.x - W / 2);
       if (M.down) fire(p); }
       for (let i = loot.length - 1; i >= 0; i--) {
@@ -4399,6 +4443,21 @@ body:not(.zm-playing) #tswap {
   });
 
   let LOBBY_TAB = SAVE.online ? 'online' : 'offline';
+  const BIND_LABELS={up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6'};
+  let waitingBind=null;
+  function bindText(value){return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
+  function renderSettings(){
+    $('settingQuality').value=SETTINGS.quality;
+    $('settingCamera').value=Math.round(SETTINGS.cameraSensitivity*100);$('settingCameraVal').textContent=$('settingCamera').value+' %';
+    $('settingAim').value=Math.round(SETTINGS.aimSensitivity*100);$('settingAimVal').textContent=$('settingAim').value+' %';
+    $('settingMusic').value=Math.round(SETTINGS.musicVolume*100);$('settingMusicVal').textContent=$('settingMusic').value+' %';
+    $('settingSfx').value=Math.round(SETTINGS.sfxVolume*100);$('settingSfxVal').textContent=$('settingSfx').value+' %';
+    $('settingMinimap').checked=!!SETTINGS.minimap;
+    $('settingTouchScale').value=Math.round(SETTINGS.touchScale*100);$('settingTouchVal').textContent=$('settingTouchScale').value+' %';
+    $('settingBinds').innerHTML=Object.entries(BIND_LABELS).map(([id,label])=>'<button type="button" class="sec" data-bind="'+id+'"><small>'+label+'</small><b>'+bindText(SETTINGS.keybinds[id])+'</b></button>').join('');
+    applySettings();
+  }
+  function saveAndRenderSettings(){saveSettings();renderSettings();$('settingsMessage').textContent='Réglages enregistrés automatiquement.';}
   function renderLobby() {
     const s = SAVE;
     const lvl=playerLevel(), nextXp=levelFloorXp(lvl+1), baseXp=levelFloorXp(lvl), progress=Math.max(0,Math.min(100,(s.xp-baseXp)/Math.max(1,nextXp-baseXp)*100));
@@ -4436,15 +4495,17 @@ body:not(.zm-playing) #tswap {
       const tab = ({'0':'offline','1':'online','2':'shop','3':'social'})[b.dataset.n];
       b.setAttribute('aria-pressed', String(tab === LOBBY_TAB));
     });
-    const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social';
+    const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social', inSettings=LOBBY_TAB==='settings';
     $('adminPanel').hidden = !inSocial || !ADMIN_UI.allowed;
+    $('settingsPanel').hidden=!inSettings;
+    if(inSettings)renderSettings();
     $('shopPanel').hidden = !inShop;
     $('socialPanel').hidden = !inSocial;
     $('socialLogin').hidden = !!AUTH.user;
     $('socialContent').hidden = !AUTH.user;
-    $('offopts').hidden = inShop || inOnline || inSocial;
-    $('onl').hidden = inShop || inSocial || !inOnline;
-    $('play').hidden = inShop || inOnline || inSocial;
+    $('offopts').hidden = inShop || inOnline || inSocial || inSettings;
+    $('onl').hidden = inShop || inSocial || inSettings || !inOnline;
+    $('play').hidden = inShop || inOnline || inSocial || inSettings;
     if (inSocial && ADMIN_UI.allowed) loadAdminUsers();
     if (inSocial) renderSocialMusic();
     if (inSocial && AUTH.user) loadSocial();
@@ -4483,6 +4544,7 @@ body:not(.zm-playing) #tswap {
     const n=b.dataset.n;
     if(n==='2') LOBBY_TAB='shop';
     else if(n==='3') LOBBY_TAB='social';
+    else if(n==='4') LOBBY_TAB='settings';
     else { SAVE.online=n==='1'; LOBBY_TAB=SAVE.online?'online':'offline'; persist(); }
     renderLobby();
   });
@@ -4524,6 +4586,16 @@ body:not(.zm-playing) #tswap {
     try { await api('/api/social/respond', { username: (accept || decline).dataset[accept ? 'socialAccept' : 'socialDecline'], accept: !!accept }); await loadSocial(); }
     catch (err) { $('socialMsg').textContent = err.message; }
   });
+  $('settingQuality').addEventListener('change',e=>{SETTINGS.quality=e.target.value;saveAndRenderSettings();resize();});
+  $('settingCamera').addEventListener('input',e=>{SETTINGS.cameraSensitivity=Number(e.target.value)/100;$('settingCameraVal').textContent=e.target.value+' %';saveSettings();});
+  $('settingAim').addEventListener('input',e=>{SETTINGS.aimSensitivity=Number(e.target.value)/100;$('settingAimVal').textContent=e.target.value+' %';saveSettings();});
+  $('settingMusic').addEventListener('input',e=>{SETTINGS.musicVolume=Number(e.target.value)/100;$('settingMusicVal').textContent=e.target.value+' %';applySettings();saveSettings();});
+  $('settingSfx').addEventListener('input',e=>{SETTINGS.sfxVolume=Number(e.target.value)/100;$('settingSfxVal').textContent=e.target.value+' %';applySettings();saveSettings();});
+  $('settingMinimap').addEventListener('change',e=>{SETTINGS.minimap=e.target.checked;applySettings();saveSettings();});
+  $('settingTouchScale').addEventListener('input',e=>{SETTINGS.touchScale=Number(e.target.value)/100;$('settingTouchVal').textContent=e.target.value+' %';applySettings();saveSettings();});
+  $('settingBinds').addEventListener('click',e=>{const b=e.target.closest('[data-bind]');if(!b)return;waitingBind=b.dataset.bind;b.classList.add('waiting');b.textContent=BIND_LABELS[waitingBind]+' · appuie sur une touche…';$('settingsMessage').textContent='Appuie sur la touche à utiliser, ou Échap pour annuler.';});
+  addEventListener('keydown',e=>{if(!waitingBind)return;e.preventDefault();e.stopImmediatePropagation();const id=waitingBind;waitingBind=null;if(e.key==='Escape'){renderSettings();$('settingsMessage').textContent='Modification annulée.';return;}SETTINGS.keybinds[id]=keyToken(e);saveAndRenderSettings();$('settingsMessage').textContent=BIND_LABELS[id]+' : '+bindText(SETTINGS.keybinds[id]);},true);
+  $('settingResetBinds').addEventListener('click',()=>{SETTINGS.keybinds={...DEFAULT_SETTINGS.keybinds};saveAndRenderSettings();$('settingsMessage').textContent='Touches par défaut rétablies.';});
   $('modes').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { SAVE.mode = b.dataset.m; persist(); renderLobby(); } });
   $('maps').addEventListener('click', e => {
     const b = e.target.closest('[data-map]');
