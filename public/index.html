@@ -2091,16 +2091,14 @@ body:not(.zm-playing) #tswap {
     const b = e.lv ? blds[e.bi] : blds.find(bb => bb.st && insideB(e, bb)), s = b && b.st;
     if (!s || !(e.x > s.x && e.x < s.x + s.w && e.y > s.y && e.y < s.y + s.h)) return;
     const u = (e.x - s.x) / s.w;
-    // La descente peut être prise dès le haut de la volée : inutile d'aller
-    // jusqu'à l'extrémité basse. On replace le joueur au seuil opposé pour
-    // éviter un changement d'étage répété tant qu'il reste dans l'escalier.
-    if (!e.lv && u > .5) {
+    // Retour au fonctionnement normal : il faut parcourir toute la volée.
+    if (!e.lv && u > .96) {
       e.lv = 1; e.bi = blds.indexOf(b);
-      e.x = s.x + s.w * .82;
+      e.x = s.x + s.w * .08;
       toast('Étage');
-    } else if (e.lv && u < .78) {
+    } else if (e.lv && u < .04) {
       e.lv = 0; e.bi = -1;
-      e.x = s.x + s.w * .18;
+      e.x = s.x + s.w * .92;
       toast('Rez-de-chaussée');
     }
   }
@@ -2496,6 +2494,26 @@ body:not(.zm-playing) #tswap {
         else {
           const l = e.x - o.x, r = o.x + o.w - e.x, t = e.y - o.y, b = o.y + o.h - e.y, m = Math.min(l, r, t, b);
           if (m === l) e.x = o.x - e.r; else if (m === r) e.x = o.x + o.w + e.r; else if (m === t) e.y = o.y - e.r; else e.y = o.y + o.h + e.r;
+        }
+      }
+    }
+    // Garde-fous invisibles : empêchent de couper par le côté de l'escalier.
+    for (const bl of blds) {
+      const st = bl.st;
+      if (!st || (e.lv ? bl !== blds[e.bi] : !insideB(e, bl))) continue;
+      for (const wall of [
+        { x: st.x, y: st.y - 12, w: st.w, h: 12 },
+        { x: st.x, y: st.y + st.h, w: st.w, h: 12 }
+      ]) {
+        const cx = clamp(e.x, wall.x, wall.x + wall.w);
+        const cy = clamp(e.y, wall.y, wall.y + wall.h);
+        const dx = e.x - cx, dy = e.y - cy, d2 = dx * dx + dy * dy;
+        if (d2 < e.r * e.r) {
+          if (d2 > .0001) {
+            const d = Math.sqrt(d2), push = e.r - d;
+            e.x += dx / d * push; e.y += dy / d * push;
+          } else if (e.y < wall.y + wall.h / 2) e.y = wall.y - e.r;
+          else e.y = wall.y + wall.h + e.r;
         }
       }
     }
