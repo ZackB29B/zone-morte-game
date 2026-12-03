@@ -2441,12 +2441,12 @@ body:not(.zm-playing) #tswap {
     }
     if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 6; }
     if (!ONLINE && SAVE.mode === 'domination') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.domScore = [0,0]; G.domPoints = ['A','B','C'].map(name => { const pt = freePoint(); return { name, x:pt.x, y:pt.y, lv:0, bi:-1, owner:-1, progress:0, team:-1 }; }); }
-    if (!ONLINE && SAVE.mode === 'convoy') { ents[0].teamId=0; for(const e of ents.slice(1))e.teamId=1; const start={x:ents[0].x,y:ents[0].y,lv:ents[0].lv||0,bi:ents[0].bi??-1}; let end=freePoint(), tries=0; while(Math.hypot(end.x-start.x,end.y-start.y)<Math.min(MAP.w,MAP.h)*.4&&tries++<80)end=freePoint(); G.convoy={start,end,x:start.x,y:start.y,progress:0,length:Math.hypot(end.x-start.x,end.y-start.y),paused:false}; }
+    if (!ONLINE && SAVE.mode === 'convoy') { ents[0].teamId=0; for(const e of ents.slice(1))e.teamId=1; const start={x:ents[0].x,y:ents[0].y,lv:ents[0].lv||0,bi:ents[0].bi??-1}; let end=freePoint(), tries=0; while(Math.hypot(end.x-start.x,end.y-start.y)<MAP*.4&&tries++<80)end=freePoint(); G.convoy={start,end,x:start.x,y:start.y,progress:0,length:Math.hypot(end.x-start.x,end.y-start.y),paused:false}; }
     if (!ONLINE && SAVE.mode === 'ctf') {
       ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1;
       const home0 = { x:ents[0].x, y:ents[0].y, lv:ents[0].lv||0, bi:ents[0].bi??-1 };
       let home1 = freePoint(), tries = 0;
-      while (Math.hypot(home1.x-home0.x,home1.y-home0.y) < Math.min(MAP.w,MAP.h)*.42 && tries++ < 80) home1 = freePoint();
+      while (Math.hypot(home1.x-home0.x,home1.y-home0.y) < MAP*.42 && tries++ < 80) home1 = freePoint();
       G.ctf = { score:[0,0], target:3, flags:[{team:0,home:home0,x:home0.x,y:home0.y,lv:home0.lv,bi:home0.bi,carrier:null,dropped:false},{team:1,home:home1,x:home1.x,y:home1.y,lv:home1.lv,bi:home1.bi,carrier:null,dropped:false}] };
     }
     loot = [];
