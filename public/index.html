@@ -2497,26 +2497,7 @@ body:not(.zm-playing) #tswap {
         }
       }
     }
-    // Garde-fous invisibles : empêchent de couper par le côté de l'escalier.
-    for (const bl of blds) {
-      const st = bl.st;
-      if (!st || (e.lv ? bl !== blds[e.bi] : !insideB(e, bl))) continue;
-      for (const wall of [
-        { x: st.x, y: st.y - 12, w: st.w, h: 12 },
-        { x: st.x, y: st.y + st.h, w: st.w, h: 12 }
-      ]) {
-        const cx = clamp(e.x, wall.x, wall.x + wall.w);
-        const cy = clamp(e.y, wall.y, wall.y + wall.h);
-        const dx = e.x - cx, dy = e.y - cy, d2 = dx * dx + dy * dy;
-        if (d2 < e.r * e.r) {
-          if (d2 > .0001) {
-            const d = Math.sqrt(d2), push = e.r - d;
-            e.x += dx / d * push; e.y += dy / d * push;
-          } else if (e.y < wall.y + wall.h / 2) e.y = wall.y - e.r;
-          else e.y = wall.y + wall.h + e.r;
-        }
-      }
-    }
+    // Aucun mur invisible autour des escaliers : le joueur peut longer leur bord.
   }
 
   function los(a, b) {
