@@ -2653,7 +2653,10 @@ body:not(.zm-playing) #tswap {
     } else if (alive === 1 && ents[0].alive && !(!ONLINE && SAVE.mode === 'confirmed')) { beginKillcam(by, e); endGame(true); }
   }
   function endGame(win) {
-    if (G.over) return; G.over = true; G.win = win; G.endT = killReplay ? (KC_DURATION / 1000 + .35) : (win ? .8 : 1.2); if (win) G.place = 1;
+    if (G.over) return;
+    if (document.pointerLockElement && document.exitPointerLock) document.exitPointerLock();
+    M.down = false; if (window.ZM3D) ZM3D.ads = false;
+    G.over = true; G.win = win; G.endT = killReplay ? (KC_DURATION / 1000 + .35) : (win ? .8 : 1.2); if (win) G.place = 1;
     SAVE.games++; if (win) SAVE.wins++; SAVE.kills += ents[0].kills;
     challengeAdvance('games',1); if(win) challengeAdvance('wins',1);
     const place = Math.max(1, G.place || (win ? 1 : N));
@@ -4658,7 +4661,7 @@ body:not(.zm-playing) #tswap {
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) { M.down = false; if (window.ZM3D) ZM3D.ads = false; } });
   document.addEventListener('wheel', e => { if (locked() && G.state === 'play' && !G.over) cycleW(e.deltaY > 0 ? 1 : -1); }, { passive: true });
   document.addEventListener('mousemove', e => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && document.pointerLockElement) { const ss = ZM3D.sens || 1; ents[0].a += e.movementX * .0024 * ss; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - e.movementY * .0022 * ss)); } });
-  $('stage').addEventListener('click', () => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && !document.pointerLockElement && $('stage').requestPointerLock) $('stage').requestPointerLock(); });
+  $('stage').addEventListener('click', () => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && !G.over && !document.pointerLockElement && $('stage').requestPointerLock) $('stage').requestPointerLock(); });
   (function bootCinematic() {
     const el = $('bootIntro'); if (!el) return;
     const stop = startBriScene($('bootScene'), '#d4a537', 'br'), t0 = performance.now(); let closed = false;
