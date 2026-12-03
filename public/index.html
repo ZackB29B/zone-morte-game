@@ -4101,6 +4101,9 @@ body:not(.zm-playing) #tswap {
   }
   // ---- compte (pseudo + mot de passe, géré par le serveur : /api/auth/*)
   const AUTH = { user: null, reg: false, busy: false };
+  async function sendPresenceHeartbeat() { if (!AUTH.user) return; try { await api('/api/presence/heartbeat', {}); } catch (_) {} }
+  setInterval(sendPresenceHeartbeat, 10000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sendPresenceHeartbeat(); });
   async function api(path, body) {
     const r = await fetch(path, body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin' });
     let j = {}; try { j = await r.json(); } catch (_) {}
@@ -4141,7 +4144,7 @@ body:not(.zm-playing) #tswap {
         }
       } catch (_) {}
     }
-    try { const me = await api('/api/auth/me'); AUTH.user = me.username; await loadUserData(); showLobby(); }
+    try { const me = await api('/api/auth/me'); AUTH.user = me.username; sendPresenceHeartbeat(); await loadUserData(); showLobby(); }
     catch (e) { AUTH.user = null; showAuth(e.status !== 401); }
   }
   $('tlogin').addEventListener('click', () => authMode(false));
@@ -4158,7 +4161,7 @@ body:not(.zm-playing) #tswap {
     AUTH.busy = true; $('asubmit').disabled = true;
     try {
       const r = await api(AUTH.reg ? '/api/auth/register' : '/api/auth/login', AUTH.reg ? { username, password, confirmPassword } : { username, password });
-      AUTH.user = r.username; $('apass').value = ''; $('aconf').value = ''; await loadUserData(); showLobby();
+      AUTH.user = r.username; sendPresenceHeartbeat(); $('apass').value = ''; $('aconf').value = ''; await loadUserData(); showLobby();
     } catch (e) { $('aerr').textContent = e.message === 'Failed to fetch' ? 'Serveur injoignable.' : e.message; }
     finally { AUTH.busy = false; $('asubmit').disabled = false; }
   });
@@ -4262,6 +4265,7 @@ body:not(.zm-playing) #tswap {
   $('adminSearch').addEventListener('input', renderAdminUsers);
   $('adminFilter').addEventListener('change', renderAdminUsers);
   $('adminRefresh').addEventListener('click', loadAdminUsers);
+  setInterval(() => { if (ADMIN_UI.allowed && LOBBY_TAB === 'social') loadAdminUsers(); }, 10000);
   $('adminSetXp').addEventListener('click', async () => {
     const username=$('adminTarget').value.trim(), xp=Number($('adminXp').value);
     if(!username || !Number.isSafeInteger(xp) || xp<0 || xp>100000000){$('adminMsg').textContent='Vérifie le pseudo et la valeur XP.';return;}
