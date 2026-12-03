@@ -134,6 +134,8 @@
   body.touch #tbtns { display: flex; left: auto; right: 12px; transform: none; gap: 6px; }
   body.touch #grenadeHud { left: 8px !important; right: auto !important; transform: none !important; bottom: 16px !important; gap: 4px !important; }
   body.touch #tbtns .tb { font-size: 13px; padding: 8px 7px; }
+  body.touch #tbtns { transform:scale(var(--touch-scale,1)); transform-origin:bottom right; }
+  body.touch #grenadeHud { transform:scale(var(--touch-scale,1)) !important; transform-origin:bottom left; }
   body.touch #tdrop { border-color: #8b6262; }
   
   body.touch .touchhint { display: block; }
@@ -3181,7 +3183,7 @@ body:not(.zm-playing) #tswap {
   });
   addEventListener('keyup', e => { const d = moveDir(e); if (d) MV[d] = false; KEYS[e.code] = false; PRESSED_KEYS.delete(keyToken(e)); });
   addEventListener('blur', () => { clearKeys(); PRESSED_KEYS.clear(); M.down = false; });
-  addEventListener('focusin', e => { if (isTyping(e.target)) clearKeys(); });
+  addEventListener('focusin', e => { if (isTyping(e.target)) { clearKeys(); PRESSED_KEYS.clear(); } });
   const T = { move: null, aim: null, look: null, fire: false }, SR = 55;
   let LOOKSIDE = 'left'; try { LOOKSIDE = localStorage.getItem('zm3dLook') || 'left'; } catch (_) {}
   const is3 = () => !!(window.ZM3D && ZM3D.on);
@@ -3190,7 +3192,7 @@ body:not(.zm-playing) #tswap {
   function setTouch() { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); } }
   function setMode(b) {
     touchMode = b; document.body.classList.toggle('touch', b);
-    T.move = null; T.aim = null; T.look = null; T.fire = false; M.down = false; clearKeys();
+    T.move = null; T.aim = null; T.look = null; T.fire = false; M.down = false; clearKeys(); PRESSED_KEYS.clear();
   }
   function stick(s, x, y) {
     let dx = x - s.ox, dy = y - s.oy; const d = Math.hypot(dx, dy);
@@ -4492,7 +4494,7 @@ body:not(.zm-playing) #tswap {
     $('dnote').textContent = DIFF[s.diff].n + ' : ' + DIFF[s.diff].desc;
     $('playSum').textContent = (MODES[s.mode] ? MODES[s.mode].n : '') + ' · ' + DIFF[s.diff].n + (s.mode === 'train' ? ' · ' + (THEMES[s.map] ? THEMES[s.map].n : '') : '');
     document.querySelectorAll('#lobby .lobby-nav [data-n]').forEach(b => {
-      const tab = ({'0':'offline','1':'online','2':'shop','3':'social'})[b.dataset.n];
+      const tab = ({'0':'offline','1':'online','2':'shop','3':'social','4':'settings'})[b.dataset.n];
       b.setAttribute('aria-pressed', String(tab === LOBBY_TAB));
     });
     const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social', inSettings=LOBBY_TAB==='settings';
@@ -4881,7 +4883,7 @@ body:not(.zm-playing) #tswap {
   document.addEventListener('contextmenu', e => { if (is3() && !touchMode) e.preventDefault(); });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) { M.down = false; if (window.ZM3D) ZM3D.ads = false; } });
   document.addEventListener('wheel', e => { if (locked() && G.state === 'play' && !G.over) cycleW(e.deltaY > 0 ? 1 : -1); }, { passive: true });
-  document.addEventListener('mousemove', e => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && document.pointerLockElement) { const ss = ZM3D.sens || 1; ents[0].a += e.movementX * .0024 * ss; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - e.movementY * .0022 * ss)); } });
+  document.addEventListener('mousemove', e => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && document.pointerLockElement) { const ss = (ZM3D.sens || 1) * SETTINGS.cameraSensitivity; ents[0].a += e.movementX * .0024 * ss; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - e.movementY * .0022 * ss)); } });
   $('stage').addEventListener('click', () => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && !G.over && !document.pointerLockElement && $('stage').requestPointerLock) $('stage').requestPointerLock(); });
   (function bootCinematic() {
     const el = $('bootIntro'); if (!el) return;
