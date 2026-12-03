@@ -123,28 +123,51 @@ module.exports = function attachOnline(io, opts = {}) {
     if (queue.length) qBroadcast();
     const now = Date.now();
     for (const m of matches.values()) {
-      if (m.over || m.mode !== "domination" || !m.objective || !Array.isArray(m.objective.points)) continue;
-      const dt = Math.min(1, Math.max(0, (now - (m.objective.lastTick || now)) / 1000));
-      m.objective.lastTick = now;
-      for (const point of m.objective.points) {
-        const nearby = [...m.players.values()].filter(p => !p.left && p.alive && p.x !== null && p.lv === point.lv && (!p.lv || p.bi === point.bi) && Math.hypot(p.x-point.x,p.y-point.y) < 105);
-        const teams = [...new Set(nearby.map(p => p.teamId).filter(Number.isInteger))];
-        if (teams.length === 1) {
-          const team = teams[0];
-          if (point.owner !== team) {
-            point.team = team; point.progress = Math.min(1, point.progress + dt / 7);
-            if (point.progress >= 1) { point.owner = team; point.progress = 0; }
-          }
-        } else if (teams.length > 1) point.progress = Math.max(0, point.progress - dt * .12);
+      if (m.over) continue;
+      if (m.mode === "domination" && m.objective && Array.isArray(m.objective.points)) {
+        const dt = Math.min(1, Math.max(0, (now - (m.objective.lastTick || now)) / 1000));
+        m.objective.lastTick = now;
+        for (const point of m.objective.points) {
+          const nearby = [...m.players.values()].filter(p => !p.left && p.alive && p.x !== null && p.lv === point.lv && (!p.lv || p.bi === point.bi) && Math.hypot(p.x-point.x,p.y-point.y) < 105);
+          const teams = [...new Set(nearby.map(p => p.teamId).filter(Number.isInteger))];
+          if (teams.length === 1) {
+            const team = teams[0];
+            if (point.owner !== team) { point.team = team; point.progress = Math.min(1, point.progress + dt / 7); if (point.progress >= 1) { point.owner = team; point.progress = 0; } }
+          } else if (teams.length > 1) point.progress = Math.max(0, point.progress - dt * .12);
+        }
+        const owned = [0,1].map(team => m.objective.points.filter(p => p.owner === team).length);
+        m.objective.scores[0] = Math.min(100, m.objective.scores[0] + owned[0] * dt * 2.5);
+        m.objective.scores[1] = Math.min(100, m.objective.scores[1] + owned[1] * dt * 2.5);
+        io.to(m.room).emit("objective-state", { mode:"domination", points:m.objective.points, scores:m.objective.scores });
+        const winnerTeam = m.objective.scores[0] >= 100 ? 0 : m.objective.scores[1] >= 100 ? 1 : null;
+        if (winnerTeam !== null) { m.over = true; io.to(m.room).emit("match-end", { w:null, team:winnerTeam, reason:"domination-score" }); const timer=setTimeout(()=>matches.delete(m.id),60000); if(timer.unref)timer.unref(); }
       }
-      const owned = [0,1].map(team => m.objective.points.filter(p => p.owner === team).length);
-      m.objective.scores[0] = Math.min(100, m.objective.scores[0] + owned[0] * dt * 2.5);
-      m.objective.scores[1] = Math.min(100, m.objective.scores[1] + owned[1] * dt * 2.5);
-      io.to(m.room).emit("objective-state", { mode:"domination", points:m.objective.points, scores:m.objective.scores });
-      const winnerTeam = m.objective.scores[0] >= 100 ? 0 : m.objective.scores[1] >= 100 ? 1 : null;
-      if (winnerTeam !== null) {
-        m.over = true; io.to(m.room).emit("match-end", { w:null, team:winnerTeam, reason:"domination-score" });
-        const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
+      if (m.mode === "ctf" && m.objective && Array.isArray(m.objective.flags)) {
+        const flags=m.objective.flags;
+        for (const flag of flags) if (flag.carrier) {
+          const carrier=m.players.get(flag.carrier);
+          if (carrier && !carrier.left && carrier.alive) { flag.x=carrier.x; flag.y=carrier.y; flag.lv=carrier.lv; flag.bi=carrier.bi; }
+          else { flag.carrier=null; flag.dropped=true; }
+        }
+        for (const flag of flags) {
+          const near=[...m.players.values()].filter(p=>!p.left&&p.alive&&p.x!==null&&p.lv===flag.lv&&(!p.lv||p.bi===flag.bi)&&Math.hypot(p.x-flag.x,p.y-flag.y)<38);
+          for (const player of near) {
+            if (flag.carrier || flags.some(f=>f.carrier===player.id)) continue;
+            if (player.teamId===flag.team) {
+              if (flag.dropped) { flag.x=flag.home.x;flag.y=flag.home.y;flag.lv=flag.home.lv;flag.bi=flag.home.bi;flag.dropped=false; }
+            } else { flag.carrier=player.id;flag.dropped=false; }
+          }
+        }
+        for (const team of [0,1]) {
+          const own=flags.find(f=>f.team===team), enemy=flags.find(f=>f.team!==team);
+          const carrier=enemy&&enemy.carrier&&m.players.get(enemy.carrier);
+          if (carrier&&carrier.alive&&carrier.teamId===team&&own&&!own.carrier&&!own.dropped&&carrier.lv===own.home.lv&&(!carrier.lv||carrier.bi===own.home.bi)&&Math.hypot(carrier.x-own.home.x,carrier.y-own.home.y)<70) {
+            enemy.carrier=null;enemy.x=enemy.home.x;enemy.y=enemy.home.y;enemy.lv=enemy.home.lv;enemy.bi=enemy.home.bi;enemy.dropped=false;
+            m.objective.scores[team]++;
+            if(m.objective.scores[team]>=3){m.over=true;io.to(m.room).emit("match-end",{w:null,team,reason:"ctf-score"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+          }
+        }
+        io.to(m.room).emit("objective-state",{mode:"ctf",flags,scores:m.objective.scores});
       }
     }
   }, 500);
@@ -205,7 +228,7 @@ module.exports = function attachOnline(io, opts = {}) {
   function checkEnd(m) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
-    if (m.mode === "confirmed" || m.mode === "domination") return; // Ces modes se terminent par leur objectif, pas par élimination.
+    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf") return; // Ces modes se terminent par leur objectif, pas par élimination.
     if (m.teamMode) {
       const teams = [0, 1].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
       if (teams[0].some(p => p.alive) && teams[1].some(p => p.alive)) return;
@@ -510,17 +533,17 @@ module.exports = function attachOnline(io, opts = {}) {
       io.to(m.room).emit("revived", { i: target.id, by: reviver.id });
     });
     socket.on("objective-init", p => {
-      if (!allow() || !p || !Array.isArray(p.points)) return;
-      const m = cur(); if (!m || m.mode !== "domination" || m.objective) return;
-      const points = p.points.slice(0,3).map((q,i) => {
-        if (!q) return null;
-        const x=num(q.x,0,5000), y=num(q.y,0,5000);
-        if (x===null || y===null) return null;
-        return { name:["A","B","C"][i], x, y, lv:int(q.lv,0,1)??0, bi:int(q.bi,-1,500)??-1, owner:-1, team:-1, progress:0 };
-      });
-      if (points.length !== 3 || points.some(q=>!q)) return;
-      m.objective = { points, scores:[0,0], lastTick:Date.now() };
-      io.to(m.room).emit("objective-state", { mode:"domination", points, scores:[0,0] });
+      if (!allow() || !p) return;
+      const m=cur(); if(!m||m.objective)return;
+      if(m.mode==="domination"&&Array.isArray(p.points)){
+        const points=p.points.slice(0,3).map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{name:["A","B","C"][i],x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1,owner:-1,team:-1,progress:0};});
+        if(points.length!==3||points.some(q=>!q))return;
+        m.objective={points,scores:[0,0],lastTick:Date.now()};io.to(m.room).emit("objective-state",{mode:"domination",points,scores:[0,0]});
+      }else if(m.mode==="ctf"&&Array.isArray(p.flags)&&p.flags.length===2&&m.players.get(socket.id)?.teamId===0){
+        const flags=p.flags.map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;const lv=int(q.lv,0,1)??0,bi=int(q.bi,-1,500)??-1;return{team:i,home:{x,y,lv,bi},x,y,lv,bi,carrier:null,dropped:false};});
+        if(flags.some(q=>!q))return;
+        m.objective={flags,scores:[0,0],lastTick:Date.now()};io.to(m.room).emit("objective-state",{mode:"ctf",flags,scores:[0,0]});
+      }
     });
     socket.on("dead", p => {
       if (!allow()) return;
@@ -535,6 +558,7 @@ module.exports = function attachOnline(io, opts = {}) {
         const x = num(d.x, -1e4, 1e5), y = num(d.y, -1e4, 1e5); if (x === null || y === null) continue;
         dr.push({ x, y, k: d.k, lv: d.lv ? 1 : 0, bi: int(d.bi, -1, 500) ?? -1, id: String(d.id) });
       }
+      if(m.mode==="ctf"&&m.objective&&Array.isArray(m.objective.flags)){for(const flag of m.objective.flags)if(flag.carrier===socket.id){flag.carrier=null;flag.x=me.x;flag.y=me.y;flag.lv=me.lv;flag.bi=me.bi;flag.dropped=true;}io.to(m.room).emit("objective-state",{mode:"ctf",flags:m.objective.flags,scores:m.objective.scores});}
       if (m.mode === "confirmed" && Number.isFinite(me.x) && Number.isFinite(me.y)) {
         const tagId = ("tag_" + socket.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
         m.objectiveLoot.set(tagId, me.teamId);
