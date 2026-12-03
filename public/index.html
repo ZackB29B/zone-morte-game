@@ -2520,7 +2520,7 @@ body:not(.zm-playing) #tswap {
       const a = e.a + (Math.random() - .5) * 2 * w.spread * (e.d ? e.d.spread : 1);
       const hs = w.spd * Math.cos(aimPitch);
       bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e), vz: Math.sin(aimPitch) * w.spd, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
-        dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, own: e, lv: e.lv || 0, life: w.rng / Math.max(1, hs), col: w.col });
+        dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, own: e, lv: e.lv || 0, stairBi: Number.isInteger(e._stairShotBi) ? e._stairShotBi : -1, life: w.rng / Math.max(1, hs), col: w.col });
     }
     if (ONLINE && e === ents[0]) netEmit('shot', { x: mx0, y: my0, a: e.a, w: e.cur });
     if (s.mag <= 0) reload(e);
@@ -3308,7 +3308,7 @@ body:not(.zm-playing) #tswap {
           dead = true; break;
         }
         for (const e of ents) {
-          if (!e.alive || e === b.own || (e.lv || 0) !== (b.lv || 0) || (b.lv && e.bi !== b.own.bi)) continue;
+          if (!e.alive || e === b.own) continue;
           const sameFloor = (e.lv || 0) === (b.lv || 0) && (!(b.lv || e.lv) || e.bi === b.own.bi);
           const stairCross = b.stairBi >= 0 && blds[b.stairBi] && nearSt(blds[b.stairBi], e.x, e.y, 0) && nearSt(blds[b.stairBi], b.x, b.y, 0);
           if (!sameFloor && !stairCross) continue;
