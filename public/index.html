@@ -3017,9 +3017,9 @@ body:not(.zm-playing) #tswap {
           if (fd > 24) { mx = (fx - b.x) / fd; my = (fy - b.y) / fd; }
         }
       }
-      const stairFight = crossFloor && stairBuilding && nearSt(b, b.x, b.y, 0) && nearSt(stairBuilding, t.x, t.y, 0);
+      const stairFight = crossFloor && stairBuilding && nearSt(stairBuilding, b.x, b.y, 0) && nearSt(stairBuilding, t.x, t.y, 0);
       if ((!crossFloor || stairFight) && Math.abs(diff) < .25 && d < WP[b.cur].rng) {
-        if (stairFight) b._stairShotBi = b.bi;
+        if (stairFight) b._stairShotBi = blds.indexOf(stairBuilding);
         fire(b);
         b._stairShotBi = null;
       }
