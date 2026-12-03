@@ -101,9 +101,9 @@
   const hud = document.createElement('div');
   hud.id = 'grenadeHud';
   hud.innerHTML = `
-    <button type="button" id="grenadeCycle">G · TYPE</button>
+    <button type="button" id="grenadeCycle">G · CHANGER</button>
     <div id="grenadeLabel"></div>
-    <button type="button" id="grenadeThrow">LANCER</button>
+    <button type="button" id="grenadeThrow">C · LANCER</button>
   `;
   stage.appendChild(hud);
 
@@ -194,6 +194,33 @@
       grounded: false,
       dead: false
     });
+  }
+
+  function throwBot(bot, target, skill) {
+    if (!bot || !bot.bot || !bot.alive || !target || !target.alive || api.G.state !== 'play') return false;
+    const rank = Math.max(0, Math.min(5, skill | 0));
+    if (rank < 1) return false;
+    const bag = bot._zmGrenades || (bot._zmGrenades = { lethal: 1 + (rank >= 4 ? 1 : 0), flash: rank >= 2 ? 1 : 0, smoke: rank >= 3 ? 1 : 0, incend: rank >= 4 ? 1 : 0 });
+    const distance = Math.hypot(target.x - bot.x, target.y - bot.y);
+    let type = null;
+    if (rank >= 3 && bot.hp < bot.mhp * .42 && bag.smoke > 0) type = 'smoke';
+    else if (rank >= 4 && distance < 190 && bag.incend > 0) type = 'incend';
+    else if (rank >= 2 && distance > 125 && bag.flash > 0 && Math.random() < .58) type = 'flash';
+    else if (bag.lethal > 0) type = 'lethal';
+    else if (bag.flash > 0) type = 'flash';
+    else if (bag.smoke > 0) type = 'smoke';
+    else if (bag.incend > 0) type = 'incend';
+    if (!type) return false;
+    const lead = Math.min(.28, distance / 900);
+    const tx = target.x + (target.vx || 0) * lead, ty = target.y + (target.vy || 0) * lead;
+    const angle = Math.atan2(ty - bot.y, tx - bot.x) + (Math.random() - .5) * (rank >= 4 ? .10 : .24);
+    bag[type]--;
+    grenades.push({ type, x: bot.x, y: bot.y, z: 8, vz: -CFG.throwLift * (rank >= 4 ? 1.08 : 1),
+      vx: Math.cos(angle) * CFG.throwSpeed * (rank >= 3 ? 1.04 : .94),
+      vy: Math.sin(angle) * CFG.throwSpeed * (rank >= 3 ? 1.04 : .94),
+      t: 0, fuse: CFG.fuse, owner: bot, lv: bot.lv || 0, bi: bot.bi, grounded: false, dead: false });
+    bot.grenadeUsed = type;
+    return true;
   }
 
   document.getElementById('grenadeCycle').addEventListener('click', cycle);
@@ -709,6 +736,7 @@
     get grenades() { return grenades; },
     get fires() { return fires; },
     get clouds() { return clouds; },
+    throwBot,
     config: CFG
   };
   window.zmGrenades = window.zmGrenades || {};
