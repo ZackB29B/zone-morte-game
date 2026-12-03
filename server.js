@@ -243,7 +243,7 @@ app.get("/api/admin/users", async (req, res) => {
   try {
     if (!requireAdmin(req, res)) return;
     const all = await listAllUsers();
-    const onlineKeys = new Set([...sessions.values()].filter(x => x.expiresAt > Date.now()).map(x => String(x.username || "").toLowerCase()));
+    const onlineKeys = new Set([...activeAccountSockets.keys()]);
     const result = all.map(user => {
       const data = user.data || {};
       return {
@@ -550,7 +550,13 @@ function getRoomPlayers(roomId) {
   return room ? Array.from(room.values()) : [];
 }
 
+const activeAccountSockets = new Map();
 io.on("connection", socket => {
+  const sessionToken = getCookie({ headers: socket.request.headers }, "zm_session");
+  const activeSession = sessions.get(sessionToken);
+  const activeUsername = activeSession && activeSession.expiresAt > Date.now() ? String(activeSession.username || "") : "";
+  const activeKey = activeUsername.toLowerCase();
+  if (activeKey) { if (!activeAccountSockets.has(activeKey)) activeAccountSockets.set(activeKey, new Set()); activeAccountSockets.get(activeKey).add(socket.id); }
   let currentRoom = null;
   socket.on("join-room", (rawRoomId, callback) => {
     const roomId = cleanRoomId(rawRoomId);
@@ -588,7 +594,10 @@ io.on("connection", socket => {
     }
     currentRoom = null;
   }
-  socket.on("disconnect", leaveCurrentRoom);
+  socket.on("disconnect", () => {
+    leaveCurrentRoom();
+    if (activeKey) { const sockets = activeAccountSockets.get(activeKey); if (sockets) { sockets.delete(socket.id); if (!sockets.size) activeAccountSockets.delete(activeKey); } }
+  });
 });
 
 // Mode en ligne : recherche de partie, salons entre amis, relais de partie (voir online.js).
