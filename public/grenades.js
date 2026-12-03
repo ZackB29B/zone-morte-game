@@ -225,17 +225,10 @@
 
   document.getElementById('grenadeCycle').addEventListener('click', cycle);
   document.getElementById('grenadeThrow').addEventListener('click', () => throwGrenade());
+  window.addEventListener('zone-morte-grenade-cycle', cycle);
 
   window.addEventListener('zone-morte-grenade', e => {
     if (e.detail) throwGrenade(e.detail.x, e.detail.y);
-  });
-
-  window.addEventListener('keydown', e => {
-    if (api.G.state !== 'play' || e.repeat) return;
-    const tg = e.target && e.target.tagName;
-    if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
-    if (e.code === 'KeyG') { e.preventDefault(); cycle(); }
-    else if (e.code === 'KeyC') { e.preventDefault(); throwGrenade(); }
   });
 
   setHud();
