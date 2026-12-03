@@ -3336,7 +3336,7 @@ body:not(.zm-playing) #tswap {
       for (let i = loot.length - 1; i >= 0; i--) {
         const l2 = loot[i];
         if (l2.airdrop && G.time - (l2.dropAt || 0) < 10) continue;
-        if ((l2.x - p.x) ** 2 + (l2.y - p.y) ** 2 < (p.r + 14) ** 2 && (l2.lv || 0) === (p.lv || 0) && (!p.lv || l2.bi === p.bi) && take(p, l2)) { loot.splice(i, 1); if (ONLINE && l2.id) netEmit('pk', { id: l2.id, x: Math.round(p.x), y: Math.round(p.y), k: l2.k }); }
+        if ((l2.x - p.x) ** 2 + (l2.y - p.y) ** 2 < (p.r + 14) ** 2 && (l2.lv || 0) === (p.lv || 0) && (!p.lv || l2.bi === p.bi) && take(p, l2)) { loot.splice(i, 1); if (ONLINE && l2.id) netEmit('pk', { id: l2.id, x: Math.round(p.x), y: Math.round(p.y), k: l2.k, l: p.lv || 0, b: p.lv ? p.bi : -1 }); }
       }
       if (!ONLINE && SAVE.mode === 'data' && G.dataRecovered >= (G.dataTarget || 3) && G.dataBase && p.alive && (p.lv || 0) === G.dataBase.lv && (!p.lv || p.bi === G.dataBase.bi) && Math.hypot(p.x - G.dataBase.x, p.y - G.dataBase.y) < 95) { toast('Données sécurisées · extraction réussie'); endGame(true); }
     }
