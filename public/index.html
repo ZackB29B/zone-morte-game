@@ -2683,7 +2683,7 @@ body:not(.zm-playing) #tswap {
   // grenades trouvées dans les coffres / par terre : type du lanceur (grenades.js) + nom
   const GREN = { grenade: { t: 'lethal', n: 'mortelle' }, incend: { t: 'incend', n: 'incendiaire' }, flash: { t: 'flash', n: 'flash' }, smoke: { t: 'smoke', n: 'fumigène' } };
   function take(p, l) {
-    if (l.k === 'dogtag') { if (l.teamId === p.teamId) { toast('Plaque alliée récupérée · point refusé'); return true; } G.confirmed = (G.confirmed || 0) + 1; toast('Plaque confirmée · ' + G.confirmed + '/10'); if (G.confirmed >= 10) endGame(true); return true; }
+    if (l.k === 'dogtag') { if (l.teamId === p.teamId) { toast('Plaque alliée récupérée · point refusé'); return true; } G.confirmed = (G.confirmed || 0) + 1; const target = G.confirmedTarget || 6; toast('Plaque confirmée · ' + G.confirmed + '/' + target); if (G.confirmed >= target) endGame(true); return true; }
     if (l.k === 'chance_token_unranked' || l.k === 'chance_token_ranked') { const kind=l.k==='chance_token_ranked'?'ranked':'unranked'; if(SAVE.battlePass.chanceUnlocked[kind]||SAVE.battlePass.chanceTokens[kind])return false; SAVE.battlePass.chanceTokens[kind]=1; persist(); renderChancePass(); toast(kind==='ranked'?'JETON PASS CHANCE CLASSÉ trouvé !':'JETON PASS CHANCE NON CLASSÉ trouvé !'); return true; }
     if (WP[l.k]) { SAVE.weapons[l.k] = (SAVE.weapons[l.k] || 0) + 1; persist(); }
     if (l.k === 'med') { if (p.hp >= 100) return false; p.hp = Math.min(100, p.hp + 35); toast('+ Soins'); return true; }
