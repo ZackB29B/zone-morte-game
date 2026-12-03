@@ -2091,8 +2091,18 @@ body:not(.zm-playing) #tswap {
     const b = e.lv ? blds[e.bi] : blds.find(bb => bb.st && insideB(e, bb)), s = b && b.st;
     if (!s || !(e.x > s.x && e.x < s.x + s.w && e.y > s.y && e.y < s.y + s.h)) return;
     const u = (e.x - s.x) / s.w;
-    if (!e.lv && u > .5) { e.lv = 1; e.bi = blds.indexOf(b); toast('Étage'); }
-    else if (e.lv && u < .5) { e.lv = 0; e.bi = -1; toast('Rez-de-chaussée'); }
+    // La descente peut être prise dès le haut de la volée : inutile d'aller
+    // jusqu'à l'extrémité basse. On replace le joueur au seuil opposé pour
+    // éviter un changement d'étage répété tant qu'il reste dans l'escalier.
+    if (!e.lv && u > .5) {
+      e.lv = 1; e.bi = blds.indexOf(b);
+      e.x = s.x + s.w * .82;
+      toast('Étage');
+    } else if (e.lv && u < .78) {
+      e.lv = 0; e.bi = -1;
+      e.x = s.x + s.w * .18;
+      toast('Rez-de-chaussée');
+    }
   }
   function shatterWindow(w, ix, iy, ivx, ivy) {
     if (!w) return;
