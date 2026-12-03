@@ -2227,7 +2227,7 @@ body:not(.zm-playing) #tswap {
     const playerWs = Object.fromEntries(slots.map(k => [k, { mag: weaponStats(k).mag, res: weaponStats(k).mag * (bot ? 8 : 2) }]));
     return { x, y, r: 14, hp: dd ? dd.hp : 100, mhp: dd ? dd.hp : 100, ar: dd ? dd.ar : 0, d: dd, a: rnd(0, 6.28), bot, name, cur: startWeapon,
       ws: playerWs, cd: 0, rl: 0, rlW: startWeapon, flash: 0,
-      alive: true, kills: 0, tgt: null, aiT: rnd(0, .3), gx: x, gy: y, gT: 0, aimErr: 0,
+      alive: true, kills: 0, tgt: null, aiT: rnd(0, .3), gx: x, gy: y, gT: 0, aimErr: 0, grenadeT: rnd(2, 5),
       strafe: Math.random() < .5 ? 1 : -1, goingZone: false, lx: x, ly: y, stT: 0, st: 100, exh: false, stD: 0 };
   }
 
@@ -3018,6 +3018,14 @@ body:not(.zm-playing) #tswap {
         }
       }
       const stairFight = crossFloor && stairBuilding && nearSt(stairBuilding, b.x, b.y, 0) && nearSt(stairBuilding, t.x, t.y, 0);
+      // Les bots expérimentés choisissent une grenade selon la distance et leur état.
+      b.grenadeT = Math.max(0, (b.grenadeT || 0) - dt);
+      if (!crossFloor && d > 85 && d < 330 && b.grenadeT <= 0 && los(b, t) &&
+          window.ZoneMorteGrenades && typeof window.ZoneMorteGrenades.throwBot === 'function') {
+        const skill = Math.max(0, DIFF.indexOf(D));
+        if (skill >= 1 && window.ZoneMorteGrenades.throwBot(b, t, skill)) b.grenadeT = rnd(10, 16) * (1 - Math.min(.25, skill * .045));
+        else b.grenadeT = 2.5;
+      }
       if ((!crossFloor || stairFight) && Math.abs(diff) < .25 && d < WP[b.cur].rng) {
         if (stairFight) b._stairShotBi = blds.indexOf(stairBuilding);
         fire(b);
