@@ -1229,7 +1229,7 @@ body:not(.zm-playing) #tswap {
 (() => {
   const $ = id => document.getElementById(id);
   const SETTINGS_KEY = 'wasteland.settings.v1';
-  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, aimSensitivity:1, musicVolume:.62, sfxVolume:.9, minimap:true, touchScale:1, keybinds:{up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, aimSensitivity:1, musicVolume:.62, sfxVolume:.9, minimap:true, touchScale:1, keybinds:{up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenade:'v',grenadeCycle:'b',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
   try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
   const saveSettings=()=>{try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(_){}};
@@ -3176,6 +3176,8 @@ body:not(.zm-playing) #tswap {
     KEYS[e.code] = true;
     if (G.state !== 'play' || G.over) return;
     if (keyMatches(e,SETTINGS.keybinds.reload)) reload(P());
+    if (keyMatches(e,SETTINGS.keybinds.grenade)) { e.preventDefault(); window.dispatchEvent(new CustomEvent('zone-morte-grenade')); }
+    if (keyMatches(e,SETTINGS.keybinds.grenadeCycle)) { e.preventDefault(); window.dispatchEvent(new Event('zone-morte-grenade-cycle')); }
     if (keyMatches(e,SETTINGS.keybinds.knife)) knife();
     if (keyMatches(e,SETTINGS.keybinds.interact)) { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); }
     if (keyMatches(e,SETTINGS.keybinds.drop)) { e.preventDefault(); dropWeapon(P()); }
@@ -3187,7 +3189,7 @@ body:not(.zm-playing) #tswap {
   const T = { move: null, aim: null, look: null, fire: false }, SR = 55;
   let LOOKSIDE = 'left'; try { LOOKSIDE = localStorage.getItem('zm3dLook') || 'left'; } catch (_) {}
   const is3 = () => !!(window.ZM3D && ZM3D.on);
-  function look3(dx, dy) { ents[0].a += dx * SETTINGS.cameraSensitivity; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - dy * SETTINGS.cameraSensitivity)); }
+  function look3(dx, dy) { const sens=SETTINGS.cameraSensitivity*(ZM3D.ads?SETTINGS.aimSensitivity:1); ents[0].a += dx * sens; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - dy * sens)); }
   let touchMode = false;
   function setTouch() { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); } }
   function setMode(b) {
@@ -4445,7 +4447,7 @@ body:not(.zm-playing) #tswap {
   });
 
   let LOBBY_TAB = SAVE.online ? 'online' : 'offline';
-  const BIND_LABELS={up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6'};
+  const BIND_LABELS={up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',grenade:'Lancer une grenade',grenadeCycle:'Changer de grenade',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6'};
   let waitingBind=null;
   function bindText(value){return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
   function renderSettings(){
