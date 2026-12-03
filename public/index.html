@@ -1000,6 +1000,7 @@ body:not(.zm-playing) #tswap {
     <div class="label">Survivants</div>
     <div class="big" id="alive">25</div>
     <div class="label">Éliminations <b id="kills" style="color:var(--bone)">0</b></div>
+    <div class="label" id="confirmScore" hidden style="color:var(--brass)">Plaques : 0/6</div>
     <div id="feed"></div>
   </div>
 
@@ -3662,6 +3663,7 @@ body:not(.zm-playing) #tswap {
     }).join('');
     $('alive').textContent = ents.filter(e => e.alive).length;
     $('kills').textContent = p.kills;
+    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || SAVE.mode !== 'confirmed'; if (!confirmedHud.hidden) confirmedHud.textContent = 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
     $('tk').hidden = !(G.state === 'play' && !G.over && p.alive && stabTarget(p));
     $('tc').hidden = !(G.state === 'play' && !G.over && p.alive && nearChest(p));
     $('tc').textContent = touchMode ? 'Ouvrir' : 'E · Ouvrir';
