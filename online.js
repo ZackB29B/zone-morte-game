@@ -142,6 +142,27 @@ module.exports = function attachOnline(io, opts = {}) {
         const winnerTeam = m.objective.scores[0] >= 100 ? 0 : m.objective.scores[1] >= 100 ? 1 : null;
         if (winnerTeam !== null) { m.over = true; io.to(m.room).emit("match-end", { w:null, team:winnerTeam, reason:"domination-score" }); const timer=setTimeout(()=>matches.delete(m.id),60000); if(timer.unref)timer.unref(); }
       }
+      if (m.mode === "extraction" && m.objective && m.objective.item && m.objective.evac) {
+        const o=m.objective,dt=Math.min(.5,Math.max(0,(now-(o.lastTick||now))/1000));o.lastTick=now;
+        if(o.carrier){const carrier=m.players.get(o.carrier);if(carrier&&!carrier.left&&carrier.alive){o.item.x=carrier.x;o.item.y=carrier.y;o.item.lv=carrier.lv;o.item.bi=carrier.bi;}else{o.carrier=null;o.carrierTeam=null;o.timer=0;}}
+        if(!o.carrier){
+          const picker=[...m.players.values()].find(p=>!p.left&&p.alive&&p.x!==null&&p.lv===o.item.lv&&(!p.lv||p.bi===o.item.bi)&&Math.hypot(p.x-o.item.x,p.y-o.item.y)<38);
+          if(picker){o.carrier=picker.id;o.carrierTeam=picker.teamId;o.timer=0;}
+        }
+        let contested=false,inside=false;
+        if(o.carrier){
+          const carrier=m.players.get(o.carrier);
+          if(carrier&&carrier.alive&&Number.isInteger(carrier.teamId)){
+            const same=carrier.lv===o.evac.lv&&(!carrier.lv||carrier.bi===o.evac.bi);
+            inside=same&&Math.hypot(carrier.x-o.evac.x,carrier.y-o.evac.y)<95;
+            contested=[...m.players.values()].some(p=>!p.left&&p.alive&&p.teamId!==carrier.teamId&&p.lv===carrier.lv&&(!p.lv||p.bi===carrier.bi)&&Math.hypot(p.x-carrier.x,p.y-carrier.y)<145);
+            if(inside&&!contested)o.timer+=dt;else if(o.timer>0)o.timer=Math.max(0,o.timer-dt*1.5);
+            if(o.timer>=5){m.over=true;io.to(m.room).emit("match-end",{w:null,team:carrier.teamId,reason:"extraction-complete"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+          }
+        }
+        o.contested=contested;
+        io.to(m.room).emit("objective-state",{mode:"extraction",extraction:o});
+      }
       if (m.mode === "convoy" && m.objective && m.objective.start && m.objective.end) {
         const o=m.objective, dt=Math.min(.5,Math.max(0,(now-(o.lastTick||now))/1000));o.lastTick=now;
         const nearby=[...m.players.values()].filter(p=>!p.left&&p.alive&&p.x!==null&&p.lv===o.start.lv&&(!p.lv||p.bi===o.start.bi)&&Math.hypot(p.x-o.x,p.y-o.y)<155);
@@ -254,7 +275,7 @@ module.exports = function attachOnline(io, opts = {}) {
   function checkEnd(m) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
-    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf" || m.mode === "data" || m.mode === "convoy") return; // Ces modes se terminent par leur objectif, pas par élimination.
+    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf" || m.mode === "data" || m.mode === "convoy" || m.mode === "extraction") return; // Ces modes se terminent par leur objectif, pas par élimination.
     if (m.teamMode) {
       const teams = [0, 1].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
       if (teams[0].some(p => p.alive) && teams[1].some(p => p.alive)) return;
@@ -565,6 +586,11 @@ module.exports = function attachOnline(io, opts = {}) {
         const points=p.points.slice(0,3).map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{name:["A","B","C"][i],x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1,owner:-1,team:-1,progress:0};});
         if(points.length!==3||points.some(q=>!q))return;
         m.objective={points,scores:[0,0],lastTick:Date.now()};io.to(m.room).emit("objective-state",{mode:"domination",points,scores:[0,0]});
+      }else if(m.mode==="extraction"&&p.item&&p.evac&&m.players.get(socket.id)?.teamId===0){
+        const point=q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1};};
+        const item=point(p.item),evac=point(p.evac);if(!item||!evac||item.lv!==evac.lv||(item.lv&&item.bi!==evac.bi)||Math.hypot(item.x-evac.x,item.y-evac.y)<180)return;
+        m.objective={item,evac,carrier:null,carrierTeam:null,timer:0,contested:false,lastTick:Date.now()};
+        io.to(m.room).emit("objective-state",{mode:"extraction",extraction:m.objective});
       }else if(m.mode==="convoy"&&p.start&&p.end&&m.players.get(socket.id)?.teamId===0){
         const point=q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1};};
         const start=point(p.start),end=point(p.end);if(!start||!end||start.lv!==end.lv||(start.lv&&start.bi!==end.bi))return;
@@ -596,6 +622,7 @@ module.exports = function attachOnline(io, opts = {}) {
         const x = num(d.x, -1e4, 1e5), y = num(d.y, -1e4, 1e5); if (x === null || y === null) continue;
         dr.push({ x, y, k: d.k, lv: d.lv ? 1 : 0, bi: int(d.bi, -1, 500) ?? -1, id: String(d.id) });
       }
+      if(m.mode==="extraction"&&m.objective&&m.objective.carrier===socket.id){m.objective.carrier=null;m.objective.carrierTeam=null;m.objective.item.x=me.x;m.objective.item.y=me.y;m.objective.item.lv=me.lv;m.objective.item.bi=me.bi;m.objective.timer=0;io.to(m.room).emit("objective-state",{mode:"extraction",extraction:m.objective});}
       if(m.mode==="ctf"&&m.objective&&Array.isArray(m.objective.flags)){for(const flag of m.objective.flags)if(flag.carrier===socket.id){flag.carrier=null;flag.x=me.x;flag.y=me.y;flag.lv=me.lv;flag.bi=me.bi;flag.dropped=true;}io.to(m.room).emit("objective-state",{mode:"ctf",flags:m.objective.flags,scores:m.objective.scores});}
       if (m.mode === "confirmed" && Number.isFinite(me.x) && Number.isFinite(me.y)) {
         const tagId = ("tag_" + socket.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
