@@ -2894,7 +2894,7 @@ body:not(.zm-playing) #tswap {
         const d = (o.x - b.x) ** 2 + (o.y - b.y) ** 2, dd = Math.sqrt(d);
         const hear = o.noisy ? D.hear : (o.shotT > 0 ? D.hear * 2.3 : 0);
         const hiddenBySmoke = window.grenadeSmokeBlocks && window.grenadeSmokeBlocks(b, o);
-        if (d < bd && los(b, o) && !hiddenBySmoke) {
+        if (d < bd && (sameFloor ? los(b, o) : true) && !hiddenBySmoke) {
           const seen = Math.abs(angDiff(Math.atan2(o.y - b.y, o.x - b.x), b.a)) < D.cone;
           if (seen || dd < hear || o === b.tgt) { bd = d; best = o; }
         } else if (dd < hear && dd < hdd) { hdd = dd; heard = o; }
