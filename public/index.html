@@ -2705,7 +2705,7 @@ body:not(.zm-playing) #tswap {
   // grenades trouvées dans les coffres / par terre : type du lanceur (grenades.js) + nom
   const GREN = { grenade: { t: 'lethal', n: 'mortelle' }, incend: { t: 'incend', n: 'incendiaire' }, flash: { t: 'flash', n: 'flash' }, smoke: { t: 'smoke', n: 'fumigène' } };
   function take(p, l) {
-    if (l.k === 'datachip' && !ONLINE && SAVE.mode === 'data') { G.dataRecovered = Math.min(G.dataTarget || 3, (G.dataRecovered || 0) + 1); toast('Donnée récupérée · ' + G.dataRecovered + '/' + (G.dataTarget || 3)); return true; }
+    if (l.k === 'datachip' && !ONLINE && SAVE.mode === 'data') { G.dataRecovered = Math.min(G.dataTarget || 3, (G.dataRecovered || 0) + 1); if(G.dataRecovered >= (G.dataTarget||3)){G.dataReturning=true;toast('Toutes les données récupérées · retourne à la base');}else toast('Donnée récupérée · ' + G.dataRecovered + '/' + (G.dataTarget || 3)); return true; }
     if (l.k === 'dogtag') { if (l.teamId === p.teamId) { toast('Plaque alliée récupérée · point refusé'); return true; } G.confirmed = (G.confirmed || 0) + 1; const target = G.confirmedTarget || 6; toast('Plaque confirmée · ' + G.confirmed + '/' + target); if (G.confirmed >= target) endGame(true); return true; }
     if (l.k === 'chance_token_unranked' || l.k === 'chance_token_ranked') { const kind=l.k==='chance_token_ranked'?'ranked':'unranked'; if(SAVE.battlePass.chanceUnlocked[kind]||SAVE.battlePass.chanceTokens[kind])return false; SAVE.battlePass.chanceTokens[kind]=1; persist(); renderChancePass(); toast(kind==='ranked'?'JETON PASS CHANCE CLASSÉ trouvé !':'JETON PASS CHANCE NON CLASSÉ trouvé !'); return true; }
     if (WP[l.k]) { SAVE.weapons[l.k] = (SAVE.weapons[l.k] || 0) + 1; persist(); }
@@ -3224,6 +3224,10 @@ body:not(.zm-playing) #tswap {
     const p = ents[0];
     updateRevive(dt);
     G.time += dt;
+    if (!ONLINE && SAVE.mode === 'data' && G.dataReturning && G.dataBase && p && p.alive && !G.over) {
+      const sameFloor=(p.lv||0)===(G.dataBase.lv||0) && (p.bi??-1)===(G.dataBase.bi??-1);
+      if(sameFloor && Math.hypot(p.x-G.dataBase.x,p.y-G.dataBase.y)<78){toast('Données extraites · mission réussie');endGame(true);}
+    }
     if (!ONLINE && SAVE.mode === 'ctf' && G.ctf && !G.over) {
       const flags = G.ctf.flags;
       for (const flag of flags) { const carrier=flag.carrier&&ents.find(e=>e.nid===flag.carrier); if(carrier&&carrier.alive){flag.x=carrier.x;flag.y=carrier.y;flag.lv=carrier.lv||0;flag.bi=carrier.bi??-1;} else if(flag.carrier){flag.carrier=null;flag.dropped=true;} }
@@ -3764,7 +3768,7 @@ body:not(.zm-playing) #tswap {
     }).join('');
     $('alive').textContent = ents.filter(e => e.alive).length;
     $('kills').textContent = p.kills;
-    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || !['confirmed','data','domination','ctf'].includes(SAVE.mode); confirmedHud.textContent = SAVE.mode === 'ctf' ? 'CAPTURE DU DRAPEAU · ' + (G.ctf?.score?.[0]||0) + '/' + (G.ctf?.target||3) + ' · ' + (ents[0]?.carriedFlagTeam===1?'DRAPEAU ENNEMI EN MAIN':G.ctf?.flags?.[0]?.dropped?'DRAPEAU ALLIÉ À RÉCUPÉRER':'DRAPEAU ALLIÉ À LA BASE') : SAVE.mode === 'domination' ? 'DOMINATION · ' + Math.floor(G.domScore?.[0] || 0) + ' / 100 · SECTEURS ' + (G.domPoints || []).filter(q=>q.owner===0).map(q=>q.name).join(' ') : SAVE.mode === 'data' ? 'Données : ' + (G.dataRecovered || 0) + '/' + (G.dataTarget || 3) + (G.dataRecovered >= (G.dataTarget || 3) ? ' · Retour au point de départ' : ' · Récupère les modules') : 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
+    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || !['confirmed','data','domination','ctf'].includes(SAVE.mode); confirmedHud.textContent = SAVE.mode === 'ctf' ? 'CAPTURE DU DRAPEAU · ' + (G.ctf?.score?.[0]||0) + '/' + (G.ctf?.target||3) + ' · ' + (ents[0]?.carriedFlagTeam===1?'DRAPEAU ENNEMI EN MAIN':G.ctf?.flags?.[0]?.dropped?'DRAPEAU ALLIÉ À RÉCUPÉRER':'DRAPEAU ALLIÉ À LA BASE') : SAVE.mode === 'domination' ? 'DOMINATION · ' + Math.floor(G.domScore?.[0] || 0) + ' / 100 · SECTEURS ' + (G.domPoints || []).filter(q=>q.owner===0).map(q=>q.name).join(' ') : SAVE.mode === 'data' ? 'Données : ' + (G.dataRecovered || 0) + '/' + (G.dataTarget || 3) + (G.dataReturning ? ' · Retourne à la base' : ' · Récupère les modules') : 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
     $('tk').hidden = !(G.state === 'play' && !G.over && p.alive && stabTarget(p));
     $('tc').hidden = !(G.state === 'play' && !G.over && p.alive && nearChest(p));
     $('tc').textContent = touchMode ? 'Ouvrir' : 'E · Ouvrir';
