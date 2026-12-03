@@ -163,7 +163,7 @@ module.exports = function attachOnline(io, opts = {}) {
     for (const s of list) { s.data.party = null; s.data.mmMode = null; s.data.mmJoinedAt = 0; s.emit("mm", null); s.emit("party", null); }
     const id = crypto.randomBytes(5).toString("hex");
     const gameMode = MODES.has(mode) ? mode : "br";
-    const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode), objective: null, objectiveScores: [0, 0] };
+    const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode), objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
       m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null),
@@ -177,6 +177,7 @@ module.exports = function attachOnline(io, opts = {}) {
   function checkEnd(m) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
+    if (m.mode === "confirmed") return; // Kill Confirmed se termine au score de plaques, pas par élimination.
     if (m.teamMode) {
       const teams = [0, 1].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
       if (teams[0].some(p => p.alive) && teams[1].some(p => p.alive)) return;
@@ -398,6 +399,20 @@ module.exports = function attachOnline(io, opts = {}) {
       if (Math.hypot(x - me.x, y - me.y) > 90) return;
       const id = String(p.id);
       if (m.lootClaims.has(id)) return;
+      if (m.mode === "confirmed" && m.objectiveLoot.has(id)) {
+        const droppedByTeam = m.objectiveLoot.get(id);
+        m.lootClaims.add(id); m.objectiveLoot.delete(id);
+        const denied = droppedByTeam === me.teamId;
+        if (!denied) m.objectiveScores[me.teamId] = Math.min(6, m.objectiveScores[me.teamId] + 1);
+        io.to(m.room).emit("pk", { id });
+        io.to(m.room).emit("objective-score", { mode: "confirmed", scores: m.objectiveScores, by: socket.id, denied });
+        if (m.objectiveScores[me.teamId] >= 6) {
+          m.over = true;
+          io.to(m.room).emit("match-end", { w: null, team: me.teamId, reason: "confirmed-score" });
+          const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
+        }
+        return;
+      }
       m.lootClaims.add(id);
       socket.to(m.room).emit("pk", { id });
     });
@@ -478,7 +493,12 @@ module.exports = function attachOnline(io, opts = {}) {
         const x = num(d.x, -1e4, 1e5), y = num(d.y, -1e4, 1e5); if (x === null || y === null) continue;
         dr.push({ x, y, k: d.k, lv: d.lv ? 1 : 0, bi: int(d.bi, -1, 500) ?? -1, id: String(d.id) });
       }
-      socket.to(m.room).emit("dead", { i: socket.id, b: by, dr });
+      if (m.mode === "confirmed" && Number.isFinite(me.x) && Number.isFinite(me.y)) {
+        const tagId = ("tag_" + socket.id).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 40);
+        m.objectiveLoot.set(tagId, me.teamId);
+        dr.push({ x: me.x, y: me.y, k: "dogtag", lv: 0, bi: -1, id: tagId, teamId: me.teamId });
+      }
+      io.to(m.room).emit("dead", { i: socket.id, b: by, dr });
       if (m.mode === "gun" && by) {
         const killer = m.players.get(by);
         if (killer && killer.alive) {
