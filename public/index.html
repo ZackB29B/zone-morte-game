@@ -3017,7 +3017,22 @@ body:not(.zm-playing) #tswap {
           if (fd > 24) { mx = (fx - b.x) / fd; my = (fy - b.y) / fd; }
         }
       }
-      if (!crossFloor && Math.abs(diff) < .25 && d < WP[b.cur].rng) fire(b);
+      const stairFight = crossFloor && stairBuilding && nearSt(b, b.x, b.y, 0) && nearSt(stairBuilding, t.x, t.y, 0);
+      if ((!crossFloor || stairFight) && Math.abs(diff) < .25 && d < WP[b.cur].rng) {
+        if (stairFight) b._stairShotBi = b.bi;
+        fire(b);
+        b._stairShotBi = null;
+      }
+      const skill = Math.max(0, DIFF.indexOf(D));
+      b.grenadeAI = (b.grenadeAI || 0) - dt;
+      if (window.zmGrenades && b.grenadeAI <= 0 && !crossFloor && d > 105 && d < 390 && Math.random() < (.12 + skill * .13)) {
+        const type = b.hp < b.mhp * .42 && skill >= 2 ? 'smoke'
+          : d < 205 && skill >= 3 && Math.random() < .32 ? 'flash'
+          : d < 260 && skill >= 4 && Math.random() < .28 ? 'incend'
+          : 'lethal';
+        if (window.zmGrenades.botThrow(b, type, t, skill)) b.grenadeAI = Math.max(5, 13 - skill * 1.5);
+        else b.grenadeAI = 3;
+      }
     } else {
       const s = b.ws[b.cur];
       if (b.rl <= 0 && s && s.mag < WP[b.cur].mag * .5 && s.res > 0) reload(b);
@@ -3077,7 +3092,7 @@ body:not(.zm-playing) #tswap {
     if (e.code === 'KeyR') reload(P());
     if (e.code === 'KeyF') knife();
     if (e.code === 'KeyE') { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); }
-    if (e.code === 'KeyC') { e.preventDefault(); dropWeapon(P()); }
+    if (e.code === 'KeyA') { e.preventDefault(); dropWeapon(P()); }
     if (/^Digit[1-6]$/.test(e.code)) { const k = ownedWeaponIds(P())[Number(e.code.slice(-1)) - 1]; if (k) switchTo(P(), k); }
   });
   addEventListener('keyup', e => { const d = moveDir(e); if (d) MV[d] = false; KEYS[e.code] = false; });
@@ -3294,6 +3309,9 @@ body:not(.zm-playing) #tswap {
         }
         for (const e of ents) {
           if (!e.alive || e === b.own || (e.lv || 0) !== (b.lv || 0) || (b.lv && e.bi !== b.own.bi)) continue;
+          const sameFloor = (e.lv || 0) === (b.lv || 0) && (!(b.lv || e.lv) || e.bi === b.own.bi);
+          const stairCross = b.stairBi >= 0 && blds[b.stairBi] && nearSt(blds[b.stairBi], e.x, e.y, 0) && nearSt(blds[b.stairBi], b.x, b.y, 0);
+          if (!sameFloor && !stairCross) continue;
           const targetZ = stairZ(e), bulletZ = Number.isFinite(b.z) ? b.z : targetZ + 46;
           if (bulletZ >= targetZ + 18 && bulletZ <= targetZ + 62 && (e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
             if (!b.vis) {
@@ -5120,6 +5138,6 @@ body:not(.zm-playing) #tswap {
 })();
 
 </script>
-<script src="/grenades.js?v=7"></script>
+<script src="/grenades.js?v=8"></script>
 </body>
 </html>
