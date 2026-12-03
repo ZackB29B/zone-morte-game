@@ -206,13 +206,9 @@
   window.addEventListener('keydown', e => {
     if (api.G.state !== 'play' || e.repeat) return;
     const tg = e.target && e.target.tagName;
-    if (tg === 'INPUT' || tg === 'TEXTAREA') return;
-    if (window.ZM3D && window.ZM3D.on) {
-      if (e.code === 'KeyG') throwGrenade();
-      else if (e.code === 'KeyV') cycle();
-    } else if (e.code === 'KeyG') {
-      cycle();
-    }
+    if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT') return;
+    if (e.code === 'KeyG') { e.preventDefault(); cycle(); }
+    else if (e.code === 'KeyC') { e.preventDefault(); throwGrenade(); }
   });
 
   setHud();
@@ -690,12 +686,33 @@
     }
   };
 
+  function botThrow(owner, type, target, skill = 0) {
+    if (!owner || !owner.bot || !target || !target.alive || !types[type]) return false;
+    owner._grenadeStock = owner._grenadeStock || {
+      lethal: 1 + Math.floor(skill / 2), flash: skill >= 2 ? 1 : 0,
+      smoke: skill >= 3 ? 1 : 0, incend: skill >= 4 ? 1 : 0
+    };
+    if ((owner._grenadeStock[type] || 0) <= 0) return false;
+    const dx = target.x - owner.x, dy = target.y - owner.y;
+    const dist = Math.hypot(dx, dy) || 1, angle = Math.atan2(dy, dx);
+    owner._grenadeStock[type]--;
+    grenades.push({
+      type, x: owner.x, y: owner.y, z: 8, vz: -CFG.throwLift,
+      vx: Math.cos(angle) * CFG.throwSpeed * Math.min(1, dist / 210),
+      vy: Math.sin(angle) * CFG.throwSpeed * Math.min(1, dist / 210),
+      t: 0, fuse: CFG.fuse, owner, lv: owner.lv || 0, bi: owner.bi,
+      grounded: false, dead: false
+    });
+    return true;
+  }
   window.ZoneMorteGrenades = {
     get grenades() { return grenades; },
     get fires() { return fires; },
     get clouds() { return clouds; },
     config: CFG
   };
+  window.zmGrenades = window.zmGrenades || {};
+  window.zmGrenades.botThrow = botThrow;
 
   requestAnimationFrame(loop);
 })();
