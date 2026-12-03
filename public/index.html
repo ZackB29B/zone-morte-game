@@ -2430,7 +2430,7 @@ body:not(.zm-playing) #tswap {
     try { initWorld(); } finally { Math.random = o; }
   }
   function initWorld() {
-    dropPhase=null;$('dropIntro').hidden=true;$('dropChute').disabled=false;
+    dropPhase=null;$('dropIntro').hidden=true;
     const M0 = ONLINE ? onlineMode() : (MODES[SAVE.mode] || MODES.br);
     G.zWave = SAVE.mode === 'zombie' && !ONLINE ? 1 : 0; G.zTimer = 0; G.airdropTimer = 35; G.airdropIndex = 0;
     N = M0.ent; R0 = Math.round((MAP / 2 - 50) * M0.zs); PH = PH0.map(v => Math.round(v * M0.zs));
@@ -4669,6 +4669,8 @@ body:not(.zm-playing) #tswap {
     for(let i=-9;i<=9;i++){g.strokeStyle='rgba(24,36,31,.18)';g.beginPath();g.moveTo(vanX+i*2,vanY);g.lineTo(vanX+i*w*.13,h);g.stroke();}
     // Buildings / tree masses in perspective, moving outward from the vanishing point.
     for(let i=0;i<34;i++){const seed=i*73.17,side=i%2?1:-1,z=((i*.137+t*(chute?.018:.055))%1+.0),y=horizon+Math.pow(z,1.8)*(h-horizon),scale=.12+z*1.35,x=vanX+side*(45+((seed*17)%w*.43)*scale);const bw=(12+(i%5)*7)*scale,bh=(18+(i%7)*8)*scale;g.fillStyle=i%3?'#293b32':'#4a493c';g.fillRect(x,y-bh,bw*side,y===horizon?1:bw*0+bh);g.fillStyle='#7d7964';g.fillRect(x,y-bh,bw*side*.16,bh);}
+    // Aircraft passes overhead before the jump.
+    if(!fall){const planeX=-90+(w+180)*Math.min(1,t/4.5),planeY=h*.24;g.save();g.translate(planeX,planeY);g.fillStyle='#18242b';g.beginPath();g.moveTo(-48,0);g.lineTo(34,-5);g.lineTo(58,0);g.lineTo(34,5);g.lineTo(-48,3);g.closePath();g.fill();g.fillRect(-12,-19,8,38);g.fillRect(-34,-8,12,16);g.restore();g.fillStyle='rgba(255,255,255,.8)';g.font='11px monospace';g.textAlign='center';g.fillText('AVION DE TRANSPORT',w*.5,h*.32);}
     // Player silhouette and animated body pose
     const sway=Math.sin(t*7)*4,px=w*.5+sway,py=h*.60+(fall?Math.sin(t*5)*5:0);
     if(chute){g.strokeStyle='#e7e1d2';g.lineWidth=3;g.beginPath();g.moveTo(px-34,py-105);g.lineTo(px-13,py-28);g.moveTo(px+34,py-105);g.lineTo(px+13,py-28);g.stroke();g.fillStyle='#c9b36f';g.beginPath();g.moveTo(px-88,py-108);g.quadraticCurveTo(px,py-190,px+88,py-108);g.quadraticCurveTo(px,py-75,px-88,py-108);g.fill();g.strokeStyle='#f0d99c';g.stroke();}
