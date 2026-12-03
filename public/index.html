@@ -2437,6 +2437,8 @@ body:not(.zm-playing) #tswap {
         teamId++;
       }
       ents[0].teamId = 0;
+    } else if (ONLINE && NET.players.some(q => Number.isInteger(q.teamId))) {
+      ents.forEach((e, i) => { const player = NET.players.find(q => q.id === (e === ents[0] ? NET.id : e.nid)); e.teamId = player && Number.isInteger(player.teamId) ? player.teamId : (i % 2); });
     } else {
       for (let i = 0; i < ents.length; i++) ents[i].teamId = i;
     }
