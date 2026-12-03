@@ -2406,17 +2406,8 @@ body:not(.zm-playing) #tswap {
       if (SAVE.mode === 'zombie') { bot.zombie = true; bot.name = 'Infecté'; bot.hp = bot.mhp = 115; bot.ar = 0; bot.d = DIFF[0]; bot.cur = 'pistol'; bot.ws = { pistol: { mag: 0, res: 0 } }; bot.zAttack = rnd(.2, 1); }
       ents.push(bot);
     }
-    const fb = blds.filter(b => b.st).sort(() => Math.random() - .5);
-    let nb = 1;
-    for (const b of fb) {
-      if (nb >= N || Math.random() > .75) continue;
-      const e = ents[nb++]; e.lv = 1; e.bi = blds.indexOf(b); let ok = false;
-      for (let t = 0; t < 20; t++) {
-        const x = rnd(b.x + WT + 20, b.x + b.w - WT - 20), y = rnd(b.y + WT + 20, b.y + b.h - WT - 20);
-        if (!inObs(x, y, 18, 1) && !(nearSt(b, x, y, 30))) { e.x = x; e.y = y; ok = true; break; }
-      }
-      if (!ok) { e.lv = 0; e.bi = -1; }
-    }
+    // Tous les bots apparaissent au rez-de-chaussée au lancement.
+    // Ils rejoignent ensuite les étages en empruntant les escaliers.
     }
     // Gun Game hors ligne : tous les combattants commencent avec la même première arme.
     if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
@@ -2894,7 +2885,10 @@ body:not(.zm-playing) #tswap {
       // perception : vue (cône), bruit des pas et des tirs, même sans ligne de vue
       let best = null, bd = D.view * D.view, heard = null, hdd = 1e9;
       for (const o of ents) {
-        if (o === b || !o.alive || (o.lv || 0) !== (b.lv || 0) || (b.lv && o.bi !== b.bi)) continue;
+        if (o === b || !o.alive) continue;
+        const sameFloor = (o.lv || 0) === (b.lv || 0) && (!(b.lv || o.lv) || o.bi === b.bi);
+        const sharedStairBuilding = (o.lv || 0) !== (b.lv || 0) && blds.some(bl => bl.st && insideB(b, bl) && insideB(o, bl));
+        if (!sameFloor && !sharedStairBuilding) continue;
         if (b.bot && o === human && b.teamId === 0) continue;
         if (o.bot && b.bot && o.teamId !== undefined && o.teamId === b.teamId) continue;
         const d = (o.x - b.x) ** 2 + (o.y - b.y) ** 2, dd = Math.sqrt(d);
@@ -2995,7 +2989,10 @@ body:not(.zm-playing) #tswap {
     const t = b.tgt;
     let mx = 0, my = 0, sp = D.spd;
     if (t && t.alive) {
-      const dx = t.x - b.x, dy = t.y - b.y, d = Math.hypot(dx, dy) || 1;
+      const crossFloor = (t.lv || 0) !== (b.lv || 0) || ((b.lv || 0) && t.bi !== b.bi);
+      const stairBuilding = crossFloor ? blds.find(bl => bl.st && insideB(b, bl) && insideB(t, bl)) : null;
+      const stairTarget = stairBuilding ? { x: stairBuilding.st.x + stairBuilding.st.w * (b.lv ? .18 : .62), y: stairBuilding.st.y + stairBuilding.st.h / 2 } : t;
+      const dx = stairTarget.x - b.x, dy = stairTarget.y - b.y, d = Math.hypot(dx, dy) || 1;
       b.swT = (b.swT === undefined ? 0 : b.swT) - dt;
       if (b.swT <= 0) {
         b.swT = 1.5;
@@ -3021,7 +3018,7 @@ body:not(.zm-playing) #tswap {
           if (fd > 24) { mx = (fx - b.x) / fd; my = (fy - b.y) / fd; }
         }
       }
-      if (Math.abs(diff) < .25 && d < WP[b.cur].rng) fire(b);
+      if (!crossFloor && Math.abs(diff) < .25 && d < WP[b.cur].rng) fire(b);
     } else {
       const s = b.ws[b.cur];
       if (b.rl <= 0 && s && s.mag < WP[b.cur].mag * .5 && s.res > 0) reload(b);
@@ -3055,7 +3052,7 @@ body:not(.zm-playing) #tswap {
       mx = Math.cos(ang) * k; my = Math.sin(ang) * k;
     }
     if (b.storm) sp += 45;
-    b.x += mx * sp * dt; b.y += my * sp * dt; collide(b);
+    b.x += mx * sp * dt; b.y += my * sp * dt; collide(b); useStairs(b);
   }
 
   // ---- entrées
