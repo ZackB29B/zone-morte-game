@@ -27,7 +27,8 @@ const WEAPON_AMMO = {
   sniper:[5,30,1], sniper_heavy:[3,18,1], dmr_scout:[10,60,1], sniper_dragunov:[10,60,1]
 };
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
-const MODES = new Set(["br", "squad", "duel", "train", "ranked", "gun"]);
+const TEAM_MODES = new Set(["confirmed", "data", "domination", "ctf", "convoy", "extraction"]);
+const MODES = new Set(["br", "squad", "duel", "train", "ranked", "gun", ...TEAM_MODES]);
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function num(v, lo, hi) { v = Number(v); return Number.isFinite(v) && v >= lo && v <= hi ? v : null; }
@@ -161,20 +162,31 @@ module.exports = function attachOnline(io, opts = {}) {
     }
     for (const s of list) { s.data.party = null; s.data.mmMode = null; s.data.mmJoinedAt = 0; s.emit("mm", null); s.emit("party", null); }
     const id = crypto.randomBytes(5).toString("hex");
-    const m = { id, room: "m:" + id, mode: mode || "br", over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set() };
+    const gameMode = MODES.has(mode) ? mode : "br";
+    const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode), objective: null, objectiveScores: [0, 0] };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
-      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null),
+      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null),
       ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
       lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
     }
     matches.set(id, m);
-    const players = [...m.players.values()].map(p => ({ id: p.id, name: p.name }));
-    for (const s of list) s.emit("match-start", { seed: m.seed, players, startIn: START_IN, mode: mode || "br" });
+    const players = [...m.players.values()].map(p => ({ id: p.id, name: p.name, teamId: p.teamId }));
+    for (const s of list) s.emit("match-start", { seed: m.seed, players, startIn: START_IN, mode: gameMode, teamMode: m.teamMode });
   }
   function checkEnd(m) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
+    if (m.teamMode) {
+      const teams = [0, 1].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
+      if (teams[0].some(p => p.alive) && teams[1].some(p => p.alive)) return;
+      m.over = true;
+      const winnerTeam = teams[0].some(p => p.alive) ? 0 : teams[1].some(p => p.alive) ? 1 : null;
+      const winner = winnerTeam === null ? null : ((teams[winnerTeam].find(p => p.alive) || {}).id || null);
+      io.to(m.room).emit("match-end", { w: winner, team: winnerTeam, reason: "team-elimination" });
+      const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
+      return;
+    }
     if (m.mode === "gun") {
       if (alive.length > 1) return;
       m.over = true;
