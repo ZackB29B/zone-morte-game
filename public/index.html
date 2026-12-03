@@ -2446,8 +2446,8 @@ body:not(.zm-playing) #tswap {
     if ((!ONLINE && SAVE.mode === 'domination') || (ONLINE && NET.mode === 'domination')) { if (!ONLINE) { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; } G.domScore = [0,0]; G.domPoints = ['A','B','C'].map(name => { const pt = freePoint(); return { name, x:pt.x, y:pt.y, lv:0, bi:-1, owner:-1, progress:0, team:-1 }; }); }
     if (!ONLINE && SAVE.mode === 'convoy') { ents[0].teamId=0; for(const e of ents.slice(1))e.teamId=1; const start={x:ents[0].x,y:ents[0].y,lv:ents[0].lv||0,bi:ents[0].bi??-1}; let end=freePoint(), tries=0; while(Math.hypot(end.x-start.x,end.y-start.y)<MAP*.4&&tries++<80)end=freePoint(); G.convoy={start,end,x:start.x,y:start.y,progress:0,length:Math.hypot(end.x-start.x,end.y-start.y),paused:false}; }
     if (!ONLINE && SAVE.mode === 'extraction') { ents[0].teamId=0; for(const e of ents.slice(1))e.teamId=1; const item=freePoint(); let evac=freePoint(),tries=0; while(Math.hypot(evac.x-item.x,evac.y-item.y)<MAP*.3&&tries++<80)evac=freePoint(); G.extraction={item,evac,hasCore:false,timer:0,contested:false}; }
-    if (!ONLINE && SAVE.mode === 'ctf') {
-      ents.forEach((e,i)=>{e.teamId=i===0?0:1;e.nid='ctf-'+i;});
+    if ((!ONLINE && SAVE.mode === 'ctf') || (ONLINE && NET.mode === 'ctf')) {
+      if (!ONLINE) ents.forEach((e,i)=>{e.teamId=i===0?0:1;e.nid='ctf-'+i;});
       const home0 = { x:ents[0].x, y:ents[0].y, lv:ents[0].lv||0, bi:ents[0].bi??-1 };
       let home1 = freePoint(), tries = 0;
       while (Math.hypot(home1.x-home0.x,home1.y-home0.y) < MAP*.42 && tries++ < 80) home1 = freePoint();
@@ -3707,7 +3707,7 @@ body:not(.zm-playing) #tswap {
       ctx.translate(c.x,c.y);ctx.fillStyle='#b88b43';ctx.strokeStyle='#f0d18a';ctx.lineWidth=3;ctx.fillRect(-24,-15,48,30);ctx.strokeRect(-24,-15,48,30);ctx.fillStyle='#182127';ctx.fillRect(-13,-22,26,12);ctx.fillStyle='#d9c28d';ctx.fillRect(-7,-8,14,16);ctx.restore();
       ctx.fillStyle=c.paused?'#ef795f':'#e6c46d';ctx.font='700 11px "IBM Plex Mono", monospace';ctx.textAlign='center';ctx.fillText(c.paused?'CONVOI BLOQUÉ · SÉCURISE LA ZONE':'CONVOI EN ROUTE · '+Math.floor(t*100)+'%',c.x,c.y-34);
     }
-    if (!ONLINE && SAVE.mode === 'ctf' && G.ctf) {
+    if (((!ONLINE && SAVE.mode === 'ctf') || (ONLINE && NET.mode === 'ctf')) && G.ctf) {
       for(const flag of G.ctf.flags){const col=flag.team===0?'#55b9ee':'#ef795f';ctx.save();ctx.translate(flag.x,flag.y);ctx.globalAlpha=flag.carrier?.35:.95;ctx.strokeStyle=col;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(0,20);ctx.lineTo(0,-24);ctx.stroke();ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(2,-23);ctx.lineTo(24,-15);ctx.lineTo(2,-7);ctx.closePath();ctx.fill();ctx.beginPath();ctx.arc(0,0,31+Math.sin(G.time*4)*2,0,6.283);ctx.stroke();ctx.restore();ctx.fillStyle=col;ctx.font='700 10px "IBM Plex Mono", monospace';ctx.textAlign='center';ctx.fillText(flag.carrier?'DRAPEAU PORTÉ':flag.dropped?'DRAPEAU AU SOL':flag.team===0?'BASE ALLIÉE':'DRAPEAU ENNEMI',flag.x,flag.y-38);}
     }
     if ((!ONLINE && SAVE.mode === 'domination') || (ONLINE && NET.mode === 'domination')) {
@@ -4569,7 +4569,7 @@ body:not(.zm-playing) #tswap {
       for (const m of NET.party.members) { const d = document.createElement('div'); d.textContent = (m.id === NET.party.host ? '★ ' : '· ') + m.name + (m.id === NET.id ? ' (toi)' : ''); pl.appendChild(d); }
       const host = NET.party.host === NET.id;
       const curMode = NET.party.mode || 'br';
-      $('npmodes').innerHTML = Object.keys(MODES).filter(k => k !== 'zombie' && k !== 'train' && k !== 'data' && k !== 'ctf' && k !== 'convoy' && k !== 'extraction').map(k => '<button type="button" class="opt" data-pm="' + k + '" aria-pressed="' + (curMode === k) + '" ' + (host ? '' : 'disabled') + '><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
+      $('npmodes').innerHTML = Object.keys(MODES).filter(k => k !== 'zombie' && k !== 'train' && k !== 'data' && k !== 'convoy' && k !== 'extraction').map(k => '<button type="button" class="opt" data-pm="' + k + '" aria-pressed="' + (curMode === k) + '" ' + (host ? '' : 'disabled') + '><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
       $('nstart').hidden = !host; $('nstart').disabled = NET.party.members.length < 2; $('nwait').hidden = host;
       if (NET.rank) {
         let r = $('rankCard'); if (!r) { r = document.createElement('div'); r.id = 'rankCard'; r.className = 'note'; $('nparty').appendChild(r); }
@@ -4611,6 +4611,7 @@ body:not(.zm-playing) #tswap {
     const me = m.players.find(q => q.id === NET.id); NET.name = me ? me.name : NET.name;
     const launch = () => {
       init(); G.state = 'play';
+      if (NET.mode === 'ctf' && NET.sock && NET.players[0]?.id === NET.id && G.ctf) NET.sock.emit('objective-init', { flags:G.ctf.flags.map(f=>({x:f.x,y:f.y,lv:f.lv,bi:f.bi})) });
       $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true; $('auth').hidden = true;
       cv.focus(); toast('Carte : ' + MAPT.th.n);
     };
@@ -4675,7 +4676,15 @@ body:not(.zm-playing) #tswap {
     e.dropsIn = (m.dr || []).map(d => ({ x: d.x, y: d.y, k: d.k, lv: d.lv ? 1 : 0, bi: d.bi, id: d.id, teamId: Number.isInteger(d.teamId) ? d.teamId : null }));
     kill(e, m.b === NET.id ? ents[0] : (m.b ? remById(m.b) : null));
   }
-  function onObjectiveState(m) { if (!NET.inMatch || !m || m.mode !== 'domination' || !Array.isArray(m.points)) return; G.domPoints = m.points.map(q=>({ ...q })); G.domScore = Array.isArray(m.scores) ? m.scores.slice(0,2) : [0,0]; }
+  function onObjectiveState(m) {
+    if (!NET.inMatch || !m) return;
+    if(m.mode==='domination'&&Array.isArray(m.points)){G.domPoints=m.points.map(q=>({...q}));G.domScore=Array.isArray(m.scores)?m.scores.slice(0,2):[0,0];}
+    if(m.mode==='ctf'&&Array.isArray(m.flags)){
+      G.ctf={score:Array.isArray(m.scores)?m.scores.slice(0,2):[0,0],target:3,flags:m.flags.map(f=>({...f,home:{...f.home}}))};
+      for(const e of ents)e.carriedFlagTeam=null;
+      for(const flag of G.ctf.flags)if(flag.carrier){const carrier=remById(flag.carrier);if(carrier)carrier.carriedFlagTeam=flag.team;}
+    }
+  }
   function onObjectiveScore(m) {
     if (!NET.inMatch || !m || m.mode !== 'confirmed' || !Array.isArray(m.scores)) return;
     NET.objectiveScores = m.scores.slice(0,2);
