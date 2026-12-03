@@ -142,6 +142,23 @@ module.exports = function attachOnline(io, opts = {}) {
         const winnerTeam = m.objective.scores[0] >= 100 ? 0 : m.objective.scores[1] >= 100 ? 1 : null;
         if (winnerTeam !== null) { m.over = true; io.to(m.room).emit("match-end", { w:null, team:winnerTeam, reason:"domination-score" }); const timer=setTimeout(()=>matches.delete(m.id),60000); if(timer.unref)timer.unref(); }
       }
+      if (m.mode === "data" && m.objective && Array.isArray(m.objective.chips)) {
+        const dt = Math.min(1, Math.max(0, (now - (m.objective.lastTick || now)) / 1000));
+        m.objective.lastTick = now;
+        for (const chip of m.objective.chips) {
+          if (chip.takenBy !== null) continue;
+          const picker = [...m.players.values()].find(p => !p.left && p.alive && p.x !== null && p.lv === chip.lv && (!p.lv || p.bi === chip.bi) && Math.hypot(p.x-chip.x,p.y-chip.y) < 36);
+          if (picker && Number.isInteger(picker.teamId)) { chip.takenBy=picker.teamId; m.objective.collected[picker.teamId]++; }
+        }
+        for (const team of [0,1]) {
+          const base=m.objective.bases[team];
+          if (m.objective.collected[team] >= 3 && base) {
+            const extractor=[...m.players.values()].find(p=>!p.left&&p.alive&&p.teamId===team&&p.x!==null&&p.lv===base.lv&&(!p.lv||p.bi===base.bi)&&Math.hypot(p.x-base.x,p.y-base.y)<82);
+            if(extractor){m.over=true;io.to(m.room).emit("match-end",{w:null,team,reason:"data-extracted"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+          }
+        }
+        io.to(m.room).emit("objective-state",{mode:"data",chips:m.objective.chips,collected:m.objective.collected,bases:m.objective.bases});
+      }
       if (m.mode === "ctf" && m.objective && Array.isArray(m.objective.flags)) {
         const flags=m.objective.flags;
         for (const flag of flags) if (flag.carrier) {
@@ -228,7 +245,7 @@ module.exports = function attachOnline(io, opts = {}) {
   function checkEnd(m) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
-    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf") return; // Ces modes se terminent par leur objectif, pas par élimination.
+    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf" || m.mode === "data") return; // Ces modes se terminent par leur objectif, pas par élimination.
     if (m.teamMode) {
       const teams = [0, 1].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
       if (teams[0].some(p => p.alive) && teams[1].some(p => p.alive)) return;
@@ -539,6 +556,12 @@ module.exports = function attachOnline(io, opts = {}) {
         const points=p.points.slice(0,3).map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{name:["A","B","C"][i],x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1,owner:-1,team:-1,progress:0};});
         if(points.length!==3||points.some(q=>!q))return;
         m.objective={points,scores:[0,0],lastTick:Date.now()};io.to(m.room).emit("objective-state",{mode:"domination",points,scores:[0,0]});
+      }else if(m.mode==="data"&&Array.isArray(p.chips)&&p.chips.length===3&&Array.isArray(p.bases)&&p.bases.length===2&&m.players.get(socket.id)?.teamId===0){
+        const chips=p.chips.map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{id:"data-"+i,x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1,takenBy:null};});
+        const bases=p.bases.map(q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1};});
+        if(chips.some(q=>!q)||bases.some(q=>!q))return;
+        m.objective={chips,collected:[0,0],bases,lastTick:Date.now()};
+        io.to(m.room).emit("objective-state",{mode:"data",chips,collected:m.objective.collected,bases});
       }else if(m.mode==="ctf"&&Array.isArray(p.flags)&&p.flags.length===2&&m.players.get(socket.id)?.teamId===0){
         const flags=p.flags.map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;const lv=int(q.lv,0,1)??0,bi=int(q.bi,-1,500)??-1;return{team:i,home:{x,y,lv,bi},x,y,lv,bi,carrier:null,dropped:false};});
         if(flags.some(q=>!q))return;
