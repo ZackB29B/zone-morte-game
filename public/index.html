@@ -1255,7 +1255,8 @@ body:not(.zm-playing) #tswap {
     data: { n: 'Récupération de données', ent: 9, zs: .82, noZone: true, desc: 'Récupère les 3 données dispersées puis rapporte-les au point de départ.' },
     domination: { n: 'Domination', ent: 10, zs: .9, noZone: true, desc: 'Capture les secteurs A, B et C et conserve-les pour atteindre 100 points.' },
     ctf: { n: 'Capture du drapeau', ent: 10, zs: .9, noZone: true, desc: 'Récupère le drapeau adverse et rapporte-le à ta base. Ton drapeau doit être à la base pour marquer.' },
-    convoy: { n: 'Convoi', ent: 10, zs: .9, noZone: true, desc: 'Escorte le véhicule jusqu’au point d’extraction. Les adversaires proches le bloquent.' }
+    convoy: { n: 'Convoi', ent: 10, zs: .9, noZone: true, desc: 'Escorte le véhicule jusqu’au point d’extraction. Les adversaires proches le bloquent.' },
+    extraction: { n: 'Extraction', ent: 10, zs: .9, noZone: true, desc: 'Récupère le colis prioritaire, rejoins la zone d’extraction et tiens la position pendant 5 secondes.' }
   };
   const DIFF = [
     { n: 'Recrue',     desc: 'Tirent très mal et réagissent lentement. Armés de pistolets.', err: .32, turn: 2.2, dmg: .35, spd: 125, view: 380, spread: 2.2, hp: 70,  cd: 1.8, cone: 1.0,  hear: 140, ar: 0,   react: 1.6,  wk: [1, 0, 0] },
@@ -2442,6 +2443,7 @@ body:not(.zm-playing) #tswap {
     if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 6; }
     if (!ONLINE && SAVE.mode === 'domination') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.domScore = [0,0]; G.domPoints = ['A','B','C'].map(name => { const pt = freePoint(); return { name, x:pt.x, y:pt.y, lv:0, bi:-1, owner:-1, progress:0, team:-1 }; }); }
     if (!ONLINE && SAVE.mode === 'convoy') { ents[0].teamId=0; for(const e of ents.slice(1))e.teamId=1; const start={x:ents[0].x,y:ents[0].y,lv:ents[0].lv||0,bi:ents[0].bi??-1}; let end=freePoint(), tries=0; while(Math.hypot(end.x-start.x,end.y-start.y)<MAP*.4&&tries++<80)end=freePoint(); G.convoy={start,end,x:start.x,y:start.y,progress:0,length:Math.hypot(end.x-start.x,end.y-start.y),paused:false}; }
+    if (!ONLINE && SAVE.mode === 'extraction') { ents[0].teamId=0; for(const e of ents.slice(1))e.teamId=1; const item=freePoint(); let evac=freePoint(),tries=0; while(Math.hypot(evac.x-item.x,evac.y-item.y)<MAP*.3&&tries++<80)evac=freePoint(); G.extraction={item,evac,hasCore:false,timer:0,contested:false}; loot.push({x:item.x,y:item.y,k:'extractcore',id:'extract-core'}); }
     if (!ONLINE && SAVE.mode === 'ctf') {
       ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1;
       const home0 = { x:ents[0].x, y:ents[0].y, lv:ents[0].lv||0, bi:ents[0].bi??-1 };
@@ -2708,6 +2710,7 @@ body:not(.zm-playing) #tswap {
   const GREN = { grenade: { t: 'lethal', n: 'mortelle' }, incend: { t: 'incend', n: 'incendiaire' }, flash: { t: 'flash', n: 'flash' }, smoke: { t: 'smoke', n: 'fumigène' } };
   function take(p, l) {
     if (l.k === 'datachip' && !ONLINE && SAVE.mode === 'data') { G.dataRecovered = Math.min(G.dataTarget || 3, (G.dataRecovered || 0) + 1); if(G.dataRecovered >= (G.dataTarget||3)){G.dataReturning=true;toast('Toutes les données récupérées · retourne à la base');}else toast('Donnée récupérée · ' + G.dataRecovered + '/' + (G.dataTarget || 3)); return true; }
+    if (l.k === 'extractcore' && !ONLINE && SAVE.mode === 'extraction') { G.extraction.hasCore=true; toast('Colis prioritaire récupéré · rejoins la zone d’extraction'); return true; }
     if (l.k === 'dogtag') { if (l.teamId === p.teamId) { toast('Plaque alliée récupérée · point refusé'); return true; } G.confirmed = (G.confirmed || 0) + 1; const target = G.confirmedTarget || 6; toast('Plaque confirmée · ' + G.confirmed + '/' + target); if (G.confirmed >= target) endGame(true); return true; }
     if (l.k === 'chance_token_unranked' || l.k === 'chance_token_ranked') { const kind=l.k==='chance_token_ranked'?'ranked':'unranked'; if(SAVE.battlePass.chanceUnlocked[kind]||SAVE.battlePass.chanceTokens[kind])return false; SAVE.battlePass.chanceTokens[kind]=1; persist(); renderChancePass(); toast(kind==='ranked'?'JETON PASS CHANCE CLASSÉ trouvé !':'JETON PASS CHANCE NON CLASSÉ trouvé !'); return true; }
     if (WP[l.k]) { SAVE.weapons[l.k] = (SAVE.weapons[l.k] || 0) + 1; persist(); }
@@ -3226,6 +3229,11 @@ body:not(.zm-playing) #tswap {
     const p = ents[0];
     updateRevive(dt);
     G.time += dt;
+    if (!ONLINE && SAVE.mode === 'extraction' && G.extraction && G.extraction.hasCore && p && p.alive && !G.over) {
+      const x=G.extraction, same=(p.lv||0)===(x.evac.lv||0)&&(p.bi??-1)===(x.evac.bi??-1), inside=same&&Math.hypot(p.x-x.evac.x,p.y-x.evac.y)<95;
+      x.contested=ents.some(e=>e.bot&&e.alive&&(e.lv||0)===(p.lv||0)&&(e.bi??-1)===(p.bi??-1)&&Math.hypot(e.x-p.x,e.y-p.y)<145);
+      if(inside&&!x.contested){x.timer+=dt;if(x.timer>=5){toast('Colis extrait · mission réussie');endGame(true);}}else if(x.timer>0)x.timer=Math.max(0,x.timer-dt*1.5);
+    }
     if (!ONLINE && SAVE.mode === 'convoy' && G.convoy && !G.over) {
       const c=G.convoy, nearby=ents.filter(e=>e.alive&&(e.lv||0)===(c.start.lv||0)&&Math.hypot(e.x-c.x,e.y-c.y)<155);
       const escort=nearby.some(e=>e.teamId===0), contested=nearby.some(e=>e.teamId!==0);
@@ -3427,8 +3435,8 @@ body:not(.zm-playing) #tswap {
   }
 
   // ---- rendu
-  const LOOTC = { datachip: '#65e6d1', dogtag: '#f0d36a', med: '#6fbf73', armor: '#6fc3d9', pistol: '#e7e1d3', rifle: '#ffd36b', shotgun: '#ff9f6b', grenade: '#e65a45', incend: '#ff6b35', flash: '#6fd9d9', smoke: '#b0b8bc' };
-  const LOOTG = { datachip: 'D', dogtag: '◆', med: '+', armor: '◆', ammo: '•', pistol: 'P', rifle: 'F', shotgun: 'S', grenade: 'G', incend: 'I', flash: 'E', smoke: 'M', sniper: 'T', smg: 'M', dmr: 'D' };
+  const LOOTC = { extractcore: '#65e6d1', datachip: '#65e6d1', dogtag: '#f0d36a', med: '#6fbf73', armor: '#6fc3d9', pistol: '#e7e1d3', rifle: '#ffd36b', shotgun: '#ff9f6b', grenade: '#e65a45', incend: '#ff6b35', flash: '#6fd9d9', smoke: '#b0b8bc' };
+  const LOOTG = { extractcore: 'X', datachip: 'D', dogtag: '◆', med: '+', armor: '◆', ammo: '•', pistol: 'P', rifle: 'F', shotgun: 'S', grenade: 'G', incend: 'I', flash: 'E', smoke: 'M', sniper: 'T', smg: 'M', dmr: 'D' };
   // Armes ajoutées (ids composés) : couleur / symbole déduits du type d'arme.
   const lootCol = k => LOOTC[k] || (WP[k] && LOOTC[WP[k].type]) || LOOTC.rifle;
   const lootGly = k => LOOTG[k] || (WP[k] && LOOTG[WP[k].type]) || (WP[k] && WP[k].n ? WP[k].n[0].toUpperCase() : '?');
@@ -3687,6 +3695,9 @@ body:not(.zm-playing) #tswap {
     }
     ctx.globalAlpha = 1;
 
+    if (!ONLINE && SAVE.mode === 'extraction' && G.extraction) {
+      const x=G.extraction;ctx.save();ctx.globalAlpha=.22;ctx.fillStyle=x.contested?'#ef795f':'#65e6d1';ctx.beginPath();ctx.arc(x.evac.x,x.evac.y,95,0,6.283);ctx.fill();ctx.globalAlpha=.95;ctx.strokeStyle=x.contested?'#ef795f':'#65e6d1';ctx.lineWidth=4;ctx.beginPath();ctx.arc(x.evac.x,x.evac.y,95,0,6.283);ctx.stroke();ctx.fillStyle='#102b2b';ctx.fillRect(x.evac.x-18,x.evac.y-18,36,36);ctx.fillStyle='#aaffef';ctx.font='900 11px monospace';ctx.textAlign='center';ctx.fillText('EXFIL',x.evac.x,x.evac.y+4);ctx.restore();ctx.fillStyle=x.contested?'#ef795f':'#65e6d1';ctx.font='700 10px "IBM Plex Mono", monospace';ctx.textAlign='center';ctx.fillText(x.contested?'EXTRACTION CONTESTÉE':x.hasCore?'MAINTIENS LA POSITION · '+Math.min(5,x.timer).toFixed(1)+'s':'ZONE D’EXTRACTION',x.evac.x,x.evac.y-112);
+    }
     if (!ONLINE && SAVE.mode === 'convoy' && G.convoy) {
       const c=G.convoy, t=c.length?c.progress/c.length:1;ctx.save();ctx.strokeStyle='rgba(236,190,92,.5)';ctx.lineWidth=7;ctx.setLineDash([18,14]);ctx.beginPath();ctx.moveTo(c.start.x,c.start.y);ctx.lineTo(c.end.x,c.end.y);ctx.stroke();ctx.setLineDash([]);
       ctx.fillStyle='#e7e1d3';ctx.beginPath();ctx.arc(c.end.x,c.end.y,25,0,6.283);ctx.fill();ctx.fillStyle='#172126';ctx.font='900 12px monospace';ctx.textAlign='center';ctx.fillText('EXFIL',c.end.x,c.end.y+4);
@@ -3783,7 +3794,7 @@ body:not(.zm-playing) #tswap {
     }).join('');
     $('alive').textContent = ents.filter(e => e.alive).length;
     $('kills').textContent = p.kills;
-    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || !['confirmed','data','domination','ctf','convoy'].includes(SAVE.mode); confirmedHud.textContent = SAVE.mode === 'convoy' ? 'CONVOI · ' + Math.floor((G.convoy?.progress||0)/(G.convoy?.length||1)*100) + ' % · ' + (G.convoy?.paused?'BLOQUÉ':'EN ROUTE') : SAVE.mode === 'ctf' ? 'CAPTURE DU DRAPEAU · ' + (G.ctf?.score?.[0]||0) + '/' + (G.ctf?.target||3) + ' · ' + (ents[0]?.carriedFlagTeam===1?'DRAPEAU ENNEMI EN MAIN':G.ctf?.flags?.[0]?.dropped?'DRAPEAU ALLIÉ À RÉCUPÉRER':'DRAPEAU ALLIÉ À LA BASE') : SAVE.mode === 'domination' ? 'DOMINATION · ' + Math.floor(G.domScore?.[0] || 0) + ' / 100 · SECTEURS ' + (G.domPoints || []).filter(q=>q.owner===0).map(q=>q.name).join(' ') : SAVE.mode === 'data' ? 'Données : ' + (G.dataRecovered || 0) + '/' + (G.dataTarget || 3) + (G.dataReturning ? ' · Retourne à la base' : ' · Récupère les modules') : 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
+    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || !['confirmed','data','domination','ctf','convoy','extraction'].includes(SAVE.mode); confirmedHud.textContent = SAVE.mode === 'extraction' ? 'EXTRACTION · ' + (G.extraction?.hasCore ? (G.extraction.contested?'ZONE CONTESTÉE · ':'MAINTIENS · ') + Math.floor(G.extraction.timer||0) + '/5 s' : 'RÉCUPÈRE LE COLIS') : SAVE.mode === 'convoy' ? 'CONVOI · ' + Math.floor((G.convoy?.progress||0)/(G.convoy?.length||1)*100) + ' % · ' + (G.convoy?.paused?'BLOQUÉ':'EN ROUTE') : SAVE.mode === 'ctf' ? 'CAPTURE DU DRAPEAU · ' + (G.ctf?.score?.[0]||0) + '/' + (G.ctf?.target||3) + ' · ' + (ents[0]?.carriedFlagTeam===1?'DRAPEAU ENNEMI EN MAIN':G.ctf?.flags?.[0]?.dropped?'DRAPEAU ALLIÉ À RÉCUPÉRER':'DRAPEAU ALLIÉ À LA BASE') : SAVE.mode === 'domination' ? 'DOMINATION · ' + Math.floor(G.domScore?.[0] || 0) + ' / 100 · SECTEURS ' + (G.domPoints || []).filter(q=>q.owner===0).map(q=>q.name).join(' ') : SAVE.mode === 'data' ? 'Données : ' + (G.dataRecovered || 0) + '/' + (G.dataTarget || 3) + (G.dataReturning ? ' · Retourne à la base' : ' · Récupère les modules') : 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
     $('tk').hidden = !(G.state === 'play' && !G.over && p.alive && stabTarget(p));
     $('tc').hidden = !(G.state === 'play' && !G.over && p.alive && nearChest(p));
     $('tc').textContent = touchMode ? 'Ouvrir' : 'E · Ouvrir';
@@ -4555,7 +4566,7 @@ body:not(.zm-playing) #tswap {
       for (const m of NET.party.members) { const d = document.createElement('div'); d.textContent = (m.id === NET.party.host ? '★ ' : '· ') + m.name + (m.id === NET.id ? ' (toi)' : ''); pl.appendChild(d); }
       const host = NET.party.host === NET.id;
       const curMode = NET.party.mode || 'br';
-      $('npmodes').innerHTML = Object.keys(MODES).filter(k => k !== 'zombie' && k !== 'train' && k !== 'confirmed' && k !== 'data' && k !== 'domination' && k !== 'ctf' && k !== 'convoy').map(k => '<button type="button" class="opt" data-pm="' + k + '" aria-pressed="' + (curMode === k) + '" ' + (host ? '' : 'disabled') + '><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
+      $('npmodes').innerHTML = Object.keys(MODES).filter(k => k !== 'zombie' && k !== 'train' && k !== 'confirmed' && k !== 'data' && k !== 'domination' && k !== 'ctf' && k !== 'convoy' && k !== 'extraction').map(k => '<button type="button" class="opt" data-pm="' + k + '" aria-pressed="' + (curMode === k) + '" ' + (host ? '' : 'disabled') + '><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
       $('nstart').hidden = !host; $('nstart').disabled = NET.party.members.length < 2; $('nwait').hidden = host;
       if (NET.rank) {
         let r = $('rankCard'); if (!r) { r = document.createElement('div'); r.id = 'rankCard'; r.className = 'note'; $('nparty').appendChild(r); }
