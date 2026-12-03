@@ -1252,7 +1252,8 @@ body:not(.zm-playing) #tswap {
     zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
     gun: { n: 'Gun Game', ent: 11, zs: .72, noZone: true, desc: 'Chaque élimination débloque automatiquement la prochaine arme. Premier à terminer la série : victoire.' },
     confirmed: { n: 'Élimination confirmée', ent: 9, zs: .72, noZone: true, desc: 'Récupère les plaques des adversaires éliminés. 6 plaques pour gagner.' },
-    data: { n: 'Récupération de données', ent: 9, zs: .82, noZone: true, desc: 'Récupère les 3 données dispersées puis rapporte-les au point de départ.' }
+    data: { n: 'Récupération de données', ent: 9, zs: .82, noZone: true, desc: 'Récupère les 3 données dispersées puis rapporte-les au point de départ.' },
+    domination: { n: 'Domination', ent: 10, zs: .9, noZone: true, desc: 'Capture les secteurs A, B et C et conserve-les pour atteindre 100 points.' }
   };
   const DIFF = [
     { n: 'Recrue',     desc: 'Tirent très mal et réagissent lentement. Armés de pistolets.', err: .32, turn: 2.2, dmg: .35, spd: 125, view: 380, spread: 2.2, hp: 70,  cd: 1.8, cone: 1.0,  hear: 140, ar: 0,   react: 1.6,  wk: [1, 0, 0] },
@@ -2437,6 +2438,7 @@ body:not(.zm-playing) #tswap {
       for (let i = 0; i < ents.length; i++) ents[i].teamId = i;
     }
     if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 6; }
+    if (!ONLINE && SAVE.mode === 'domination') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.domScore = [0,0]; G.domPoints = ['A','B','C'].map(name => { const pt = freePoint(); return { name, x:pt.x, y:pt.y, lv:0, bi:-1, owner:-1, progress:0, team:-1 }; }); }
     loot = [];
     if (!ONLINE && SAVE.mode === 'data') { G.dataRecovered = 0; G.dataTarget = 3; G.dataBase = { x: ents[0].x, y: ents[0].y, lv: ents[0].lv || 0, bi: ents[0].bi }; for (let di = 0; di < 3; di++) { const dp = freePoint(); loot.push({ x: dp.x, y: dp.y, k: 'datachip', id: 'data-' + di }); } }
     const kinds = ['ammo','ammo','ammo','med','med','armor','armor', ...WEAPON_IDS, 'rifle','shotgun','incend'];
@@ -3209,6 +3211,20 @@ body:not(.zm-playing) #tswap {
     const p = ents[0];
     updateRevive(dt);
     G.time += dt;
+    if (!ONLINE && SAVE.mode === 'domination' && G.domPoints && !G.over) {
+      for (const point of G.domPoints) {
+        const nearby = ents.filter(e => e.alive && (e.lv || 0) === point.lv && (!e.lv || e.bi === point.bi) && Math.hypot(e.x-point.x,e.y-point.y) < 105);
+        const teams = [...new Set(nearby.map(e => e.teamId))];
+        if (teams.length === 1) {
+          const team = teams[0];
+          if (point.owner !== team) { point.team = team; point.progress = Math.min(1, point.progress + dt / 7); if (point.progress >= 1) { point.owner = team; point.progress = 0; toast('Secteur ' + point.name + ' sécurisé'); } }
+        } else if (teams.length > 1) point.progress = Math.max(0, point.progress - dt * .12);
+      }
+      const owned = G.domPoints.filter(q => q.owner === 0).length, enemyOwned = G.domPoints.filter(q => q.owner === 1).length;
+      G.domScore[0] = Math.min(100, G.domScore[0] + owned * dt * 2.5);
+      G.domScore[1] = Math.min(100, G.domScore[1] + enemyOwned * dt * 2.5);
+      if (G.domScore[0] >= 100 || G.domScore[1] >= 100) endGame(G.domScore[0] >= 100);
+    }
     if (ONLINE) netStep(dt);
 
     // zone
@@ -3629,6 +3645,17 @@ body:not(.zm-playing) #tswap {
     }
     ctx.globalAlpha = 1;
 
+    if (!ONLINE && SAVE.mode === 'domination' && G.domPoints) {
+      for (const q of G.domPoints) {
+        const col = q.owner === 0 ? '#55b9ee' : q.owner === 1 ? '#ef795f' : '#d7bd75';
+        ctx.save(); ctx.globalAlpha = .2; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(q.x,q.y,105,0,6.283); ctx.fill();
+        ctx.globalAlpha = .95; ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(q.x,q.y,105,0,6.283); ctx.stroke();
+        ctx.fillStyle = '#080d10'; ctx.fillRect(q.x-15,q.y-15,30,30); ctx.strokeStyle = col; ctx.lineWidth=2; ctx.strokeRect(q.x-15,q.y-15,30,30);
+        ctx.fillStyle = col; ctx.font='900 17px "IBM Plex Mono", monospace'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(q.name,q.x,q.y);
+        if(q.team>=0 && q.owner!==q.team){ctx.fillStyle=col;ctx.fillRect(q.x-48,q.y+119,96*q.progress,5);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.strokeRect(q.x-48,q.y+119,96,5);}
+        ctx.restore();
+      }
+    }
     // zone
     ctx.beginPath(); ctx.rect(cx - 50, cy - 50, W + 100, H + 100);
     ctx.moveTo(zone.cx + Math.max(zone.r, .01), zone.cy); ctx.arc(zone.cx, zone.cy, Math.max(zone.r, .01), 0, 6.283);
@@ -3705,7 +3732,7 @@ body:not(.zm-playing) #tswap {
     }).join('');
     $('alive').textContent = ents.filter(e => e.alive).length;
     $('kills').textContent = p.kills;
-    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || (SAVE.mode !== 'confirmed' && SAVE.mode !== 'data'); if (!confirmedHud.hidden) confirmedHud.textContent = SAVE.mode === 'data' ? 'Données : ' + (G.dataRecovered || 0) + '/' + (G.dataTarget || 3) + (G.dataRecovered >= (G.dataTarget || 3) ? ' · Retour au point de départ' : ' · Récupère les modules') : 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
+    const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || (SAVE.mode !== 'confirmed' && SAVE.mode !== 'data' && SAVE.mode !== 'domination'); confirmedHud.textContent = SAVE.mode === 'domination' ? 'DOMINATION · ' + Math.floor(G.domScore?.[0] || 0) + ' / 100 · SECTEURS ' + (G.domPoints || []).filter(q=>q.owner===0).map(q=>q.name).join(' ') : SAVE.mode === 'data' ? 'Données : ' + (G.dataRecovered || 0) + '/' + (G.dataTarget || 3) + (G.dataRecovered >= (G.dataTarget || 3) ? ' · Retour au point de départ' : ' · Récupère les modules') : 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
     $('tk').hidden = !(G.state === 'play' && !G.over && p.alive && stabTarget(p));
     $('tc').hidden = !(G.state === 'play' && !G.over && p.alive && nearChest(p));
     $('tc').textContent = touchMode ? 'Ouvrir' : 'E · Ouvrir';
