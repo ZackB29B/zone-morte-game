@@ -1331,7 +1331,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   addEventListener('resize', resize); resize();
 
   const MAP = 13000, MAPK = MAP / 5000;
-  const DROP_ALTITUDE = 5000, DROP_FREEFALL_SPEED = 100;
+  const DROP_ALTITUDE = 2500, DROP_FREEFALL_SPEED = 100, DROP_PARACHUTE_SPEED = 50;
   let N = 25, R0 = 3200;
   const PH0 = [1550, 960, 560, 300, 120, 0].map(v => Math.round(v * MAPK));
   let PH = PH0.slice();          // rayons successifs de la zone
@@ -2132,7 +2132,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     return !!(t[c] && t[c].broken && t[c + 4] && t[c + 4].broken);
   }
   function inObs(x, y, pad, lv, seeThru) {
-    for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x - pad && x < o.x + o.w + pad && y > o.y - pad && y < o.y + o.h + pad) {
+    for (const o of obs) if (!o.dead && !o.open && !o.rail && (o.lv || 0) === (lv || 0) && x > o.x - pad && x < o.x + o.w + pad && y > o.y - pad && y < o.y + o.h + pad) {
       const gw = glassWindowAt(o, x, y, pad, lv);
       if (gw && (seeThru || glassTileBroken(gw, x, y))) continue;
       return true;
@@ -2715,7 +2715,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   function collide(e) {
     e.x = clamp(e.x, e.r, MAP - e.r); e.y = clamp(e.y, e.r, MAP - e.r);
     for (const o of obs) {
-      if (o.dead || o.open || (o.lv || 0) !== (e.lv || 0)) continue;
+      if (o.dead || o.open || o.rail || (o.lv || 0) !== (e.lv || 0)) continue;
       const cx = clamp(e.x, o.x, o.x + o.w), cy = clamp(e.y, o.y, o.y + o.h);
       const dx = e.x - cx, dy = e.y - cy, d2 = dx * dx + dy * dy;
       if (d2 < e.r * e.r) {
@@ -3310,7 +3310,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       mx = Math.cos(ang) * k; my = Math.sin(ang) * k;
     }
     if (b.storm) sp += 45;
-    b.x += mx * sp * dt; b.y += my * sp * dt; collide(b); useStairs(b);
+    b.x += mx * sp * dt; b.y += my * sp * dt; useStairs(b); collide(b); useStairs(b);
   }
 
   // ---- entrées
@@ -3521,7 +3521,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       if (wantSprint && !p.exh && p.st > 0) { p.st = Math.max(0, p.st - 28 * dt); p.stD = .8; if (p.st <= 0) { p.exh = true; toast('Essoufflé'); } }
       else { sp = Math.min(sp, 215); if (p.stD > 0) p.stD -= dt; else p.st = Math.min(100, p.st + 20 * dt); }
       p.sprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0); p.noisy = p.sprint || (stance === 'stand' && (mx !== 0 || my !== 0));
-      p.x += mx / l * sp * dt; p.y += my / l * sp * dt; collide(p); p.sprint = false; useStairs(p);
+      p.x += mx / l * sp * dt; p.y += my / l * sp * dt; useStairs(p); collide(p); useStairs(p); p.sprint = false;
       if (is3() && touchMode && !p.downed && T.fire) fire(p);
       if (!p.downed && T.aim) { const m = Math.hypot(T.aim.dx, T.aim.dy); if (m > .15) { if (window.ZM3D && ZM3D.on) p.a += T.aim.dx * 3.2 * dt; else p.a = Math.atan2(T.aim.dy, T.aim.dx); } if (window.ZM3D && ZM3D.on ? T.aim.dy < -.4 : m > .4) fire(p); }
       else if (!touchMode && !p.downed) { if (!(window.ZM3D && ZM3D.on)) p.a = Math.atan2(M.y - H / 2, M.x - W / 2);
@@ -3550,7 +3550,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
             const speed=Math.hypot(a.vx,a.vy),drag=Math.pow(.985,dt*60);a.vx*=drag;a.vy*=drag;
             if(speed>115){a.vx*=115/speed;a.vy*=115/speed;}
             e.x=clamp(e.x+a.vx*dt,45,MAP-45);e.y=clamp(e.y+a.vy*dt,45,MAP-45);
-            a.altitude=Math.max(0,a.altitude-dt*72);
+            a.altitude=Math.max(0,a.altitude-dt*DROP_PARACHUTE_SPEED);
           }
           if(a.altitude<=0){const land=safeDropLanding(e.x,e.y);e.x=land.x;e.y=land.y;e.a=a.heading;collide(e);e.airDrop=null;}
         }
@@ -5037,13 +5037,13 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         d.vx+=(tx-d.vx)*k;d.vy+=(ty-d.vy)*k;
       }else if(d.stage==='parachute'){
         d.open=Math.min(1,d.open+dt/1.3);d.shock=Math.max(0,(d.shock||0)-dt*1.4);
-        const flare=d.altitude<90?Math.max(0,1-d.altitude/90):0,vzT=48-flare*28,rate=d.open<1?2.8:1.4;
+        const flare=d.altitude<90?Math.max(0,1-d.altitude/90):0,vzT=DROP_PARACHUTE_SPEED-flare*28,rate=d.open<1?2.8:1.4;
         d.vz+=(vzT-d.vz)*Math.min(1,rate*dt);                                  // choc d'ouverture : forte décélération
         const sp=raw.active?105*(1-flare*.5):0,resp=1.05;
         d.vx+=(dir.x*sp-d.vx)*Math.min(1,resp*dt);d.vy+=(dir.y*sp-d.vy)*Math.min(1,resp*dt);
         d.bank+=(raw.x*.6-d.bank)*Math.min(1,3*dt);
       }else if(d.stage==='land'){d.vx*=Math.pow(.02,dt);d.vy*=Math.pow(.02,dt);d.landT+=dt;d.bank*=Math.pow(.05,dt);}
-      p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);
+      p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);\n       // Sous voile, les bâtiments deviennent des obstacles lorsque le joueur arrive à leur hauteur.\n       if(d.stage==='parachute' && d.altitude<=190) collide(p);
       if(Math.hypot(d.vx,d.vy)>12){const tg=Math.atan2(d.vy,d.vx);d.heading+=angDiff(tg,d.heading)*Math.min(1,4*dt);}
       if(d.stage!=='land'){
         d.altitude=Math.max(0,d.altitude-d.vz*dt);$('dropAltitude').textContent=Math.round(d.altitude)+' m';$('dropAltitudeFill').style.height=(Math.max(0,d.altitude/d.maxAltitude)*100)+'%';
@@ -5474,8 +5474,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const view = mul([cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * ex + ca * ez), -eyy, ca * ex + sa * ez, 1]));
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
     { const by = hy + 'px'; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; }
-    const proj = persp(fov, W / H, 2, dropPhase ? 18000 : 3200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
-    const R = dropPhase ? 11500 : 1250, inR = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
+    const proj = persp(fov, W / H, 2, dropPhase ? 5500 : 3200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
+    const R = dropPhase ? 5000 : 1250, inR = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
 
     const base = (MAPT && MAPT.th && MAPT.th.base) || '#2d312d';
     YO = 0; let ins = false;
