@@ -1297,6 +1297,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   </div>
 </div>
 
+<script src="/native-config.js"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script>
 (() => {
@@ -1442,7 +1443,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (_) {}
     if (typeof AUTH !== 'undefined' && AUTH.user) {
       try {
-        await fetch('/api/user/data', {
+        await fetch(ZM_API('/api/user/data'), {
           method: 'POST',
           credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json' },
@@ -1543,7 +1544,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   async function loadUserData() {
     if (typeof AUTH === 'undefined' || !AUTH.user) return;
     try {
-      const r = await fetch('/api/user/data', { credentials: 'same-origin' });
+      const r = await fetch(ZM_API('/api/user/data'), { credentials: 'include' });
       if (r.ok) {
         const d = await r.json();
         if (d && typeof d === 'object') {
@@ -4447,7 +4448,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   // ---- compte (pseudo + mot de passe, géré par le serveur : /api/auth/*)
   const AUTH = { user: null, reg: false, busy: false };
   async function api(path, body) {
-    const r = await fetch(path, body ? { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'same-origin' });
+    const r = await fetch(ZM_API(path), body ? { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { credentials: 'include' });
     let j = {}; try { j = await r.json(); } catch (_) {}
     if (!r.ok) { const e = new Error(j.error || 'Erreur ' + r.status); e.status = r.status; throw e; }
     return j;
@@ -4836,7 +4837,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   function connectNet() {
     if (NET.sock) return;
     if (typeof io === 'undefined') { NET.err = "Serveur de jeu introuvable : ouvre le jeu depuis l'adresse de ton serveur (Render)."; renderNet(); return; }
-    const s = NET.sock = io();
+    const s = NET.sock = window.ZM_NATIVE_SERVER ? io(window.ZM_NATIVE_SERVER, { withCredentials: true }) : io();
     s.on('connect', () => {
       NET.ok = true; NET.id = s.id; NET.err = '';
       s.emit('hello', { name: nameOf() }, r => { if (r) { NET.name = r.name; NET.pop = r.pop || NET.pop; $('nname').value = r.name; $('nname').readOnly = !!r.account; } renderNet(); });
