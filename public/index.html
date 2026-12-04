@@ -2103,6 +2103,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', leaderboard: null };
   let dropPhase = null, dropTPS = false;
   let MAPT = { th: null, pat: null, decor: [], sites: [] };
+  let WEATHER = { kind: 'clear', label: 'Temps clair', x: 0, y: 0, strength: 0, rain: false, snow: false, storm: false };
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function seeded(seed, fn) { const o = Math.random; Math.random = mulberry(seed); try { return fn(); } finally { Math.random = o; } }
   let ZR = Math.random;
@@ -2548,7 +2549,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       case 'tuft': ctx.globalAlpha = .55; ctx.strokeStyle = th.tuft; ctx.lineWidth = 1.4; ctx.beginPath(); for (let k = -2; k <= 2; k++) { ctx.moveTo(k * 2.2, 3); ctx.lineTo(k * 3.4, -s * .8); } ctx.stroke(); break;
       case 'bone': ctx.globalAlpha = .3; ctx.strokeStyle = '#d8d0bd'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-s, 0); ctx.lineTo(s, 0); ctx.moveTo(-s * .6, -3); ctx.lineTo(s * .6, 4); ctx.stroke(); break;
       case 'ice': ctx.globalAlpha = .3; ctx.fillStyle = '#cfeaf5'; ctx.beginPath(); ctx.moveTo(-s, 0); ctx.lineTo(0, -s * .8); ctx.lineTo(s, 2); ctx.lineTo(0, s * .7); ctx.closePath(); ctx.fill(); break;
-      case 'puddle': ctx.globalAlpha = .22; ctx.fillStyle = '#7fb6d4'; ctx.beginPath(); ctx.ellipse(0, 0, s * 2, s * 1.2, 0, 0, 6.283); ctx.fill(); break;
+      case 'puddle': ctx.globalAlpha = .34; ctx.fillStyle = '#47798d'; ctx.beginPath(); ctx.ellipse(0, 0, s * 2, s * 1.2, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = .42; ctx.strokeStyle = '#b7d9e2'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(-s*.22, -s*.12, s*1.35, s*.55, -.12, Math.PI*1.08, Math.PI*1.88); ctx.stroke(); ctx.globalAlpha = .22; ctx.fillStyle = '#d6edf2'; ctx.beginPath(); ctx.ellipse(-s*.45, -s*.28, s*.62, s*.16, -.12, 0, 6.283); ctx.fill(); ctx.globalAlpha = 1; break;
       case 'spore': ctx.globalAlpha = .18; ctx.fillStyle = '#8fe08a'; ctx.beginPath(); ctx.arc(0, 0, s * 1.6, 0, 6.283); ctx.fill(); ctx.globalAlpha = .6; ctx.beginPath(); ctx.arc(0, 0, 2, 0, 6.283); ctx.fill(); break;
       case 'lava': ctx.globalAlpha = .22; ctx.fillStyle = '#d4552a'; ctx.beginPath(); ctx.ellipse(0, 0, s * 1.8, s * .9, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = .3; ctx.fillStyle = '#ffb36b'; ctx.beginPath(); ctx.ellipse(0, 0, s * .8, s * .35, 0, 0, 6.283); ctx.fill(); break;
       case 'plate': ctx.globalAlpha = .22; ctx.strokeStyle = '#9aa7b0'; ctx.lineWidth = 1.5; ctx.strokeRect(-s * 1.4, -s, s * 2.8, s * 2); ctx.beginPath(); ctx.moveTo(-s * 1.4, 0); ctx.lineTo(s * 1.4, 0); ctx.stroke(); break;
@@ -2600,6 +2601,25 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     }
     craters = Array.from({ length: 440 }, () => ({ x: rnd(0, MAP), y: rnd(0, MAP), r: rnd(30, 130) }));
     initGround();
+    const weatherRoll = rnd(0, 1);
+    const weatherSet = [
+      { kind: 'clear', label: 'Temps clair', strength: 0 },
+      { kind: 'wind', label: 'Vent fort', strength: 1.0 },
+      { kind: 'rain', label: 'Pluie', strength: .65, rain: true },
+      { kind: 'snow', label: 'Neige', strength: .8, snow: true },
+      { kind: 'storm', label: 'Orage', strength: 1.25, rain: true, storm: true }
+    ];
+    const weatherIndex = MAPT.th && MAPT.th.env === 'snow' && weatherRoll < .42 ? 3 : Math.floor(weatherRoll * weatherSet.length);
+    const selectedWeather = weatherSet[Math.min(weatherSet.length - 1, weatherIndex)];
+    const windAngle = rnd(0, Math.PI * 2);
+    WEATHER = { ...selectedWeather, x: Math.cos(windAngle), y: Math.sin(windAngle), time: 0 };
+    if (WEATHER.rain) {
+      for (let pi = 0, tries = 0; pi < 42 && tries < 260; tries++) {
+        const x = rnd(70, MAP - 70), y = rnd(70, MAP - 70);
+        if (inObs(x, y, 18) || bldAt(x, y) >= 0) continue;
+        MAPT.decor.push({ t: 'puddle', x, y, s: rnd(13, 30), a: rnd(0, Math.PI) }); pi++;
+      }
+    }
     addStrategicSites();
     // Point de départ légèrement variable à chaque partie, mais identique
     // chez tous les joueurs d'un même salon grâce à init() et NET.seed.
@@ -3459,7 +3479,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   function update(dt) {
     const p = ents[0];
     updateRevive(dt);
-    G.time += dt;
+    G.time += dt; WEATHER.time = (WEATHER.time || 0) + dt;
     for (const c of chests) {
       if (!c.airdrop || !c.opening) continue;
       c.openT = (c.openT || 0) + dt;
@@ -3555,6 +3575,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
             if(a.altitude<=260){a.stage='parachute';a.altitude=260;a.vx*=.25;a.vy*=.25;}
           }else if(a.stage==='parachute'){
             const speed=Math.hypot(a.vx,a.vy),drag=Math.pow(.985,dt*60);a.vx*=drag;a.vy*=drag;
+            a.vx += WEATHER.x * WEATHER.strength * 18 * dt; a.vy += WEATHER.y * WEATHER.strength * 18 * dt;
             if(speed>115){a.vx*=115/speed;a.vy*=115/speed;}
             e.x=clamp(e.x+a.vx*dt,45,MAP-45);e.y=clamp(e.y+a.vy*dt,45,MAP-45);
             a.altitude=Math.max(0,a.altitude-dt*DROP_PARACHUTE_SPEED);
@@ -3604,6 +3625,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       const ns = Math.max(2, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 5));
       for (let s = 0; s < ns && !dead; s++) {
         const step = dt / ns;
+        if (WEATHER.strength > 0 && !b.vis) { const gust = 5.5 * WEATHER.strength; b.vx += WEATHER.x * gust * step; b.vy += WEATHER.y * gust * step; }
         b.x += b.vx * step; b.y += b.vy * step;
         if (Number.isFinite(b.z)) { b.z += (b.vz || 0) * step - .5 * (b.gravity || 90) * step * step; b.vz = (b.vz || 0) - (b.gravity || 90) * step; }
         const ho = hitObs(b.x, b.y, b.lv, b.z, b.vx, b.vy);
@@ -3675,11 +3697,49 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     if(best){const w=WP[best.k], rarity=best.rarity?({common:'COMMUNE',rare:'RARE',epic:'ÉPIQUE',legendary:'LÉGENDAIRE'}[best.rarity]||''):'';el.querySelector('b').textContent=w.n;el.querySelector('small').textContent=(rarity?rarity+' · ':'')+'ARME AU SOL · E POUR RAMASSER';el.classList.add('show');}else el.classList.remove('show');
   }
 
+  function drawWeatherOverlay(g) {
+    if (!WEATHER || WEATHER.kind === 'clear') return;
+    const t = WEATHER.time || 0, dx = WEATHER.x || 0, dy = WEATHER.y || 0;
+    g.save();
+    if (WEATHER.rain) {
+      g.strokeStyle = WEATHER.storm ? 'rgba(177,202,214,.34)' : 'rgba(174,205,220,.25)';
+      g.lineWidth = WEATHER.storm ? 1.35 : 1;
+      const count = Math.min(190, Math.round(W*H/5200));
+      for (let i=0;i<count;i++) {
+        const seed=i*127.1+19.7, x=((seed*37.17+t*(95+dx*130))%(W+80)+W+80)%(W+80)-40;
+        const y=((seed*71.31+t*(260+dy*90))%(H+80)+H+80)%(H+80)-40;
+        g.beginPath(); g.moveTo(x,y); g.lineTo(x-dx*8-2,y+13+Math.abs(dy)*5); g.stroke();
+      }
+      g.fillStyle = WEATHER.storm ? 'rgba(8,18,27,.16)' : 'rgba(12,25,32,.07)';
+      g.fillRect(0,0,W,H);
+    } else if (WEATHER.snow) {
+      g.fillStyle='rgba(226,240,246,.72)';
+      const count=Math.min(115,Math.round(W*H/7600));
+      for(let i=0;i<count;i++){
+        const seed=i*83.17+31, x=((seed*29.3+t*(12+dx*22))%(W+30)+W+30)%(W+30)-15;
+        const y=((seed*61.7+t*(24+Math.abs(dy)*12))%(H+30)+H+30)%(H+30)-15;
+        const r=1+(i%3)*.55;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+      }
+      g.fillStyle='rgba(185,211,224,.055)';g.fillRect(0,0,W,H);
+    } else if (WEATHER.kind === 'wind') {
+      g.strokeStyle='rgba(207,220,220,.17)';g.lineWidth=1.2;
+      for(let i=0;i<24;i++){const y=((i*53+t*34)%(H+30))-15,x=((i*97+t*(50+dx*45))%(W+100))-50;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+18,y-3,x+38+dx*12,y-1+dy*8);g.stroke();}
+    }
+    if (WEATHER.storm) {
+      const phase=t%18;
+      if (phase<.11 || (phase> .19 && phase<.24)) {
+        const alpha=phase<.11?.16:.08;
+        g.fillStyle='rgba(220,235,245,'+alpha+')';g.fillRect(0,0,W,H);
+      }
+    }
+    g.restore();
+  }
+
   function draw() {
     const p = ents[0];
     updateWeaponPickupHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R3 = window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) });
+    const R3 = window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) });
     if (R3) {
       ctx.clearRect(0, 0, W, H);
       if (dropPhase && dropPhase.stage === 'fall') drawWind(ctx, W, H, dropPhase);
@@ -3960,6 +4020,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     }
     ctx.restore();
     }
+
+    drawWeatherOverlay(ctx);
 
     // ambiance
     const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.max(W, H) * .75);
@@ -5115,7 +5177,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         const flare=d.altitude<90?Math.max(0,1-d.altitude/90):0,vzT=DROP_PARACHUTE_SPEED-flare*28,rate=d.open<1?2.8:1.4;
         d.vz+=(vzT-d.vz)*Math.min(1,rate*dt);                                  // choc d'ouverture : forte décélération
         const sp=raw.active?105*(1-flare*.5):0,resp=1.05;
-        d.vx+=(dir.x*sp-d.vx)*Math.min(1,resp*dt);d.vy+=(dir.y*sp-d.vy)*Math.min(1,resp*dt);
+        const windDrift = WEATHER.strength * 24;
+        d.vx+=(dir.x*sp + WEATHER.x*windDrift-d.vx)*Math.min(1,resp*dt);d.vy+=(dir.y*sp + WEATHER.y*windDrift-d.vy)*Math.min(1,resp*dt);
         d.bank+=(raw.x*.6-d.bank)*Math.min(1,3*dt);
       }else if(d.stage==='land'){d.vx*=Math.pow(.02,dt);d.vy*=Math.pow(.02,dt);d.landT+=dt;d.bank*=Math.pow(.05,dt);}
       p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);
@@ -5722,7 +5785,22 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       else if (d.t === 'tuft') rbox(d.x, 0, d.y, 1.2, q * 1.3, 1.2, d.a, col('#7d7a4a'));
       else if (d.t === 'bone') rbox(d.x, 0, d.y, q, 2, 1.5, d.a, col('#c9c2ae'));
       else if (d.t === 'ice') { rbox(d.x, 0, d.y, q * .6, q * 1.4, q * .6, d.a, col('#a9c9d6')); rbox(d.x+q*.55,0,d.y+q*.25,q*.35,q*.9,q*.4,d.a+.4,col('#d8eff7')); }
-      else if (d.t === 'puddle') { rbox(d.x,0,d.y,q*2,.5,q*1.2,d.a,col('#2b3d46')); rbox(d.x,.6,d.y,q*1.35,.18,q*.72,d.a,col('#668d9a',1.25)); }
+      else if (d.t === 'puddle') {
+        rbox(d.x,0,d.y,q*2.15,.42,q*1.28,d.a,col('#172a34'));
+        rbox(d.x,.48,d.y,q*1.88,.16,q*1.08,d.a,col('#527f91',1.2));
+        rbox(d.x,.62,d.y,q*1.18,.08,q*.18,d.a-.18,col('#c4e3e8',1.35));
+        rbox(d.x-q*.35,.64,d.y+q*.22,q*.52,.06,q*.12,d.a+.12,col('#a8d1dc',1.2));
+        const ripple = .8 + .2*Math.sin(now/430 + d.x*.02);
+        rbox(d.x+q*.34,.66,d.y-q*.12,q*.62*ripple,.05,q*.08,d.a,col('#9cc5d0',1.15));
+        if (Math.hypot(p.x-d.x,p.y-d.y) < 105) {
+          // Silhouette aplatie sur la surface : reflet stylisé du personnage vu dans l'eau.
+          const ra = p.a || 0;
+          rbox(d.x,.72,d.y, q*.22,.08,q*.72,ra,col('#101a20',1.05));
+          rbox(d.x,.78,d.y-q*.38,q*.25,.07,q*.22,ra,col('#17252b',1.1));
+          rbox(d.x+Math.cos(ra)*q*.23,.76,d.y+Math.sin(ra)*q*.23,q*.13,.06,q*.42,ra,col('#263a43',1.15));
+          rbox(d.x-q*.18,.76,d.y-q*.2,q*.12,.06,q*.35,ra,col('#263a43',1.1));
+        }
+      }
       else if (d.t === 'stain') rbox(d.x,0,d.y,q*1.5,.4,q,d.a,col('#1d1a17'));
       else if (d.t === 'tree') { rbox(d.x,0,d.y,q*.24,q*2.8,q*.24,d.a,col('#59412d')); rbox(d.x,q*1.5,d.y,q*1.1,q*2.1,q*1.05,d.a,col('#244b30')); rbox(d.x,q*2.55,d.y,q*.76,q*1.35,q*.74,d.a+.5,col('#32623c')); }
       else if (d.t === 'spore') { rbox(d.x,0,d.y,q*.18,q*1.4,q*.18,0,col('#b6a58a')); rbox(d.x,q*1.1,d.y,q*.9,q*.45,q*.9,d.a,col('#8fbd6a',1.3)); rbox(d.x,q*1.45,d.y,q*.22,q*.28,q*.22,0,col('#d9f29a',1.5)); }
