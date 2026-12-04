@@ -76,6 +76,25 @@
 
   .screen { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(ellipse at center, rgba(12,14,15,.72), rgba(12,14,15,.94)); overflow: auto; }
   .screen[hidden] { display: none; }
+  #settingsPanel { display:grid; gap:14px; padding:16px; border:1px solid var(--steel); background:rgba(20,25,28,.72); }
+  #settingsPanel .setting-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+  #settingsPanel .setting { display:grid; gap:7px; padding:12px; border:1px solid #303a40; background:#101416; }
+  #settingsPanel label { color:var(--bone); font-size:11px; letter-spacing:.08em; }
+  #settingsPanel select, #settingsPanel input[type=range] { width:100%; }
+  #settingsPanel select { background:#151b1e; color:var(--bone); border:1px solid var(--steel); padding:9px; font:inherit; }
+  #settingsPanel input[type=range] { accent-color:var(--brass); }
+  #settingsPanel .bind-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(145px,1fr)); gap:8px; }
+  #settingsPanel .bind-grid button { width:100%; justify-self:stretch; font-size:18px; padding:5px 8px; letter-spacing:.06em; }
+  #settingsPanel .bind-grid button.waiting { background:var(--ice); }
+  #settingsPanel .setting-check { display:flex; align-items:center; gap:9px; }
+  #settingsPanel .setting-check input { accent-color:var(--brass); width:18px; height:18px; }
+  #settingsPanel input[type=range] { accent-color:var(--brass); }
+  #status,#zone,#tally,#mmwrap { opacity:var(--hud-opacity,1); }
+  body.touch #tbtns,body.touch #grenadeHud,body.touch #tf,body.touch #tswap { opacity:var(--touch-opacity,1); }
+  #fpsCounter { position:absolute; z-index:12; top:8px; left:8px; padding:4px 7px; color:#d8e6e9; background:#101416cc; border:1px solid #53616a; font:11px monospace; pointer-events:none; }
+  #settingsPanel .setting-note { color:#9aa7ad; font-size:10px; line-height:1.5; }
+  @media (max-width:640px) { #settingsPanel { padding:10px; } #settingsPanel .setting-grid { grid-template-columns:1fr; } }
+
   /* Écran d’accueil : fond noir totalement opaque, sans transparence du jeu derrière. */
   #menu.screen { background: #000 !important; }
 
@@ -1121,6 +1140,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         <button type="button" class="sec" data-n="2">Personnalisation & boutique</button>
         <button type="button" class="sec" data-n="3">Amis & social</button>
         <button type="button" class="sec" data-n="1">Multijoueur</button>
+        <button type="button" class="sec" data-n="4">Réglages</button>
       </nav>
       <div class="cols">
         <section>
@@ -1160,6 +1180,21 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
                 <div class="wide"><button type="button" class="small" id="adminResetPassword">Définir le mot de passe et déconnecter les sessions</button></div></div><p class="admin-msg" id="adminMsg" role="status" aria-live="polite"></p></div>
           <p class="note">La suppression d’un compte est définitive. Le compte administrateur principal est protégé.</p>
             </section>
+          </div>
+          <div id="settingsPanel" hidden>
+            <div><div class="tag">Configuration · WASTELAND</div><h3>Réglages du jeu</h3><p class="note">Les préférences sont enregistrées sur cet appareil et conservées après fermeture du jeu.</p></div>
+            <div class="setting-grid">
+              <div class="setting"><label for="settingQuality">Qualité graphique</label><select id="settingQuality"><option value="low">Basse · performances</option><option value="medium">Moyenne · équilibrée</option><option value="high">Haute</option><option value="ultra">Très haute · appareil puissant</option></select><span class="setting-note">Ajuste la résolution de rendu pour privilégier la fluidité ou la netteté.</span></div>
+              <div class="setting"><label for="settingCamera">Sensibilité horizontale · <b id="settingCameraVal">100 %</b></label><input id="settingCamera" type="range" min="30" max="250" step="5"><label for="settingVertical">Sensibilité verticale · <b id="settingVerticalVal">100 %</b></label><input id="settingVertical" type="range" min="30" max="250" step="5"><label for="settingAim">Sensibilité en visée · <b id="settingAimVal">100 %</b></label><input id="settingAim" type="range" min="40" max="200" step="5"><label for="settingFov">Champ de vision · <b id="settingFovVal">100 %</b></label><input id="settingFov" type="range" min="85" max="120" step="1"></div>
+              <div class="setting"><label for="settingMusic">Volume musique · <b id="settingMusicVal">62 %</b></label><input id="settingMusic" type="range" min="0" max="100" step="1"><label for="settingSfx">Volume effets · <b id="settingSfxVal">90 %</b></label><input id="settingSfx" type="range" min="0" max="100" step="1"></div>
+              <div class="setting"><h4>Interface et affichage</h4><label class="setting-check"><input id="settingMinimap" type="checkbox"> Afficher la mini-carte</label><label class="setting-check"><input id="settingFeed" type="checkbox"> Afficher le fil des éliminations</label><label class="setting-check"><input id="settingSlots" type="checkbox"> Afficher les emplacements d’armes</label><label class="setting-check"><input id="settingFPS" type="checkbox"> Afficher le compteur FPS en partie</label><label class="setting-check"><input id="settingInvertY" type="checkbox"> Inverser l’axe vertical de la caméra</label><label for="settingHudOpacity">Opacité du HUD · <b id="settingHudVal">100 %</b></label><input id="settingHudOpacity" type="range" min="35" max="100" step="5"><label for="settingTouchScale">Taille des commandes tactiles · <b id="settingTouchVal">100 %</b></label><input id="settingTouchScale" type="range" min="75" max="135" step="5"><label for="settingTouchOpacity">Opacité des commandes tactiles · <b id="settingTouchOpacityVal">100 %</b></label><input id="settingTouchOpacity" type="range" min="35" max="100" step="5"><label for="settingLookSide">Côté de la caméra tactile</label><select id="settingLookSide"><option value="left">Caméra à gauche</option><option value="right">Caméra à droite</option></select><span class="setting-note">Les réglages d’interface et de commandes sont enregistrés sur cet appareil.</span></div>
+            </div>
+            <div class="setting">
+              <h4>Touches PC · AZERTY ou QWERTY</h4><p class="setting-note">Clique sur une touche puis appuie sur la nouvelle touche. Les modifications sont sauvegardées automatiquement.</p>
+              <div class="bind-grid" id="settingBinds"></div>
+              <button type="button" class="sec small" id="settingResetBinds">Rétablir les touches par défaut</button>
+            </div>
+            <p class="note" id="settingsMessage" role="status" aria-live="polite">Réglages enregistrés automatiquement.</p>
           </div>
           <div id="offopts">
             <div class="label">Mode</div>
@@ -1258,11 +1293,29 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  const SETTINGS_KEY = 'wasteland.settings.v1';
+  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, lookSide:'left', keybinds:{up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenade:'v',grenadeCycle:'b',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
+  try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
+  const saveSettings=()=>{try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(_){}};
+  const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
+  const keyMatches=(e,k)=>keyToken(e)===k;
+  function applySettings(){
+    const caps={low:.85,medium:1,high:1.5,ultra:2};dpr=Math.min(window.devicePixelRatio||1,caps[SETTINGS.quality]||1.5);
+    const wrap=$('mmwrap');if(wrap)wrap.hidden=!SETTINGS.minimap;
+    document.documentElement.style.setProperty('--touch-scale',String(Math.max(.75,Math.min(1.35,Number(SETTINGS.touchScale)||1))));
+    document.documentElement.style.setProperty('--touch-opacity',String(Math.max(.35,Math.min(1,Number(SETTINGS.touchOpacity)||1))));
+    document.documentElement.style.setProperty('--hud-opacity',String(Math.max(.35,Math.min(1,Number(SETTINGS.hudOpacity)||1))));
+    const feed=$('feed'),slots=$('slots');if(feed)feed.style.display=SETTINGS.showFeed?'grid':'none';if(slots)slots.style.display=SETTINGS.showSlots?'grid':'none';
+    const fps=$('fpsCounter');if(fps)fps.hidden=!SETTINGS.showFPS;
+    if(AUDIO.player)AUDIO.player.volume=Math.max(0,Math.min(1,Number(SETTINGS.musicVolume)||0));
+    if(AUDIO.sfxBus)AUDIO.sfxBus.gain.value=Math.max(0,Math.min(1,Number(SETTINGS.sfxVolume)||0));
+  }
   const cv = $('c'), mm = $('mm'), mctx = mm.getContext('2d'); let ctx = cv.getContext('2d');
   let W = 800, H = 600, dpr = 1;
   function resize() {
     const r = $('stage').getBoundingClientRect();
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const caps={low:.85,medium:1,high:1.5,ultra:2};dpr=Math.min(window.devicePixelRatio||1,caps[SETTINGS.quality]||1.5);
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
@@ -4456,6 +4509,26 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   });
 
   let LOBBY_TAB = SAVE.online ? 'online' : 'offline';
+  const BIND_LABELS={up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',grenade:'Lancer une grenade',grenadeCycle:'Changer de grenade',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6'};
+  let waitingBind=null;
+  function bindText(value){return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
+  function renderSettings(){
+    $('settingQuality').value=SETTINGS.quality;
+    $('settingCamera').value=Math.round(SETTINGS.cameraSensitivity*100);$('settingCameraVal').textContent=$('settingCamera').value+' %';
+    $('settingVertical').value=Math.round(SETTINGS.verticalSensitivity*100);$('settingVerticalVal').textContent=$('settingVertical').value+' %';
+    $('settingAim').value=Math.round(SETTINGS.aimSensitivity*100);$('settingAimVal').textContent=$('settingAim').value+' %';
+    $('settingFov').value=Math.round(SETTINGS.fovScale*100);$('settingFovVal').textContent=$('settingFov').value+' %';
+    $('settingMusic').value=Math.round(SETTINGS.musicVolume*100);$('settingMusicVal').textContent=$('settingMusic').value+' %';
+    $('settingSfx').value=Math.round(SETTINGS.sfxVolume*100);$('settingSfxVal').textContent=$('settingSfx').value+' %';
+    $('settingMinimap').checked=!!SETTINGS.minimap;$('settingFeed').checked=!!SETTINGS.showFeed;$('settingSlots').checked=!!SETTINGS.showSlots;$('settingFPS').checked=!!SETTINGS.showFPS;$('settingInvertY').checked=!!SETTINGS.invertY;
+    $('settingHudOpacity').value=Math.round(SETTINGS.hudOpacity*100);$('settingHudVal').textContent=$('settingHudOpacity').value+' %';
+    $('settingTouchOpacity').value=Math.round(SETTINGS.touchOpacity*100);$('settingTouchOpacityVal').textContent=$('settingTouchOpacity').value+' %';
+    $('settingLookSide').value=SETTINGS.lookSide||'left';
+    $('settingTouchScale').value=Math.round(SETTINGS.touchScale*100);$('settingTouchVal').textContent=$('settingTouchScale').value+' %';
+    $('settingBinds').innerHTML=Object.entries(BIND_LABELS).map(([id,label])=>'<button type="button" class="sec" data-bind="'+id+'"><small>'+label+'</small><b>'+bindText(SETTINGS.keybinds[id])+'</b></button>').join('');
+    applySettings();
+  }
+  function saveAndRenderSettings(){saveSettings();renderSettings();$('settingsMessage').textContent='Réglages enregistrés automatiquement.';}
   function renderLobby() {
     const s = SAVE;
     const lvl=playerLevel(), nextXp=levelFloorXp(lvl+1), baseXp=levelFloorXp(lvl), progress=Math.max(0,Math.min(100,(s.xp-baseXp)/Math.max(1,nextXp-baseXp)*100));
@@ -4493,15 +4566,17 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       const tab = ({'0':'offline','1':'online','2':'shop','3':'social'})[b.dataset.n];
       b.setAttribute('aria-pressed', String(tab === LOBBY_TAB));
     });
-    const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social';
+    const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social', inSettings=LOBBY_TAB==='settings';
+    $('settingsPanel').hidden=!inSettings;
+    if(inSettings)renderSettings();
     $('adminPanel').hidden = !inSocial || !ADMIN_UI.allowed;
     $('shopPanel').hidden = !inShop;
     $('socialPanel').hidden = !inSocial;
     $('socialLogin').hidden = !!AUTH.user;
     $('socialContent').hidden = !AUTH.user;
-    $('offopts').hidden = inShop || inOnline || inSocial;
-    $('onl').hidden = inShop || inSocial || !inOnline;
-    $('play').hidden = inShop || inOnline || inSocial;
+    $('offopts').hidden = inShop || inOnline || inSocial || inSettings;
+    $('onl').hidden = inShop || inSocial || inSettings || !inOnline;
+    $('play').hidden = inShop || inOnline || inSocial || inSettings;
     if (inSocial && ADMIN_UI.allowed) loadAdminUsers();
     if (inSocial) renderSocialMusic();
     if (inSocial && AUTH.user) loadSocial();
@@ -4540,6 +4615,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const n=b.dataset.n;
     if(n==='2') LOBBY_TAB='shop';
     else if(n==='3') LOBBY_TAB='social';
+    else if(n==='4') LOBBY_TAB='settings';
     else { SAVE.online=n==='1'; LOBBY_TAB=SAVE.online?'online':'offline'; persist(); }
     renderLobby();
   });
@@ -4581,6 +4657,26 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     try { await api('/api/social/respond', { username: (accept || decline).dataset[accept ? 'socialAccept' : 'socialDecline'], accept: !!accept }); await loadSocial(); }
     catch (err) { $('socialMsg').textContent = err.message; }
   });
+  $('settingQuality').addEventListener('change',e=>{SETTINGS.quality=e.target.value;saveAndRenderSettings();resize();});
+  $('settingCamera').addEventListener('input',e=>{SETTINGS.cameraSensitivity=Number(e.target.value)/100;$('settingCameraVal').textContent=e.target.value+' %';saveSettings();});
+  $('settingVertical').addEventListener('input',e=>{SETTINGS.verticalSensitivity=Number(e.target.value)/100;$('settingVerticalVal').textContent=e.target.value+' %';saveSettings();});
+  $('settingFov').addEventListener('input',e=>{SETTINGS.fovScale=Number(e.target.value)/100;$('settingFovVal').textContent=e.target.value+' %';saveSettings();});
+  $('settingAim').addEventListener('input',e=>{SETTINGS.aimSensitivity=Number(e.target.value)/100;$('settingAimVal').textContent=e.target.value+' %';saveSettings();});
+  $('settingMusic').addEventListener('input',e=>{SETTINGS.musicVolume=Number(e.target.value)/100;$('settingMusicVal').textContent=e.target.value+' %';applySettings();saveSettings();});
+  $('settingSfx').addEventListener('input',e=>{SETTINGS.sfxVolume=Number(e.target.value)/100;$('settingSfxVal').textContent=e.target.value+' %';applySettings();saveSettings();});
+  $('settingMinimap').addEventListener('change',e=>{SETTINGS.minimap=e.target.checked;applySettings();saveSettings();});
+  $('settingFeed').addEventListener('change',e=>{SETTINGS.showFeed=e.target.checked;applySettings();saveSettings();});
+  $('settingSlots').addEventListener('change',e=>{SETTINGS.showSlots=e.target.checked;applySettings();saveSettings();});
+  $('settingFPS').addEventListener('change',e=>{SETTINGS.showFPS=e.target.checked;applySettings();saveSettings();});
+  $('settingInvertY').addEventListener('change',e=>{SETTINGS.invertY=e.target.checked;saveSettings();});
+  $('settingHudOpacity').addEventListener('input',e=>{SETTINGS.hudOpacity=Number(e.target.value)/100;$('settingHudVal').textContent=e.target.value+' %';applySettings();saveSettings();});
+  $('settingTouchOpacity').addEventListener('input',e=>{SETTINGS.touchOpacity=Number(e.target.value)/100;$('settingTouchOpacityVal').textContent=e.target.value+' %';applySettings();saveSettings();});
+  $('settingLookSide').addEventListener('change',e=>{SETTINGS.lookSide=e.target.value;LOOKSIDE=e.target.value;try{localStorage.setItem('zm3dLook',LOOKSIDE);}catch(_){}saveSettings();});
+  $('settingTouchScale').addEventListener('input',e=>{SETTINGS.touchScale=Number(e.target.value)/100;$('settingTouchVal').textContent=e.target.value+' %';applySettings();saveSettings();});
+  $('settingBinds').addEventListener('click',e=>{const b=e.target.closest('[data-bind]');if(!b)return;waitingBind=b.dataset.bind;b.classList.add('waiting');b.textContent=BIND_LABELS[waitingBind]+' · appuie sur une touche…';$('settingsMessage').textContent='Appuie sur la touche à utiliser, ou Échap pour annuler.';});
+  addEventListener('keydown',e=>{if(!waitingBind)return;e.preventDefault();e.stopImmediatePropagation();const id=waitingBind;waitingBind=null;if(e.key==='Escape'){renderSettings();$('settingsMessage').textContent='Modification annulée.';return;}SETTINGS.keybinds[id]=keyToken(e);saveAndRenderSettings();$('settingsMessage').textContent=BIND_LABELS[id]+' : '+bindText(SETTINGS.keybinds[id]);},true);
+  $('settingResetBinds').addEventListener('click',()=>{SETTINGS.keybinds={...DEFAULT_SETTINGS.keybinds};saveAndRenderSettings();$('settingsMessage').textContent='Touches par défaut rétablies.';});
+
   $('modes').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { SAVE.mode = b.dataset.m; persist(); renderLobby(); } });
   $('maps').addEventListener('click', e => {
     const b = e.target.closest('[data-map]');
