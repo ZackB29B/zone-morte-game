@@ -2335,8 +2335,19 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const ci = chests.indexOf(c);
     const gen = () => {
       if (c.airdrop) {
-        loot.push({ x: c.x + 28, y: c.y + 8, k: c.k, rarity: 'legendary', id: c.id + '-weapon', lv: c.lv || 0, bi: c.bi });
-        rareDrop = true; return;
+        const tier = c.rarity || 'common';
+        const rarityNames = { common:'COMMUN', rare:'RARE', epic:'ÉPIQUE', legendary:'LÉGENDAIRE' };
+        const bonus = { common:1, rare:2, epic:3, legendary:4 }[tier] || 1;
+        loot.push({ x: c.x + 28, y: c.y + 8, k: c.k, rarity: tier, id: c.id + '-weapon', lv: c.lv || 0, bi: c.bi });
+        const supplies = ['ammo','armor','med','grenade','flash','smoke'];
+        for (let n = 0; n < bonus; n++) {
+          const a = (n / bonus) * 6.283 + .35;
+          const item = supplies[(Math.abs((seed || 1) + n * 17) + n) % supplies.length];
+          loot.push({ x: c.x + Math.cos(a) * (38 + n * 5), y: c.y + Math.sin(a) * (38 + n * 5), k: item, rarity: tier, id: c.id + '-supply-' + n, lv: c.lv || 0, bi: c.bi });
+        }
+        rareDrop = tier === 'epic' || tier === 'legendary';
+        if (!quiet) toast('CAISSE ' + rarityNames[tier] + ' · ' + (bonus + 1) + ' OBJETS');
+        return;
       }
       const first = Math.random() < .5 ? (Math.random() < .5 ? 'rifle' : 'shotgun') : 'armor';
       const extra = ['ammo', 'med', 'armor', 'ammo', 'grenade', 'incend', 'flash', 'smoke', ...WEAPON_IDS.filter(k => k !== 'pistol')];
@@ -3431,14 +3442,26 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       G.airdropIndex = (G.airdropIndex || 0) + 1;
       const dropNo = G.airdropIndex;
       const seed = ONLINE ? ((NET.seed ^ (0x45d9f3b * dropNo)) | 0) : ((Math.floor(MAP) ^ (SAVE.games * 7919) ^ (dropNo * 104729)) | 0);
-      let point;
-      seeded(seed, () => { point = freePoint(R0 - 120); });
-      const pool = ['sniper_heavy', 'rifle_scar', 'shotgun_auto', 'dmr_scout', 'smg_vector'];      const weapon = pool[Math.abs(seed) % pool.length];
-      // La caisse est ajoutée à la liste des coffres pour réutiliser l'interaction et la synchronisation.
-      const drop = { x: point.x, y: point.y, k: weapon, rarity: 'legendary', id: 'airdrop-' + dropNo, airdrop: true, dropAt: G.time, lv: 0, bi: -1 };
+      let point, rarity, weapon;
+      seeded(seed, () => {
+        point = freePoint(R0 - 120);
+        const roll = Math.random();
+        rarity = roll < .48 ? 'common' : roll < .78 ? 'rare' : roll < .94 ? 'epic' : 'legendary';
+        const pools = {
+          common: ['rifle','shotgun','smg_mp5','pistol'],
+          rare: ['rifle_scar','smg_vector','shotgun_tactical','dmr_scout'],
+          epic: ['rifle_aug','rifle_lmg','shotgun_auto','sniper_dragunov','dmr_scout'],
+          legendary: ['sniper_heavy','rifle_scar','shotgun_auto','dmr_scout','smg_vector']
+        };
+        const pool = pools[rarity];
+        weapon = pool[Math.floor(Math.random() * pool.length)];
+      });
+      // Même graine, même rareté, position et contenu chez tous les joueurs en ligne.
+      const drop = { x: point.x, y: point.y, k: weapon, rarity, id: 'airdrop-' + dropNo, airdrop: true, dropAt: G.time, lv: 0, bi: -1 };
       chests.push(drop);
-      G.airdropTimer = 100;
-      if (p && Math.hypot(p.x - drop.x, p.y - drop.y) < 1400) toast('Largage aérien repéré · fumée orange');
+      G.airdropTimer = 78;
+      const rarityLabels = { common:'COMMUN', rare:'RARE', epic:'ÉPIQUE', legendary:'LÉGENDAIRE' };
+      if (p && Math.hypot(p.x - drop.x, p.y - drop.y) < 1800) toast('LARGAGE ' + rarityLabels[rarity] + ' REPÉRÉ');
     }
 
     // joueur
@@ -5644,12 +5667,14 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
           rbox(cx, altitude + 106, cy + 22, 1.4, 88, 1.4, 0, col('#e8e0cb'));
         }
         const lift = falling ? altitude : 0;
-        rbox(cx, lift + 13, cy, 28, 26, 24, 0, col('#a65c25'));
-        rbox(cx, lift + 27, cy, 29, 3, 25, 0, col('#d28a3c'));
-        rbox(cx - 14, lift + 13, cy, 2, 26, 26, 0, col('#e4ad55'));
-        rbox(cx + 14, lift + 13, cy, 2, 26, 26, 0, col('#e4ad55'));
-        rbox(cx, lift + 13, cy - 12, 4, 26, 2, 0, col('#4b3020'));
-        if (lid > 0) rbox(cx, lift + 27 + Math.sin(lid * 1.35) * 10, cy - Math.cos(lid * 1.35) * 13, 29, 3, 25, lid * 1.35, col('#d99a4a'));
+        const crateTints = { common:['#777f83','#b5bec2'], rare:['#245b91','#55a9ff'], epic:['#693c8c','#bd75ff'], legendary:['#92521d','#ffb347'] };
+        const tint = crateTints[c.rarity || 'common'] || crateTints.common;
+        rbox(cx, lift + 13, cy, 28, 26, 24, 0, col(tint[0],1.25));
+        rbox(cx, lift + 27, cy, 29, 3, 25, 0, col(tint[1],1.45));
+        rbox(cx - 14, lift + 13, cy, 2, 26, 26, 0, col(tint[1],1.35));
+        rbox(cx + 14, lift + 13, cy, 2, 26, 26, 0, col(tint[1],1.35));
+        rbox(cx, lift + 13, cy - 12, 4, 26, 2, 0, col('#20282b'));
+        if (lid > 0) rbox(cx, lift + 27 + Math.sin(lid * 1.35) * 10, cy - Math.cos(lid * 1.35) * 13, 29, 3, 25, lid * 1.35, col(tint[1],1.5));
         continue;
       }
       rbox(c.x, 0, c.y, 14, 12, 9, 0, col(c.open ? '#4a3a24' : '#7a5a2c'));
