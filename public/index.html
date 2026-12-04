@@ -1321,7 +1321,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   }
   addEventListener('resize', resize); resize();
 
-  const MAP = 6500, MAPK = MAP / 5000;
+  const MAP = 13000, MAPK = MAP / 5000;
   let N = 25, R0 = 3200;
   const PH0 = [1550, 960, 560, 300, 120, 0].map(v => Math.round(v * MAPK));
   let PH = PH0.slice();          // rayons successifs de la zone
@@ -2446,7 +2446,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     return ctx.createPattern(c, 'repeat');
   }
   function genDecor(th, rg) {
-    const out = [], n = 520;
+    const out = [], n = 2080;
     for (let i = 0, tries = 0; i < n && tries < n * 4; tries++) {
       const x = rg() * MAP, y = rg() * MAP;
       if (blds.some(b => x > b.x - 20 && x < b.x + b.w + 20 && y > b.y - 20 && y < b.y + b.h + 20) || inObs(x, y, 10, 0)) continue;
@@ -2525,20 +2525,20 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     G.zWave = SAVE.mode === 'zombie' && !ONLINE ? 1 : 0; G.zTimer = 0; G.airdropTimer = 35; G.airdropIndex = 0;
     N = M0.ent; R0 = Math.round((MAP / 2 - 50) * M0.zs); PH = PH0.map(v => Math.round(v * M0.zs));
     obs = []; blds = [];
-    const nB = Math.max(10, Math.round(80 * M0.zs * M0.zs));
-    for (let i = 0, tries = 0; i < nB && tries < 1600; tries++) {
+    const nB = Math.max(40, Math.round(320 * M0.zs * M0.zs));
+    for (let i = 0, tries = 0; i < nB && tries < 6400; tries++) {
       const w = rnd(260, 480), h = rnd(220, 360), x = rnd(60, MAP - w - 60), y = rnd(60, MAP - h - 60);
       if (Math.hypot(x + w / 2 - MAP / 2, y + h / 2 - MAP / 2) > R0 - 40) continue;
       if (blds.some(b => x < b.x + b.w + 90 && x + w + 90 > b.x && y < b.y + b.h + 90 && y + h + 90 > b.y)) continue;
       addBuilding(x, y, w, h); i++;
     }
-    for (let i = 0, tries = 0; i < Math.max(8, Math.round(110 * M0.zs * M0.zs)) && tries < 1000; tries++) {
+    for (let i = 0, tries = 0; i < Math.max(32, Math.round(440 * M0.zs * M0.zs)) && tries < 4000; tries++) {
       const s = rnd(32, 60), x = rnd(60, MAP - s - 60), y = rnd(60, MAP - s - 60);
       if (Math.hypot(x + s / 2 - MAP / 2, y + s / 2 - MAP / 2) > R0 - 40) continue;
       if (blds.some(b => x < b.x + b.w + 30 && x + s + 30 > b.x && y < b.y + b.h + 30 && y + s + 30 > b.y)) continue;
       obs.push({ x, y, w: s, h: s }); i++;
     }
-    craters = Array.from({ length: 110 }, () => ({ x: rnd(0, MAP), y: rnd(0, MAP), r: rnd(30, 130) }));
+    craters = Array.from({ length: 440 }, () => ({ x: rnd(0, MAP), y: rnd(0, MAP), r: rnd(30, 130) }));
     initGround();
     addStrategicSites();
     // Point de départ légèrement variable à chaque partie, mais identique
