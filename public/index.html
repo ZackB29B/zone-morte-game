@@ -1331,7 +1331,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   addEventListener('resize', resize); resize();
 
   const MAP = 13000, MAPK = MAP / 5000;
-  const DROP_ALTITUDE = 10000, DROP_FREEFALL_SPEED = 100;
+  const DROP_ALTITUDE = 5000, DROP_FREEFALL_SPEED = 100;
   let N = 25, R0 = 3200;
   const PH0 = [1550, 960, 560, 300, 120, 0].map(v => Math.round(v * MAPK));
   let PH = PH0.slice();          // rayons successifs de la zone
