@@ -1034,6 +1034,9 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 #dropScene[hidden]{display:none!important}
 .drop-hud{z-index:2}
 .drop-pad[hidden]{display:none!important}
+#dropLookZone{position:absolute;z-index:1;right:0;top:0;width:48%;height:100%;pointer-events:auto;touch-action:none;background:transparent;cursor:grab}
+#dropLookZone:active{cursor:grabbing}
+.drop-pad{transform:scale(var(--touch-scale,1));transform-origin:bottom left}
 @media(max-width:650px){.drop-top{top:7px;width:calc(100% - 78px);font-size:9px;padding:6px}.drop-pad{left:8px;bottom:12px;width:clamp(108px,29vw,140px);height:clamp(108px,29vw,140px)}.drop-main{min-width:116px;min-height:54px;font-size:15px}.drop-hint{right:7px;bottom:12px;max-width:100px;font-size:8px}.drop-altitude{left:5px;height:40vh;width:30px;padding:6px 3px}}
 </style>
 <style>.map-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.map-card{min-width:0;overflow:hidden;border:1px solid #46565b;background:#101719;border-radius:6px}.map-art{height:92px;overflow:hidden;background:#182126}.map-art svg{width:100%;height:100%;display:block;transform:scale(1.04);filter:saturate(.88);transition:transform .35s ease,filter .35s ease}.map-card-name{padding:7px 7px 2px;font:700 15px var(--display);color:#e7e1d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-card-tag{padding:0 7px 7px;font-size:8px;letter-spacing:.1em;color:#9eaaab}@media(max-width:650px){.map-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.map-art{height:86px}}</style>
@@ -1253,6 +1256,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">DÉPLOIEMENT DANS 6 SECONDES · TOUCHER POUR PASSER</div></div></div>
   <div id="dropIntro" hidden aria-live="polite">
     <canvas id="dropScene" aria-hidden="true"></canvas>
+    <div id="dropLookZone" aria-label="Glisser pour orienter la caméra" role="presentation"></div>
     <div class="drop-altitude" aria-label="Altitude restante"><span>ALTITUDE</span><strong id="dropAltitude">1000 m</strong><i><b id="dropAltitudeFill"></b></i><small>SOL</small></div>
     <div class="drop-hud">
       <div class="drop-top"><span class="drop-kicker">BASTION 9 · INSERTION AÉRIENNE</span><strong id="dropStatus">AVION EN APPROCHE</strong></div>
@@ -1296,7 +1300,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 (() => {
   const $ = id => document.getElementById(id);
   const SETTINGS_KEY = 'wasteland.settings.v1';
-  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, lookSide:'left', keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenade:'v',grenadeCycle:'b',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, lookSide:'left', keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenade:'v',grenadeCycle:'b',dropAction:'code:Space',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
   try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
   const saveSettings=()=>{try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(_){}};
@@ -4610,7 +4614,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   });
 
   let LOBBY_TAB = SAVE.online ? 'online' : 'offline';
-  const BIND_LABELS={stance:'Accroupir / s’allonger',up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',grenade:'Lancer une grenade',grenadeCycle:'Changer de grenade',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6'};
+  const BIND_LABELS={stance:'Accroupir / s’allonger',up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',grenade:'Lancer une grenade',grenadeCycle:'Changer de grenade',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6',dropAction:'Sauter / ouvrir le parachute'};
   let waitingBind=null;
   function bindText(value){return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
   function renderSettings(){
@@ -4880,11 +4884,12 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   // Descente pilotable : trajectoire libre dans le monde, avec rendu en perspective.
   const dropInput={x:0,y:0,keys:new Set()};
   function dropDirection(){
-    let x=0,y=0;
-    if(dropInput.keys.has('left')||dropInput.keys.has('a')||dropInput.keys.has('arrowleft'))x--;
-    if(dropInput.keys.has('right')||dropInput.keys.has('d')||dropInput.keys.has('arrowright'))x++;
-    if(dropInput.keys.has('up')||dropInput.keys.has('w')||dropInput.keys.has('arrowup'))y--;
-    if(dropInput.keys.has('down')||dropInput.keys.has('s')||dropInput.keys.has('arrowdown'))y++;
+    let x=0,y=0;const k=dropInput.keys;
+    const has=(bind,dir,arrow)=>k.has(dir)||k.has(SETTINGS.keybinds[bind])||k.has('code:'+arrow);
+    if(has('left','left','ArrowLeft'))x--;
+    if(has('right','right','ArrowRight'))x++;
+    if(has('up','up','ArrowUp'))y--;
+    if(has('down','down','ArrowDown'))y++;
     x+=dropInput.x;y+=dropInput.y;const m=Math.hypot(x,y)||1;return{x:x/m,y:y/m,active:Math.hypot(x,y)>.08};
   }
   function drawDrop3D(){
@@ -4945,9 +4950,9 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   function startDrop(){
     if(!dropPhase||dropPhase.stage!=='plane')return;const p=P(),d=dropPhase;
     d.stage='fall';d.fallTime=0;d.altitude=1000;d.maxAltitude=1000;d.heading=d.heading??p.a;d.vx=Math.cos(d.heading)*340;d.vy=Math.sin(d.heading)*340;d.elapsed=0;d.jumpT=0;
-    document.body.classList.remove('drop-plane-active');$('dropScene').hidden=true;$('dropPad').hidden=true;
+    document.body.classList.remove('drop-plane-active');$('dropScene').hidden=true;$('dropPad').hidden=false;
     if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.12;
-    $('dropJump').textContent='OUVRIR';$('dropStatus').textContent='CHUTE LIBRE · VUE PREMIÈRE PERSONNE';$('dropHint').textContent='Chute libre : trajectoire automatique. Appuie sur OUVRIR pour déployer le parachute.';
+    $('dropJump').textContent='OUVRIR';$('dropStatus').textContent='CHUTE LIBRE · DIRECTION LIBRE';$('dropHint').textContent='Dirige avec le pad ou les touches de déplacement. Glisse à droite pour regarder autour. Espace : ouvrir.';
     p.a=d.heading;
   }
   function deployDropChute(){
@@ -4958,11 +4963,16 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   }
   function dropAction(){if(!dropPhase)return;if(dropPhase.stage==='plane')startDrop();else if(dropPhase.stage==='fall')deployDropChute();}
   $('dropJump').addEventListener('click',dropAction);
-  $('dropPad').addEventListener('pointerdown',e=>{if(!dropPhase||dropPhase.stage!=='parachute')return;const b=e.target.closest('[data-dir]');if(!b)return;e.preventDefault();b.setPointerCapture?.(e.pointerId);b.classList.add('active');dropInput.keys.add(b.dataset.dir);});
+  $('dropPad').addEventListener('pointerdown',e=>{if(!dropPhase||!['fall','parachute'].includes(dropPhase.stage))return;const b=e.target.closest('[data-dir]');if(!b)return;e.preventDefault();b.setPointerCapture?.(e.pointerId);b.classList.add('active');dropInput.keys.add(b.dataset.dir);});
   $('dropPad').addEventListener('pointerup',e=>{const b=e.target.closest('[data-dir]');if(b){b.classList.remove('active');dropInput.keys.delete(b.dataset.dir);}});
   $('dropPad').addEventListener('pointercancel',()=>{dropInput.keys.clear();$('dropPad').querySelectorAll('.active').forEach(b=>b.classList.remove('active'));});
-  addEventListener('keydown',e=>{if(!dropPhase)return;const k=e.key.toLowerCase();if(dropPhase.stage==='parachute'&&['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){e.preventDefault();dropInput.keys.add(k);}if(k===' '){e.preventDefault();dropAction();}});
-  addEventListener('keyup',e=>{if(!dropPhase)return;dropInput.keys.delete(e.key.toLowerCase());});
+  const dropLook=$('dropLookZone');
+  dropLook.addEventListener('pointerdown',e=>{if(!dropPhase||!['fall','parachute'].includes(dropPhase.stage))return;e.preventDefault();dropPhase.lookPointer=e.pointerId;dropPhase.lookX=e.clientX;dropPhase.lookY=e.clientY;dropLook.setPointerCapture?.(e.pointerId);});
+  dropLook.addEventListener('pointermove',e=>{const d=dropPhase;if(!d||d.lookPointer!==e.pointerId)return;e.preventDefault();const dx=e.clientX-d.lookX,dy=e.clientY-d.lookY;d.lookX=e.clientX;d.lookY=e.clientY;const p=P();if(p)p.a+=dx*.006*SETTINGS.cameraSensitivity;if(window.ZM3D&&ZM3D.on)ZM3D.pitch=Math.max(-.75,Math.min(.75,(ZM3D.pitch||0)-dy*.005*SETTINGS.verticalSensitivity*(SETTINGS.invertY?-1:1)));});
+  const endDropLook=e=>{if(dropPhase&&dropPhase.lookPointer===e.pointerId)dropPhase.lookPointer=null;};
+  dropLook.addEventListener('pointerup',endDropLook);dropLook.addEventListener('pointercancel',endDropLook);
+  addEventListener('keydown',e=>{if(!dropPhase)return;if(keyMatches(e,SETTINGS.keybinds.dropAction)){if(dropPhase.stage==='plane'||dropPhase.stage==='fall'){e.preventDefault();dropAction();}return;}if(!['fall','parachute'].includes(dropPhase.stage))return;const k=keyToken(e),binds=['up','down','left','right'];if(binds.some(id=>SETTINGS.keybinds[id]===k)||['code:ArrowUp','code:ArrowDown','code:ArrowLeft','code:ArrowRight'].includes(k)){e.preventDefault();dropInput.keys.add(k);}});
+  addEventListener('keyup',e=>{if(!dropPhase)return;dropInput.keys.delete(keyToken(e));});
   function updateDrop(dt){
     const d=dropPhase;if(!d)return;const p=P();
     if(d.stage==='plane'){
@@ -4971,13 +4981,17 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     }else{
       d.elapsed+=dt;d.fallTime+=dt;
       if(d.stage==='fall'&&d.jumpT<.7){d.jumpT+=dt;if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.12+(-.62+.12)*Math.min(1,d.jumpT/.7);}
-      if(d.stage==='parachute'){
-        const raw=dropDirection(),a=p.a||d.heading,fx=Math.cos(a),fy=Math.sin(a),rx=-fy,ry=fx;
-        const dir={x:fx*(-raw.y)+rx*raw.x,y:fy*(-raw.y)+ry*raw.x,active:raw.active};
-        const speed=112,response=1.05;d.vx+=(dir.x*speed-d.vx)*Math.min(1,response*dt);d.vy+=(dir.y*speed-d.vy)*Math.min(1,response*dt);
+      const raw=dropDirection(),a=p.a||d.heading,fx=Math.cos(a),fy=Math.sin(a),rx=-fy,ry=fx;
+      const dir={x:fx*(-raw.y)+rx*raw.x,y:fy*(-raw.y)+ry*raw.x,active:raw.active};
+      if(d.stage==='fall'){
+        if(raw.active){d.vx+=dir.x*210*dt;d.vy+=dir.y*210*dt;}
+        const drag=Math.pow(.997,dt*60);d.vx*=drag;d.vy*=drag;
+        const speed=Math.hypot(d.vx,d.vy);if(speed>410){d.vx*=410/speed;d.vy*=410/speed;}
+      }else if(d.stage==='parachute'){
+        const speed=raw.active?112:0,response=1.05;d.vx+=(dir.x*speed-d.vx)*Math.min(1,response*dt);d.vy+=(dir.y*speed-d.vy)*Math.min(1,response*dt);
       }
       p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);
-      if(d.stage==='parachute'&&Math.hypot(d.vx,d.vy)>12)p.a=Math.atan2(d.vy,d.vx);
+      if(Math.hypot(d.vx,d.vy)>12)d.heading=Math.atan2(d.vy,d.vx);
       d.altitude=Math.max(0,d.altitude-dt*(d.stage==='parachute'?72:205));$('dropAltitude').textContent=Math.round(d.altitude)+' m';$('dropAltitudeFill').style.height=(Math.max(0,d.altitude/d.maxAltitude)*100)+'%';
       if(d.stage==='fall'&&d.altitude<=260)deployDropChute();
       if(d.altitude<=0){
@@ -5775,7 +5789,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 
     // Voile de parachute réellement intégrée au monde 3D, visible au-dessus du joueur pendant la descente.
     if (dropPhase && dropPhase.stage === 'parachute') {
-      const fx = Math.cos(p.a), fz = Math.sin(p.a), rx = -fz, rz = fx;
+      const canopyHeading = dropPhase.heading || p.a, fx = Math.cos(canopyHeading), fz = Math.sin(canopyHeading), rx = -fz, rz = fx;
       const cx = p.x + fx * 58, cz = p.y + fz * 58, canopyY = dropHeight + 132;
       const fabric = col('#b9ad86',1.18), edge = col('#e0d4b0',1.35), dark = col('#41483d',1.15);
       for (let i = -3; i <= 3; i++) {
