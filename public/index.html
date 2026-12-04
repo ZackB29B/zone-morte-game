@@ -2753,12 +2753,18 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     let mx0 = e.x + Math.cos(e.a) * 22, my0 = e.y + Math.sin(e.a) * 22;
     for (const f of [.35, .7, 1]) if (inObs(e.x + (mx0 - e.x) * f, e.y + (my0 - e.y) * f, 0, e.lv)) { mx0 = e.x; my0 = e.y; break; }
     for (let i = 0; i < w.pel; i++) {
-      const parachuteAimPenalty = e === P() && dropPhase && dropPhase.stage === 'parachute' ? 2.15 : 1; const a = e.a + (Math.random() - .5) * 2 * w.spread * (e.d ? e.d.spread : 1) * parachuteAimPenalty;
-      const hs = w.spd * Math.cos(aimPitch);
-      bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e) + (e === P() && dropPhase ? dropPhase.altitude : 0), vz: Math.sin(aimPitch) * w.spd, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
+      const parachuteAimPenalty = e === P() && dropPhase && dropPhase.stage === 'parachute' ? 2.15 : 1;
+      const spreadScale = (e.d ? e.d.spread : 1) * parachuteAimPenalty;
+      const a = e.a + (Math.random() - .5) * 2 * w.spread * spreadScale;
+      // Les plombs des pompes sont dispersés dans un cône 3D : chaque projectile
+      // reçoit aussi une élévation indépendante, au lieu de rester sur un seul plan.
+      const verticalSpread = w.type === 'shotgun' && w.pel > 1 ? w.spread * spreadScale : 0;
+      const pelletPitch = aimPitch + (Math.random() - .5) * 2 * verticalSpread;
+      const hs = w.spd * Math.cos(pelletPitch);
+      bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e) + (e === P() && dropPhase ? dropPhase.altitude : 0), vz: Math.sin(pelletPitch) * w.spd, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
         dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, own: e, lv: e.lv || 0, stairBi: Number.isInteger(e._stairShotBi) ? e._stairShotBi : -1, life: w.rng / Math.max(1, hs), col: w.col });
     }
-    if (ONLINE && e === ents[0]) netEmit('shot', { x: mx0, y: my0, a: e.a, w: e.cur });
+    if (ONLINE && e === ents[0]) netEmit('shot', { x: mx0, y: my0, a: e.a, pitch: aimPitch, w: e.cur });
     if (s.mag <= 0) reload(e);
   }
   function reload(e) {
@@ -5164,7 +5170,11 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     e.flash = .06; e.shotT = 1.5;
     for (let i = 0; i < w.pel; i++) {
       const a = m.a + (Math.random() - .5) * 2 * w.spread;
-      bullets.push({ x: m.x, y: m.y, sx: m.x, sy: m.y, vx: Math.cos(a) * w.spd, vy: Math.sin(a) * w.spd, dmg: 0, own: e, lv: e.lv || 0, life: w.rng / w.spd, col: w.col, vis: true });
+      const basePitch = Number.isFinite(m.pitch) ? Math.max(-.75, Math.min(.75, m.pitch)) : 0;
+      const verticalSpread = w.type === 'shotgun' && w.pel > 1 ? w.spread : 0;
+      const pelletPitch = basePitch + (Math.random() - .5) * 2 * verticalSpread;
+      const hs = w.spd * Math.cos(pelletPitch);
+      bullets.push({ x: m.x, y: m.y, sx: m.x, sy: m.y, z: 46 + stairZ(e), vz: Math.sin(pelletPitch) * w.spd, gravity: 90, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs, dmg: 0, own: e, lv: e.lv || 0, life: w.rng / Math.max(1, hs), col: w.col, vis: true });
     }
   }
   function onDoor(m) {
