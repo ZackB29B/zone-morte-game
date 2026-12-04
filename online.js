@@ -436,13 +436,13 @@ module.exports = function attachOnline(io, opts = {}) {
         const maxStep = (me.downed ? 105 : 300) * elapsed * 1.4 + 22;
         if (Math.hypot(x - me.x, y - me.y) > maxStep) return;
       }
-      me.x = x; me.y = y; me.lv = int(p.l, 0, 1) ?? 0; me.bi = int(p.b, -1, 500) ?? -1; me.moveAt = now;
+      me.x = x; me.y = y; me.lv = int(p.l, 0, 2) ?? 0; me.bi = int(p.b, -1, 500) ?? -1; me.moveAt = now;
       me.weapon = WEAPONS.has(p.c) ? p.c : me.weapon;
       if (!me.ammo[me.weapon]) {
         const spec = WEAPON_AMMO[me.weapon];
         if (spec) me.ammo[me.weapon] = { mag: spec[0], reserve: spec[1] };
       }
-      socket.to(m.room).volatile.emit("st", { i: socket.id, x, y, d: me.downed ? 1 : 0, a: num(p.a, -10, 10) || 0, l: p.l ? 1 : 0, b: int(p.b, -1, 500) ?? -1, c: me.weapon, r: p.r ? 1 : 0, ar: num(p.ar, 0, 100) || 0 });
+      socket.to(m.room).volatile.emit("st", { i: socket.id, x, y, d: me.downed ? 1 : 0, a: num(p.a, -10, 10) || 0, l: me.lv, b: int(p.b, -1, 500) ?? -1, c: me.weapon, r: p.r ? 1 : 0, ar: num(p.ar, 0, 100) || 0 });
     });
     socket.on("shot", p => {
       if (!allow() || !p) return;
@@ -495,7 +495,7 @@ module.exports = function attachOnline(io, opts = {}) {
       const x = num(p.x, -1e4, 1e5), y = num(p.y, -1e4, 1e5);
       if (!me || !me.alive || me.x === null || x === null || y === null) return;
       if (Math.hypot(x - me.x, y - me.y) > 90) return;
-      if (m.mode === "confirmed" && ((int(p.l, 0, 1) ?? 0) !== me.lv || (int(p.b, -1, 500) ?? -1) !== me.bi)) return;
+      if (m.mode === "confirmed" && ((int(p.l, 0, 2) ?? 0) !== me.lv || (int(p.b, -1, 500) ?? -1) !== me.bi)) return;
       const id = String(p.id);
       if (m.lootClaims.has(id)) return;
       if (m.mode === "confirmed" && m.objectiveLoot.has(id)) {
@@ -521,7 +521,7 @@ module.exports = function attachOnline(io, opts = {}) {
       const me = m.players.get(socket.id); if (!me || !me.alive) return;
       const x = num(p.x, -1e4, 1e5), y = num(p.y, -1e4, 1e5);
       if (x === null || y === null) return;
-      socket.to(m.room).emit("wd", { x, y, k: p.k, lv: p.lv ? 1 : 0, bi: int(p.bi, -1, 500) ?? -1, id: String(p.id) });
+      socket.to(m.room).emit("wd", { x, y, k: p.k, lv: Number(p.lv) || 0, bi: int(p.bi, -1, 500) ?? -1, id: String(p.id) });
     });
     socket.on("ch", p => {
       if (!allow() || !p) return;
@@ -583,28 +583,28 @@ module.exports = function attachOnline(io, opts = {}) {
       if (!allow() || !p) return;
       const m=cur(); if(!m||m.objective)return;
       if(m.mode==="domination"&&Array.isArray(p.points)){
-        const points=p.points.slice(0,3).map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{name:["A","B","C"][i],x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1,owner:-1,team:-1,progress:0};});
+        const points=p.points.slice(0,3).map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{name:["A","B","C"][i],x,y,lv:int(q.lv,0,2)??0,bi:int(q.bi,-1,500)??-1,owner:-1,team:-1,progress:0};});
         if(points.length!==3||points.some(q=>!q))return;
         m.objective={points,scores:[0,0],lastTick:Date.now()};io.to(m.room).emit("objective-state",{mode:"domination",points,scores:[0,0]});
       }else if(m.mode==="extraction"&&p.item&&p.evac&&m.players.get(socket.id)?.teamId===0){
-        const point=q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1};};
+        const point=q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,2)??0,bi:int(q.bi,-1,500)??-1};};
         const item=point(p.item),evac=point(p.evac);if(!item||!evac||item.lv!==evac.lv||(item.lv&&item.bi!==evac.bi)||Math.hypot(item.x-evac.x,item.y-evac.y)<180)return;
         m.objective={item,evac,carrier:null,carrierTeam:null,timer:0,contested:false,lastTick:Date.now()};
         io.to(m.room).emit("objective-state",{mode:"extraction",extraction:m.objective});
       }else if(m.mode==="convoy"&&p.start&&p.end&&m.players.get(socket.id)?.teamId===0){
-        const point=q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1};};
+        const point=q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,2)??0,bi:int(q.bi,-1,500)??-1};};
         const start=point(p.start),end=point(p.end);if(!start||!end||start.lv!==end.lv||(start.lv&&start.bi!==end.bi))return;
         const length=Math.hypot(end.x-start.x,end.y-start.y);if(length<180)return;
         m.objective={start,end,x:start.x,y:start.y,progress:0,length,paused:true,lastTick:Date.now()};
         io.to(m.room).emit("objective-state",{mode:"convoy",convoy:m.objective});
       }else if(m.mode==="data"&&Array.isArray(p.chips)&&p.chips.length===3&&Array.isArray(p.bases)&&p.bases.length===2&&m.players.get(socket.id)?.teamId===0){
-        const chips=p.chips.map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{id:"data-"+i,x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1,takenBy:null};});
-        const bases=p.bases.map(q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,1)??0,bi:int(q.bi,-1,500)??-1};});
+        const chips=p.chips.map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{id:"data-"+i,x,y,lv:int(q.lv,0,2)??0,bi:int(q.bi,-1,500)??-1,takenBy:null};});
+        const bases=p.bases.map(q=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;return{x,y,lv:int(q.lv,0,2)??0,bi:int(q.bi,-1,500)??-1};});
         if(chips.some(q=>!q)||bases.some(q=>!q))return;
         m.objective={chips,collected:[0,0],bases,lastTick:Date.now()};
         io.to(m.room).emit("objective-state",{mode:"data",chips,collected:m.objective.collected,bases});
       }else if(m.mode==="ctf"&&Array.isArray(p.flags)&&p.flags.length===2&&m.players.get(socket.id)?.teamId===0){
-        const flags=p.flags.map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;const lv=int(q.lv,0,1)??0,bi=int(q.bi,-1,500)??-1;return{team:i,home:{x,y,lv,bi},x,y,lv,bi,carrier:null,dropped:false};});
+        const flags=p.flags.map((q,i)=>{if(!q)return null;const x=num(q.x,0,5000),y=num(q.y,0,5000);if(x===null||y===null)return null;const lv=int(q.lv,0,2)??0,bi=int(q.bi,-1,500)??-1;return{team:i,home:{x,y,lv,bi},x,y,lv,bi,carrier:null,dropped:false};});
         if(flags.some(q=>!q))return;
         m.objective={flags,scores:[0,0],lastTick:Date.now()};io.to(m.room).emit("objective-state",{mode:"ctf",flags,scores:[0,0]});
       }
@@ -620,7 +620,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (p && Array.isArray(p.dr)) for (const d of p.dr.slice(0, 4)) {
         if (!d || !LOOT.has(d.k) || !ID_RE.test(String(d.id))) continue;
         const x = num(d.x, -1e4, 1e5), y = num(d.y, -1e4, 1e5); if (x === null || y === null) continue;
-        dr.push({ x, y, k: d.k, lv: d.lv ? 1 : 0, bi: int(d.bi, -1, 500) ?? -1, id: String(d.id) });
+        dr.push({ x, y, k: d.k, lv: Number(d.lv) || 0, bi: int(d.bi, -1, 500) ?? -1, id: String(d.id) });
       }
       if(m.mode==="extraction"&&m.objective&&m.objective.carrier===socket.id){m.objective.carrier=null;m.objective.carrierTeam=null;m.objective.item.x=me.x;m.objective.item.y=me.y;m.objective.item.lv=me.lv;m.objective.item.bi=me.bi;m.objective.timer=0;io.to(m.room).emit("objective-state",{mode:"extraction",extraction:m.objective});}
       if(m.mode==="ctf"&&m.objective&&Array.isArray(m.objective.flags)){for(const flag of m.objective.flags)if(flag.carrier===socket.id){flag.carrier=null;flag.x=me.x;flag.y=me.y;flag.lv=me.lv;flag.bi=me.bi;flag.dropped=true;}io.to(m.room).emit("objective-state",{mode:"ctf",flags:m.objective.flags,scores:m.objective.scores});}
