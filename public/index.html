@@ -2217,7 +2217,14 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   }
   const insideB = (e, b) => e.x > b.x && e.x < b.x + b.w && e.y > b.y && e.y < b.y + b.h;
   function objVis(o, p) { const ol = o.lv || 0; if (!p.lv) return ol === 0; return o.bi === p.bi ? ol === p.lv : ol === 0; }
-  function entVis(e, p) { const el = e.lv || 0; if (!p.lv) return el === 0; if (el) return el === p.lv && e.bi === p.bi; return !insideB(e, blds[p.bi]); }
+  function inConcealingBush(e) {
+    if (!MAPT || !MAPT.features || !e || (e.lv || 0) !== 0) return false;
+    return MAPT.features.some(f => f.t === 'bush' && Math.hypot(e.x - f.x, e.y - f.y) < f.s * 2.15);
+  }
+  function entVis(e, p) {
+    if (e !== p && inConcealingBush(e) && Math.hypot(e.x - p.x, e.y - p.y) > 105) return false;
+    const el = e.lv || 0; if (!p.lv) return el === 0; if (el) return el === p.lv && e.bi === p.bi; return !insideB(e, blds[p.bi]);
+  }
   function lootVis(l, p) { const ll = l.lv || 0; if (!p.lv) return ll === 0; if (ll) return ll === p.lv && l.bi === p.bi; return !insideB(l, blds[p.bi]); }
   function nearSt(b, x, y, m, stair) { const s = stair || b.st; return !!s && x > s.x - m && x < s.x + s.w + m && y > s.y - m && y < s.y + s.h + m; }
   function stairZ(e) {
@@ -2484,6 +2491,14 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       if (inObs(x, y, 65, 0)) continue;
       out.push({ x, y, a: rg() * 6.283, s: ['city','refinery'].includes(th.env) ? 1.15 + rg() * 1.25 : .75 + rg() * 1.15, t: th.env }); i++;
     }
+    // Buissons denses servant de cachettes naturelles sur toutes les cartes.
+    for (let i = 0, tries = 0; i < 22 && tries < 260; tries++) {
+      const x = 180 + rg() * (MAP - 360), y = 180 + rg() * (MAP - 360);
+      if (Math.hypot(x - MAP / 2, y - MAP / 2) > R0 - 140) continue;
+      if (blds.some(b => x > b.x - 90 && x < b.x + b.w + 90 && y > b.y - 90 && y < b.y + b.h + 90)) continue;
+      if (inObs(x, y, 65, 0)) continue;
+      out.push({ x, y, a: rg() * 6.283, s: 18 + rg() * 10, t: 'bush' }); i++;
+    }
     return out;
   }
   function initGround() {
@@ -2707,7 +2722,9 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   }
 
   function los(a, b) {
-    const dx = b.x - a.x, dy = b.y - a.y, n = Math.ceil(Math.hypot(dx, dy) / 8);
+    const dx = b.x - a.x, dy = b.y - a.y, distance = Math.hypot(dx, dy);
+    if (inConcealingBush(b) && distance > 105) return false;
+    const n = Math.ceil(distance / 8);
     for (let i = 1; i < n; i++) if (inObs(a.x + dx * i / n, a.y + dy * i / n, 0, a.lv, true)) return false;
     return true;
   }
@@ -5531,7 +5548,14 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     if (MAPT && MAPT.features) for (const f of MAPT.features) {
       if (!inR(f.x, f.y)) continue;
       const q = f.s, a = f.a, env = f.t;
-      if (env === 'snow') {
+      if (env === 'bush') {
+        // Feuillage volumétrique dense, assez haut pour masquer un combattant accroupi.
+        rbox(f.x,0,f.y,q*1.35,q*1.05,q*1.15,a,col('#263f27'));
+        rbox(f.x-q*.55,q*.48,f.y+q*.18,q*.9,q*1.25,q*.82,a+.45,col('#365d31'));
+        rbox(f.x+q*.55,q*.42,f.y-q*.12,q*.92,q*1.18,q*.86,a-.4,col('#456b36'));
+        rbox(f.x,q*.92,f.y-q*.45,q*.85,q*.72,q*.82,a+.2,col('#587b3e'));
+        rbox(f.x-q*.15,q*.68,f.y+q*.58,q*.78,q*.82,q*.65,a-.25,col('#304f2c'));
+      } else if (env === 'snow') {
         rbox(f.x,0,f.y,q*.16,q*2.7,q*.16,a,col('#594f48'));
         for(let k=0;k<3;k++) rbox(f.x,q*(.65+k*.72),f.y,q*(1.15-k*.25),q*(1.55+k*.55),q*(1.15-k*.25),a,col(k===2?'#d6e4e8':'#456d79'));
         rbox(f.x,q*2.65,f.y,q*.18,q*2.95,q*.18,a,col('#dbe8eb'));
