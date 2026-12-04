@@ -2119,7 +2119,7 @@ body.drop-active .hud{opacity:.55}
       RL(sx, sy2 - 4, SL, 4, 1); RL(sx, sy2 + SW, SL, 4, 1);
       RL(sx, sy2 - 4, SL, 4, 2); RL(sx, sy2 + SW, SL, 4, 2);
       
-      const U2 = (rx, ry, rw, rh) => { if (rw > 1 && rh > 1) obs.push({ x: rx, y: ry, w: rw, h: rh, lv: 2, bi }); };
+      const U2 = (rx, ry, rw, rh) => { if (rw > 1 && rh > 1) obs.push({ x: rx, y: ry, w: rw, h: rh, lv: 2, bi, height: 16 }); };
       U2(x, y, w, 10); U2(x, y + h - 10, w, 10); U2(x, y, 10, h); U2(x + w - 10, y, 10, h);
       if (w >= 420) { const px = x + w * .72, len = h - 2 * WT, g = rnd(10, len - 70); U(px, y + WT, WT, g); U(px, y + WT + g + 60, WT, len - g - 60); }
     }
@@ -2167,7 +2167,7 @@ body.drop-active .hud{opacity:.55}
     if (!b) return 0;
     const on = (s, base) => s && e.x > s.x && e.x < s.x + s.w && e.y > s.y && e.y < s.y + s.h ? base + (e.x - s.x) / s.w * 94 : null;
     const z1 = on(b.st, 0); if (z1 !== null) return z1;
-    const z2 = on(b.st2, 94); if (z2 !== null) return z2;
+    const z2 = on(b.st2, 94); if (z2 !== null) return e.lv === 2 ? 188 : z2;
     return e.lv === 2 ? 188 : e.lv === 1 ? 94 : 0;
   }
   function useStairs(e) {
@@ -2241,13 +2241,15 @@ body.drop-active .hud{opacity:.55}
   // Poussière, éclats et étincelles quand une balle touche un mur ou une porte.
   function impactFx(x, y, z, vx, vy, door, lv) {
     if (parts.length > 650) return;
-    const m = Math.hypot(vx, vy) || 1, nx = -vx / m, ny = -vy / m, zz = Number.isFinite(z) ? z : 46, fz = lv ? 94 : 0;
+    const m = Math.hypot(vx, vy) || 1, nx = -vx / m, ny = -vy / m, zz = Number.isFinite(z) ? z : 46, fz = lv === 2 ? 188 : lv ? 94 : 0;
     for (let i = 0; i < 2; i++) parts.push({ x: x + nx * 3, y: y + ny * 3, vx: nx * rnd(8, 30) + rnd(-12, 12), vy: ny * rnd(8, 30) + rnd(-12, 12), z: zz, vz: rnd(6, 22), r: rnd(2.5, 5), gr: rnd(12, 22), dust: true, life: rnd(.45, .85), maxLife: .85, a0: .4, col: door ? '#a88a58' : '#a39d92' });
     for (let i = 0; i < 3; i++) parts.push({ x: x + nx * 2, y: y + ny * 2, vx: nx * rnd(30, 110) + rnd(-45, 45), vy: ny * rnd(30, 110) + rnd(-45, 45), z: zz, vz: rnd(20, 90), phys: true, chip: true, len: rnd(1.6, 3.4), wid: rnd(1.2, 2.2), th: rnd(.8, 1.6), col: door ? '#8a6a3b' : '#7a736b', angle: rnd(0, 6.28), spin: rnd(-14, 14), life: rnd(.9, 1.8), maxLife: 1.8, bounce: 0, fz });
     if (!door) for (let i = 0; i < 3; i++) parts.push({ x, y, vx: nx * rnd(40, 150) + rnd(-60, 60), vy: ny * rnd(40, 150) + rnd(-60, 60), z: zz, vz: rnd(10, 70), phys: true, spark: true, size: rnd(1.1, 2), life: rnd(.1, .24), maxLife: .24, bounce: 0, fz });
   }
   function hitObs(x, y, lv, z, vx, vy) {
     for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) {
+      const floorBase = lv === 2 ? 188 : lv ? 94 : 0;
+      if (o.height && Number.isFinite(z) && z > floorBase + o.height) continue;
       const gw = glassWindowAt(o, x, y, 0, lv);
       if (gw && Number.isFinite(z) && z >= (gw.lv ? 94 : 0) + 28 && z <= (gw.lv ? 94 : 0) + 66) {
         if (glassTileBroken(gw, x, y, z)) return null;
