@@ -2619,7 +2619,7 @@ body.drop-active .hud{opacity:.55}
     let mx0 = e.x + Math.cos(e.a) * 22, my0 = e.y + Math.sin(e.a) * 22;
     for (const f of [.35, .7, 1]) if (inObs(e.x + (mx0 - e.x) * f, e.y + (my0 - e.y) * f, 0, e.lv)) { mx0 = e.x; my0 = e.y; break; }
     for (let i = 0; i < w.pel; i++) {
-      const a = e.a + (Math.random() - .5) * 2 * w.spread * (e.d ? e.d.spread : 1);
+      const parachuteAimPenalty = e === P() && dropPhase && dropPhase.stage === 'parachute' ? 2.15 : 1; const a = e.a + (Math.random() - .5) * 2 * w.spread * (e.d ? e.d.spread : 1) * parachuteAimPenalty;
       const hs = w.spd * Math.cos(aimPitch);
       bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e), vz: Math.sin(aimPitch) * w.spd, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
         dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, own: e, lv: e.lv || 0, stairBi: Number.isInteger(e._stairShotBi) ? e._stairShotBi : -1, life: w.rng / Math.max(1, hs), col: w.col });
@@ -3211,7 +3211,7 @@ body.drop-active .hud{opacity:.55}
   const T = { move: null, aim: null, look: null, fire: false }, SR = 55;
   let LOOKSIDE = 'left'; try { LOOKSIDE = localStorage.getItem('zm3dLook') || 'left'; } catch (_) {}
   const is3 = () => !!(window.ZM3D && ZM3D.on);
-  function look3(dx, dy) { ents[0].a += dx; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - dy)); }
+  function look3(dx, dy) { const airborne = !!(dropPhase && dropPhase.stage === 'parachute'); const control = airborne ? .68 : 1; ents[0].a += dx * control; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - dy * control)); }
   let touchMode = false;
   function setTouch() { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); } }
   function setMode(b) {
@@ -4731,8 +4731,9 @@ body.drop-active .hud{opacity:.55}
       d.elapsed+=dt;const q=Math.min(1,d.elapsed/d.planeDuration);p.a=Math.atan2(d.planeEndY-d.planeStartY,d.planeEndX-d.planeStartX);
       $('dropAltitude').textContent='1000 m';$('dropAltitudeFill').style.height='100%';if(d.elapsed>=d.planeDuration)startDrop();
     }else{
-      d.elapsed+=dt;d.fallTime+=dt;const dir=dropDirection(),speed=d.stage==='parachute'?190:340;
-      const response=d.stage==='parachute'?3.2:2.2;d.vx+=(dir.x*speed-d.vx)*Math.min(1,response*dt);d.vy+=(dir.y*speed-d.vy)*Math.min(1,response*dt);
+      d.elapsed+=dt;d.fallTime+=dt;const dir=dropDirection(),speed=d.stage==='parachute'?112:340;
+      // Sous voile, l'inertie est plus forte : corrections lentes et trajectoire moins précise.
+      const response=d.stage==='parachute'?1.05:2.2;d.vx+=(dir.x*speed-d.vx)*Math.min(1,response*dt);d.vy+=(dir.y*speed-d.vy)*Math.min(1,response*dt);
       const oldX=p.x,oldY=p.y;p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);
       if(inObs(p.x,p.y,18)){p.x=oldX;p.y=oldY;d.vx*=.25;d.vy*=.25;}
       if(dir.active)p.a=Math.atan2(d.vy,d.vx);
@@ -4912,7 +4913,7 @@ body.drop-active .hud{opacity:.55}
   const adsUi = () => { const on = !!(window.ZM3D && ZM3D.ads); ta.style.background = on ? '#c49b43' : '#1b2428cc'; ta.style.color = on ? '#1b2428' : '#f3d17a'; };
   ta.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ZM3D.ads = !ZM3D.ads; adsUi(); });
   ts.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); LOOKSIDE = LOOKSIDE === 'left' ? 'right' : 'left'; try { localStorage.setItem('zm3dLook', LOOKSIDE); } catch (_) {} T.look = null; T.move = null; sw(); });
-  setInterval(() => { const on = is3() && touchMode && G.state === 'play' && !G.over; tf.style.display = ta.style.display = ts.style.display = on ? 'block' : 'none'; if (!on && window.ZM3D && ZM3D.ads && touchMode) ZM3D.ads = false; adsUi(); }, 250);
+  setInterval(() => { const on = is3() && touchMode && G.state === 'play' && !G.over; tf.style.display = ta.style.display = ts.style.display = on ? 'block' : 'none'; const airborne = !!(dropPhase && (dropPhase.stage === 'fall' || dropPhase.stage === 'parachute')); tf.style.zIndex = ta.style.zIndex = airborne ? '50' : '6'; if (!on && window.ZM3D && ZM3D.ads && touchMode) ZM3D.ads = false; adsUi(); }, 250);
   const locked = () => is3() && !touchMode && document.pointerLockElement === $('stage');
   document.addEventListener('mousedown', e => { if (!locked() || G.state !== 'play') return; e.preventDefault(); if (e.button === 0) M.down = true; else if (e.button === 2) ZM3D.ads = true; });
   document.addEventListener('mouseup', e => { if (e.button === 0) M.down = false; else if (e.button === 2) ZM3D.ads = false; });
