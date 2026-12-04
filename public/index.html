@@ -5757,8 +5757,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       rbox(c.x, 12, c.y, 14, 16, 9, 0, col('#b08a3a'));
     }
     for (const e of ents) {
-      if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0)) continue;
-      YO = zOf(e) + (e.airDrop && e.airDrop.stage !== 'plane' ? e.airDrop.altitude : 0); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
+      if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0) || (e.airDrop && e.airDrop.stage === 'plane')) continue;
+      YO = zOf(e) + (e.airDrop ? e.airDrop.altitude : 0); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
       const suit = z ? '#52633c' : e.bot ? '#6b4a3b' : e.rem ? '#6a4b8a' : '#4d6a78', skin = z ? '#8aa86a' : '#c9a98a', dark = '#23272a';
       rbox(e.x, .2, e.y, 11, .6, 11, 0, col('#000000'));
       rbox(e.x + Math.cos(ya) * mv * 7, 0, e.y + Math.sin(ya) * mv * 7 - 3, 3.2, 22, 3.2, ya, col(dark));
