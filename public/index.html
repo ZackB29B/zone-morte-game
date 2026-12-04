@@ -2166,8 +2166,8 @@ body.drop-active .hud{opacity:.55}
     const b = e.lv ? blds[e.bi] : blds.find(bb => bb.st && insideB(e, bb));
     if (!b) return 0;
     const on = (s, base) => s && e.x > s.x && e.x < s.x + s.w && e.y > s.y && e.y < s.y + s.h ? base + (e.x - s.x) / s.w * 94 : null;
-    const z1 = on(b.st, 0); if (z1 !== null) return z1;
-    const z2 = on(b.st2, 94); if (z2 !== null) return e.lv === 2 ? 188 : z2;
+    const z1 = e.lv <= 1 ? on(b.st, 0) : null; if (z1 !== null) return z1;
+    const z2 = e.lv >= 1 ? on(b.st2, 94) : null; if (z2 !== null) return e.lv === 2 ? 188 : z2;
     return e.lv === 2 ? 188 : e.lv === 1 ? 94 : 0;
   }
   function useStairs(e) {
