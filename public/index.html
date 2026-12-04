@@ -185,7 +185,7 @@
   .armory { display: grid; gap: 10px; }
   .wcard { display: grid; grid-template-columns: 100px 1fr auto; gap: 14px; align-items: center; border: 1px solid var(--steel); padding: 10px 12px; background: rgba(26,31,34,.6); }
   .wcard svg { width: 96px; height: 42px; overflow: visible; }
-  .wcard .gunbody { fill: #9aa5a8; stroke: #20272b; stroke-width: 1.4; stroke-linejoin: round; }
+  .wcard .gunbody { fill: #9aa5a8; stroke: #20272b; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
   .wcard .gundetail { fill: none; stroke: #20272b; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .wcard .gunaccent { fill: none; stroke: var(--brass); stroke-width: 2; stroke-linecap: round; }
   .wcard.locked { opacity: .45; }
@@ -6016,6 +6016,16 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
     const ox = 8 * (1 - adsV) + sw * (1 - adsV), oy = -8 * (1 - adsV) - ay * adsV + sy * (1 - adsV) + k * 1.1 - rlv * 9, oz = -k * 5 + rlv * 4;
     const B = (a, b2, c, d, e, f, q) => box(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
+    // Petits segments superposés : ils donnent aux canons et aux pièces longues
+    // un profil adouci, moins cubique, sans changer les dimensions de jeu.
+    const tube = (x, y, z1, z2, w, h, q) => {
+      const lo = Math.min(z1, z2), hi = Math.max(z1, z2), span = hi - lo, n = 7;
+      for (let i = 0; i < n; i++) {
+        const t = (i + .5) / n, cap = Math.min(1, Math.min(t, 1 - t) * 5.2);
+        const scale = .68 + .32 * cap, za = lo + span * i / n - .12, zb = lo + span * (i + 1) / n + .12;
+        B(x - w * scale / 2, y - h * scale / 2, za, x + w * scale / 2, y + h * scale / 2, zb, q);
+      }
+    };
     const reloadPhase = Math.max(0, Math.min(1, rlv));
     // Le chargeur descend pendant son extraction, puis remonte lors de son insertion.
     const magPull = reloadPhase < .28 ? 0 : reloadPhase < .62 ? (reloadPhase - .28) / .34 : (1 - reloadPhase) / .38;
@@ -6083,6 +6093,15 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         B(-1, 2.6, -40, 1, 4, -36, D); B(-1, 2.6, -22, 1, 4, -18, D);
         B(-3.5, -14, -14, 3.5, -4, -7, GL); B(-4.5, -8, -44, 3, -1.5, -30, GL); B(-9, -22, -44, -3, -7, -26, SKC);
       }
+      // Finition arrondie du canon et de la partie supérieure du boîtier.
+      // Ces détails sont purement visuels et restent compatibles avec chaque famille d'arme.
+      if (wt === 'pistol') tube(0, 1.55, tip, -18, 1.35, 1.25, col('#aeb8bb', .72));
+      else if (wt === 'smg') tube(0, 1.55, tip, -25, 1.5, 1.35, col('#aeb8bb', .7));
+      else if (wt === 'rifle') tube(0, 1.7, tip, -30, 1.55, 1.4, col('#aeb8bb', .68));
+      else if (wt === 'shotgun') tube(0, 1.45, tip, -24, 1.7, 1.45, col('#aeb8bb', .68));
+      else tube(0, 1.55, tip, -34, 1.45, 1.3, col('#aeb8bb', .68));
+      // Arêtes douces et reflets discrets pour casser l'aspect "bloc".
+      B(-1.15, 3.65, -22, 1.15, 3.95, -10, col('#aeb8bb', .34));
       if (reloadPhase > .04 && !scoped) {
         // Le bras secondaire arrive, saisit le chargeur, le retire puis le replace.
         const reach = Math.min(1, reloadPhase / .34);
