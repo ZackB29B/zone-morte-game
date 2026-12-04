@@ -3529,7 +3529,26 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 
     for (const e of ents) {
       if (!e.alive) continue;
-      if (e.bot) ai(e, dt);
+      if (e.airDrop){
+        const a=e.airDrop;a.elapsed+=dt;
+        if(a.stage==='plane'){
+          a.delay-=dt;
+          if(a.delay<=0){a.stage='fall';a.vx=Math.cos(a.heading)*rnd(110,210);a.vy=Math.sin(a.heading)*rnd(110,210);}
+        }else{
+          if(a.stage==='fall'){
+            a.vx*=Math.pow(.997,dt*60);a.vy*=Math.pow(.997,dt*60);
+            e.x=clamp(e.x+a.vx*dt,45,MAP-45);e.y=clamp(e.y+a.vy*dt,45,MAP-45);
+            a.altitude=Math.max(0,a.altitude-dt*205);
+            if(a.altitude<=260){a.stage='parachute';a.altitude=260;a.vx*=.25;a.vy*=.25;}
+          }else if(a.stage==='parachute'){
+            const speed=Math.hypot(a.vx,a.vy),drag=Math.pow(.985,dt*60);a.vx*=drag;a.vy*=drag;
+            if(speed>115){a.vx*=115/speed;a.vy*=115/speed;}
+            e.x=clamp(e.x+a.vx*dt,45,MAP-45);e.y=clamp(e.y+a.vy*dt,45,MAP-45);
+            a.altitude=Math.max(0,a.altitude-dt*72);
+          }
+          if(a.altitude<=0){const land=safeDropLanding(e.x,e.y);e.x=land.x;e.y=land.y;e.a=a.heading;collide(e);e.airDrop=null;}
+        }
+      } else if (e.bot) ai(e, dt);
       if (e.cd > 0) e.cd -= dt;
       if (e.flash > 0) e.flash -= dt;
       if (e.kflash > 0) e.kflash -= dt;
@@ -3539,7 +3558,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         e.rl -= dt;
         if (e.rl <= 0) { const s = e.ws[e.rlW], w = weaponStats(e.rlW), t = Math.min(w.mag - s.mag, s.res); s.mag += t; s.res -= t; }
       }
-      if (Math.hypot(e.x - zone.cx, e.y - zone.cy) > zone.r) hurt(e, ZDMG[Math.min(Z.p, ZDMG.length - 1)] * dt, null);
+      if (!e.airDrop && Math.hypot(e.x - zone.cx, e.y - zone.cy) > zone.r) hurt(e, ZDMG[Math.min(Z.p, ZDMG.length - 1)] * dt, null);
     }
 
     // Gestion des vagues du mode Survie zombie (solo uniquement).
@@ -4944,6 +4963,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const ex=clamp(sx+Math.cos(angle)*length,35,MAP-35),ey=clamp(sy+Math.sin(angle)*length,35,MAP-35);
     dropPhase={stage:'plane',elapsed:0,planeDuration:12,planeStartX:sx,planeStartY:sy,planeEndX:ex,planeEndY:ey,originX:sx,originY:sy,altitude:1000,maxAltitude:1000,fallTime:0,parachute:false,vx:0,vy:0,heading:angle,savedPitch:window.ZM3D&&ZM3D.on?(ZM3D.pitch||0):0};
     dropInput.x=dropInput.y=0;dropInput.keys.clear();p.lv=0;p.a=angle;p.seen=true;
+    // Les bots embarquent aussi : chacun saute après un court décalage et suit sa propre descente.
+    for(const bot of ents){if(!bot.bot||!bot.alive)continue;const ba=angle+rnd(-.65,.65);bot.airDrop={stage:'plane',delay:rnd(.8,5.5),altitude:1000,vx:Math.cos(ba)*rnd(90,190),vy:Math.sin(ba)*rnd(90,190),heading:ba,elapsed:0};bot.lv=0;}
     $('dropIntro').hidden=false;$('dropPad').hidden=true;$('dropScene').hidden=false;document.body.classList.add('drop-active','drop-plane-active');$('dropJump').textContent='SAUTER';$('dropJump').disabled=false;$('dropAltitude').textContent='1000 m';$('dropAltitudeFill').style.height='100%';$('dropHint').textContent='Tu es dans la cabine. Appuie sur SAUTER pour sortir de l’hélicoptère.';
     $('dropStatus').textContent='À BORD DE L’HÉLICOPTÈRE · PORTE OUVERTE';drawDrop3D();
   }
@@ -5737,7 +5758,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     }
     for (const e of ents) {
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0)) continue;
-      YO = zOf(e); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
+      YO = zOf(e) + (e.airDrop && e.airDrop.stage !== 'plane' ? e.airDrop.altitude : 0); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
       const suit = z ? '#52633c' : e.bot ? '#6b4a3b' : e.rem ? '#6a4b8a' : '#4d6a78', skin = z ? '#8aa86a' : '#c9a98a', dark = '#23272a';
       rbox(e.x, .2, e.y, 11, .6, 11, 0, col('#000000'));
       rbox(e.x + Math.cos(ya) * mv * 7, 0, e.y + Math.sin(ya) * mv * 7 - 3, 3.2, 22, 3.2, ya, col(dark));
@@ -5749,6 +5770,18 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       else { for (const sd of [-1, 1]) rbox(e.x + Math.cos(ya) * 6 + ax * sd * 8, 28, e.y + Math.sin(ya) * 6 + az * sd * 8, 6, 38, 2.4, ya, col(suit)); rbox(e.x + Math.cos(ya) * 11, 31, e.y + Math.sin(ya) * 11, 9, 35, 1.8, ya, col('#15181a')); }
       rbox(e.x + Math.cos(ya) * (z ? 3 : 0), 44, e.y + Math.sin(ya) * (z ? 3 : 0), 5, 54, 5, ya, col(skin));
       if (!z) rbox(e.x, 51, e.y, 6, 56, 6, ya, col('#2d3330'));
+      if(e.airDrop && e.airDrop.stage==='parachute'){
+        const canopyY=132,ca=e.airDrop.heading,fx=Math.cos(ca),fz=Math.sin(ca),rx=-fz,rz=fx;
+        for(let panel=0;panel<7;panel++){
+          const t=(panel-3)*.29,px=e.x+fx*58+rx*t*34,pz=e.y+fz*58+rz*t*34;
+          rbox(px,canopyY,pz,18,3.2,28,ca,col(panel%2?'#b9b29d':'#d2c9ae'));
+        }
+        for(const side of [-1,1])for(const lane of [-1,1]){
+          const lx=e.x+fx*10+rx*side*7,pz=e.y+fz*10+rz*side*7;
+          rbox((lx+e.x+fx*48+rx*side*24)/2,canopyY*.53,(pz+e.y+fz*48+rz*side*24)/2,1,.8,1,0,col('#e4ddc9'));
+        }
+        rbox(e.x,86,e.y,9,13,7,ca,col('#293b38'));
+      }
       if (e.hp != null && e.mhp) { const f = Math.max(0, e.hp / e.mhp); rbox(e.x, 62, e.y, 1.2, 64, 8 * f, p.a + 1.5708 - 1.5708, col(f > .5 ? '#6fb36a' : f > .25 ? '#d5ad61' : '#c4473d', 1.4)); }
     }
     // Sac de largage retiré automatiquement à l'atterrissage et laissé au sol derrière le joueur.
