@@ -5043,7 +5043,9 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         d.vx+=(dir.x*sp-d.vx)*Math.min(1,resp*dt);d.vy+=(dir.y*sp-d.vy)*Math.min(1,resp*dt);
         d.bank+=(raw.x*.6-d.bank)*Math.min(1,3*dt);
       }else if(d.stage==='land'){d.vx*=Math.pow(.02,dt);d.vy*=Math.pow(.02,dt);d.landT+=dt;d.bank*=Math.pow(.05,dt);}
-      p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);\n       // Sous voile, les bâtiments deviennent des obstacles lorsque le joueur arrive à leur hauteur.\n       if(d.stage==='parachute' && d.altitude<=190) collide(p);
+      p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);
+       // Sous voile, les bâtiments deviennent des obstacles lorsque le joueur arrive à leur hauteur.
+       if(d.stage==='parachute' && d.altitude<=190) collide(p);
       if(Math.hypot(d.vx,d.vy)>12){const tg=Math.atan2(d.vy,d.vx);d.heading+=angDiff(tg,d.heading)*Math.min(1,4*dt);}
       if(d.stage!=='land'){
         d.altitude=Math.max(0,d.altitude-d.vz*dt);$('dropAltitude').textContent=Math.round(d.altitude)+' m';$('dropAltitudeFill').style.height=(Math.max(0,d.altitude/d.maxAltitude)*100)+'%';
