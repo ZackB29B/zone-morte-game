@@ -1445,7 +1445,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       try {
         await fetch(ZM_API('/api/user/data'), {
           method: 'POST',
-          credentials: 'same-origin',
+          credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ weapons: SAVE.weapons, unlocked: SAVE.unlocked, loadout: SAVE.loadout, loadoutSlots: SAVE.loadoutSlots, xp: SAVE.xp, games: SAVE.games, wins: SAVE.wins, kills: SAVE.kills, characterSkin: SAVE.characterSkin, weaponSkin: SAVE.weaponSkin, weaponAttachments: SAVE.weaponAttachments, battlePass: SAVE.battlePass })
         });
