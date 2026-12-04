@@ -2100,7 +2100,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   const P = () => ents[0];
   let ONLINE = false;
   const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', leaderboard: null };
-  let dropPhase = null;
+  let dropPhase = null, dropTPS = false;
   let MAPT = { th: null, pat: null, decor: [], sites: [] };
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function seeded(seed, fn) { const o = Math.random; Math.random = mulberry(seed); try { return fn(); } finally { Math.random = o; } }
@@ -3672,7 +3672,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const p = ents[0];
     updateWeaponPickupHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R3 = window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) });
+    const R3 = window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) });
     if (R3) {
       ctx.clearRect(0, 0, W, H);
       if (dropPhase && dropPhase.stage === 'fall') drawWind(ctx, W, H, dropPhase);
@@ -4985,19 +4985,20 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     d.stage='fall';d.fallTime=0;d.altitude=DROP_ALTITUDE;d.maxAltitude=DROP_ALTITUDE;d.heading=hd;
     d.vx=d.hvx+rx*70;d.vy=d.hvy+ry*70;d.vz=-45;d.elapsed=0;d.jumpT=0;d.open=0;d.shock=0;d.bank=0;
     document.body.classList.remove('drop-plane-active');$('dropScene').hidden=true;$('dropPad').hidden=false;
-    if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.12;
-    $('dropJump').textContent='OUVRIR';$('dropStatus').textContent='CHUTE LIBRE · AVANCE POUR PLONGER, RECULE POUR RALENTIR';$('dropHint').textContent='Avance = plongeon (plus rapide), recule = chute à plat. Glisse à droite pour regarder autour. Espace : ouvrir le parachute (ouvre avant 480 m).';
+    if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.05;
+    $('dropJump').textContent='OUVRIR';$('dropStatus').textContent='CHUTE LIBRE · AVANCE POUR PLONGER, RECULE POUR RALENTIR';$('dropHint').textContent='Avance = plongeon (plus rapide), recule = chute à plat. Glisse à droite pour regarder autour. Espace : ouvrir le parachute (ouvre avant 480 m). V : vue extérieure.';
     p.a=hd;
   }
   function deployDropChute(){
     if(!dropPhase||dropPhase.stage!=='fall')return;
     const d=dropPhase;d.stage='parachute';d.parachute=true;d.open=0;d.shock=1;d.altitude=Math.max(120,d.altitude);
-    if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.3;
+    if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.2;
     $('dropPad').hidden=false;$('dropHint').textContent='Utilise le joystick pour diriger ton parachute et choisir ton atterrissage. Il se freine tout seul juste avant le sol.';
     $('dropJump').textContent='PARACHUTE OUVERT';$('dropJump').disabled=true;$('dropStatus').textContent='PARACHUTE OUVERT · DIRIGE TON ATTERRISSAGE';
   }
   function dropAction(){if(!dropPhase)return;if(dropPhase.stage==='plane')startDrop();else if(dropPhase.stage==='fall')deployDropChute();}
   $('dropJump').addEventListener('click',dropAction);
+  addEventListener('keydown',e=>{if(dropPhase&&dropPhase.stage!=='plane'&&e.code==='KeyV'&&!e.repeat)dropTPS=!dropTPS;});
   $('dropPad').addEventListener('pointerdown',e=>{if(!dropPhase||!['fall','parachute'].includes(dropPhase.stage))return;const b=e.target.closest('[data-dir]');if(!b)return;e.preventDefault();b.setPointerCapture?.(e.pointerId);b.classList.add('active');dropInput.keys.add(b.dataset.dir);});
   $('dropPad').addEventListener('pointerup',e=>{const b=e.target.closest('[data-dir]');if(b){b.classList.remove('active');dropInput.keys.delete(b.dataset.dir);}});
   $('dropPad').addEventListener('pointercancel',()=>{dropInput.keys.clear();$('dropPad').querySelectorAll('.active').forEach(b=>b.classList.remove('active'));});
@@ -5025,6 +5026,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       $('dropAltitude').textContent=DROP_ALTITUDE.toLocaleString('fr-FR')+' m';$('dropAltitudeFill').style.height='100%';
     }else{
       d.elapsed+=dt;d.fallTime+=dt;d.jumpT=(d.jumpT||0)+dt;d.hx+=d.hvx*dt;d.hy+=d.hvy*dt;
+      if(d.stage==='fall'&&d.jumpT<1.3&&window.ZM3D&&ZM3D.on){const q=Math.min(1,d.jumpT/1.3);ZM3D.pitch=-.05+(-.5+.05)*q*q*(3-2*q);}
       const raw=dropDirection(),a=p.a||d.heading,fx=Math.cos(a),fy=Math.sin(a),rx=-fy,ry=fx;
       const dir={x:fx*(-raw.y)+rx*raw.x,y:fy*(-raw.y)+ry*raw.x,active:raw.active};
       const dive=raw.active?Math.max(0,-raw.y):0,brake=raw.active?Math.max(0,raw.y):0;
@@ -5265,6 +5267,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 <script>
 /* Wasteland - rendu 3D première personne (WebGL). Lit l'état du jeu 2D, ne le modifie pas. */
 (function () {
+  let dropPhase = null, SETTINGS = { fovScale: 1 };
   const cv = document.getElementById('c3');
   const gl = cv && (cv.getContext('webgl', { alpha: true, antialias: true }) || cv.getContext('experimental-webgl'));
   if (!gl) { window.ZM3D = { on: false }; return; }
@@ -5426,6 +5429,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 
 
   function renderInner(S) {
+    dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
     const { p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin } = S;
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
@@ -5444,21 +5448,30 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     { const bx = (-(p.a / 6.283) * 4.83 * W) + 'px'; cv.style.backgroundPositionX = bx + ',' + bx + ',' + bx + ',' + bx + ',0'; }
     gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const dp3 = dropPhase && dropPhase.stage !== 'plane' ? dropPhase : null;
+    const dp3 = dropPhase && dropPhase.stage !== 'plane' ? dropPhase : null, tps = !!(dp3 && S.dropTps);
     const sj = dp3 && dp3.stage === 'fall' ? Math.min(1, dp3.jumpT / 1.7) : 1, sm = sj * sj * (3 - 2 * sj);
-    const a = p.a + (dp3 && dp3.stage === 'fall' ? (1 - sm) * -.95 : 0), ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase ? Math.max(0, dropPhase.altitude || 0) : 0;
+    const a = p.a + (dp3 && dp3.stage === 'fall' ? (1 - sm) * (tps ? -.95 : 1.15) : 0), ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase ? Math.max(0, dropPhase.altitude || 0) : 0;
     const stanceEyeTarget = p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46;
     p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 9) : 46;
     const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + dropHeight; CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
     const fov = ((1.3 + (fovFor(wid, wt) - 1.3) * adsV) + (dp3 && dp3.stage === 'fall' ? Math.min(.28, Math.max(0, dp3.vz) / 1200) : 0)) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale)), pit = dropPhase && dropPhase.stage !== 'plane' ? (api.pitch || 0) : api.pitch || 0, cp = Math.cos(pit), sp2 = Math.sin(pit);
     let ex = p.x, ez = p.y, eyy = ey;
-    if (dp3) {
+    let rollA = 0;
+    if (dp3 && !tps) {
+      const tt = now / 1000, shk = dp3.stage === 'fall' ? Math.min(1.6, Math.max(0, dp3.vz) / 200) : (dp3.shock || 0) * 3.5;
+      ex += Math.sin(tt * 53) * shk; ez += Math.cos(tt * 47) * shk; eyy += Math.sin(tt * 61) * shk;
+      if (dp3.stage === 'fall') rollA = (1 - sm) * -.45 + Math.sin(tt * 1.7) * .02 * Math.min(1, Math.max(0, dp3.vz) / 250);
+      else if (dp3.stage === 'parachute') rollA = (dp3.bank || 0) * .14 + Math.sin(tt * 1.4) * .012;
+      else { const lq = Math.sin(Math.min(1, dp3.landT / .45) * Math.PI); eyy -= 13 * lq; ez += 0; rollA = Math.sin(dp3.landT * 14) * .035 * lq; }
+    }
+    if (tps) {
       const dist = dp3.stage === 'parachute' ? 150 : dp3.stage === 'land' ? 120 : 55 + 120 * sm, tt = now / 1000;
       const shk = dp3.stage === 'fall' ? Math.min(2.4, Math.max(0, dp3.vz) / 140) : (dp3.shock || 0) * 5;
       ex = p.x - ca * cp * dist + Math.sin(tt * 53) * shk; ez = p.y - sa * cp * dist + Math.cos(tt * 47) * shk;
       eyy = Math.max(10, dropHeight + 34 - sp2 * dist + Math.sin(tt * 61) * shk);
     }
-    const view = mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * ex + ca * ez), -eyy, ca * ex + sa * ez, 1]);
+    const cr = Math.cos(rollA), sr = Math.sin(rollA);
+    const view = mul([cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * ex + ca * ez), -eyy, ca * ex + sa * ez, 1]));
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
     { const by = hy + 'px'; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; }
     const proj = persp(fov, W / H, 2, dropPhase ? 18000 : 3200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
@@ -5871,7 +5884,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       let A = dropHeight;
       if (st === 'land') A -= 5 * Math.sin(Math.min(1, d.landT / .4) * Math.PI);
       const upright = st === 'parachute' || st === 'land' || (st === 'fall' && d.jumpT < .3);
-      if (!upright) {
+      if (!tps) { /* vue du jeu : pas de corps dessiné */ } else if (!upright) {
         const fl = Math.sin(tt * 9) * 1.2;
         rbox(p.x, A + 26, p.y, 12, A + 35, 6.5, hd, suit);
         rbox(p.x - fx * 2, A + 35, p.y - fz * 2, 8, A + 42, 5.5, hd, dark);
@@ -5937,6 +5950,20 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const magPull = reloadPhase < .28 ? 0 : reloadPhase < .62 ? (reloadPhase - .28) / .34 : (1 - reloadPhase) / .38;
     const mg = Math.max(0, magPull) * 15, pump = (wid === 'shotgun' || wid === 'shotgun_slug' || wid === 'shotgun_tactical') && kick2 > 0 ? Math.sin(kick2 * Math.PI) * 7 : 0;
     const dot = (zz, hh) => { B(-2, 3.4, zz - 6, 2, hh, zz, D); B(-1.5, 4.2, zz, 1.5, hh - .6, zz + .4, GS); B(-.3, hh - 2, zz + .45, .3, hh - 1.4, zz + .55, RD); };
+    if (dp3 && !tps) {
+      const st = dp3.stage, tt = now / 1000, SKA = col((skin && skin.color) || '#4d5a52', .85), GLV = col('#2b2d2c'), LN = col('#e0d4b0', 1.3), V = (a, b2, c, d2, e2, f2, q) => box(a, b2, c, d2, e2, f2, q);
+      if (st === 'parachute' || st === 'land') {
+        const sw2 = Math.sin(tt * 1.4) * .6 + (dp3.bank || 0) * 2, up = st === 'land' ? 3 : 0;
+        for (const sd of [-1, 1]) {
+          V(sd * 11 + sw2, -17 + up, -28, sd * 14.5 + sw2, 13, -23, SKA);
+          V(sd * 10.5 + sw2, 12, -29, sd * 15 + sw2, 18, -22, GLV);
+          V(sd * 12.6 + sw2, 17, -26, sd * 12.9 + sw2, 80, -25.6, LN);
+        }
+      } else {
+        const fl = Math.sin(tt * 9) * .8;
+        for (const sd of [-1, 1]) { V(sd * 10, -11 + fl, -23, sd * 20, -6 + fl, -9, SKA); V(sd * 19, -11 + fl, -28, sd * 25, -5 + fl, -18, GLV); }
+      }
+    }
     if (kf > 0) {
       const kx = 12 - 22 * kf;
       box(kx, -9, -12, kx + 3, -4, -5, D); box(kx + .4, -7.6, -34, kx + 2.6, -5.4, -12, col('#c9cfd2', 1.2)); box(kx - 1, -22, -9, kx + 5, -8, -3, SKC);
