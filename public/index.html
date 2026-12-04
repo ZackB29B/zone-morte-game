@@ -3683,12 +3683,33 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         const gr = ctx.createRadialGradient(cx0, cy0, RR * .75, cx0, cy0, RR); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)');
         ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx0, cy0, RR, 0, 6.283); ctx.fill();
         ctx.strokeStyle = 'rgba(0,0,0,.92)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(cx0 - RR, cy0); ctx.lineTo(cx0 + RR, cy0); ctx.moveTo(cx0, cy0 - RR); ctx.lineTo(cx0, cy0 + RR); ctx.stroke();
-        ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(cx0 - RR, cy0); ctx.lineTo(cx0 - RR * .22, cy0); ctx.moveTo(cx0 + RR * .22, cy0); ctx.lineTo(cx0 + RR, cy0); ctx.moveTo(cx0, cy0 - RR); ctx.lineTo(cx0, cy0 - RR * .22); ctx.moveTo(cx0, cy0 + RR * .22); ctx.lineTo(cx0, cy0 + RR); ctx.stroke();
-        ctx.fillStyle = 'rgba(0,0,0,.9)'; for (let i = 1; i <= 4; i++) for (const sg of [-1, 1]) { ctx.beginPath(); ctx.arc(cx0 + sg * i * RR * .05, cy0, 2, 0, 6.283); ctx.fill(); ctx.beginPath(); ctx.arc(cx0, cy0 + sg * i * RR * .05, 2, 0, 6.283); ctx.fill(); }
+        // Lentille stylisée : verre teinté, reflets doux et cerclage métallique.
+        const glass = ctx.createRadialGradient(cx0 - RR*.22, cy0 - RR*.3, RR*.04, cx0, cy0, RR);
+        glass.addColorStop(0, 'rgba(116,164,174,.10)'); glass.addColorStop(.72, 'rgba(55,91,103,.07)'); glass.addColorStop(1, 'rgba(8,13,17,.36)');
+        ctx.fillStyle = glass; ctx.beginPath(); ctx.arc(cx0, cy0, RR*.995, 0, 6.283); ctx.fill();
+        ctx.strokeStyle = 'rgba(173,190,192,.72)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx0, cy0, RR*.995, 0, 6.283); ctx.stroke();
+        ctx.strokeStyle = 'rgba(5,9,12,.9)'; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(cx0, cy0, RR*1.025, 0, 6.283); ctx.stroke();
+        // Reflet oblique discret sur la surface, sans masquer la vue.
+        ctx.save(); ctx.beginPath(); ctx.arc(cx0, cy0, RR*.97, 0, 6.283); ctx.clip();
+        const refl = ctx.createLinearGradient(cx0-RR*.8, cy0-RR*.7, cx0+RR*.45, cy0+RR*.5);
+        refl.addColorStop(0, 'rgba(225,244,244,.14)'); refl.addColorStop(.28, 'rgba(225,244,244,.035)'); refl.addColorStop(.55, 'rgba(225,244,244,0)');
+        ctx.fillStyle = refl; ctx.beginPath(); ctx.moveTo(cx0-RR,cy0-RR*.72); ctx.lineTo(cx0-RR*.55,cy0-RR); ctx.lineTo(cx0+RR,cy0+RR*.42); ctx.lineTo(cx0+RR*.72,cy0+RR*.7); ctx.closePath(); ctx.fill();
+        ctx.restore();
+        // Réticule graphique minimal : quatre segments fins et un repère central lumineux.
+        ctx.strokeStyle = 'rgba(13,20,22,.86)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath();
+        ctx.moveTo(cx0-RR*.42,cy0); ctx.lineTo(cx0-RR*.12,cy0); ctx.moveTo(cx0+RR*.12,cy0); ctx.lineTo(cx0+RR*.42,cy0);
+        ctx.moveTo(cx0,cy0-RR*.42); ctx.lineTo(cx0,cy0-RR*.12); ctx.moveTo(cx0,cy0+RR*.12); ctx.lineTo(cx0,cy0+RR*.42); ctx.stroke();
+        ctx.fillStyle = 'rgba(230,91,69,.95)'; ctx.beginPath(); ctx.arc(cx0,cy0,2.4,0,6.283); ctx.fill();
+        ctx.strokeStyle = 'rgba(245,208,161,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx0,cy0,5,0,6.283); ctx.stroke();
+        // Micro-rayures décoratives sur le bord de la lentille.
+        ctx.strokeStyle = 'rgba(207,221,218,.22)'; ctx.lineWidth = 1;
+        for (let j=0;j<7;j++){const a=-2.7+j*.19;ctx.beginPath();ctx.moveTo(cx0+Math.cos(a)*RR*.91,cy0+Math.sin(a)*RR*.91);ctx.lineTo(cx0+Math.cos(a)*RR*.95,cy0+Math.sin(a)*RR*.95);ctx.stroke();}
       } else if (!ZM3D.ads) {
-        ctx.strokeStyle = 'rgba(231,225,211,.85)'; ctx.lineWidth = 2; ctx.beginPath();
-        ctx.moveTo(W / 2 - 12, H / 2); ctx.lineTo(W / 2 - 4, H / 2); ctx.moveTo(W / 2 + 4, H / 2); ctx.lineTo(W / 2 + 12, H / 2);
-        ctx.moveTo(W / 2, H / 2 - 12); ctx.lineTo(W / 2, H / 2 - 4); ctx.moveTo(W / 2, H / 2 + 4); ctx.lineTo(W / 2, H / 2 + 12); ctx.stroke();
+        const hx=W/2, hy=H/2;
+        ctx.strokeStyle = 'rgba(225,231,220,.82)'; ctx.lineWidth = 1.6; ctx.lineCap='round'; ctx.beginPath();
+        ctx.moveTo(hx-13,hy);ctx.lineTo(hx-5,hy);ctx.moveTo(hx+5,hy);ctx.lineTo(hx+13,hy);
+        ctx.moveTo(hx,hy-13);ctx.lineTo(hx,hy-5);ctx.moveTo(hx,hy+5);ctx.lineTo(hx,hy+13);ctx.stroke();
+        ctx.fillStyle='rgba(225,231,220,.72)';ctx.beginPath();ctx.arc(hx,hy,1.15,0,6.283);ctx.fill();
       }
     } else { ctx.fillStyle = '#0b0d0e'; ctx.fillRect(0, 0, W, H); }
     const cx = p.x - W / 2, cy = p.y - H / 2;
