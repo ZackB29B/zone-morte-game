@@ -1331,7 +1331,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   addEventListener('resize', resize); resize();
 
   const MAP = 13000, MAPK = MAP / 5000;
-  const DROP_ALTITUDE = 5000, DROP_FREEFALL_SPEED = 100;
+  const DROP_ALTITUDE = 2500, DROP_FREEFALL_SPEED = 100, DROP_PARACHUTE_SPEED = 50;
   let N = 25, R0 = 3200;
   const PH0 = [1550, 960, 560, 300, 120, 0].map(v => Math.round(v * MAPK));
   let PH = PH0.slice();          // rayons successifs de la zone
@@ -3552,7 +3552,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
             const speed=Math.hypot(a.vx,a.vy),drag=Math.pow(.985,dt*60);a.vx*=drag;a.vy*=drag;
             if(speed>115){a.vx*=115/speed;a.vy*=115/speed;}
             e.x=clamp(e.x+a.vx*dt,45,MAP-45);e.y=clamp(e.y+a.vy*dt,45,MAP-45);
-            a.altitude=Math.max(0,a.altitude-dt*72);
+            a.altitude=Math.max(0,a.altitude-dt*DROP_PARACHUTE_SPEED);
           }
           if(a.altitude<=0){const land=safeDropLanding(e.x,e.y);e.x=land.x;e.y=land.y;e.a=a.heading;collide(e);e.airDrop=null;}
         }
@@ -5023,7 +5023,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       }
       p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);
       if(Math.hypot(d.vx,d.vy)>12)d.heading=Math.atan2(d.vy,d.vx);
-      d.altitude=Math.max(0,d.altitude-dt*(d.stage==='parachute'?72:DROP_FREEFALL_SPEED));$('dropAltitude').textContent=Math.round(d.altitude)+' m';$('dropAltitudeFill').style.height=(Math.max(0,d.altitude/d.maxAltitude)*100)+'%';
+      d.altitude=Math.max(0,d.altitude-dt*(d.stage==='parachute'?DROP_PARACHUTE_SPEED:DROP_FREEFALL_SPEED));$('dropAltitude').textContent=Math.round(d.altitude)+' m';$('dropAltitudeFill').style.height=(Math.max(0,d.altitude/d.maxAltitude)*100)+'%';
       if(d.stage==='fall'&&d.altitude<=260)deployDropChute();
       if(d.altitude<=0){
         const landing=safeDropLanding(p.x,p.y);p.x=landing.x;p.y=landing.y;collide(p);p.dropPack={x:p.x-Math.cos(p.a||0)*28,y:p.y-Math.sin(p.a||0)*28,a:p.a||0,at:performance.now()};if(window.ZM3D&&ZM3D.on)ZM3D.pitch=d.savedPitch||0;dropPhase=null;$('dropIntro').hidden=true;$('dropScene').hidden=true;$('dropPad').hidden=true;document.body.classList.remove('drop-active','drop-plane-active');
