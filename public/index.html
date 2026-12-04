@@ -2640,7 +2640,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     for (let i = 0; i < w.pel; i++) {
       const parachuteAimPenalty = e === P() && dropPhase && dropPhase.stage === 'parachute' ? 2.15 : 1; const a = e.a + (Math.random() - .5) * 2 * w.spread * (e.d ? e.d.spread : 1) * parachuteAimPenalty;
       const hs = w.spd * Math.cos(aimPitch);
-      bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e), vz: Math.sin(aimPitch) * w.spd, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
+      bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e) + (e === P() && dropPhase ? dropPhase.altitude : 0), vz: Math.sin(aimPitch) * w.spd, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
         dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, own: e, lv: e.lv || 0, stairBi: Number.isInteger(e._stairShotBi) ? e._stairShotBi : -1, life: w.rng / Math.max(1, hs), col: w.col });
     }
     if (ONLINE && e === ents[0]) netEmit('shot', { x: mx0, y: my0, a: e.a, w: e.cur });
@@ -4785,8 +4785,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         const dir={x:fx*(-raw.y)+rx*raw.x,y:fy*(-raw.y)+ry*raw.x,active:raw.active};
         const speed=112,response=1.05;d.vx+=(dir.x*speed-d.vx)*Math.min(1,response*dt);d.vy+=(dir.y*speed-d.vy)*Math.min(1,response*dt);
       }
-      const oldX=p.x,oldY=p.y;p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);
-      if(inObs(p.x,p.y,18)){p.x=oldX;p.y=oldY;d.vx*=.25;d.vy*=.25;}
+      p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);
       if(d.stage==='parachute'&&Math.hypot(d.vx,d.vy)>12)p.a=Math.atan2(d.vy,d.vx);
       d.altitude=Math.max(0,d.altitude-dt*(d.stage==='parachute'?72:205));$('dropAltitude').textContent=Math.round(d.altitude)+' m';$('dropAltitudeFill').style.height=(Math.max(0,d.altitude/d.maxAltitude)*100)+'%';
       if(d.stage==='fall'&&d.altitude<=260)deployDropChute();
