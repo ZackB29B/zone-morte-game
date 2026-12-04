@@ -3284,7 +3284,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   const T = { move: null, aim: null, look: null, fire: false }, SR = 55;
   let LOOKSIDE = 'left'; try { LOOKSIDE = localStorage.getItem('zm3dLook') || 'left'; } catch (_) {}
   const is3 = () => !!(window.ZM3D && ZM3D.on);
-  function look3(dx, dy) { const airborne = !!(dropPhase && dropPhase.stage === 'parachute'); const control = airborne ? .68 : 1; ents[0].a += dx * control; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - dy * control)); }
+  function look3(dx, dy) { const airborne = !!(dropPhase && dropPhase.stage === 'parachute'), control = airborne ? .68 : 1, aim = ZM3D.ads ? SETTINGS.aimSensitivity : 1, sx = SETTINGS.cameraSensitivity * aim * control, sy = SETTINGS.verticalSensitivity * aim * (SETTINGS.invertY ? -1 : 1) * control; ents[0].a += dx * sx; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - dy * sy)); }
   let touchMode = false;
   function setTouch() { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); } }
   function setMode(b) {
@@ -4523,7 +4523,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     $('settingMinimap').checked=!!SETTINGS.minimap;$('settingFeed').checked=!!SETTINGS.showFeed;$('settingSlots').checked=!!SETTINGS.showSlots;$('settingFPS').checked=!!SETTINGS.showFPS;$('settingInvertY').checked=!!SETTINGS.invertY;
     $('settingHudOpacity').value=Math.round(SETTINGS.hudOpacity*100);$('settingHudVal').textContent=$('settingHudOpacity').value+' %';
     $('settingTouchOpacity').value=Math.round(SETTINGS.touchOpacity*100);$('settingTouchOpacityVal').textContent=$('settingTouchOpacity').value+' %';
-    $('settingLookSide').value=SETTINGS.lookSide||'left';
+    $('settingLookSide').value=SETTINGS.lookSide||'left';LOOKSIDE=SETTINGS.lookSide||LOOKSIDE;
     $('settingTouchScale').value=Math.round(SETTINGS.touchScale*100);$('settingTouchVal').textContent=$('settingTouchScale').value+' %';
     $('settingBinds').innerHTML=Object.entries(BIND_LABELS).map(([id,label])=>'<button type="button" class="sec" data-bind="'+id+'"><small>'+label+'</small><b>'+bindText(SETTINGS.keybinds[id])+'</b></button>').join('');
     applySettings();
@@ -4563,7 +4563,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     $('dnote').textContent = DIFF[s.diff].n + ' : ' + DIFF[s.diff].desc;
     $('playSum').textContent = (MODES[s.mode] ? MODES[s.mode].n : '') + ' · ' + DIFF[s.diff].n + (s.mode === 'train' ? ' · ' + (THEMES[s.map] ? THEMES[s.map].n : '') : '');
     document.querySelectorAll('#lobby .lobby-nav [data-n]').forEach(b => {
-      const tab = ({'0':'offline','1':'online','2':'shop','3':'social'})[b.dataset.n];
+      const tab = ({'0':'offline','1':'online','2':'shop','3':'social','4':'settings'})[b.dataset.n];
       b.setAttribute('aria-pressed', String(tab === LOBBY_TAB));
     });
     const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social', inSettings=LOBBY_TAB==='settings';
@@ -5282,7 +5282,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     const a = p.a, ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase && dropPhase.stage !== 'plane' ? dropPhase.altitude : 0, ey = 46 + Math.sin(bob) * 1.8 + zOf(p) + dropHeight; CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
-    const fov = 1.3 + (fovFor(wid, wt) - 1.3) * adsV, pit = dropPhase && dropPhase.stage !== 'plane' ? (api.pitch || 0) : api.pitch || 0, cp = Math.cos(pit), sp2 = Math.sin(pit);
+    const fov = (1.3 + (fovFor(wid, wt) - 1.3) * adsV) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale)), pit = dropPhase && dropPhase.stage !== 'plane' ? (api.pitch || 0) : api.pitch || 0, cp = Math.cos(pit), sp2 = Math.sin(pit);
     const view = mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * p.x + ca * p.y), -ey, ca * p.x + sa * p.y, 1]);
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
     { const by = hy + 'px'; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; }
