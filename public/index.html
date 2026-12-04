@@ -3105,7 +3105,7 @@ body.drop-active .hud{opacity:.55}
     if (t && t.alive) {
       const crossFloor = (t.lv || 0) !== (b.lv || 0) || ((b.lv || 0) && t.bi !== b.bi);
       const stairBuilding = crossFloor ? blds.find(bl => bl.st && insideB(b, bl) && insideB(t, bl)) : null;
-      const stairFlight = stairBuilding ? ((b.lv === 2 || t.lv === 2) ? stairBuilding.st2 : stairBuilding.st) : null;
+      const stairFlight = stairBuilding ? (b.lv === 0 ? stairBuilding.st : ((b.lv === 2 || t.lv === 2) ? stairBuilding.st2 : stairBuilding.st)) : null;
       const stairTarget = stairBuilding && stairFlight ? { x: stairFlight.x + stairFlight.w * (b.lv < t.lv ? .62 : .18), y: stairFlight.y + stairFlight.h / 2 } : t;
       const dx = stairTarget.x - b.x, dy = stairTarget.y - b.y, d = Math.hypot(dx, dy) || 1;
       b.swT = (b.swT === undefined ? 0 : b.swT) - dt;
@@ -4807,7 +4807,7 @@ body.drop-active .hud{opacity:.55}
   function onWeaponDrop(m) {
     if (!NET.inMatch || !m || !WP[m.k] || !Number.isFinite(m.x) || !Number.isFinite(m.y) || typeof m.id !== 'string') return;
     if (loot.some(l => l.id === m.id)) return;
-    loot.push({ x: m.x, y: m.y, k: m.k, lv: m.lv ? 1 : 0, bi: Number.isInteger(m.bi) ? m.bi : -1, id: m.id });
+    loot.push({ x: m.x, y: m.y, k: m.k, lv: Number(m.lv) || 0, bi: Number.isInteger(m.bi) ? m.bi : -1, id: m.id });
   }
   function onCh(m) { if (!NET.inMatch || !m) return; const c = chests[m.i]; if (c && !c.open) { openChest(c, m.s, true); playChestOpenSound(false); } }
   function onDowned(m) {
@@ -4824,7 +4824,7 @@ body.drop-active .hud{opacity:.55}
   }
   function onDead(m) {
     if (!NET.inMatch || !m) return; const e = remById(m.i); if (!e || !e.alive) return;
-    e.dropsIn = (m.dr || []).map(d => ({ x: d.x, y: d.y, k: d.k, lv: d.lv ? 1 : 0, bi: d.bi, id: d.id }));
+    e.dropsIn = (m.dr || []).map(d => ({ x: d.x, y: d.y, k: d.k, lv: Number(d.lv) || 0, bi: d.bi, id: d.id }));
     kill(e, m.b === NET.id ? ents[0] : (m.b ? remById(m.b) : null));
   }
   function onGunGameProgress(m) {
@@ -5173,11 +5173,22 @@ body.drop-active .hud{opacity:.55}
       let top = 88;
       if (two) {
         top = 182;
-        box(x0, 88, y0, s.x, 94, y1, SLAB, 3); box(s.x + s.w, 88, y0, x1, 94, y1, SLAB, 3);
-        box(s.x, 88, y0, s.x + s.w, 94, s.y, SLAB, 3); box(s.x, 88, s.y + s.h, s.x + s.w, 94, y1, SLAB, 3);
+        const holes = [s, b.st2].filter(Boolean).sort((a, z) => a.y - z.y); let floorY = y0;
+        for (const h of holes) {
+          box(x0, 88, floorY, x1, 94, h.y, SLAB, 3);
+          box(x0, 88, h.y, h.x, 94, h.y + h.h, SLAB, 3);
+          box(h.x + h.w, 88, h.y, x1, 94, h.y + h.h, SLAB, 3);
+          floorY = h.y + h.h;
+        }
+        box(x0, 88, floorY, x1, 94, y1, SLAB, 3);
         for (let i = 0; i < 18; i++) box(s.x + i * s.w / 18, 0, s.y - 4, s.x + (i + 1) * s.w / 18, 94 / 18 * (i + 1), s.y + s.h + 4, i % 2 ? STEP : col('#5f4e39'));
         for (const sd of [s.y - 3, s.y + s.h - 1]) { box(s.x, 124, sd, s.x + s.w, 128, sd + 4, RIM); box(s.x, 108, sd, s.x + s.w, 110, sd + 4, RIM); for (let i = 0; i <= 6; i++) box(s.x + i * (s.w - 3) / 6, 94, sd, s.x + i * (s.w - 3) / 6 + 3, 126, sd + 4, RIM); }
         box(s.x - 3, 124, s.y - 3, s.x + 1, 128, s.y + s.h + 3, RIM); box(s.x - 3, 108, s.y - 3, s.x + 1, 110, s.y + s.h + 3, RIM);
+        const s2 = b.st2;
+        if (s2) {
+          for (let i = 0; i < 18; i++) box(s2.x + i * s2.w / 18, 94, s2.y - 4, s2.x + (i + 1) * s2.w / 18, 94 + 94 / 18 * (i + 1), s2.y + s2.h + 4, i % 2 ? STEP : col('#5f4e39'));
+          for (const sd of [s2.y - 3, s2.y + s2.h - 1]) { box(s2.x, 218, sd, s2.x + s2.w, 222, sd + 4, RIM); box(s2.x, 202, sd, s2.x + s2.w, 204, sd + 4, RIM); for (let i = 0; i <= 6; i++) { const hh = 94 + i * 94 / 6; box(s2.x + i * (s2.w - 3) / 6, hh, sd, s2.x + i * (s2.w - 3) / 6 + 3, hh + 30, sd + 4, RIM); } }
+        }
         box(x0 + b.w / 2 - 8, 85, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 88, y0 + b.h / 2 + 8, LIGHT);
         if (!(p.lv && p.bi === bi)) {
           YO = LVH;
@@ -5187,7 +5198,13 @@ body.drop-active .hud{opacity:.55}
           YO = 0;
         } else box(x0 + b.w / 2 - 8, 179, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 182, y0 + b.h / 2 + 8, LIGHT);
       } else box(x0 + b.w / 2 - 8, 85, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 88, y0 + b.h / 2 + 8, LIGHT);
-      box(x0 - 3, top, y0 - 3, x1 + 3, top + 5, y1 + 3, ROOF, 3);
+      if (two && b.st2) {
+        const h = b.st2;
+        box(x0 - 3, top, y0 - 3, x1 + 3, top + 5, h.y, ROOF, 3);
+        box(x0 - 3, top, h.y + h.h, x1 + 3, top + 5, y1 + 3, ROOF, 3);
+        box(x0 - 3, top, h.y, h.x, top + 5, h.y + h.h, ROOF, 3);
+        box(h.x + h.w, top, h.y, x1 + 3, top + 5, h.y + h.h, ROOF, 3);
+      } else box(x0 - 3, top, y0 - 3, x1 + 3, top + 5, y1 + 3, ROOF, 3);
       box(x0 - 3, top + 5, y0 - 3, x1 + 3, top + 9, y0 - .5, RIM); box(x0 - 3, top + 5, y1 + .5, x1 + 3, top + 9, y1 + 3, RIM);
       box(x0 - 3, top + 5, y0 - .5, x0 - .5, top + 9, y1 + .5, RIM); box(x1 + .5, top + 5, y0 - .5, x1 + 3, top + 9, y1 + .5, RIM);
       box(x0 + b.w * .35, top + 5, y0 + b.h * .3, x0 + b.w * .35 + 28, top + 19, y0 + b.h * .3 + 20, AC);
@@ -5214,7 +5231,7 @@ body.drop-active .hud{opacity:.55}
     YO = 0;
     for (const l of loot) {
       if (!inR(l.x, l.y) || (l.lv || 0) !== (p.lv || 0)) continue;
-      YO = l.lv ? LVH : 0;
+      YO = l.lv === 2 ? 188 : l.lv ? LVH : 0;
       const wp = WP && WP[l.k], typ = wp ? wp.type : '';
       const rarity = l.rarity || 'common';
       const glow = rarity === 'legendary' ? '#ff9e38' : rarity === 'epic' ? '#bd75ff' : rarity === 'rare' ? '#55a9ff' : '#c4cbd0';
@@ -5395,7 +5412,7 @@ body.drop-active .hud{opacity:.55}
         }
       }
     }
-    for (const c of S.chests || []) { if (!inR(c.x, c.y) || (c.lv || 0) !== (p.lv || 0)) continue; YO = c.lv ? LVH : 0; rbox(c.x, 0, c.y, 14, 12, 9, 0, col(c.open ? '#4a3a24' : '#7a5a2c')); rbox(c.x, 12, c.y, 14, 16, 9, 0, col('#b08a3a')); }
+    for (const c of S.chests || []) { if (!inR(c.x, c.y) || (c.lv || 0) !== (p.lv || 0)) continue; YO = c.lv === 2 ? 188 : c.lv ? LVH : 0; rbox(c.x, 0, c.y, 14, 12, 9, 0, col(c.open ? '#4a3a24' : '#7a5a2c')); rbox(c.x, 12, c.y, 14, 16, 9, 0, col('#b08a3a')); }
     for (const e of ents) {
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0)) continue;
       YO = zOf(e); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
