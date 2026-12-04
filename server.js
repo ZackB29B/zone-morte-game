@@ -8,7 +8,11 @@ const { Server } = require("socket.io");
 
 const app = express();
 const httpServer = http.createServer(app);
-const io = new Server(httpServer, { pingInterval: 25000, pingTimeout: 60000 });
+const NATIVE_ORIGINS = new Set(["capacitor://localhost", "https://localhost", "http://localhost"]);
+const io = new Server(httpServer, {
+  pingInterval: 25000, pingTimeout: 60000,
+  cors: { origin: (origin, cb) => cb(null, !origin || NATIVE_ORIGINS.has(origin)), credentials: true }
+});
 const PORT = process.env.PORT || 3000;
 const publicDir = path.join(__dirname, "public");
 const dataDir = process.env.AUTH_DATA_DIR || path.join(__dirname, "data");
@@ -16,6 +20,20 @@ const usersFile = path.join(dataDir, "users.json");
 const scrypt = promisify(crypto.scrypt);
 
 app.use(express.json({ limit: "10kb" }));
+
+// CORS limité à l'origine locale de l'application Capacitor. Le site Chrome reste same-origin.
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && NATIVE_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+    res.setHeader("Vary", "Origin");
+  }
+  if (req.method === "OPTIONS") return res.status(204).end();
+  next();
+});
 
 // Stockage Supabase (prioritaire). En développement sans variables, conserve le
 // mode fichier local pour ne pas bloquer le lancement du jeu.
@@ -121,8 +139,9 @@ function getCookie(req, name) {
   return entry ? decodeURIComponent(entry.slice(name.length + 1)) : "";
 }
 function setSessionCookie(res, token) {
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  res.setHeader("Set-Cookie", `zm_session=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${Math.floor(SESSION_MS / 1000)}${secure}`);
+  const secure = process.env.NODE_ENV === "production";
+  const flags = secure ? "; Secure; SameSite=None" : "; SameSite=Lax";
+  res.setHeader("Set-Cookie", `zm_session=${encodeURIComponent(token)}; HttpOnly; Path=/; Max-Age=${Math.floor(SESSION_MS / 1000)}${flags}`);
 }
 function currentUser(req) {
   const token = getCookie(req, "zm_session");
@@ -202,8 +221,9 @@ app.get("/api/auth/me", (req, res) => {
 
 app.post("/api/auth/logout", (req, res) => {
   sessions.delete(getCookie(req, "zm_session"));
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  res.setHeader("Set-Cookie", `zm_session=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secure}`);
+  const secure = process.env.NODE_ENV === "production";
+  const flags = secure ? "; Secure; SameSite=None" : "; SameSite=Lax";
+  res.setHeader("Set-Cookie", `zm_session=; HttpOnly; Path=/; Max-Age=0${flags}`);
   res.json({ ok: true });
 });
 
