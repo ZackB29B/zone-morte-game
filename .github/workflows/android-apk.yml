@@ -46,102 +46,30 @@ jobs:
         working-directory: native
         run: npx cap add android
 
-      - name: Détecter la configuration de signature
-        id: signing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Configurer la signature Android
-        if: steps.signing.outputs.enabled == 'true'
-        working-directory: native/android
-        env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/wasteland-upload.jks"
-          cat >> app/build.gradle <<'EOF'
-
-          android {
-              signingConfigs {
-                  release {
-                      storeFile file(System.getenv("WASTELAND_KEYSTORE_PATH"))
-                      storePassword System.getenv("WASTELAND_KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("WASTELAND_KEY_ALIAS")
-                      keyPassword System.getenv("WASTELAND_KEY_PASSWORD")
-                  }
-              }
-              buildTypes {
-                  release {
-                      signingConfig signingConfigs.release
-                  }
-              }
-          }
-          EOF
-
-      - name: Compiler APK et AAB signés
-        if: steps.signing.outputs.enabled == 'true'
-        working-directory: native/android
-        env:
-          WASTELAND_KEYSTORE_PATH: ${{ runner.temp }}/wasteland-upload.jks
-          WASTELAND_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          WASTELAND_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          WASTELAND_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleRelease bundleRelease --no-daemon
-          mkdir -p ../../dist
-          cp app/build/outputs/apk/release/app-release.apk ../../dist/WASTELAND-release.apk
-          cp app/build/outputs/bundle/release/app-release.aab ../../dist/WASTELAND-release.aab
-
-      - name: Compiler une APK de test (signature non configurée)
-        if: steps.signing.outputs.enabled != 'true'
+      - name: Compiler l'APK
         working-directory: native/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          mkdir -p ../../dist
-          cp app/build/outputs/apk/debug/app-debug.apk ../../dist/WASTELAND-test.apk
 
-      - name: Archiver la version signée
-        if: steps.signing.outputs.enabled == 'true'
+      - name: Préparer l'APK
+        run: cp native/android/app/build/outputs/apk/debug/app-debug.apk WASTELAND.apk
+
+      - name: Archiver l'APK
         uses: actions/upload-artifact@v4
         with:
-          name: wasteland-android-release
-          path: |
-            dist/WASTELAND-release.apk
-            dist/WASTELAND-release.aab
+          name: wasteland-android-apk
+          path: WASTELAND.apk
 
-      - name: Archiver la version de test
-        if: steps.signing.outputs.enabled != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: wasteland-android-test
-          path: dist/WASTELAND-test.apk
-
-      - name: Publier la version Android signée
-        if: steps.signing.outputs.enabled == 'true'
+      - name: Publier la dernière version Android
         uses: softprops/action-gh-release@v2
         with:
           tag_name: wasteland-apk-latest
-          name: "WASTELAND — version Android signée"
+          name: "WASTELAND — dernière version Android"
           body: |
-            Version Android signée de WASTELAND.
-            Le contenu du jeu est copié depuis public/ à chaque compilation.
-            L'installation reste soumise aux autorisations Android et parentales applicables.
+            APK compilé automatiquement depuis la branche main.
+            Le contenu du jeu est copié directement depuis public/ à chaque compilation.
           make_latest: true
-          files: |
-            dist/WASTELAND-release.apk
-            dist/WASTELAND-release.aab
+          files: WASTELAND.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
