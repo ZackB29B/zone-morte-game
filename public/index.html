@@ -2323,12 +2323,21 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       if ((c.x - p.x) ** 2 + (c.y - p.y) ** 2 < 46 * 46) return c;    }
     return null;
   }
-  function openChest(c, seed, quiet) {
-    if (c.open) return;
-    c.open = true;
+  function openChest(c, seed, quiet, finishAirdrop) {
+    if (c.open || c.opening) return;
+    if (c.airdrop && !finishAirdrop) {
+      c.opening = true; c.openT = 0;
+      if (!quiet) { playChestOpenSound(true); toast('Ouverture de la caisse de ravitaillement…'); }
+      return;
+    }
+    c.open = true; c.openedLoot = true; c.opening = false;
     let rareDrop = false;
     const ci = chests.indexOf(c);
     const gen = () => {
+      if (c.airdrop) {
+        loot.push({ x: c.x + 28, y: c.y + 8, k: c.k, rarity: 'legendary', id: c.id + '-weapon', lv: c.lv || 0, bi: c.bi });
+        rareDrop = true; return;
+      }
       const first = Math.random() < .5 ? (Math.random() < .5 ? 'rifle' : 'shotgun') : 'armor';
       const extra = ['ammo', 'med', 'armor', 'ammo', 'grenade', 'incend', 'flash', 'smoke', ...WEAPON_IDS.filter(k => k !== 'pistol')];
       const gren = ['grenade', 'incend', 'flash', 'smoke'];
@@ -3391,6 +3400,11 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const p = ents[0];
     updateRevive(dt);
     G.time += dt;
+    for (const c of chests) {
+      if (!c.airdrop || !c.opening) continue;
+      c.openT = (c.openT || 0) + dt;
+      if (c.openT >= 1.05) openChest(c, null, true, true);
+    }
     if (ONLINE) netStep(dt);
 
     // zone
@@ -3420,8 +3434,9 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       let point;
       seeded(seed, () => { point = freePoint(R0 - 120); });
       const pool = ['sniper_heavy', 'rifle_scar', 'shotgun_auto', 'dmr_scout', 'smg_vector'];      const weapon = pool[Math.abs(seed) % pool.length];
-      const drop = { x: point.x, y: point.y, k: weapon, rarity: 'legendary', id: 'airdrop-' + dropNo, airdrop: true, dropAt: G.time };
-      loot.push(drop);
+      // La caisse est ajoutée à la liste des coffres pour réutiliser l'interaction et la synchronisation.
+      const drop = { x: point.x, y: point.y, k: weapon, rarity: 'legendary', id: 'airdrop-' + dropNo, airdrop: true, dropAt: G.time, lv: 0, bi: -1 };
+      chests.push(drop);
       G.airdropTimer = 100;
       if (p && Math.hypot(p.x - drop.x, p.y - drop.y) < 1400) toast('Largage aérien repéré · fumée orange');
     }
@@ -5613,7 +5628,33 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         }
       }
     }
-    for (const c of S.chests || []) { if (!inR(c.x, c.y) || (c.lv || 0) !== (p.lv || 0)) continue; YO = c.lv === 2 ? 188 : c.lv ? LVH : 0; rbox(c.x, 0, c.y, 14, 12, 9, 0, col(c.open ? '#4a3a24' : '#7a5a2c')); rbox(c.x, 12, c.y, 14, 16, 9, 0, col('#b08a3a')); }
+    for (const c of S.chests || []) {
+      if (!inR(c.x, c.y) || (c.lv || 0) !== (p.lv || 0)) continue;
+      YO = c.lv === 2 ? 188 : c.lv ? LVH : 0;
+      if (c.airdrop) {
+        const age = Math.max(0, G.time - (c.dropAt || 0)), falling = age < 10;
+        const altitude = falling ? (1 - age / 10) * 620 : 0, sway = Math.sin(age * 1.8) * (falling ? 9 : 0);
+        const lid = c.opening ? Math.min(1, (c.openT || 0) / 1.05) : c.openedLoot ? 1 : 0, cx = c.x + sway, cy = c.y;
+        if (falling) {
+          rbox(cx, altitude + 190, cy, 66, 8, 42, Math.sin(age * 1.8) * .06, col('#d8d1bd',1.25));
+          rbox(cx, altitude + 198, cy, 48, 5, 30, 0, col('#f0e9d8',1.3));
+          rbox(cx - 36, altitude + 106, cy, 1.4, 88, 1.4, 0, col('#e8e0cb'));
+          rbox(cx + 36, altitude + 106, cy, 1.4, 88, 1.4, 0, col('#e8e0cb'));
+          rbox(cx, altitude + 106, cy - 22, 1.4, 88, 1.4, 0, col('#e8e0cb'));
+          rbox(cx, altitude + 106, cy + 22, 1.4, 88, 1.4, 0, col('#e8e0cb'));
+        }
+        const lift = falling ? altitude : 0;
+        rbox(cx, lift + 13, cy, 28, 26, 24, 0, col('#a65c25'));
+        rbox(cx, lift + 27, cy, 29, 3, 25, 0, col('#d28a3c'));
+        rbox(cx - 14, lift + 13, cy, 2, 26, 26, 0, col('#e4ad55'));
+        rbox(cx + 14, lift + 13, cy, 2, 26, 26, 0, col('#e4ad55'));
+        rbox(cx, lift + 13, cy - 12, 4, 26, 2, 0, col('#4b3020'));
+        if (lid > 0) rbox(cx, lift + 27 + Math.sin(lid * 1.35) * 10, cy - Math.cos(lid * 1.35) * 13, 29, 3, 25, lid * 1.35, col('#d99a4a'));
+        continue;
+      }
+      rbox(c.x, 0, c.y, 14, 12, 9, 0, col(c.open ? '#4a3a24' : '#7a5a2c'));
+      rbox(c.x, 12, c.y, 14, 16, 9, 0, col('#b08a3a'));
+    }
     for (const e of ents) {
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0)) continue;
       YO = zOf(e); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
