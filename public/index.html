@@ -3262,7 +3262,10 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     switch (e.key) {
       case 'ArrowUp': return 'up'; case 'ArrowDown': return 'down'; case 'ArrowLeft': return 'left'; case 'ArrowRight': return 'right';
     }
-    switch ((e.key || '').toLowerCase()) { case 'z': return 'up'; case 's': return 'down'; case 'q': return 'left'; case 'd': return 'right'; }
+    if(keyMatches(e,SETTINGS.keybinds.up))return 'up';
+    if(keyMatches(e,SETTINGS.keybinds.down))return 'down';
+    if(keyMatches(e,SETTINGS.keybinds.left))return 'left';
+    if(keyMatches(e,SETTINGS.keybinds.right))return 'right';
     return null;
   }
   addEventListener('keydown', e => {
@@ -3272,11 +3275,11 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     if (e.code === 'Space') { e.preventDefault(); if(dropPhase&&dropPhase.stage==='fall')deployDropChute(); }
     KEYS[e.code] = true;
     if (G.state !== 'play' || G.over) return;
-    if (e.code === 'KeyR') reload(P());
-    if (e.code === 'KeyF') knife();
-    if (e.code === 'KeyE') { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); }
-    if (e.code === 'KeyA') { e.preventDefault(); dropWeapon(P()); }
-    if (/^Digit[1-6]$/.test(e.code)) { const k = ownedWeaponIds(P())[Number(e.code.slice(-1)) - 1]; if (k) switchTo(P(), k); }
+    if (keyMatches(e,SETTINGS.keybinds.reload)) reload(P());
+    if (keyMatches(e,SETTINGS.keybinds.knife)) knife();
+    if (keyMatches(e,SETTINGS.keybinds.interact)) { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); }
+    if (keyMatches(e,SETTINGS.keybinds.drop)) { e.preventDefault(); dropWeapon(P()); }
+    for(let slot=1;slot<=6;slot++)if(keyMatches(e,SETTINGS.keybinds['weapon'+slot])){const k=ownedWeaponIds(P())[slot-1];if(k)switchTo(P(),k);break;}
   });
   addEventListener('keyup', e => { const d = moveDir(e); if (d) MV[d] = false; KEYS[e.code] = false; });
   addEventListener('blur', () => { clearKeys(); M.down = false; });
