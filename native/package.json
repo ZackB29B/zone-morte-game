@@ -1,0 +1,14 @@
+{
+  "name": "wasteland-native",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Application Android WASTELAND synchronisée avec la version web",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "socket.io-client": "^4.8.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
