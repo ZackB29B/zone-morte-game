@@ -1203,7 +1203,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
             <div id="mapPicker" hidden>
               <div class="label">ENVIRONNEMENTS 3D DISPONIBLES</div>
               <div class="map-gallery" id="maps"></div>
-              <p class="note">Chaque partie sélectionne automatiquement un environnement au hasard. Les aperçus montrent les biomes disponibles.</p>
+              <p class="note">Chaque carte présente son propre biome 3D. Une carte différente est tirée au hasard à chaque partie.</p>
             </div>
             <div class="label">Difficulté des bots</div>
             <div class="chips" id="diffs"></div>
@@ -2408,17 +2408,17 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 
   // ---- cartes aléatoires : un thème (sol + décor) tiré au hasard à chaque partie
   const THEMES = [
-    { n: 'Landes de cendres',  base: '#1d1c1a', a: '#2b2926', b: '#131210', speck: '#5a554a', tuft: '#6a6652', decor: ['rock', 'tuft', 'tuft', 'bone', 'stain'] },
-    { n: 'Toundra gelée',      base: '#1a232a', a: '#283842', b: '#131b21', speck: '#86a6b4', tuft: '#8fb0bd', decor: ['rock', 'ice', 'ice', 'puddle', 'tuft'] },
-    { n: 'Jungle de spores',   base: '#14201a', a: '#1e3226', b: '#0e1710', speck: '#5a8f52', tuft: '#5fa056', decor: ['tuft', 'tuft', 'tuft', 'rock', 'spore'] },
-    { n: 'Désert de rouille',  base: '#2b2019', a: '#3d2c20', b: '#1f1610', speck: '#9a643c', tuft: '#9a7a4c', decor: ['rock', 'tuft', 'bone', 'rock', 'stain'] },
-    { n: 'Plaine volcanique',  base: '#1e1716', a: '#2e201d', b: '#120d0d', speck: '#8a432e', tuft: '#74402e', decor: ['rock', 'rock', 'lava', 'stain'] },
-    { n: 'Zone industrielle',  base: '#1a1d20', a: '#252a2e', b: '#121517', speck: '#5d6870', tuft: '#5d6870', decor: ['plate', 'plate', 'rock', 'stain', 'bone'] },
-    { n: 'Ville abandonnée', base: '#242322', a: '#393735', b: '#171717', speck: '#77716a', tuft: '#77716a', decor: ['plate', 'rock', 'stain', 'bone'], site: 'ville' },
-    { n: 'Base militaire', base: '#20251d', a: '#303a29', b: '#141a13', speck: '#78805c', tuft: '#8b9564', decor: ['crate', 'barrel', 'plate', 'rock'], site: 'militaire' },
-    { n: 'Forêt radioactive', base: '#18221b', a: '#263b29', b: '#101710', speck: '#6f9b4e', tuft: '#83b45c', decor: ['tree', 'tree', 'spore', 'toxic'], site: 'radioactive' },
-    { n: 'Complexe industriel', base: '#202326', a: '#343b40', b: '#111619', speck: '#78848a', tuft: '#78848a', decor: ['plate', 'barrel', 'crate', 'stain'], site: 'industrie' },
-    { n: 'Bunker souterrain', base: '#191d22', a: '#2a3038', b: '#101317', speck: '#65717a', tuft: '#65717a', decor: ['plate', 'crate', 'rock', 'toxic'], site: 'bunker' }
+    { n: 'Landes de cendres',  base: '#1d1c1a', a: '#2b2926', b: '#131210', speck: '#5a554a', tuft: '#6a6652', env: 'ash', decor: ['rock', 'tuft', 'tuft', 'bone', 'stain'] },
+    { n: 'Toundra gelée',      base: '#1a232a', a: '#283842', b: '#131b21', speck: '#86a6b4', tuft: '#8fb0bd', env: 'snow', decor: ['rock', 'ice', 'ice', 'puddle', 'tuft'] },
+    { n: 'Jungle de spores',   base: '#14201a', a: '#1e3226', b: '#0e1710', speck: '#5a8f52', tuft: '#5fa056', env: 'jungle', decor: ['tuft', 'tuft', 'tuft', 'rock', 'spore'] },
+    { n: 'Désert de rouille',  base: '#2b2019', a: '#3d2c20', b: '#1f1610', speck: '#9a643c', tuft: '#9a7a4c', env: 'desert', decor: ['rock', 'tuft', 'bone', 'rock', 'stain'] },
+    { n: 'Plaine volcanique',  base: '#1e1716', a: '#2e201d', b: '#120d0d', speck: '#8a432e', tuft: '#74402e', env: 'volcano', decor: ['rock', 'rock', 'lava', 'stain'] },
+    { n: 'Zone industrielle',  base: '#1a1d20', a: '#252a2e', b: '#121517', speck: '#5d6870', tuft: '#5d6870', env: 'yard', decor: ['plate', 'plate', 'rock', 'stain', 'bone'] },
+    { n: 'Ville abandonnée', base: '#242322', a: '#393735', b: '#171717', speck: '#77716a', tuft: '#77716a', env: 'city', decor: ['plate', 'rock', 'stain', 'bone'], site: 'ville' },
+    { n: 'Base militaire', base: '#20251d', a: '#303a29', b: '#141a13', speck: '#78805c', tuft: '#8b9564', env: 'military', decor: ['crate', 'barrel', 'plate', 'rock'], site: 'militaire' },
+    { n: 'Forêt radioactive', base: '#18221b', a: '#263b29', b: '#101710', speck: '#6f9b4e', tuft: '#83b45c', env: 'radioactive', decor: ['tree', 'tree', 'spore', 'toxic'], site: 'radioactive' },
+    { n: 'Complexe industriel', base: '#202326', a: '#343b40', b: '#111619', speck: '#78848a', tuft: '#78848a', env: 'refinery', decor: ['plate', 'barrel', 'crate', 'stain'], site: 'industrie' },
+    { n: 'Bunker souterrain', base: '#191d22', a: '#2a3038', b: '#101317', speck: '#65717a', tuft: '#65717a', env: 'bunker', decor: ['plate', 'crate', 'rock', 'toxic'], site: 'bunker' }
   ];
   function buildGround(th, rg) {
     const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
@@ -2455,10 +2455,22 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     }
     return out;
   }
+  function genThemeFeatures(th, rg) {
+    const out = [], count = ['city','refinery','military'].includes(th.env) ? 58 : 78;
+    for (let i = 0, tries = 0; i < count && tries < count * 10; tries++) {
+      const x = 180 + rg() * (MAP - 360), y = 180 + rg() * (MAP - 360);
+      if (Math.hypot(x - MAP / 2, y - MAP / 2) > R0 - 120) continue;
+      if (blds.some(b => x > b.x - 100 && x < b.x + b.w + 100 && y > b.y - 100 && y < b.y + b.h + 100)) continue;
+      if (inObs(x, y, 65, 0)) continue;
+      out.push({ x, y, a: rg() * 6.283, s: ['city','refinery'].includes(th.env) ? 1.15 + rg() * 1.25 : .75 + rg() * 1.15, t: th.env }); i++;
+    }
+    return out;
+  }
   function initGround() {
-    const th = THEMES[Math.floor(Math.random() * THEMES.length)];
     const rg = mulberry(Math.floor(Math.random() * 1e9) + 1);
-    MAPT = { th, pat: buildGround(th, rg), decor: genDecor(th, rg), sites: [] };
+    // Chaque partie reçoit un biome aléatoire ; la graine du salon synchronise le tirage en ligne.
+    const th = THEMES[Math.floor(rg() * THEMES.length)];
+    MAPT = { th, pat: buildGround(th, rg), decor: genDecor(th, rg), features: genThemeFeatures(th, rg), sites: [] };
   }
   function addStrategicSites() {
     const th = MAPT.th;
@@ -4578,7 +4590,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     $('modes').innerHTML = Object.keys(MODES).map(k => '<button type="button" class="opt" data-m="' + k + '" aria-pressed="' + (s.mode === k) + '"><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
     $('mapPicker').hidden = false;
     const mapScenes = ["<path d=\"M0 112 40 77 84 100 130 62 190 103 240 72 300 110V170H0Z\" fill=\"#62594c\"/><path d=\"M0 130 75 94 124 120 195 88 300 130V170H0Z\" fill=\"#39362f\"/><path d=\"M78 104 118 78 157 104 157 143 78 143Z\" fill=\"#51483c\"/>","<path d=\"M0 110 50 58 100 106 155 43 220 104 270 65 300 110V170H0Z\" fill=\"#a9c5d0\"/><path d=\"M0 130 65 100 115 126 185 90 250 122 300 104V170H0Z\" fill=\"#526d78\"/><path d=\"M90 105 130 78 170 105 170 145 90 145Z\" fill=\"#9bb6c1\"/>","<path d=\"M0 120 35 65 78 120 116 49 159 120 206 54 258 120 300 75V170H0Z\" fill=\"#244c32\"/><path d=\"M0 140 70 106 125 130 190 94 260 132 300 115V170H0Z\" fill=\"#193a28\"/>","<path d=\"M0 120 50 92 100 118 155 85 210 116 265 90 300 115V170H0Z\" fill=\"#9a613b\"/><path d=\"M0 140 85 110 150 135 220 105 300 138V170H0Z\" fill=\"#6d432c\"/>","<path d=\"M0 122 45 80 90 119 140 64 195 119 245 75 300 120V170H0Z\" fill=\"#713c32\"/><path d=\"M0 140 75 112 145 136 220 104 300 138V170H0Z\" fill=\"#3f2928\"/><path d=\"M145 90 150 67 158 90Z\" fill=\"#e66c32\"/>","<path d=\"M0 125 40 92 85 122 135 78 190 124 245 88 300 125V170H0Z\" fill=\"#58646a\"/><path d=\"M0 143 80 115 150 140 220 110 300 140V170H0Z\" fill=\"#343d42\"/><path d=\"M75 82H125V145H75Z\" fill=\"#4a555b\"/><path d=\"M205 78H250V145H205Z\" fill=\"#59646a\"/>","<path d=\"M0 120 42 88 84 120 132 76 185 120 236 85 300 120V170H0Z\" fill=\"#55544d\"/><path d=\"M0 142 75 112 150 140 225 110 300 140V170H0Z\" fill=\"#343735\"/><path d=\"M72 77H118V145H72Z\" fill=\"#69675e\"/><path d=\"M195 87H240V145H195Z\" fill=\"#77766b\"/>","<path d=\"M0 125 40 70 80 125 130 55 175 125 230 62 275 125V170H0Z\" fill=\"#31563a\"/><path d=\"M0 143 75 112 145 138 220 105 300 140V170H0Z\" fill=\"#1e3c2b\"/><path d=\"M92 110 130 70 168 110V150H92Z\" fill=\"#3c7047\"/>","<path d=\"M0 120 50 86 100 120 155 72 215 120 260 85 300 120V170H0Z\" fill=\"#69747a\"/><path d=\"M0 142 70 112 150 138 225 108 300 140V170H0Z\" fill=\"#343d42\"/><path d=\"M70 72H130V145H70Z\" fill=\"#77838a\"/>","<path d=\"M0 122 45 80 90 122 145 72 200 122 250 82 300 122V170H0Z\" fill=\"#59636a\"/><path d=\"M0 143 70 114 150 139 230 112 300 143V170H0Z\" fill=\"#262e34\"/><path d=\"M65 70H135V145H65Z\" fill=\"#3b454e\"/>","<path d=\"M0 122 45 80 90 122 145 72 200 122 250 82 300 122V170H0Z\" fill=\"#59636a\"/><path d=\"M0 143 70 114 150 139 230 112 300 143V170H0Z\" fill=\"#20282e\"/><path d=\"M65 70H135V145H65Z\" fill=\"#3b454e\"/>"];
-    $('maps').innerHTML = THEMES.map((th,i) => '<article class="map-card"><div class="map-art"><svg viewBox="0 0 300 170" role="img" aria-label="Aperçu 3D : '+th.n+'"><defs><linearGradient id="sky'+i+'" x2="0" y2="1"><stop stop-color="'+th.a+'"/><stop offset="1" stop-color="'+th.base+'"/></linearGradient></defs><rect width="300" height="170" fill="url(#sky'+i+')"/><circle cx="238" cy="35" r="13" fill="'+th.speck+'" opacity=".65"/>'+mapScenes[i]+'<path d="M0 145 60 128 115 148 180 127 240 146 300 128V170H0Z" fill="'+th.base+'"/></svg></div><div class="map-card-name">'+th.n+'</div><div class="map-card-tag">APERÇU DU BIOME · TIRAGE ALÉATOIRE</div></article>').join('');
+    $('maps').innerHTML = THEMES.map((th,i) => '<article class="map-card"><div class="map-art"><svg viewBox="0 0 300 170" role="img" aria-label="Aperçu 3D : '+th.n+'"><defs><linearGradient id="sky'+i+'" x2="0" y2="1"><stop stop-color="'+th.a+'"/><stop offset="1" stop-color="'+th.base+'"/></linearGradient></defs><rect width="300" height="170" fill="url(#sky'+i+')"/><circle cx="238" cy="35" r="13" fill="'+th.speck+'" opacity=".65"/>'+mapScenes[i]+'<path d="M0 145 60 128 115 148 180 127 240 146 300 128V170H0Z" fill="'+th.base+'"/></svg></div><div class="map-card-name">'+th.n+'</div><div class="map-card-tag">ENVIRONNEMENT 3D · TIRAGE ALÉATOIRE</div></article>').join('');
     $('diffs').innerHTML = DIFF.map((d, i) => '<button type="button" class="chip" data-d="' + i + '" aria-pressed="' + (s.diff === i) + '">' + d.n + '</button>').join('');
     $('dnote').textContent = DIFF[s.diff].n + ' : ' + DIFF[s.diff].desc;
     $('playSum').textContent = (MODES[s.mode] ? MODES[s.mode].n : '') + ' · ' + DIFF[s.diff].n + (s.mode === 'train' ? ' · ' + (THEMES[s.map] ? THEMES[s.map].n : '') : '');
@@ -5476,6 +5488,40 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       else if (d.t === 'plate') { rbox(d.x,0,d.y,q*1.5,q*.25,q*.9,d.a,col('#343e43')); rbox(d.x,q*.25,d.y,q*1.4,q*.18,q*.8,d.a,col('#77858b')); }
       else if (d.t === 'crate') { rbox(d.x,0,d.y,q,q*1.1,q,d.a,col('#78603c')); rbox(d.x,q*1.1,d.y,q*.92,q*.12,q*.92,d.a,col('#b18b52')); }
       else if (d.t === 'barrel') { rbox(d.x,0,d.y,q*.62,q*1.55,q*.62,d.a,col('#6d5940')); rbox(d.x,q*.25,d.y,q*.67,q*.12,q*.67,d.a,col('#a28a62')); rbox(d.x,q*1.25,d.y,q*.67,q*.12,q*.67,d.a,col('#a28a62')); }
+    }
+    // Volumes architecturaux propres au biome, rendus dans le monde WebGL 3D.
+    if (MAPT && MAPT.features) for (const f of MAPT.features) {
+      if (!inR(f.x, f.y)) continue;
+      const q = f.s, a = f.a, env = f.t;
+      if (env === 'snow') {
+        rbox(f.x,0,f.y,q*.16,q*2.7,q*.16,a,col('#594f48'));
+        for(let k=0;k<3;k++) rbox(f.x,q*(.65+k*.72),f.y,q*(1.15-k*.25),q*(1.55+k*.55),q*(1.15-k*.25),a,col(k===2?'#d6e4e8':'#456d79'));
+        rbox(f.x,q*2.65,f.y,q*.18,q*2.95,q*.18,a,col('#dbe8eb'));
+      } else if (env === 'jungle' || env === 'radioactive') {
+        rbox(f.x,0,f.y,q*.22,q*3.1,q*.22,a,col(env==='radioactive'?'#514c38':'#59412d'));
+        rbox(f.x,q*1.65,f.y,q*1.05,q*2.3,q*1.05,a,col(env==='radioactive'?'#536b3c':'#244b30'));
+        rbox(f.x+q*.5,q*2.65,f.y-q*.25,q*.72,q*1.45,q*.72,a+.35,col(env==='radioactive'?'#91b64c':'#32623c'));
+        if(env==='radioactive'){rbox(f.x,q*3.8,f.y,q*.18,q*4.05,q*.18,a,col('#9bc94c',1.3));rbox(f.x,q*4.1,f.y,q*.48,q*4.35,q*.48,a,col('#d9ff7c',1.8));}
+      } else if (env === 'desert' || env === 'ash') {
+        rbox(f.x,0,f.y,q*.9,q*1.25,q*.8,a,col(env==='desert'?'#9b704b':'#514c43'));
+        rbox(f.x+q*.28,q*1.1,f.y-q*.12,q*.55,q*2.1,q*.5,a+.2,col(env==='desert'?'#bd8b5a':'#716a5c'));
+        if(env==='desert'){rbox(f.x-q*.65,0,f.y+q*.3,q*.16,q*2.1,q*.16,a,col('#557044'));rbox(f.x-q*.95,q*.8,f.y+q*.3,q*.48,q*1.05,q*.16,a,col('#557044'));}
+      } else if (env === 'volcano') {
+        rbox(f.x,0,f.y,q*1.05,q*1.1,q*.9,a,col('#342725'));rbox(f.x+q*.12,q*.9,f.y,q*.65,q*2.2,q*.6,a+.15,col('#4c3029'));rbox(f.x,q*2.15,f.y,q*.42,q*2.3,q*.4,a,col('#d44b25',1.4));rbox(f.x,q*2.35,f.y,q*.2,q*2.42,q*.2,a,col('#ffb34e',1.8));
+      } else if (env === 'yard' || env === 'refinery') {
+        rbox(f.x,0,f.y,q*.95,q*2.9,q*.95,a,col('#3c464b'));rbox(f.x,q*2.9,f.y,q*1.12,q*3.15,q*1.12,a,col('#65747b'));
+        rbox(f.x-q*.9,q*1.25,f.y,q*.16,q*2.85,q*.16,a,col('#8a9698'));rbox(f.x+q*.9,q*1.25,f.y,q*.16,q*2.85,q*.16,a,col('#8a9698'));
+        if(env==='refinery'){rbox(f.x+q*1.8,0,f.y+q*.8,q*.42,q*4.8,q*.42,a,col('#56646a'));rbox(f.x+q*1.8,q*4.8,f.y+q*.8,q*.62,q*5,q*.62,a,col('#a5a18e'));}
+      } else if (env === 'city') {
+        rbox(f.x,0,f.y,q*1.25,q*3.8,q*1.1,a,col('#444746'));rbox(f.x,q*1.1,f.y-q*1.12,q*1.27,q*1.25,q*.12,a,col('#73766e'));rbox(f.x-q*.55,q*2.3,f.y-q*1.14,q*.12,q*2.5,q*.12,a,col('#d0b77a',1.2));rbox(f.x+q*.65,q*3.5,f.y,q*.18,q*3.8,q*.18,a,col('#343a3b'));
+      } else if (env === 'military') {
+        rbox(f.x,0,f.y,q*.9,q*2.5,q*.9,a,col('#394638'));rbox(f.x,q*2.5,f.y,q*1.35,q*2.72,q*1.35,a,col('#69765b'));
+        for(let k=-1;k<=1;k++)rbox(f.x+k*q*.8,q*2.75,f.y,q*.08,q*3.65,q*.08,a,col('#b0a77c'));
+        rbox(f.x,q*3.7,f.y,q*.55,q*3.82,q*.55,a,col('#c2b47b',1.3));rbox(f.x,q*3.85,f.y,q*.12,q*5.2,q*.12,a,col('#4d5948'));
+      } else if (env === 'bunker') {
+        rbox(f.x,0,f.y,q*1.8,q*1.45,q*1.5,a,col('#3c454b'));rbox(f.x,q*1.45,f.y,q*1.55,q*1.62,q*1.3,a,col('#59636a'));rbox(f.x,q*.25,f.y+q*1.48,q*.5,q*1.25,q*.12,a,col('#d0a64f',1.3));
+        rbox(f.x-q*.9,0,f.y-q*.9,q*.2,q*2.4,q*.2,a,col('#737d80'));rbox(f.x+q*.9,0,f.y-q*.9,q*.2,q*2.4,q*.2,a,col('#737d80'));
+      }
     }
     YO = 0;
     if (zone && zone.r < 6000) {
