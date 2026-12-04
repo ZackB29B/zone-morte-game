@@ -2101,6 +2101,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   let ONLINE = false;
   const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', leaderboard: null };
   let dropPhase = null;
+  // Expose l'état de descente au moteur 3D, situé dans un autre bloc JavaScript.
+  window.__zmGetDropPhase = () => dropPhase;
   let MAPT = { th: null, pat: null, decor: [], sites: [] };
   function mulberry(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   function seeded(seed, fn) { const o = Math.random; Math.random = mulberry(seed); try { return fn(); } finally { Math.random = o; } }
@@ -5402,6 +5404,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 
   function renderInner(S) {
     const { p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin } = S;
+    const dropPhase = typeof window.__zmGetDropPhase === 'function' ? window.__zmGetDropPhase() : null;
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
@@ -5427,8 +5430,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const view = mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * p.x + ca * p.y), -ey, ca * p.x + sa * p.y, 1]);
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
     { const by = hy + 'px'; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; }
-    const proj = persp(fov, W / H, 2, dropPhase ? 18000 : 3200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
-    const R = dropPhase ? 11500 : 1250, inR = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
+    const proj = persp(fov, W / H, 2, dropPhase ? 5000 : 3200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
+    const R = dropPhase ? 5000 : 1250, inR = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
 
     const base = (MAPT && MAPT.th && MAPT.th.base) || '#2d312d';
     YO = 0; let ins = false;
