@@ -4975,6 +4975,39 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     g.fillStyle='#b8a36d';g.font='700 '+Math.max(9,w*.012)+'px monospace';g.fillText('BASTION 9  //  TRANSPORT',w*.035,h*.95);
     // Poignée de maintien et silhouettes des pales qui passent sur la lumière.
     g.strokeStyle='#aeb8b8';g.lineWidth=6;g.beginPath();g.moveTo(w*.33,h*.2);g.lineTo(w*.48,h*.2);g.lineTo(w*.52,h*.32);g.stroke();
+    // Finition cabine : renforts structurels, rivets, éclairage et détails de transport.
+    g.save();
+    // Nervures du plafond et panneaux latéraux en perspective.
+    g.strokeStyle='rgba(151,166,171,.34)';g.lineWidth=2;
+    for(let i=0;i<5;i++){const x=w*(.045+i*.105);g.beginPath();g.moveTo(x, h*.035);g.lineTo(x+w*.025,h*.16);g.stroke();}
+    g.fillStyle='rgba(5,10,14,.62)';g.beginPath();g.moveTo(0,h*.12);g.lineTo(w*.47,h*.12);g.lineTo(w*.53,h*.2);g.lineTo(0,h*.2);g.closePath();g.fill();
+    g.strokeStyle='rgba(170,184,188,.22)';g.lineWidth=1;
+    for(let i=0;i<13;i++){const x=w*(.025+i*.035);g.beginPath();g.arc(x,h*.145,1.8,0,Math.PI*2);g.stroke();}
+    // Rails d'arrimage et points d'ancrage au sol.
+    g.strokeStyle='#78858a';g.lineWidth=3;g.beginPath();g.moveTo(w*.035,h*.755);g.lineTo(w*.52,h*.755);g.stroke();
+    for(let i=0;i<9;i++){const x=w*(.055+i*.055);g.fillStyle=i%2?'#9b8758':'#65747a';g.fillRect(x,h*.744,w*.012,h*.023);g.fillStyle='#11191e';g.beginPath();g.arc(x+w*.006,h*.755,1.5,0,Math.PI*2);g.fill();}
+    // Détails des sièges : coutures, renforts et boucles.
+    g.strokeStyle='rgba(164,176,178,.48)';g.lineWidth=1.5;
+    g.beginPath();g.moveTo(w*.055,h*.425);g.lineTo(w*.255,h*.425);g.lineTo(w*.305,h*.69);g.stroke();
+    g.beginPath();g.moveTo(w*.075,h*.465);g.lineTo(w*.285,h*.465);g.stroke();
+    g.fillStyle='#b49a5e';g.fillRect(w*.155,h*.515,w*.035,h*.045);
+    g.fillStyle='#202a2e';g.fillRect(w*.164,h*.524,w*.017,h*.027);
+    g.strokeStyle='#c2a66a';g.lineWidth=2;g.beginPath();g.moveTo(w*.17,h*.53);g.lineTo(w*.17,h*.61);g.stroke();
+    // Bandeau lumineux discret au plafond.
+    const lamp=g.createLinearGradient(0,h*.06,0,h*.18);lamp.addColorStop(0,'rgba(151,202,210,0)');lamp.addColorStop(.5,'rgba(151,202,210,.23)');lamp.addColorStop(1,'rgba(151,202,210,0)');
+    g.fillStyle=lamp;g.fillRect(w*.06,h*.075,w*.38,h*.09);
+    g.strokeStyle='rgba(179,216,220,.55)';g.lineWidth=2;g.beginPath();g.moveTo(w*.075,h*.105);g.lineTo(w*.42,h*.105);g.stroke();
+    // Panneau de sécurité et marquages techniques.
+    g.fillStyle='#b89d62';g.fillRect(w*.34,h*.49,w*.105,h*.055);
+    g.fillStyle='#172127';g.font='700 '+Math.max(7,w*.008)+'px monospace';g.fillText('SECURE LOAD',w*.348,h*.513);g.fillText('EXIT  >>',w*.348,h*.535);
+    g.fillStyle='rgba(210,218,216,.55)';g.font='600 '+Math.max(7,w*.007)+'px monospace';g.fillText('BASTION / AIR TRANSPORT',w*.035,h*.235);
+    // Rivets du cadre de porte et joint caoutchouc.
+    g.strokeStyle='rgba(178,190,192,.65)';g.lineWidth=1;
+    for(let i=0;i<8;i++){const y=h*(.18+i*.085);g.beginPath();g.arc(w*.612,y,2,0,Math.PI*2);g.stroke();}
+    g.strokeStyle='rgba(4,8,11,.9)';g.lineWidth=5;g.beginPath();g.moveTo(w*.635,h*.16);g.lineTo(w*.635,h*.82);g.stroke();
+    // Reflet mobile du rotor sur le plancher, synchronisé avec le mouvement.
+    g.fillStyle='rgba(185,205,207,.045)';g.beginPath();g.moveTo(w*.12,h*.77);g.lineTo(w*.43,h*.77);g.lineTo(w*(.48+Math.sin(t*7)*.025),h);g.lineTo(w*.23,h);g.closePath();g.fill();
+    g.restore();
     g.restore();
     // Vignettage et reflets du vitrage avant.
     const vg=g.createRadialGradient(w*.5,h*.45,Math.min(w,h)*.2,w*.5,h*.45,Math.max(w,h)*.8);vg.addColorStop(.55,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.62)');g.fillStyle=vg;g.fillRect(0,0,w,h);
