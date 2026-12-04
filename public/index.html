@@ -4452,6 +4452,20 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     if (!r.ok) { const e = new Error(j.error || 'Erreur ' + r.status); e.status = r.status; throw e; }
     return j;
   }
+  // Présence active : actualise le compte depuis la session serveur toutes les 10 secondes.
+  let presenceBusy = false;
+  async function sendPresenceHeartbeat() {
+    if (!AUTH.user || presenceBusy || document.visibilityState === 'hidden') return;
+    presenceBusy = true;
+    try { await api('/api/presence/heartbeat', {}); }
+    catch (_) {}
+    finally { presenceBusy = false; }
+  }
+  setInterval(() => {
+    sendPresenceHeartbeat();
+    if (typeof ADMIN_UI !== 'undefined' && ADMIN_UI.allowed && G.state === 'lobby' && LOBBY_TAB === 'social') loadAdminUsers();
+  }, 10000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sendPresenceHeartbeat(); });
   function authMode(reg) {
     AUTH.reg = reg;
     $('atitle').textContent = reg ? 'Créer un compte' : 'Se connecter';
@@ -4486,7 +4500,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         }
       } catch (_) {}
     }
-    try { const me = await api('/api/auth/me'); AUTH.user = me.username; await loadUserData(); showLobby(); }
+    try { const me = await api('/api/auth/me'); AUTH.user = me.username; sendPresenceHeartbeat(); await loadUserData(); showLobby(); }
     catch (e) { AUTH.user = null; showAuth(e.status !== 401); }
   }
   $('tlogin').addEventListener('click', () => authMode(false));
@@ -4503,7 +4517,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     AUTH.busy = true; $('asubmit').disabled = true;
     try {
       const r = await api(AUTH.reg ? '/api/auth/register' : '/api/auth/login', AUTH.reg ? { username, password, confirmPassword } : { username, password });
-      AUTH.user = r.username; $('apass').value = ''; $('aconf').value = ''; await loadUserData(); showLobby();
+      AUTH.user = r.username; sendPresenceHeartbeat(); $('apass').value = ''; $('aconf').value = ''; await loadUserData(); showLobby();
     } catch (e) { $('aerr').textContent = e.message === 'Failed to fetch' ? 'Serveur injoignable.' : e.message; }
     finally { AUTH.busy = false; $('asubmit').disabled = false; }
   });
