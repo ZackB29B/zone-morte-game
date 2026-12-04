@@ -995,7 +995,7 @@ body:not(.zm-playing) #tswap {
 }
 
 /* Écrans de chargement des modes et séquence de largage */
-#modeLoading{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#26343a 0,#0a1116 55%,#020406 100%);color:#e8e4d8;text-align:center;padding:24px}
+#modeLoading{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#26343a 0,#0a1116 55%,#020406 100%);color:#e8e4d8;text-align:center;padding:24px}#modeLoading .ml-frame{max-height:92%;overflow:auto}#modeLoading .ml-brief{max-width:620px;margin:18px auto 0;text-align:left;display:grid;gap:10px}#modeLoading .ml-brief p{margin:0;padding:10px 12px;border-left:2px solid #c49b43;background:#ffffff09;color:#d9e0df;font:12px/1.55 monospace}#modeLoading .ml-brief strong{display:block;color:#e5c27b;font-size:10px;letter-spacing:.15em;margin-bottom:3px}#modeLoading .ml-progress i{animation-duration:6s}@media(max-width:600px){#modeLoading{padding:10px}#modeLoading .ml-frame{padding:22px 16px}#modeLoading .ml-brief{gap:6px}#modeLoading .ml-brief p{font-size:11px;padding:8px}}
 #modeLoading[hidden],#dropIntro[hidden]{display:none!important}
 .ml-frame{width:min(720px,92vw);border:1px solid #a88a4d;padding:clamp(22px,5vw,52px);background:linear-gradient(135deg,#111a1fdf,#05090deF);box-shadow:0 20px 90px #000b;position:relative}
 .ml-frame:before,.ml-frame:after{content:'';position:absolute;width:34px;height:34px;border-color:#c49b43;border-style:solid}.ml-frame:before{left:8px;top:8px;border-width:2px 0 0 2px}.ml-frame:after{right:8px;bottom:8px;border-width:0 2px 2px 0}
@@ -1248,7 +1248,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   </div>
 
 
-  <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-progress"><i></i></div><div class="ml-sub">INITIALISATION DU SECTEUR</div></div></div>
+  <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">DÉPLOIEMENT DANS 6 SECONDES · TOUCHER POUR PASSER</div></div></div>
   <div id="dropIntro" hidden aria-live="polite">
     <canvas id="dropScene" aria-hidden="true"></canvas>
     <div class="drop-altitude" aria-label="Altitude restante"><span>ALTITUDE</span><strong id="dropAltitude">1000 m</strong><i><b id="dropAltitudeFill"></b></i><small>SOL</small></div>
@@ -4130,19 +4130,19 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     } catch (_) {}
   }
   const MODE_INTROS = {
-    br: { kicker:'BASTION 9 · PROTOCOLE DE DÉPLOIEMENT', title:'BATTLE<br>ROYALE', sub:'ZONE DE COMBAT DÉTECTÉE · INSERTION IMMINENTE', footer:'PRÉPARE-TOI À SURVIVRE', color:'#d4a537', tone:110 },
-    squad: { kicker:'UNITÉ TACTIQUE · OPÉRATION COORDONNÉE', title:'ESCOUADE<br>RAPIDE', sub:'ÉQUIPE FORMÉE · OBJECTIF : DOMINER', footer:'NE LAISSE PERSONNE DERRIÈRE', color:'#55c9e8', tone:175 },
-    duel: { kicker:'PROTOCOLE D’ARÈNE · COMBAT SINGULIER', title:'DUEL<br>À MORT', sub:'UN ADVERSAIRE · UNE SEULE ISSUE', footer:'QUE LE MEILLEUR SURVIVE', color:'#ed665d', tone:85 },
-    train: { kicker:'SIMULATEUR BASTION 9 · MODE INSTRUCTION', title:'ZONE<br>D’ENTRAÎNEMENT', sub:'SIMULATION ACTIVE · PARCOURS DE FORMATION', footer:'ENTRAÎNE-TOI ET MAÎTRISE LA CARTE', color:'#72d59a', tone:220 },
-    ranked: { kicker:'LIGUE COMPÉTITIVE · MATCH HOMOLOGUÉ', title:'MODE<br>CLASSÉ', sub:'RANG EN JEU · CHAQUE POINT COMPTE', footer:'PROUVE TA VALEUR SUR LE TERRAIN', color:'#c58cff', tone:130 },
-    zombie: { kicker:'ALERTE BIOLOGIQUE · SECTEUR CONTAMINÉ', title:'SURVIE<br>ZOMBIE', sub:'SIGNATURES HOSTILES DÉTECTÉES · VAGUE IMMINENTE', footer:'TIENS JUSQU’À LA DERNIÈRE VAGUE', color:'#a6d65b', tone:65 },
-    gun: { kicker:'ARSENAL BASTION 9 · ÉPREUVE PROGRESSIVE', title:'GUN<br>GAME', sub:'ÉQUIPEMENT ÉVOLUTIF · PROGRESSION À CHAQUE POINT', footer:'TERMINE LA SÉRIE EN PREMIER', color:'#e4b45c', tone:155 },
-    confirmed: { kicker:'PROTOCOLE DE RÉCUPÉRATION · SECTEUR CONTESTÉ', title:'ÉLIMINATION<br>CONFIRMÉE', sub:'MARQUEURS À RÉCUPÉRER · 6 VALIDATIONS POUR GAGNER', footer:'RÉCUPÈRE LES PLAQUES DE TON ÉQUIPE', color:'#f0c65b', tone:125 },
-    domination: { kicker:'OPÉRATION DE CONTRÔLE · TROIS SECTEURS', title:'DOMINATION', sub:'CAPTURE LES ZONES ET MAINTIENS LE CONTRÔLE', footer:'CONTRÔLE LE TERRAIN POUR MARQUER', color:'#59c6e8', tone:185 },
-    ctf: { kicker:'OPÉRATION FRONTALIER · DEUX BASES', title:'CAPTURE DU<br>DRAPEAU', sub:'INFILTRE LA BASE ADVERSE ET RAMÈNE LE DRAPEAU', footer:'PROTÈGE TA BASE · RAMÈNE LEUR DRAPEAU', color:'#e5b34d', tone:145 },
-    data: { kicker:'OPÉRATION CYBER · EXTRACTION DE DONNÉES', title:'RÉCUPÉRATION<br>DE DONNÉES', sub:'TERMINAL LOCALISÉ · RÉCUPÉRATION PRIORITAIRE', footer:'SÉCURISE LE TERMINAL ET LES DONNÉES', color:'#65d5bd', tone:205 },
-    convoy: { kicker:'OPÉRATION MOBILE · ESCORTE', title:'CONVOI', sub:'VÉHICULE EN TRANSIT · ITINÉRAIRE À SÉCURISER', footer:'ESCORTE LE CONVOI JUSQU’À DESTINATION', color:'#d6a45c', tone:105 },
-    extraction: { kicker:'PROTOCOLE D’ÉVACUATION · POINT DE RENDEZ-VOUS', title:'EXTRACTION', sub:'ZONE D’ÉVACUATION ACTIVE · RENDEZ-VOUS CONFIRMÉ', footer:'REJOINS LA ZONE ET TIENS LA POSITION', color:'#75c7e9', tone:195 }
+    br: { kicker:'BASTION 9 · PROTOCOLE DE DÉPLOIEMENT', title:'BATTLE<br>ROYALE', sub:'ZONE DE COMBAT DÉTECTÉE · INSERTION IMMINENTE', footer:'PRÉPARE-TOI À SURVIVRE', mission:'Tu es déployé dans une zone hostile avec les autres combattants. Fouille les bâtiments et récupère ton équipement.', orders:'Choisis ton point d’atterrissage, équipe-toi et reste attentif à la zone qui se referme.', win:'Sois le dernier joueur ou la dernière équipe encore en jeu.', color:'#d4a537', tone:110 },
+    squad: { kicker:'UNITÉ TACTIQUE · OPÉRATION COORDONNÉE', title:'ESCOUADE<br>RAPIDE', sub:'ÉQUIPE FORMÉE · OBJECTIF : DOMINER', footer:'NE LAISSE PERSONNE DERRIÈRE', mission:'Déploie-toi avec ton escouade et progresse ensemble dans le secteur.', orders:'Reste proche de tes coéquipiers, partage les ressources et aide les membres de ton équipe.', win:'Survis aux autres escouades et termine en tête.', color:'#55c9e8', tone:175 },
+    duel: { kicker:'PROTOCOLE D’ARÈNE · COMBAT SINGULIER', title:'DUEL<br>À MORT', sub:'UN ADVERSAIRE · UNE SEULE ISSUE', footer:'QUE LE MEILLEUR SURVIVE', mission:'Affronte un seul adversaire dans une arène fermée.', orders:'Observe ses déplacements, utilise le terrain et adapte ton équipement entre les manches.', win:'Remporte 3 manches avant ton adversaire.', color:'#ed665d', tone:85 },
+    train: { kicker:'SIMULATEUR BASTION 9 · MODE INSTRUCTION', title:'ZONE<br>D’ENTRAÎNEMENT', sub:'SIMULATION ACTIVE · PARCOURS DE FORMATION', footer:'ENTRAÎNE-TOI ET MAÎTRISE LA CARTE', mission:'Un secteur d’exercice est ouvert pour découvrir les commandes et les environnements.', orders:'Teste les déplacements, explore les bâtiments, récupère de l’équipement et entraîne-toi contre les bots.', win:'Aucun classement : prends le temps de maîtriser les mécaniques.', color:'#72d59a', tone:220 },
+    ranked: { kicker:'LIGUE COMPÉTITIVE · MATCH HOMOLOGUÉ', title:'MODE<br>CLASSÉ', sub:'RANG EN JEU · CHAQUE POINT COMPTE', footer:'PROUVE TA VALEUR SUR LE TERRAIN', mission:'Participe à une opération compétitive où le résultat influence ton classement.', orders:'Joue avec méthode, coordonne-toi avec ton équipe et évite les prises de risque inutiles.', win:'Termine la partie en victoire pour gagner des points de rang.', color:'#c58cff', tone:130 },
+    zombie: { kicker:'ALERTE BIOLOGIQUE · SECTEUR CONTAMINÉ', title:'SURVIE<br>ZOMBIE', sub:'SIGNATURES HOSTILES DÉTECTÉES · VAGUE IMMINENTE', footer:'TIENS JUSQU’À LA DERNIÈRE VAGUE', mission:'Le secteur est envahi par des vagues successives de zombies.', orders:'Reste mobile, surveille les accès et récupère des ressources entre les vagues.', win:'Survis au plus grand nombre de vagues possible.', color:'#a6d65b', tone:65 },
+    gun: { kicker:'ARSENAL BASTION 9 · ÉPREUVE PROGRESSIVE', title:'GUN<br>GAME', sub:'ÉQUIPEMENT ÉVOLUTIF · PROGRESSION À CHAQUE POINT', footer:'TERMINE LA SÉRIE EN PREMIER', mission:'Tous les participants commencent avec le même principe de progression d’armes.', orders:'Chaque élimination fait avancer automatiquement vers l’arme suivante.', win:'Termine la série d’armes avant les autres joueurs.', color:'#e4b45c', tone:155 },
+    confirmed: { kicker:'PROTOCOLE DE RÉCUPÉRATION · SECTEUR CONTESTÉ', title:'ÉLIMINATION<br>CONFIRMÉE', sub:'MARQUEURS À RÉCUPÉRER · 6 VALIDATIONS POUR GAGNER', footer:'RÉCUPÈRE LES PLAQUES DE TON ÉQUIPE', mission:'Les combattants éliminés laissent des plaques à récupérer sur le terrain.', orders:'Récupère les plaques adverses et sécurise celles de ton équipe en empêchant l’adversaire de les prendre.', win:'La première équipe à valider 6 plaques remporte la partie.', color:'#f0c65b', tone:125 },
+    domination: { kicker:'OPÉRATION DE CONTRÔLE · TROIS SECTEURS', title:'DOMINATION', sub:'CAPTURE LES ZONES ET MAINTIENS LE CONTRÔLE', footer:'CONTRÔLE LE TERRAIN POUR MARQUER', mission:'Trois secteurs stratégiques sont répartis sur la carte.', orders:'Entre dans les zones pour les capturer. Reste sur place avec ton équipe et reprends les secteurs contestés.', win:'La première équipe à atteindre le score objectif gagne.', color:'#59c6e8', tone:185 },
+    ctf: { kicker:'OPÉRATION FRONTALIER · DEUX BASES', title:'CAPTURE DU<br>DRAPEAU', sub:'INFILTRE LA BASE ADVERSE ET RAMÈNE LE DRAPEAU', footer:'PROTÈGE TA BASE · RAMÈNE LEUR DRAPEAU', mission:'Deux bases opposées abritent chacune un drapeau.', orders:'Récupère le drapeau adverse et rapporte-le à ta base. Protège aussi ton propre drapeau.', win:'Marque le nombre de captures requis avant l’équipe adverse.', color:'#e5b34d', tone:145 },
+    data: { kicker:'OPÉRATION CYBER · EXTRACTION DE DONNÉES', title:'RÉCUPÉRATION<br>DE DONNÉES', sub:'TERMINAL LOCALISÉ · RÉCUPÉRATION PRIORITAIRE', footer:'SÉCURISE LE TERMINAL ET LES DONNÉES', mission:'Un terminal contenant des données prioritaires a été localisé dans le secteur.', orders:'Rejoins le terminal, sécurise la zone et maintiens la position pendant la récupération.', win:'Complète la récupération des données avant l’équipe adverse.', color:'#65d5bd', tone:205 },
+    convoy: { kicker:'OPÉRATION MOBILE · ESCORTE', title:'CONVOI', sub:'VÉHICULE EN TRANSIT · ITINÉRAIRE À SÉCURISER', footer:'ESCORTE LE CONVOI JUSQU’À DESTINATION', mission:'Un véhicule allié doit traverser le secteur. Tu rejoins directement son escorte au point de rassemblement.', orders:'Monte avec l’escorte, protège le véhicule et aide-le à progresser sur son itinéraire.', win:'Accompagne le convoi jusqu’à sa destination et empêche son arrêt.', color:'#d6a45c', tone:105 },
+    extraction: { kicker:'PROTOCOLE D’ÉVACUATION · POINT DE RENDEZ-VOUS', title:'EXTRACTION', sub:'ZONE D’ÉVACUATION ACTIVE · RENDEZ-VOUS CONFIRMÉ', footer:'REJOINS LA ZONE ET TIENS LA POSITION', mission:'Un point d’évacuation est ouvert dans le secteur.', orders:'Rejoins la zone de rendez-vous, sécurise son périmètre et reste en position.', win:'Tiens le point jusqu’à la fin du compte à rebours.', color:'#75c7e9', tone:195 }
   };
 
   let brSceneStop = null;
@@ -4232,9 +4232,14 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         for(let i=0;i<4;i++){const yy=y-48-((t*28+i*25)%55);line(x-20+i*13,yy,x-20+i*13,yy-12,rgba(A,.45),1);}
         soldier(W*.28,H*.9,1.35,false,.8);soldier(W*.72,H*.9,1.35,true,.8);
       }else if(mode==='convoy'){
-        const x=W*(.5+Math.sin(t*.34)*.17),y=H*.79;truck(x,y,Math.min(W,H)/470,t);
-        soldier(W*.24,H*.91,1.25,false,.7);soldier(W*.79,H*.91,1.25,true,.7);
-        line(W*.08,H*.84,W*.92,H*.84,rgba(A,.22),2);
+        const scale=Math.min(W,H)/470, x=W*(.30+Math.min(1,t/4)*.24), y=H*.79;
+        truck(x,y,scale,t);
+        const approach=Math.min(1,t/2.5),joinX=W*(.12+approach*.23),joinY=H*(.96-approach*.16);
+        if(t<2.8)soldier(joinX,joinY,1.45,false,.95);else soldier(x-W*.105,y-H*.055,1.25,false,.95);
+        soldier(x+W*.19,H*.91,1.2,true,.72);
+        line(W*.04,H*.84,W*.96,H*.84,rgba(A,.22),2);
+        const pulse=13+Math.sin(t*4)*4;g.strokeStyle=rgba(A,.85);g.lineWidth=2;g.beginPath();g.ellipse(W*.19,H*.88,pulse*1.5,pulse*.55,0,0,Math.PI*2);g.stroke();
+        g.fillStyle=rgba(A,.7);g.font='700 '+Math.max(9,W*.012)+'px monospace';g.fillText(t<2.8?'POINT DE RASSEMBLEMENT':'ESCOUADE À BORD',W*.06,H*.72);
       }else if(mode==='extraction'){
         helicopter(W*(.5+Math.sin(t*.25)*.035),H*.37,.95,t);
         const x=W*.5,y=H*.78;g.strokeStyle=rgba(A,.85);g.lineWidth=2;g.beginPath();g.ellipse(x,y,58+Math.sin(t*2)*5,17,0,0,Math.PI*2);g.stroke();
@@ -4260,10 +4265,13 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     modeLoadDone = done; panel.hidden = false;
     $('mlKicker').textContent = cfg.kicker;
     $('mlTitle').innerHTML = cfg.title.replace(/<br>/g,' ');
-    $('mlSub').textContent = 'BRIEFING ARCHIVÉ · CHARGEMENT DU SECTEUR';
+    $('mlSub').textContent = cfg.sub;
+    $('mlMission').textContent=cfg.mission||'Prépare-toi à rejoindre le secteur.';
+    $('mlOrders').textContent=cfg.orders||cfg.footer;
+    $('mlWin').textContent=cfg.win||cfg.footer;
     const finish = () => { if (!modeLoadDone) return; clearTimeout(modeLoadTimer); modeLoadTimer=null; panel.hidden=true; const cb=modeLoadDone; modeLoadDone=null; cb(); };
     panel.onclick = finish;
-    modeLoadTimer = setTimeout(finish, 1650);
+    modeLoadTimer = setTimeout(finish, 6000);
   }
   function playModeCinematic(mode, done) {
     const panel = $('brIntro');
@@ -4294,6 +4302,14 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   function runBattleIntro(mode, done) {
     showModeLoading(mode, () => playModeCinematic(mode, done));
   }
+  function beginModeInsertion(mode){
+    if(mode==='convoy'){
+      dropPhase=null;$('dropIntro').hidden=true;$('dropPad').hidden=true;
+      document.body.classList.remove('drop-active','drop-plane-active');
+      return;
+    }
+    beginDropSequence();
+  }
 
   function start() {
     const cinematic = true;
@@ -4307,7 +4323,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       const beginMatch = () => {
         init(); G.state = 'play';
         $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true;
-        cv.focus(); toast('Carte : ' + MAPT.th.n); beginDropSequence();
+        cv.focus(); toast('Carte : ' + MAPT.th.n); beginModeInsertion(ONLINE ? NET.mode : SAVE.mode);
       };
       $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true;
       if (SAVE.mode === 'duel') showDuelRoundIntro(beginMatch);
@@ -4774,7 +4790,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const launch = () => {
       init(); G.state = 'play';
       $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true; $('auth').hidden = true;
-      cv.focus(); toast('Carte : ' + MAPT.th.n); beginDropSequence();
+      cv.focus(); toast('Carte : ' + MAPT.th.n); beginModeInsertion(ONLINE ? NET.mode : SAVE.mode);
     };
     $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true; $('auth').hidden = true;
     runBattleIntro(NET.mode, launch);
