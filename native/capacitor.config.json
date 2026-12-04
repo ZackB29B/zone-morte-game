@@ -1,0 +1,11 @@
+{
+  "appId": "com.zonemorte.app",
+  "appName": "WASTELAND",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}
