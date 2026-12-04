@@ -1,0 +1,75 @@
+name: WASTELAND Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "public/**"
+      - "native/**"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurer Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Installer les dépendances natives
+        working-directory: native
+        run: npm install
+
+      - name: Copier exactement la version web actuelle
+        run: |
+          rm -rf native/www
+          mkdir -p native/www
+          cp -R public/. native/www/
+          mkdir -p native/www/socket.io
+          cp native/node_modules/socket.io-client/dist/socket.io.min.js native/www/socket.io/socket.io.js
+
+      - name: Générer le projet Android Capacitor
+        working-directory: native
+        run: npx cap add android
+
+      - name: Compiler l'APK
+        working-directory: native/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Préparer l'APK
+        run: cp native/android/app/build/outputs/apk/debug/app-debug.apk WASTELAND.apk
+
+      - name: Archiver l'APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasteland-android-apk
+          path: WASTELAND.apk
+
+      - name: Publier la dernière version Android
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: wasteland-apk-latest
+          name: "WASTELAND — dernière version Android"
+          body: |
+            APK compilé automatiquement depuis la branche main.
+            Le contenu du jeu est copié directement depuis public/ à chaque compilation.
+          make_latest: true
+          files: WASTELAND.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
