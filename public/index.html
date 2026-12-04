@@ -77,6 +77,8 @@
   .screen { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(ellipse at center, rgba(12,14,15,.72), rgba(12,14,15,.94)); overflow: auto; }
   .screen[hidden] { display: none; }
   #settingsPanel { display:grid; gap:14px; padding:16px; border:1px solid var(--steel); background:rgba(20,25,28,.72); }
+  /* Le style display:grid ne doit jamais annuler l'attribut hidden hors de l'onglet Paramètres. */
+  #settingsPanel[hidden] { display:none !important; }
   #settingsPanel .setting-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
   #settingsPanel .setting { display:grid; gap:7px; padding:12px; border:1px solid #303a40; background:#101416; }
   #settingsPanel label { color:var(--bone); font-size:11px; letter-spacing:.08em; }
@@ -4965,6 +4967,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const sx=p.x,sy=p.y,angle=rnd(0,Math.PI*2),length=1450;
     const ex=clamp(sx+Math.cos(angle)*length,35,MAP-35),ey=clamp(sy+Math.sin(angle)*length,35,MAP-35);
     dropPhase={stage:'plane',elapsed:0,planeDuration:12,planeStartX:sx,planeStartY:sy,planeEndX:ex,planeEndY:ey,originX:sx,originY:sy,altitude:1000,maxAltitude:1000,fallTime:0,parachute:false,vx:0,vy:0,heading:angle,savedPitch:window.ZM3D&&ZM3D.on?(ZM3D.pitch||0):0};
+    /* La caméra suit le joueur en hauteur dès l'approche aérienne pour voir la vraie carte 3D. */
+    if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.58;
     dropInput.x=dropInput.y=0;dropInput.keys.clear();p.lv=0;p.a=angle;p.seen=true;
     // Les bots embarquent aussi : chacun saute après un court décalage et suit sa propre descente.
     for(const bot of ents){if(!bot.bot||!bot.alive)continue;const ba=angle+rnd(-.65,.65);bot.airDrop={stage:'plane',delay:rnd(.8,5.5),altitude:1000,vx:Math.cos(ba)*rnd(90,190),vy:Math.sin(ba)*rnd(90,190),heading:ba,elapsed:0};bot.lv=0;}
@@ -4975,7 +4979,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     if(!dropPhase||dropPhase.stage!=='plane')return;const p=P(),d=dropPhase;
     d.stage='fall';d.fallTime=0;d.altitude=1000;d.maxAltitude=1000;d.heading=d.heading??p.a;d.vx=Math.cos(d.heading)*340;d.vy=Math.sin(d.heading)*340;d.elapsed=0;d.jumpT=0;
     document.body.classList.remove('drop-plane-active');$('dropScene').hidden=true;$('dropPad').hidden=false;
-    if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.12;
+    if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.58;
     $('dropJump').textContent='OUVRIR';$('dropStatus').textContent='CHUTE LIBRE · DIRECTION LIBRE';$('dropHint').textContent='Dirige avec le pad ou les touches de déplacement. Glisse à droite pour regarder autour. Espace : ouvrir.';
     p.a=d.heading;
   }
@@ -5004,7 +5008,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       $('dropAltitude').textContent='1000 m';$('dropAltitudeFill').style.height='100%';
     }else{
       d.elapsed+=dt;d.fallTime+=dt;
-      if(d.stage==='fall'&&d.jumpT<.7){d.jumpT+=dt;if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.12+(-.62+.12)*Math.min(1,d.jumpT/.7);}
+      if(d.stage==='fall'&&d.jumpT<.7){d.jumpT+=dt;if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.58+(-.72+.58)*Math.min(1,d.jumpT/.7);}
       const raw=dropDirection(),a=p.a||d.heading,fx=Math.cos(a),fy=Math.sin(a),rx=-fy,ry=fx;
       const dir={x:fx*(-raw.y)+rx*raw.x,y:fy*(-raw.y)+ry*raw.x,active:raw.active};
       if(d.stage==='fall'){
@@ -5414,7 +5418,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     { const bx = (-(p.a / 6.283) * 4.83 * W) + 'px'; cv.style.backgroundPositionX = bx + ',' + bx + ',' + bx + ',' + bx + ',0'; }
     gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const a = p.a, ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase && dropPhase.stage !== 'plane' ? dropPhase.altitude : 0;
+    const a = p.a, ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase ? Math.max(0, dropPhase.altitude || 0) : 0;
     const stanceEyeTarget = p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46;
     p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 9) : 46;
     const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + dropHeight; CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
