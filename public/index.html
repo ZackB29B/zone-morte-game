@@ -4739,7 +4739,7 @@ body.drop-active .hud{opacity:.55}
       d.altitude=Math.max(0,d.altitude-dt*(d.stage==='parachute'?72:205));$('dropAltitude').textContent=Math.round(d.altitude)+' m';$('dropAltitudeFill').style.height=(Math.max(0,d.altitude/d.maxAltitude)*100)+'%';
       if(d.stage==='fall'&&d.altitude<=260)deployDropChute();
       if(d.altitude<=0){
-        const landing=safeDropLanding(p.x,p.y);p.x=landing.x;p.y=landing.y;collide(p);dropPhase=null;$('dropIntro').hidden=true;document.body.classList.remove('drop-active');
+        const landing=safeDropLanding(p.x,p.y);p.x=landing.x;p.y=landing.y;collide(p);p.dropPack={x:p.x-Math.cos(p.a||0)*28,y:p.y-Math.sin(p.a||0)*28,a:p.a||0,at:performance.now()};dropPhase=null;$('dropIntro').hidden=true;document.body.classList.remove('drop-active');
         if(ONLINE){NET.sendT=0;netStep(.07);}toast('Atterrissage effectué · bonne mission !');
       }
     }
@@ -5395,6 +5395,26 @@ body.drop-active .hud{opacity:.55}
       rbox(e.x + Math.cos(ya) * (z ? 3 : 0), 44, e.y + Math.sin(ya) * (z ? 3 : 0), 5, 54, 5, ya, col(skin));
       if (!z) rbox(e.x, 51, e.y, 6, 56, 6, ya, col('#2d3330'));
       if (e.hp != null && e.mhp) { const f = Math.max(0, e.hp / e.mhp); rbox(e.x, 62, e.y, 1.2, 64, 8 * f, p.a + 1.5708 - 1.5708, col(f > .5 ? '#6fb36a' : f > .25 ? '#d5ad61' : '#c4473d', 1.4)); }
+    }
+    // Sac de largage retiré automatiquement à l'atterrissage et laissé au sol derrière le joueur.
+    if (p.dropPack && inR(p.dropPack.x, p.dropPack.y)) {
+      const pack=p.dropPack, age=Math.max(0,(now-pack.at)/1000), fade=age<.45?Math.min(1,age/.45):1;
+      const bx=pack.x, by=pack.y, backX=bx-Math.cos(pack.a)*15, backY=by-Math.sin(pack.a)*15;
+      YO=0;
+      rbox(bx,1,by,9,16,5,pack.a,col('#202a2d'));
+      rbox(bx,5,by,7.8,19,4.5,pack.a,col('#46564c'));
+      rbox(bx+Math.cos(pack.a+1.5708)*5,3,by+Math.sin(pack.a+1.5708)*5,2,13,1.5,pack.a,col('#b18b4d'));
+      rbox(bx-Math.cos(pack.a+1.5708)*5,3,by-Math.sin(pack.a+1.5708)*5,2,13,1.5,pack.a,col('#b18b4d'));
+      // Toile pliée/étalée au sol, reliée au sac par des suspentes visibles.
+      const cloth=col('#c9c1a8',.95*fade), cord=col('#d8d0bc',1.2);
+      rbox(backX,1,backY,17,2,9,pack.a,cloth);
+      for(const side of [-1,1]) for(const lane of [-1,1]) {
+        const sx=bx-Math.cos(pack.a)*5+Math.cos(pack.a+1.5708)*side*4;
+        const sy=by-Math.sin(pack.a)*5+Math.sin(pack.a+1.5708)*side*4;
+        const ex=backX+Math.cos(pack.a+1.5708)*side*lane*8;
+        const ey=backY+Math.sin(pack.a+1.5708)*side*lane*8;
+        rbox((sx+ex)/2,2,(sy+ey)/2,Math.max(1,Math.hypot(ex-sx,ey-sy)/2),.65,.45,Math.atan2(ey-sy,ex-sx),cord);
+      }
     }
     for (const b of bullets) {
       if (!b.vis && b.own !== p || !inR(b.x, b.y)) continue;
