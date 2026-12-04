@@ -5189,7 +5189,9 @@ body.drop-active .hud{opacity:.55}
         const s2 = b.st2;
         if (s2) {
           for (let i = 0; i < 18; i++) box(s2.x + i * s2.w / 18, 94, s2.y - 4, s2.x + (i + 1) * s2.w / 18, 94 + 94 / 18 * (i + 1), s2.y + s2.h + 4, i % 2 ? STEP : col('#5f4e39'));
-          for (const sd of [s2.y - 3, s2.y + s2.h - 1]) { box(s2.x, 218, sd, s2.x + s2.w, 222, sd + 4, RIM); box(s2.x, 202, sd, s2.x + s2.w, 204, sd + 4, RIM); for (let i = 0; i <= 6; i++) { const hh = 94 + i * 94 / 6; box(s2.x + i * (s2.w - 3) / 6, hh, sd, s2.x + i * (s2.w - 3) / 6 + 3, hh + 30, sd + 4, RIM); } }
+          for (const sd of [s2.y - 3, s2.y + s2.h - 1]) {
+            for (let i = 0; i <= 6; i++) { const xx = s2.x + i * (s2.w - 3) / 6, hh = 94 + i * 94 / 6; box(xx, hh, sd, xx + 3, hh + 30, sd + 4, RIM); if (i < 6) { const nx = s2.x + (i + 1) * (s2.w - 3) / 6, nh = 94 + (i + 1) * 94 / 6; box(xx, hh + 28, sd, nx, nh + 32, sd + 4, RIM); } }
+          }
         }
         box(x0 + b.w / 2 - 8, 85, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 88, y0 + b.h / 2 + 8, LIGHT);
         if (!(p.lv && p.bi === bi)) {
