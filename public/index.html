@@ -4896,12 +4896,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
     const t=dropPhase.elapsed||0;
     if(chute){
-      const cx=w*.5,cy=h*.035,rx=Math.min(w*.34,260),ry=Math.min(h*.19,120);
-      g.strokeStyle='rgba(236,232,215,.88)';g.lineWidth=2.2;
-      for(let i=0;i<7;i++){const x=cx-rx*.82+i*rx*1.64/6;g.beginPath();g.moveTo(x,cy+ry*.58);g.lineTo(w*.5+(i-3)*w*.035,h*.43);g.stroke();}
-      g.fillStyle='rgba(181,151,91,.94)';g.beginPath();g.moveTo(cx-rx,cy+ry*.55);g.quadraticCurveTo(cx,cy-ry*1.1,cx+rx,cy+ry*.55);g.quadraticCurveTo(cx,cy+ry*.18,cx-rx,cy+ry*.55);g.fill();
-      g.strokeStyle='#e7d5a5';g.lineWidth=3;g.stroke();
-      g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=1;g.beginPath();g.moveTo(cx-rx*.55,cy+ry*.28);g.quadraticCurveTo(cx,cy-ry*.55,cx+rx*.55,cy+ry*.28);g.stroke();
+      // La voile n'est plus dessinée en 2D : elle est modélisée dans la scène WebGL avec le terrain.
       return;
     }
     const shake=Math.sin(t*19)*1.8,doorX=w*.56,doorY=h*.12,doorW=w*.38,doorH=h*.68;
@@ -5778,6 +5773,25 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     drawLay('a', gl.ONE_MINUS_SRC_ALPHA); drawLay('e', gl.ONE);
     gl.depthMask(true); gl.disable(gl.BLEND);
 
+    // Voile de parachute réellement intégrée au monde 3D, visible au-dessus du joueur pendant la descente.
+    if (dropPhase && dropPhase.stage === 'parachute') {
+      const fx = Math.cos(p.a), fz = Math.sin(p.a), rx = -fz, rz = fx;
+      const cx = p.x + fx * 58, cz = p.y + fz * 58, canopyY = dropHeight + 132;
+      const fabric = col('#b9ad86',1.18), edge = col('#e0d4b0',1.35), dark = col('#41483d',1.15);
+      for (let i = -3; i <= 3; i++) {
+        const side = i * 19, sag = Math.abs(i) * 3.2;
+        rbox(cx + rx * side, canopyY - sag, cz + rz * side, 17, canopyY + 5 - sag, 10, p.a + 1.5708, i % 2 ? fabric : edge);
+        rbox(cx + rx * side, canopyY - sag - 1.2, cz + rz * side, 16, canopyY - sag, 1.1, p.a + 1.5708, dark);
+      }
+      for (const side of [-1,1]) for (const fore of [-1,1]) {
+        const sx = p.x + fx * 10 + rx * side * 8 + fx * fore * 3;
+        const sz = p.y + fz * 10 + rz * side * 8 + fz * fore * 3;
+        box(sx - .65, dropHeight + 18, sz - .65, sx + .65, canopyY - 12, sz + .65, edge);
+      }
+      rbox(p.x + fx * 10, dropHeight + 14, p.y + fz * 10, 8, dropHeight + 20, 5, p.a, dark);
+      rbox(p.x + fx * 10, dropHeight + 19, p.y + fz * 10, 5, dropHeight + 22, 3, p.a, edge);
+    }
+
     // arme à l'écran (espace caméra, pas de brouillard) — modèle selon l'arme
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(uK, 0); gl.uniform1f(uT, 0); gl.uniform1f(uB, 1);
     const wproj = persp(1.1, W / H, .5, 300), kf = p.kflash > 0 ? 1 - p.kflash / .18 : 0;
@@ -5902,7 +5916,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     gl.uniformMatrix4fv(uM, false, wproj); flush();
     return true;
   }
-  const api = { on: true, pitch: 0, ads: false, render(S) { try { return renderInner(S); } catch (e) { console.error('ZM3D : retour au rendu 2D', e); api.on = false; const gf = document.getElementById('grenadeFx'); if (gf) gf.style.display = ''; return false; } } };
+  let lastRenderError = '';
+  const api = { on: true, pitch: 0, ads: false, render(S) { try { return renderInner(S); } catch (e) { const msg = e && (e.stack || e.message) || String(e); if (msg !== lastRenderError) { console.error('ZM3D : erreur de rendu 3D (mode 3D conservé)', e); lastRenderError = msg; } return true; } } };
   window.ZM3D = api;
   console.log('ZM3D : rendu 3D actif');
 })();
