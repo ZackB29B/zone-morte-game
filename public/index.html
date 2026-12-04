@@ -1035,6 +1035,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 .drop-pad[hidden]{display:none!important}
 @media(max-width:650px){.drop-top{top:7px;width:calc(100% - 78px);font-size:9px;padding:6px}.drop-pad{left:8px;bottom:12px;width:clamp(108px,29vw,140px);height:clamp(108px,29vw,140px)}.drop-main{min-width:116px;min-height:54px;font-size:15px}.drop-hint{right:7px;bottom:12px;max-width:100px;font-size:8px}.drop-altitude{left:5px;height:40vh;width:30px;padding:6px 3px}}
 </style>
+<style>.map-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.map-card{min-width:0;overflow:hidden;border:1px solid #46565b;background:#101719;border-radius:6px}.map-art{height:92px;overflow:hidden;background:#182126}.map-art svg{width:100%;height:100%;display:block;transform:scale(1.04);filter:saturate(.88);transition:transform .35s ease,filter .35s ease}.map-card-name{padding:7px 7px 2px;font:700 15px var(--display);color:#e7e1d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-card-tag{padding:0 7px 7px;font-size:8px;letter-spacing:.1em;color:#9eaaab}@media(max-width:650px){.map-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.map-art{height:86px}}</style>
 </head>
 <body>
 <div id="bootIntro" aria-live="polite">
@@ -1200,9 +1201,9 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
             <div class="label">Mode</div>
             <div class="opts" id="modes"></div>
             <div id="mapPicker" hidden>
-              <div class="label">Carte de l’entraînement</div>
-              <div class="chips" id="maps"></div>
-              <p class="note">Choisis l’environnement de ta partie d’entraînement.</p>
+              <div class="label">ENVIRONNEMENTS 3D DISPONIBLES</div>
+              <div class="map-gallery" id="maps"></div>
+              <p class="note">Chaque partie sélectionne automatiquement un environnement au hasard. Les aperçus montrent les biomes disponibles.</p>
             </div>
             <div class="label">Difficulté des bots</div>
             <div class="chips" id="diffs"></div>
@@ -2455,8 +2456,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     return out;
   }
   function initGround() {
-    const chosenTheme = !ONLINE ? THEMES[Math.min(SAVE.map, THEMES.length - 1)] : null;
-    const th = chosenTheme || THEMES[Math.floor(Math.random() * THEMES.length)];
+    const th = THEMES[Math.floor(Math.random() * THEMES.length)];
     const rg = mulberry(Math.floor(Math.random() * 1e9) + 1);
     MAPT = { th, pat: buildGround(th, rg), decor: genDecor(th, rg), sites: [] };
   }
@@ -4577,7 +4577,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     $('shop').insertAdjacentHTML('beforeend','<section class="shop-category"><h3>Accessoires d’armes</h3><p class="note">Choisis une arme débloquée, puis équipe ou retire ses accessoires. Les effets s’appliquent aux tirs et rechargements de cette arme.</p><div class="cosmetic-grid">'+SAVE.loadoutSlots.filter(k=>WP[k]).map(k=>'<div class="cosmetic"><b>'+WP[k].n+'</b>'+ATTACHMENTS.map(a=>{const on=weaponAttachments(k).includes(a.id);return '<div class="note">'+a.name+' · '+a.desc+'<br><button type="button" class="small" data-attachment="'+k+'|'+a.id+'">'+(on?'Retirer':'Équiper')+'</button></div>';}).join('')+'</div>').join('')+'</div></section>');
     $('modes').innerHTML = Object.keys(MODES).map(k => '<button type="button" class="opt" data-m="' + k + '" aria-pressed="' + (s.mode === k) + '"><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
     $('mapPicker').hidden = false;
-    $('maps').innerHTML = THEMES.map((th, i) => '<button type="button" class="chip" data-map="' + i + '" aria-pressed="' + (s.map === i) + '">' + th.n + '</button>').join('');
+    const mapScenes = ["<path d=\"M0 112 40 77 84 100 130 62 190 103 240 72 300 110V170H0Z\" fill=\"#62594c\"/><path d=\"M0 130 75 94 124 120 195 88 300 130V170H0Z\" fill=\"#39362f\"/><path d=\"M78 104 118 78 157 104 157 143 78 143Z\" fill=\"#51483c\"/>","<path d=\"M0 110 50 58 100 106 155 43 220 104 270 65 300 110V170H0Z\" fill=\"#a9c5d0\"/><path d=\"M0 130 65 100 115 126 185 90 250 122 300 104V170H0Z\" fill=\"#526d78\"/><path d=\"M90 105 130 78 170 105 170 145 90 145Z\" fill=\"#9bb6c1\"/>","<path d=\"M0 120 35 65 78 120 116 49 159 120 206 54 258 120 300 75V170H0Z\" fill=\"#244c32\"/><path d=\"M0 140 70 106 125 130 190 94 260 132 300 115V170H0Z\" fill=\"#193a28\"/>","<path d=\"M0 120 50 92 100 118 155 85 210 116 265 90 300 115V170H0Z\" fill=\"#9a613b\"/><path d=\"M0 140 85 110 150 135 220 105 300 138V170H0Z\" fill=\"#6d432c\"/>","<path d=\"M0 122 45 80 90 119 140 64 195 119 245 75 300 120V170H0Z\" fill=\"#713c32\"/><path d=\"M0 140 75 112 145 136 220 104 300 138V170H0Z\" fill=\"#3f2928\"/><path d=\"M145 90 150 67 158 90Z\" fill=\"#e66c32\"/>","<path d=\"M0 125 40 92 85 122 135 78 190 124 245 88 300 125V170H0Z\" fill=\"#58646a\"/><path d=\"M0 143 80 115 150 140 220 110 300 140V170H0Z\" fill=\"#343d42\"/><path d=\"M75 82H125V145H75Z\" fill=\"#4a555b\"/><path d=\"M205 78H250V145H205Z\" fill=\"#59646a\"/>","<path d=\"M0 120 42 88 84 120 132 76 185 120 236 85 300 120V170H0Z\" fill=\"#55544d\"/><path d=\"M0 142 75 112 150 140 225 110 300 140V170H0Z\" fill=\"#343735\"/><path d=\"M72 77H118V145H72Z\" fill=\"#69675e\"/><path d=\"M195 87H240V145H195Z\" fill=\"#77766b\"/>","<path d=\"M0 125 40 70 80 125 130 55 175 125 230 62 275 125V170H0Z\" fill=\"#31563a\"/><path d=\"M0 143 75 112 145 138 220 105 300 140V170H0Z\" fill=\"#1e3c2b\"/><path d=\"M92 110 130 70 168 110V150H92Z\" fill=\"#3c7047\"/>","<path d=\"M0 120 50 86 100 120 155 72 215 120 260 85 300 120V170H0Z\" fill=\"#69747a\"/><path d=\"M0 142 70 112 150 138 225 108 300 140V170H0Z\" fill=\"#343d42\"/><path d=\"M70 72H130V145H70Z\" fill=\"#77838a\"/>","<path d=\"M0 122 45 80 90 122 145 72 200 122 250 82 300 122V170H0Z\" fill=\"#59636a\"/><path d=\"M0 143 70 114 150 139 230 112 300 143V170H0Z\" fill=\"#262e34\"/><path d=\"M65 70H135V145H65Z\" fill=\"#3b454e\"/>","<path d=\"M0 122 45 80 90 122 145 72 200 122 250 82 300 122V170H0Z\" fill=\"#59636a\"/><path d=\"M0 143 70 114 150 139 230 112 300 143V170H0Z\" fill=\"#20282e\"/><path d=\"M65 70H135V145H65Z\" fill=\"#3b454e\"/>"];
+    $('maps').innerHTML = THEMES.map((th,i) => '<article class="map-card"><div class="map-art"><svg viewBox="0 0 300 170" role="img" aria-label="Aperçu 3D : '+th.n+'"><defs><linearGradient id="sky'+i+'" x2="0" y2="1"><stop stop-color="'+th.a+'"/><stop offset="1" stop-color="'+th.base+'"/></linearGradient></defs><rect width="300" height="170" fill="url(#sky'+i+')"/><circle cx="238" cy="35" r="13" fill="'+th.speck+'" opacity=".65"/>'+mapScenes[i]+'<path d="M0 145 60 128 115 148 180 127 240 146 300 128V170H0Z" fill="'+th.base+'"/></svg></div><div class="map-card-name">'+th.n+'</div><div class="map-card-tag">APERÇU DU BIOME · TIRAGE ALÉATOIRE</div></article>').join('');
     $('diffs').innerHTML = DIFF.map((d, i) => '<button type="button" class="chip" data-d="' + i + '" aria-pressed="' + (s.diff === i) + '">' + d.n + '</button>').join('');
     $('dnote').textContent = DIFF[s.diff].n + ' : ' + DIFF[s.diff].desc;
     $('playSum').textContent = (MODES[s.mode] ? MODES[s.mode].n : '') + ' · ' + DIFF[s.diff].n + (s.mode === 'train' ? ' · ' + (THEMES[s.map] ? THEMES[s.map].n : '') : '');
@@ -4697,13 +4698,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   $('settingResetBinds').addEventListener('click',()=>{SETTINGS.keybinds={...DEFAULT_SETTINGS.keybinds};saveAndRenderSettings();$('settingsMessage').textContent='Touches par défaut rétablies.';});
 
   $('modes').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) { SAVE.mode = b.dataset.m; persist(); renderLobby(); } });
-  $('maps').addEventListener('click', e => {
-    const b = e.target.closest('[data-map]');
-    if (!b || SAVE.mode !== 'train') return;
-    SAVE.map = Math.max(0, Math.min(THEMES.length - 1, Number(b.dataset.map) || 0));
-    persist(); renderLobby();
-    toast('Carte sélectionnée : ' + THEMES[SAVE.map].n);
-  });
+  $('maps').addEventListener('click', () => toast('La carte sera tirée au hasard au lancement de la partie.'));
   $('diffs').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { SAVE.diff = +b.dataset.d; persist(); renderLobby(); } });
 
   // ---- mode en ligne (Socket.IO) : recherche de partie, salons, relais de partie
@@ -5471,9 +5466,16 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       if (d.t === 'rock') { rbox(d.x, 0, d.y, q, q * 1.1, q * .8, d.a, col('#5b5851')); rbox(d.x + q * .3, q * 1.1, d.y, q * .55, q * 1.6, q * .5, d.a + .5, col('#6a665e')); }
       else if (d.t === 'tuft') rbox(d.x, 0, d.y, 1.2, q * 1.3, 1.2, d.a, col('#7d7a4a'));
       else if (d.t === 'bone') rbox(d.x, 0, d.y, q, 2, 1.5, d.a, col('#c9c2ae'));
-      else if (d.t === 'ice') rbox(d.x, 0, d.y, q * .6, q * 1.4, q * .6, d.a, col('#a9c9d6'));
-      else if (d.t === 'puddle') rbox(d.x, 0, d.y, q * 2, .5, q * 1.2, d.a, col('#2b3d46'));
-      else if (d.t === 'stain') rbox(d.x, 0, d.y, q * 1.5, .4, q, d.a, col('#1d1a17'));
+      else if (d.t === 'ice') { rbox(d.x, 0, d.y, q * .6, q * 1.4, q * .6, d.a, col('#a9c9d6')); rbox(d.x+q*.55,0,d.y+q*.25,q*.35,q*.9,q*.4,d.a+.4,col('#d8eff7')); }
+      else if (d.t === 'puddle') { rbox(d.x,0,d.y,q*2,.5,q*1.2,d.a,col('#2b3d46')); rbox(d.x,.6,d.y,q*1.35,.18,q*.72,d.a,col('#668d9a',1.25)); }
+      else if (d.t === 'stain') rbox(d.x,0,d.y,q*1.5,.4,q,d.a,col('#1d1a17'));
+      else if (d.t === 'tree') { rbox(d.x,0,d.y,q*.24,q*2.8,q*.24,d.a,col('#59412d')); rbox(d.x,q*1.5,d.y,q*1.1,q*2.1,q*1.05,d.a,col('#244b30')); rbox(d.x,q*2.55,d.y,q*.76,q*1.35,q*.74,d.a+.5,col('#32623c')); }
+      else if (d.t === 'spore') { rbox(d.x,0,d.y,q*.18,q*1.4,q*.18,0,col('#b6a58a')); rbox(d.x,q*1.1,d.y,q*.9,q*.45,q*.9,d.a,col('#8fbd6a',1.3)); rbox(d.x,q*1.45,d.y,q*.22,q*.28,q*.22,0,col('#d9f29a',1.5)); }
+      else if (d.t === 'toxic') { rbox(d.x,0,d.y,q*.8,q*.7,q*.8,d.a,col('#4b593c')); rbox(d.x,q*.7,d.y,q*.55,q*1.4,q*.55,d.a,col('#9bc94c',1.45)); rbox(d.x,q*1.7,d.y,q*.2,q*.2,q*.2,0,col('#d9ff7c',2)); }
+      else if (d.t === 'lava') { rbox(d.x,0,d.y,q*2.2,.55,q*1.5,d.a,col('#3d2521')); rbox(d.x,.6,d.y,q*1.25,.35,q*.65,d.a,col('#d44b25',1.6)); rbox(d.x,1,d.y,q*.48,.3,q*.28,d.a+.5,col('#ffb34e',1.8)); }
+      else if (d.t === 'plate') { rbox(d.x,0,d.y,q*1.5,q*.25,q*.9,d.a,col('#343e43')); rbox(d.x,q*.25,d.y,q*1.4,q*.18,q*.8,d.a,col('#77858b')); }
+      else if (d.t === 'crate') { rbox(d.x,0,d.y,q,q*1.1,q,d.a,col('#78603c')); rbox(d.x,q*1.1,d.y,q*.92,q*.12,q*.92,d.a,col('#b18b52')); }
+      else if (d.t === 'barrel') { rbox(d.x,0,d.y,q*.62,q*1.55,q*.62,d.a,col('#6d5940')); rbox(d.x,q*.25,d.y,q*.67,q*.12,q*.67,d.a,col('#a28a62')); rbox(d.x,q*1.25,d.y,q*.67,q*.12,q*.67,d.a,col('#a28a62')); }
     }
     YO = 0;
     if (zone && zone.r < 6000) {
