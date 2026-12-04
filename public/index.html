@@ -3303,7 +3303,8 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
 
   // ---- entrées
   const KEYS = {}, MV = { up: false, down: false, left: false, right: false }, M = { x: 0, y: 0, down: false };
-  const clearKeys = () => { for (const k in KEYS) KEYS[k] = false; MV.up = MV.down = MV.left = MV.right = false; };
+  let tabHoldTimer = 0, tabHoldFired = false;
+  const clearKeys = () => { for (const k in KEYS) KEYS[k] = false; MV.up = MV.down = MV.left = MV.right = false; clearTimeout(tabHoldTimer); tabHoldFired = false; };
   // quand on écrit dans un champ (pseudo, mot de passe, code de salon), Z Q S D servent à taper
   const isTyping = t => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
   // Z Q S D suivent la lettre écrite sur la touche (clavier AZERTY), les flèches marchent aussi
@@ -3319,6 +3320,11 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   }
   addEventListener('keydown', e => {
     if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Tab' && !touchMode && G.state === 'play' && !G.over) {
+      e.preventDefault();
+      if (!e.repeat) { tabHoldFired = false; clearTimeout(tabHoldTimer); tabHoldTimer = setTimeout(() => { const p = P(); if (p && p.alive && !p.downed) { p.stance = 'prone'; tabHoldFired = true; } }, 420); }
+      return;
+    }
     const d = moveDir(e);
     if (d) { MV[d] = true; e.preventDefault(); return; }
     if (e.code === 'Space') { e.preventDefault(); if(dropPhase&&dropPhase.stage==='fall')deployDropChute(); }
@@ -3330,7 +3336,14 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     if (keyMatches(e,SETTINGS.keybinds.drop)) { e.preventDefault(); dropWeapon(P()); }
     for(let slot=1;slot<=6;slot++)if(keyMatches(e,SETTINGS.keybinds['weapon'+slot])){const k=ownedWeaponIds(P())[slot-1];if(k)switchTo(P(),k);break;}
   });
-  addEventListener('keyup', e => { const d = moveDir(e); if (d) MV[d] = false; KEYS[e.code] = false; });
+  addEventListener('keyup', e => {
+    if (e.code === 'Tab') {
+      clearTimeout(tabHoldTimer);
+      if (!touchMode && G.state === 'play' && !G.over) { const p = P(); if (p && p.alive && !p.downed && !tabHoldFired) p.stance = p.stance === 'crouch' ? 'stand' : 'crouch'; }
+      tabHoldFired = false; e.preventDefault(); return;
+    }
+    const d = moveDir(e); if (d) MV[d] = false; KEYS[e.code] = false;
+  });
   addEventListener('blur', () => { clearKeys(); M.down = false; });
   addEventListener('focusin', e => { if (isTyping(e.target)) clearKeys(); });
   const T = { move: null, aim: null, look: null, fire: false }, SR = 55;
@@ -3488,14 +3501,14 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
       if (MV.down) my += 1;
       if (MV.left) mx -= 1;
       if (MV.right) mx += 1;
-      let l = Math.hypot(mx, my) || 1, sp = p.downed ? 58 : ((KEYS.ShiftLeft || KEYS.ShiftRight) ? 300 : 215);
-      if (T.move) { mx = T.move.dx; my = T.move.dy; const m = Math.hypot(mx, my); l = 1; sp = m > 1.7 ? 300 : 215; if (m > 1) { mx /= m; my /= m; } if (m < .1) { mx = 0; my = 0; } }
+      let l = Math.hypot(mx, my) || 1, stance = p.stance || 'stand', sp = p.downed ? 58 : stance === 'prone' ? 62 : stance === 'crouch' ? 128 : ((KEYS.ShiftLeft || KEYS.ShiftRight) ? 300 : 215);
+      if (T.move) { mx = T.move.dx; my = T.move.dy; const m = Math.hypot(mx, my); l = 1; sp = stance === 'prone' ? 62 : stance === 'crouch' ? 128 : (m > 1.7 ? 300 : 215); if (m > 1) { mx /= m; my /= m; } if (m < .1) { mx = 0; my = 0; } }
       if (window.ZM3D && ZM3D.on) { const fw = -my, rt = mx, ca = Math.cos(p.a), sa = Math.sin(p.a); mx = fw * ca - rt * sa; my = fw * sa + rt * ca; }
-      const wantSprint = sp > 250 && (mx !== 0 || my !== 0);
+      const wantSprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0);
       if (p.exh && p.st > 25) p.exh = false;
       if (wantSprint && !p.exh && p.st > 0) { p.st = Math.max(0, p.st - 28 * dt); p.stD = .8; if (p.st <= 0) { p.exh = true; toast('Essoufflé'); } }
       else { sp = Math.min(sp, 215); if (p.stD > 0) p.stD -= dt; else p.st = Math.min(100, p.st + 20 * dt); }
-      p.sprint = sp > 250 && (mx !== 0 || my !== 0); p.noisy = p.sprint;
+      p.sprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0); p.noisy = p.sprint || (stance === 'stand' && (mx !== 0 || my !== 0));
       p.x += mx / l * sp * dt; p.y += my / l * sp * dt; collide(p); p.sprint = false; useStairs(p);
       if (is3() && touchMode && !p.downed && T.fire) fire(p);
       if (!p.downed && T.aim) { const m = Math.hypot(T.aim.dx, T.aim.dy); if (m > .15) { if (window.ZM3D && ZM3D.on) p.a += T.aim.dx * 3.2 * dt; else p.a = Math.atan2(T.aim.dy, T.aim.dx); } if (window.ZM3D && ZM3D.on ? T.aim.dy < -.4 : m > .4) fire(p); }
@@ -5362,7 +5375,10 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     { const bx = (-(p.a / 6.283) * 4.83 * W) + 'px'; cv.style.backgroundPositionX = bx + ',' + bx + ',' + bx + ',' + bx + ',0'; }
     gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const a = p.a, ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase && dropPhase.stage !== 'plane' ? dropPhase.altitude : 0, ey = 46 + Math.sin(bob) * 1.8 + zOf(p) + dropHeight; CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
+    const a = p.a, ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase && dropPhase.stage !== 'plane' ? dropPhase.altitude : 0;
+    const stanceEyeTarget = p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46;
+    p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 9) : 46;
+    const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + dropHeight; CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
     const fov = (1.3 + (fovFor(wid, wt) - 1.3) * adsV) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale)), pit = dropPhase && dropPhase.stage !== 'plane' ? (api.pitch || 0) : api.pitch || 0, cp = Math.cos(pit), sp2 = Math.sin(pit);
     const view = mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * p.x + ca * p.y), -ey, ca * p.x + sa * p.y, 1]);
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
