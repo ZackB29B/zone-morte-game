@@ -2118,7 +2118,7 @@ body.drop-active .hud{opacity:.55}
       RL(sx + SL, sy - 4, 4, SW + 8, 0); RL(sx - 4, sy - 4, 4, SW + 8, 1);
       RL(sx, sy2 - 4, SL, 4, 1); RL(sx, sy2 + SW, SL, 4, 1);
       RL(sx, sy2 - 4, SL, 4, 2); RL(sx, sy2 + SW, SL, 4, 2);
-      RL(sx + SL, sy2 - 4, 4, SW + 8, 1); RL(sx - 4, sy2 - 4, 4, SW + 8, 2);
+      
       const U2 = (rx, ry, rw, rh) => { if (rw > 1 && rh > 1) obs.push({ x: rx, y: ry, w: rw, h: rh, lv: 2, bi }); };
       U2(x, y, w, 10); U2(x, y + h - 10, w, 10); U2(x, y, 10, h); U2(x + w - 10, y, 10, h);
       if (w >= 420) { const px = x + w * .72, len = h - 2 * WT, g = rnd(10, len - 70); U(px, y + WT, WT, g); U(px, y + WT + g + 60, WT, len - g - 60); }
@@ -2757,7 +2757,7 @@ body.drop-active .hud{opacity:.55}
       const o1 = { x: e.x, y: e.y, k: 'ammo', lv: e.lv || 0, bi: e.bi, id: tag + 'a' }; loot.push(o1); dl.push(o1);
       if (Math.random() < .6) { const o2 = { x: e.x + 12, y: e.y + 10, k: e.cur, lv: e.lv || 0, bi: e.bi, id: tag + 'w' }; loot.push(o2); dl.push(o2); }
     }
-    if (ONLINE && e === ents[0] && NET.sock) NET.sock.emit('dead', { b: by && by.nid ? by.nid : null, dr: dl.map(q => ({ x: q.x, y: q.y, k: q.k, lv: q.lv ? 1 : 0, bi: q.bi === undefined ? -1 : q.bi, id: q.id })) });
+    if (ONLINE && e === ents[0] && NET.sock) NET.sock.emit('dead', { b: by && by.nid ? by.nid : null, dr: dl.map(q => ({ x: q.x, y: q.y, k: q.k, lv: Number(q.lv) || 0, bi: q.bi === undefined ? -1 : q.bi, id: q.id })) });
     for (let i = 0; i < 14; i++) parts.push({ x: e.x, y: e.y, vx: rnd(-160, 160), vy: rnd(-160, 160), life: rnd(.3, .7), col: e.bot ? '#b5473d' : '#6fc3d9' });
     if (e === ents[0]) { G.place = alive + 1; beginKillcam(by, e); endGame(false); }
     else if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
