@@ -3891,7 +3891,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const p = ents[0];
     updateWeaponPickupHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R3 = window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) });
+    const R3 = window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight });
     if (R3) {
       ctx.clearRect(0, 0, W, H);
       if (dropPhase && dropPhase.stage === 'fall') drawWind(ctx, W, H, dropPhase);
@@ -5844,7 +5844,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         const ux=B[0]-A[0], uy=B[1]-A[1], uz=B[2]-A[2], vx=C[0]-A[0], vy=C[1]-A[1], vz=C[2]-A[2];
         let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, nl=Math.hypot(nx,ny,nz)||1;
         nx/=nl;ny/=nl;nz/=nl;if(ny<0){nx=-nx;ny=-ny;nz=-nz;}
-        for(const P of [A,B,C]){buf[n++]=P[0];buf[n++]=P[1];buf[n++]=P[2];buf[n++]=nx;buf[n++]=ny;buf[n++]=nz;buf[n++]=gc[0];buf[n++]=gc[1];buf[n++]=gc[2];buf[n++]=1;}
+        for(const P of [A,B,C]){buf[n++]=P[0];buf[n++]=P[1];buf[n++]=P[2];buf[n++]=nx*3;buf[n++]=ny*3;buf[n++]=nz*3;buf[n++]=gc[0];buf[n++]=gc[1];buf[n++]=gc[2];buf[n++]=1;}
       };
       for(let ix=0;ix<cells;ix++) for(let iz=0;iz<cells;iz++){
         const x=ix*step,z=iz*step,x1=x+step,z1=z+step;
