@@ -19,6 +19,10 @@ alter table public.zm_users add column if not exists data jsonb not null default
 alter table public.zm_users add column if not exists last_seen_at timestamptz;
 alter table public.zm_users add column if not exists created_at timestamptz not null default now();
 
+update public.zm_users
+set username_key = lower(username)
+where (username_key is null or btrim(username_key) = '') and username is not null;
+
 create unique index if not exists zm_users_username_key_uidx
   on public.zm_users (username_key);
 
