@@ -5,7 +5,9 @@
 // les dégâts (portée, cadence, plafond) avant de les transmettre à la victime.
 const crypto = require("crypto");
 
-const MAXP = 16;           // joueurs max par partie
+const DEFAULT_MAXP = 16;  // limite prudente des modes non-BR et du classé
+const PLAYER_CAPS = { br: 25, squad: 12, ranked: 16 };
+const maxPlayers = mode => PLAYER_CAPS[mode] || DEFAULT_MAXP;
 const MINP = 2;            // joueurs min pour lancer
 const START_IN = 5;        // compte à rebours client (secondes)
 const WEAPONS = new Set(["pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov"]);
@@ -84,11 +86,11 @@ module.exports = function attachOnline(io, opts = {}) {
   function eligibleGroup(mode) {
     const waiting = queue.filter(s => (s.data.mmMode || "br") === mode && s.connected);
     if (waiting.length < MINP) return [];
-    if (mode !== "ranked") return waiting.slice(0, MAXP);
+    if (mode !== "ranked") return waiting.slice(0, maxPlayers(mode));
     const first = waiting[0], waited = Math.max(0, Date.now() - (first.data.mmJoinedAt || Date.now()));
     const tolerance = Math.min(1200, 250 + Math.floor(waited / 10000) * 150);
     const base = Number(first.data.mmRating) || 1000;
-    return waiting.filter(s => Math.abs((Number(s.data.mmRating) || 1000) - base) <= tolerance).slice(0, MAXP);
+    return waiting.filter(s => Math.abs((Number(s.data.mmRating) || 1000) - base) <= tolerance).slice(0, maxPlayers(mode));
   }
   function qBroadcast() {
     for (const s of queue) {
@@ -101,7 +103,7 @@ module.exports = function attachOnline(io, opts = {}) {
   function qUpdate() {
     for (const mode of ["ranked", "br"]) {
       const group = eligibleGroup(mode);
-      if (group.length >= MAXP) { qClear(); launch(group.slice(0, MAXP), mode); return qUpdate(); }
+      if (group.length >= maxPlayers(mode)) { qClear(); launch(group.slice(0, maxPlayers(mode)), mode); return qUpdate(); }
     }
     const canStart = ["ranked", "br"].some(mode => eligibleGroup(mode).length >= MINP);
     if (canStart && !mmTimer) {
@@ -110,7 +112,7 @@ module.exports = function attachOnline(io, opts = {}) {
         mmTimer = null; mmDeadline = 0;
         for (const mode of ["ranked", "br"]) {
           const group = eligibleGroup(mode);
-          if (group.length >= MINP) { launch(group.slice(0, MAXP), mode); break; }
+          if (group.length >= MINP) { launch(group.slice(0, maxPlayers(mode)), mode); break; }
         }
         qUpdate();
       }, MM_WAIT);
@@ -384,7 +386,7 @@ module.exports = function attachOnline(io, opts = {}) {
       const code = String((p && p.code) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
       const party = parties.get(code);
       if (!party) { console.log("[salon] introuvable: reçu=" + JSON.stringify(p && p.code) + " nettoyé=" + code + " salons=" + [...parties.keys()].join(",") + " pid=" + process.pid); return reply({ ok: false, error: "Salon introuvable." }); }
-      if (party.members.length >= MAXP) return reply({ ok: false, error: "Salon complet." });
+      if (party.members.length >= maxPlayers(party.mode)) return reply({ ok: false, error: "Salon complet." });
       qRemove(socket); if (socket.data.party !== code) leaveParty(socket);
       if (!party.members.includes(socket)) party.members.push(socket);
       socket.data.party = code;
@@ -399,7 +401,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (!party) return reply({ ok: false, error: "Salon expiré." });
       qRemove(socket); if (socket.data.party && socket.data.party !== code) leaveParty(socket);
       // Une reprise ne doit pas contourner la limite appliquée lors d’une invitation normale.
-      if (!party.members.includes(socket) && party.members.length >= MAXP) return reply({ ok: false, error: "Salon complet." });
+      if (!party.members.includes(socket) && party.members.length >= maxPlayers(party.mode)) return reply({ ok: false, error: "Salon complet." });
       if (!party.members.includes(socket)) { if (socket.data.cid === party.hostCid) party.members.unshift(socket); else party.members.push(socket); }
       if (socket.data.cid === party.hostCid && party.expire) { clearTimeout(party.expire); party.expire = null; }
       socket.data.party = code;
