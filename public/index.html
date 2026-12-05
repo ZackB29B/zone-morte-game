@@ -2285,26 +2285,32 @@ body.touch .drop-pad{display:grid}
     const z2 = e.lv >= 1 ? on(b.st2, 94) : null; if (z2 !== null) return z2;
     return e.lv === 2 ? 188 : e.lv === 1 ? 94 : 0;
   }
-  function useStairs(e) {
-    // Cherche aussi le bâtiment par proximité des escaliers : le joueur peut être
-    // légèrement sorti de son rectangle après une collision ou un atterrissage.
-    const near = st => st && e.x >= st.x - 18 && e.x <= st.x + st.w + 18 && e.y >= st.y - 24 && e.y <= st.y + st.h + 24;
+  function useStairs(e, fromX = e.x, fromY = e.y) {
+    // Une transition se produit uniquement quand le joueur franchit réellement
+    // une extrémité de la volée. Aucun téléport : cela évite de déclencher
+    // immédiatement la transition inverse au second contrôle de collision.
+    const near = (st, x=e.x, y=e.y) => st &&
+      x >= st.x - 20 && x <= st.x + st.w + 20 &&
+      y >= st.y - 28 && y <= st.y + st.h + 28;
     let bi = Number.isInteger(e.bi) && e.bi >= 0 ? e.bi : -1;
     let b = bi >= 0 ? blds[bi] : null;
-    if (!b || !(e.lv ? (near(b.st) || near(b.st2)) : insideB(e,b) || near(b.st))) {
-      bi = blds.findIndex(bb => bb.st && (e.lv ? (near(bb.st) || near(bb.st2)) : (insideB(e,bb) || near(bb.st))));
+    if (!b || !(e.lv ? (near(b.st,fromX,fromY) || near(b.st2,fromX,fromY) || near(b.st) || near(b.st2)) : insideB(e,b) || near(b.st,fromX,fromY) || near(b.st))) {
+      bi = blds.findIndex(bb => bb.st && (e.lv
+        ? (near(bb.st,fromX,fromY) || near(bb.st2,fromX,fromY) || near(bb.st) || near(bb.st2))
+        : (insideB(e,bb) || near(bb.st,fromX,fromY) || near(bb.st))));
       b = bi >= 0 ? blds[bi] : null;
     }
     if (!b || !b.st) return;
-    const on = st => near(st);
-    if (e.lv === 0 && on(b.st) && e.x >= b.st.x + b.st.w * .72) {
-      e.lv = 1; e.bi = bi; e.x = b.st.x + b.st.w * .28;
-    } else if (e.lv === 1 && on(b.st) && e.x <= b.st.x + b.st.w * .28) {
-      e.lv = 0; e.bi = -1; e.x = b.st.x + b.st.w * .72;
-    } else if (e.lv === 1 && on(b.st2) && e.x >= b.st2.x + b.st2.w * .72) {
-      e.lv = 2; e.bi = bi; e.x = b.st2.x + b.st2.w * .28;
-    } else if (e.lv === 2 && on(b.st2) && e.x <= b.st2.x + b.st2.w * .28) {
-      e.lv = 1; e.bi = bi; e.x = b.st2.x + b.st2.w * .72;
+    const crossedRight = st => st && fromX < st.x + st.w * .72 && e.x >= st.x + st.w * .72 && near(st) && near(st,fromX,fromY);
+    const crossedLeft = st => st && fromX > st.x + st.w * .28 && e.x <= st.x + st.w * .28 && near(st) && near(st,fromX,fromY);
+    if (e.lv === 0 && crossedRight(b.st)) {
+      e.lv = 1; e.bi = bi;
+    } else if (e.lv === 1 && crossedLeft(b.st)) {
+      e.lv = 0; e.bi = -1;
+    } else if (e.lv === 1 && crossedRight(b.st2)) {
+      e.lv = 2; e.bi = bi;
+    } else if (e.lv === 2 && crossedLeft(b.st2)) {
+      e.lv = 1; e.bi = bi;
     }
   }
   function playGlassSound(big) {
@@ -3592,7 +3598,9 @@ body.touch .drop-pad{display:grid}
       if (wantSprint && !p.exh && p.st > 0) { p.st = Math.max(0, p.st - 28 * dt); p.stD = .8; if (p.st <= 0) { p.exh = true; toast('Essoufflé'); } }
       else { sp = Math.min(sp, 215); if (p.stD > 0) p.stD -= dt; else p.st = Math.min(100, p.st + 20 * dt); }
       p.sprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0); p.noisy = p.sprint || (stance === 'stand' && (mx !== 0 || my !== 0));
-      p.x += mx / l * sp * dt; p.y += my / l * sp * dt; useStairs(p); collide(p); useStairs(p); p.sprint = false;
+      const stairFromX = p.x, stairFromY = p.y;
+      p.x += mx / l * sp * dt; p.y += my / l * sp * dt;
+      useStairs(p, stairFromX, stairFromY); collide(p); p.sprint = false;
       if (is3() && touchMode && !p.downed && T.fire) fire(p);
       if (!p.downed && T.aim) { const m = Math.hypot(T.aim.dx, T.aim.dy); if (m > .15) { if (window.ZM3D && ZM3D.on) p.a += T.aim.dx * 3.2 * dt; else p.a = Math.atan2(T.aim.dy, T.aim.dx); } if (window.ZM3D && ZM3D.on ? T.aim.dy < -.4 : m > .4) fire(p); }
       else if (!touchMode && !p.downed) { if (!(window.ZM3D && ZM3D.on)) p.a = Math.atan2(M.y - H / 2, M.x - W / 2);
@@ -5235,16 +5243,27 @@ body.touch .drop-pad{display:grid}
         d.bank+=(raw.x*.6-d.bank)*Math.min(1,3*dt);
       }else if(d.stage==='land'){d.vx*=Math.pow(.02,dt);d.vy*=Math.pow(.02,dt);d.landT+=dt;d.bank*=Math.pow(.05,dt);}
       p.x=clamp(p.x+d.vx*dt,45,MAP-45);p.y=clamp(p.y+d.vy*dt,45,MAP-45);
-       // Sous voile, les bâtiments deviennent des obstacles lorsque le joueur arrive à leur hauteur.
-       if(d.stage==='parachute' && d.altitude<=190) collide(p);
+       // À l'approche du sol, on passe sur le niveau du toit si le parachutiste
+       // se trouve au-dessus de son intérieur. Sinon, les collisions restent au sol.
+       if(d.stage==='parachute' && d.altitude<=205){
+         const roof=roofBuildingAt(p.x,p.y);
+         if(roof){p.lv=2;p.bi=blds.indexOf(roof);collide(p);}
+         else {p.lv=0;p.bi=-1;collide(p);}
+       }
       if(Math.hypot(d.vx,d.vy)>12){const tg=Math.atan2(d.vy,d.vx);d.heading+=angDiff(tg,d.heading)*Math.min(1,4*dt);}
       if(d.stage!=='land'){
         d.altitude=Math.max(0,d.altitude-d.vz*dt);$('dropAltitude').textContent=Math.round(d.altitude)+' m';$('dropAltitudeFill').style.height=(Math.max(0,d.altitude/d.maxAltitude)*100)+'%';
         if(d.stage==='fall'&&d.altitude<=480)deployDropChute();
-        if(d.altitude<=0){const imp=d.vz;if(imp>150&&p.hp!=null)p.hp=Math.max(1,p.hp-(imp-150)*.35);d.stage='land';d.landT=0;d.vz=0;}
+        // Le toit est une vraie surface d'atterrissage à la hauteur du niveau 2.
+        // On arrête la descente dessus au lieu de laisser le joueur traverser le bâtiment.
+        if(d.stage==='parachute'&&d.altitude<=188){
+          const roof=roofBuildingAt(p.x,p.y);
+          if(roof){p.lv=2;p.bi=blds.indexOf(roof);d.altitude=188;d.landing={x:p.x,y:p.y,lv:2,bi:p.bi};d.stage='land';d.landT=0;d.vz=0;}
+        }
+        if(d.stage!=='land'&&d.altitude<=0){const imp=d.vz;if(imp>150&&p.hp!=null)p.hp=Math.max(1,p.hp-(imp-150)*.35);d.stage='land';d.landT=0;d.vz=0;}
       }
       if(d.stage==='land'&&d.landT>=.6){
-        const landing=safeDropLanding(p.x,p.y);p.x=landing.x;p.y=landing.y;p.lv=landing.lv||0;p.bi=Number.isInteger(landing.bi)?landing.bi:-1;
+        const landing=d.landing||safeDropLanding(p.x,p.y);p.x=landing.x;p.y=landing.y;p.lv=landing.lv||0;p.bi=Number.isInteger(landing.bi)?landing.bi:-1;
         // La position validée par safeDropLanding est conservée : une collision au
         // même instant ne doit pas repousser le joueur hors du toit.
         p.x=clamp(p.x,p.r,MAP-p.r);p.y=clamp(p.y,p.r,MAP-p.r);p.dropPack={x:p.x-Math.cos(p.a||0)*28,y:p.y-Math.sin(p.a||0)*28,a:p.a||0,at:performance.now()};if(window.ZM3D&&ZM3D.on)ZM3D.pitch=d.savedPitch||0;dropPhase=null;$('dropIntro').hidden=true;$('dropScene').hidden=true;$('dropPad').hidden=true;document.body.classList.remove('drop-active','drop-plane-active');
@@ -5254,12 +5273,14 @@ body.touch .drop-pad{display:grid}
     if(ONLINE&&NET.sock&&NET.ok)netStep(dt);
     if(dropPhase)drawDrop3D();
   }
+  function roofBuildingAt(px,py){
+    const margin=WT+Math.max(28,P().r+8);
+    return blds.find(b=>b.st&&px>b.x+margin&&px<b.x+b.w-margin&&py>b.y+margin&&py<b.y+b.h-margin);
+  }
   function safeDropLanding(x,y){
     x=clamp(x,60,MAP-60);y=clamp(y,60,MAP-60);
-    // Privilégie le toit réellement situé sous le parachutiste, avec une marge
-    // suffisante par rapport aux murs périphériques.
-    const roofAt=(px,py)=>blds.find(b=>b.st&&px>b.x+WT+Math.max(28,P().r+8)&&px<b.x+b.w-WT-Math.max(28,P().r+8)&&py>b.y+WT+Math.max(28,P().r+8)&&py<b.y+b.h-WT-Math.max(28,P().r+8));
-    const roof=roofAt(x,y);
+    // Privilégie le toit réellement situé sous le parachutiste.
+    const roof=roofBuildingAt(x,y);
     if(roof)return{x,y,lv:2,bi:blds.indexOf(roof)};
     if(!inObs(x,y,24,0))return{x,y,lv:0,bi:-1};
     for(let r=35;r<=560;r+=25)for(let a=0;a<Math.PI*2;a+=Math.PI/12){
