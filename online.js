@@ -125,6 +125,7 @@ module.exports = function attachOnline(io, opts = {}) {
   }
   function qRemove(s) { const i = queue.indexOf(s); if (i >= 0) { queue.splice(i, 1); s.data.mmMode = null; s.data.mmJoinedAt = 0; s.emit("mm", null); qUpdate(); } }
   const tick = setInterval(() => {
+    try {
     if (queue.length) qBroadcast();
     const now = Date.now();
     for (const m of matches.values()) {
@@ -221,6 +222,9 @@ module.exports = function attachOnline(io, opts = {}) {
         }
         io.to(m.room).emit("objective-state",{mode:"ctf",flags,scores:m.objective.scores});
       }
+    }
+    } catch (error) {
+      console.error("Erreur dans la boucle des objectifs multijoueur:", error);
     }
   }, 500);
   if (tick.unref) tick.unref();
@@ -357,6 +361,7 @@ module.exports = function attachOnline(io, opts = {}) {
     });
 
     socket.on("mm-join", async p => {
+      try {
       if (!allow() || socket.data.match) return;
       setName(p); leaveParty(socket);
       const mode = p && p.mode === "ranked" ? "ranked" : "br";
@@ -370,6 +375,10 @@ module.exports = function attachOnline(io, opts = {}) {
       } else socket.data.mmRating = null;
       if (!queue.includes(socket)) queue.push(socket);
       qUpdate();
+      } catch (error) {
+        console.error("Erreur matchmaking:", error);
+        socket.emit("mm-error", { message: "Impossible de rejoindre la recherche de partie. Réessaie." });
+      }
     });
     socket.on("mm-leave", () => qRemove(socket));
 
