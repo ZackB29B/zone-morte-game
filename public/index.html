@@ -143,6 +143,9 @@
   body.touch #tbtns .tb { font-size: 13px; padding: 8px 7px; transform:scale(var(--touch-scale,1)); transform-origin:bottom right; }
   body.touch #tstance.active,body.touch #tprone.active { border-color:var(--brass); color:var(--brass); background:#263036ee; }
   body.touch #tdrop { border-color: #8b6262; }
+  #tvehicle { border-color:#c49b43; color:#f0d18a; }
+  body.touch #tvehicle { display:none; }
+  body.touch #tvehicle.near, body.touch #tvehicle.driving { display:inline-block; }
   
   body.touch .touchhint { display: block; }
   body.touch #stage { touch-action: none; }
@@ -1110,7 +1113,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   <div class="hud" id="ncount" hidden></div>
   <button id="tc" type="button" hidden>Ouvrir</button>
   <button id="tk" type="button" hidden>Poignarder</button>
-  <div id="tbtns"><button class="tb" id="tr" type="button">Recharger</button><button class="tb" id="tw" type="button">Arme</button><button class="tb" id="tdrop" type="button">Jeter arme</button><button class="tb" id="tstance" type="button">Accroupi</button><button class="tb" id="tprone" type="button">Ramper</button></div>
+  <div id="tbtns"><button class="tb" id="tr" type="button">Recharger</button><button class="tb" id="tw" type="button">Arme</button><button class="tb" id="tdrop" type="button">Jeter arme</button><button class="tb" id="tstance" type="button">Accroupi</button><button class="tb" id="tprone" type="button">Ramper</button><button class="tb" id="tvehicle" type="button">RENTRER</button></div>
 
   <div class="screen" id="menu">
     <div class="card">
@@ -2125,7 +2128,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   let ONLINE = false;
   const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', leaderboard: null };
   let dropPhase = null, dropTPS = false;
-  let MAPT = { th: null, pat: null, decor: [], sites: [] };
+  let MAPT = { th: null, pat: null, decor: [], sites: [], vehicles: [] };
+  let activeVehicle = null;
   let WEATHER = { kind: 'clear', label: 'Temps clair', x: 0, y: 0, strength: 0, rain: false, snow: false, storm: false, time: 0, cycleTime: 0, cycleIndex: 0, nextChange: 95, cycleSeed: 0 };
   function advanceWeatherCycle(dt) {
     if (!WEATHER) return;
@@ -2579,11 +2583,24 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     return out;
   }
+  function genVehicles(rg) {
+    const out = [], env = MAPT.th && MAPT.th.env;
+    const colors = env === 'snow' ? ['#65747b','#aeb9bd'] : env === 'desert' || env === 'ash' ? ['#8b6545','#514b42'] : env === 'jungle' || env === 'radioactive' ? ['#40533a','#6b7545'] : ['#48534d','#6b7779'];
+    for (let i = 0, tries = 0; i < 7 && tries < 180; tries++) {
+      const a = rg() * Math.PI * 2, d = 260 + rg() * Math.max(100, R0 - 380), x = MAP / 2 + Math.cos(a) * d, y = MAP / 2 + Math.sin(a) * d;
+      if (x < 100 || y < 100 || x > MAP - 100 || y > MAP - 100) continue;
+      if (blds.some(b => x > b.x - 105 && x < b.x + b.w + 105 && y > b.y - 105 && y < b.y + b.h + 105)) continue;
+      if (inObs(x, y, 76, 0) || out.some(v => Math.hypot(v.x-x,v.y-y)<230)) continue;
+      out.push({ id:'veh-'+i, x, y, a:rg()*6.283, speed:0, kind:rg()<.32?'truck':rg()<.58?'buggy':'jeep', color:colors[Math.floor(rg()*colors.length)], driver:false }); i++;
+    }
+    return out;
+  }
   function initGround() {
     const rg = mulberry(Math.floor(Math.random() * 1e9) + 1);
     // Chaque partie reçoit un biome aléatoire ; la graine du salon synchronise le tirage en ligne.
     const th = THEMES[Math.floor(rg() * THEMES.length)];
-    MAPT = { th, pat: buildGround(th, rg), decor: genDecor(th, rg), features: genThemeFeatures(th, rg), sites: [] };
+    MAPT = { th, pat: buildGround(th, rg), decor: genDecor(th, rg), features: genThemeFeatures(th, rg), sites: [], vehicles: [] };
+    MAPT.vehicles = genVehicles(rg); activeVehicle = null;
   }
   function addStrategicSites() {
     const th = MAPT.th;
@@ -2814,6 +2831,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           if (m === l) e.x = o.x - e.r; else if (m === r) e.x = o.x + o.w + e.r; else if (m === t) e.y = o.y - e.r; else e.y = o.y + o.h + e.r;
         }
       }
+    }
+    for (const v of (MAPT.vehicles || [])) {
+      if (e === P() && activeVehicle === v) continue;
+      const dx=e.x-v.x,dy=e.y-v.y,d=Math.hypot(dx,dy),min=e.r+(v.kind==='truck'?58:46);
+      if(d<min){const k=(min-d)/(d||1);e.x+=(dx/(d||1))*k;e.y+=(dy/(d||1))*k;}
     }
     // Aucun mur invisible autour des escaliers : le joueur peut longer leur bord.
   }
@@ -3406,6 +3428,20 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 
   // ---- entrées
   const KEYS = {}, MV = { up: false, down: false, left: false, right: false }, M = { x: 0, y: 0, down: false };
+  function nearestVehicle(maxDist) { const p=P(); let best=null,bd=maxDist||112; for(const v of (MAPT.vehicles||[])){const d=Math.hypot(v.x-p.x,v.y-p.y);if(d<bd&&(!v.driver||activeVehicle===v)){best=v;bd=d;}} return best; }
+  function toggleVehicle() {
+    const p=P(); if(!p||!p.alive||p.downed||G.over||G.state!=='play') return false;
+    if(activeVehicle){
+      const v=activeVehicle,side=v.a+Math.PI/2,exits=[{x:v.x+Math.cos(side)*78,y:v.y+Math.sin(side)*78},{x:v.x-Math.cos(side)*78,y:v.y-Math.sin(side)*78},{x:v.x-Math.cos(v.a)*88,y:v.y-Math.sin(v.a)*88}];
+      const spot=exits.find(q=>q.x>p.r&&q.y>p.r&&q.x<MAP-p.r&&q.y<MAP-p.r&&!inObs(q.x,q.y,p.r+4,p.lv)&&!blds.some(b=>q.x>b.x-p.r&&q.x<b.x+b.w+p.r&&q.y>b.y-p.r&&q.y<b.y+b.h+p.r));
+      if(!spot){toast('Impossible de sortir ici');return true;}
+      v.driver=false;v.speed=0;p.x=spot.x;p.y=spot.y;p.a=v.a;activeVehicle=null;toast('Véhicule quitté');
+    }else{
+      const v=nearestVehicle(112);if(!v)return false;v.driver=true;v.speed=0;activeVehicle=v;p.x=v.x;p.y=v.y;p.a=v.a;p.stance='stand';toast('Véhicule pris en main');
+    }
+    const b=$('tvehicle');if(b){b.textContent=activeVehicle?'SORTIR':'RENTRER';b.classList.toggle('driving',!!activeVehicle);}
+    return true;
+  }
   let tabHoldTimer = 0, tabHoldFired = false;
   const clearKeys = () => { for (const k in KEYS) KEYS[k] = false; MV.up = MV.down = MV.left = MV.right = false; clearTimeout(tabHoldTimer); tabHoldFired = false; };
   // quand on écrit dans un champ (pseudo, mot de passe, code de salon), Z Q S D servent à taper
@@ -3439,7 +3475,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if (G.state !== 'play' || G.over) return;
     if (keyMatches(e,SETTINGS.keybinds.reload)) reload(P());
     if (keyMatches(e,SETTINGS.keybinds.knife)) knife();
-    if (keyMatches(e,SETTINGS.keybinds.interact)) { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); }
+    if (keyMatches(e,SETTINGS.keybinds.interact) && !e.repeat) { if (!toggleVehicle()) { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); } }
     if (keyMatches(e,SETTINGS.keybinds.drop)) { e.preventDefault(); dropWeapon(P()); }
     for(let slot=1;slot<=6;slot++)if(keyMatches(e,SETTINGS.keybinds['weapon'+slot])){const k=ownedWeaponIds(P())[slot-1];if(k)switchTo(P(),k);break;}
   });
@@ -3509,6 +3545,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   $('tr').addEventListener('click', () => { if (G.state === 'play' && !G.over) reload(P()); });
   $('tw').addEventListener('click', () => { if (G.state === 'play' && !G.over) cycleW(1); });
   $('tdrop').addEventListener('click', () => { if (G.state === 'play' && !G.over) dropWeapon(P()); });
+  $('tvehicle').addEventListener('click', () => { if (G.state === 'play' && !G.over) toggleVehicle(); });
   $('tk').addEventListener('click', knife);
   $('tc').addEventListener('click', openNear);
   
@@ -3610,6 +3647,14 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if (MV.right) mx += 1;
       let l = Math.hypot(mx, my) || 1, stance = p.stance || 'stand', sp = p.downed ? 58 : stance === 'prone' ? 62 : stance === 'crouch' ? 128 : ((KEYS.ShiftLeft || KEYS.ShiftRight) ? 300 : 215);
       if (T.move) { mx = T.move.dx; my = T.move.dy; const m = Math.hypot(mx, my); l = 1; sp = stance === 'prone' ? 62 : stance === 'crouch' ? 128 : (m > 1.7 ? 300 : 215); if (m > 1) { mx /= m; my /= m; } if (m < .1) { mx = 0; my = 0; } }
+      if(activeVehicle){
+        const v=activeVehicle,steer=mx,throttle=-my;v.speed+=throttle*420*dt;v.speed*=Math.pow(.985,dt*60);v.speed=clamp(v.speed,-145,390);
+        if(Math.abs(v.speed)>5)v.a+=steer*(v.speed>=0?1:-1)*1.65*dt*Math.min(1,Math.abs(v.speed)/95);
+        const pad=v.kind==='truck'?58:46,nx=clamp(v.x+Math.cos(v.a)*v.speed*dt,55,MAP-55),ny=clamp(v.y+Math.sin(v.a)*v.speed*dt,55,MAP-55);
+        const blocked=inObs(nx,ny,pad,0)||blds.some(b=>nx>b.x-pad&&nx<b.x+b.w+pad&&ny>b.y-pad&&ny<b.y+b.h+pad);
+        if(!blocked){v.x=nx;v.y=ny;}else v.speed=0;p.x=v.x;p.y=v.y;p.a=v.a;p.sprint=false;p.noisy=Math.abs(v.speed)>35;
+        const vb=$('tvehicle');if(vb){vb.textContent='SORTIR';vb.classList.add('driving');}
+      } else {
       if (window.ZM3D && ZM3D.on) { const fw = -my, rt = mx, ca = Math.cos(p.a), sa = Math.sin(p.a); mx = fw * ca - rt * sa; my = fw * sa + rt * ca; }
       const wantSprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0);
       if (p.exh && p.st > 25) p.exh = false;
@@ -3619,9 +3664,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const stairFromX = p.x, stairFromY = p.y;
       p.x += mx / l * sp * dt; p.y += my / l * sp * dt;
       useStairs(p, stairFromX, stairFromY); collide(p); p.sprint = false;
-      if (is3() && touchMode && !p.downed && T.fire) fire(p);
-      if (!p.downed && T.aim) { const m = Math.hypot(T.aim.dx, T.aim.dy); if (m > .15) { if (window.ZM3D && ZM3D.on) p.a += T.aim.dx * 3.2 * dt; else p.a = Math.atan2(T.aim.dy, T.aim.dx); } if (window.ZM3D && ZM3D.on ? T.aim.dy < -.4 : m > .4) fire(p); }
-      else if (!touchMode && !p.downed) { if (!(window.ZM3D && ZM3D.on)) p.a = Math.atan2(M.y - H / 2, M.x - W / 2);
+      }
+      if (is3() && touchMode && !activeVehicle && !p.downed && T.fire) fire(p);
+      if (!activeVehicle && !p.downed && T.aim) { const m = Math.hypot(T.aim.dx, T.aim.dy); if (m > .15) { if (window.ZM3D && ZM3D.on) p.a += T.aim.dx * 3.2 * dt; else p.a = Math.atan2(T.aim.dy, T.aim.dx); } if (window.ZM3D && ZM3D.on ? T.aim.dy < -.4 : m > .4) fire(p); }
+      else if (!activeVehicle && !touchMode && !p.downed) { if (!(window.ZM3D && ZM3D.on)) p.a = Math.atan2(M.y - H / 2, M.x - W / 2);
       if (M.down) fire(p); }
       for (let i = loot.length - 1; i >= 0; i--) {
         const l2 = loot[i];
@@ -5943,6 +5989,18 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       else if (d.t === 'plate') { rbox(d.x,0,d.y,q*1.5,q*.25,q*.9,d.a,col('#343e43')); rbox(d.x,q*.25,d.y,q*1.4,q*.18,q*.8,d.a,col('#77858b')); }
       else if (d.t === 'crate') { rbox(d.x,0,d.y,q,q*1.1,q,d.a,col('#78603c')); rbox(d.x,q*1.1,d.y,q*.92,q*.12,q*.92,d.a,col('#b18b52')); }
       else if (d.t === 'barrel') { rbox(d.x,0,d.y,q*.62,q*1.55,q*.62,d.a,col('#6d5940')); rbox(d.x,q*.25,d.y,q*.67,q*.12,q*.67,d.a,col('#a28a62')); rbox(d.x,q*1.25,d.y,q*.67,q*.12,q*.67,d.a,col('#a28a62')); }
+    }
+    // Véhicules 3D pilotables : châssis, cabine vitrée, roues et détails.
+    if (MAPT && MAPT.vehicles) for (const v of MAPT.vehicles) {
+      if (!inR(v.x,v.y) && v!==activeVehicle) continue;
+      const truck=v.kind==='truck',buggy=v.kind==='buggy',len=truck?76:buggy?48:60,wid=truck?30:buggy?25:28,h=truck?27:21;
+      const body=col(v.color||'#48534d'),dark=col('#171d20'),rubber=col('#101416'),glass=col('#54727c',1.25),trim=col('#a6a99a',.9);
+      rbox(v.x,5,v.y,len,h,wid,v.a,body);
+      rbox(v.x-Math.cos(v.a)*(truck?7:4),h+5,v.y-Math.sin(v.a)*(truck?7:4),truck?27:21,truck?31:27,wid*.78,v.a,truck?body:dark);
+      rbox(v.x+Math.cos(v.a)*(truck?24:12),h+4,v.y+Math.sin(v.a)*(truck?24:12),truck?18:13,truck?19:16,wid*.72,v.a,glass);
+      if(truck)rbox(v.x-Math.cos(v.a)*25,h+7,v.y-Math.sin(v.a)*25,22,18,wid*.82,v.a,col('#59645c'));
+      for(const side of [-1,1])for(const fore of [-1,1]){const wx=v.x+Math.cos(v.a)*fore*(truck?25:18)-Math.sin(v.a)*side*(wid*.72),wy=v.y+Math.sin(v.a)*fore*(truck?25:18)+Math.cos(v.a)*side*(wid*.72);rbox(wx,2,wy,truck?9:7,14,truck?6:5,v.a,rubber);rbox(wx,8,wy,truck?5:4,6,truck?6:5,v.a,trim);}
+      rbox(v.x+Math.cos(v.a)*(len*.48),8,v.y+Math.sin(v.a)*(len*.48),3,6,wid*.45,v.a,col('#d8b46b',1.4));
     }
     // Volumes architecturaux propres au biome, rendus dans le monde WebGL 3D.
     if (MAPT && MAPT.features) for (const f of MAPT.features) {
