@@ -2530,7 +2530,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     { n: 'Bunker souterrain', base: '#191d22', a: '#2a3038', b: '#101317', speck: '#65717a', tuft: '#65717a', env: 'bunker', decor: ['plate', 'crate', 'rock', 'toxic'], site: 'bunker' }
   ];
   // Relief procédural déterministe : chaque biome possède une topographie propre.
-  function terrainHeight(x, y) {
+  function rawTerrainHeight(x, y) {
     const th = MAPT && MAPT.th, env = th && th.env || 'ash', seed = MAPT && MAPT.terrainSeed || 1;
     const phase = (seed % 997) * .00631, phase2 = (Math.floor(seed / 997) % 991) * .00637;
     const profiles = {
@@ -2549,15 +2549,15 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     // Zone de départ plane et abords des constructions conservés pour éviter les bâtiments enterrés.
     const center = Math.hypot(x-MAP/2,y-MAP/2), spawnBlend = Math.max(0,Math.min(1,(center-300)/260));
     h *= spawnBlend;
-    if (typeof blds!=='undefined') for (const b of blds) {
-      const dx=Math.max(b.x-x,0,x-(b.x+b.w)),dy=Math.max(b.y-y,0,y-(b.y+b.h)),d=Math.hypot(dx,dy);
-      if(d<145) h *= Math.max(0,Math.min(1,(d-24)/121));
-    }
-    if (typeof obs!=='undefined') for (const o of obs) {
-      const dx=Math.max(o.x-x,0,x-(o.x+o.w)),dy=Math.max(o.y-y,0,y-(o.y+o.h)),d=Math.hypot(dx,dy);
-      if(d<76) h *= Math.max(0,Math.min(1,(d-12)/64));
-    }
     return h;
+  }
+  function terrainHeight(x,y) {
+    const grid=MAPT&&MAPT.terrainGrid, cells=48;
+    if(!grid) return rawTerrainHeight(x,y);
+    const gx=Math.max(0,Math.min(cells,x/MAP*cells)),gy=Math.max(0,Math.min(cells,y/MAP*cells));
+    const ix=Math.min(cells-1,Math.floor(gx)),iy=Math.min(cells-1,Math.floor(gy)),fx=gx-ix,fy=gy-iy;
+    const a=grid[iy*(cells+1)+ix],b=grid[iy*(cells+1)+ix+1],c=grid[(iy+1)*(cells+1)+ix],d=grid[(iy+1)*(cells+1)+ix+1];
+    return (a+(b-a)*fx)*(1-fy)+(c+(d-c)*fx)*fy;
   }
   function terrainGrade(x,y) {
     const d=42, hx=terrainHeight(x+d,y)-terrainHeight(x-d,y), hy=terrainHeight(x,y+d)-terrainHeight(x,y-d);
@@ -2634,6 +2634,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     // Chaque partie reçoit un biome aléatoire ; la graine du salon synchronise le tirage en ligne.
     const th = THEMES[Math.floor(rg() * THEMES.length)];
     MAPT = { th, terrainSeed: Math.floor(rg()*1e9)+1, pat: buildGround(th, rg), decor: genDecor(th, rg), features: genThemeFeatures(th, rg), sites: [], vehicles: [] };
+    { const cells=48, grid=new Float32Array((cells+1)*(cells+1)); for(let iy=0;iy<=cells;iy++) for(let ix=0;ix<=cells;ix++) grid[iy*(cells+1)+ix]=rawTerrainHeight(ix/cells*MAP,iy/cells*MAP); MAPT.terrainGrid=grid; }
     MAPT.vehicles = genVehicles(rg); activeVehicle = null;
   }
   function addStrategicSites() {
