@@ -4993,6 +4993,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     s.on('ranked-info', q => { NET.rank = q; renderNet(); });
     s.on('ranked-error', q => { NET.err = q && q.message || 'Mode classé indisponible.'; renderNet(); });
     s.on('party-error', q => { NET.err = q && q.message || 'Action du salon impossible.'; renderNet(); });
+    s.on('mm-error', q => { NET.err = q && q.message || 'Recherche de partie indisponible.'; NET.mm = null; renderNet(); });
     s.on('ranked-result', q => { const mine = q && Array.isArray(q.results) && q.results.find(x => x.id === NET.id); if (mine) toast('Classement : ' + (mine.delta > 0 ? '+' : '') + mine.delta + ' · ' + mine.rating + ' points · ' + mine.division); });
     s.on('ranked-leaderboard', q => { NET.leaderboard = q; renderNet(); });
     s.on('mm', m => { NET.mm = m; renderNet(); });
