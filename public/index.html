@@ -5053,7 +5053,7 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   function drawDrop3D(){
     const c=$('dropScene');if(!c||!dropPhase)return;
     const plane=dropPhase.stage==='plane',chute=dropPhase.stage==='parachute';
-    c.hidden=!(plane||chute);if(!plane&&!chute)return;
+    c.hidden=!!(window.ZM3D&&ZM3D.on)||!(plane||chute);if((window.ZM3D&&ZM3D.on)||(!plane&&!chute))return;
     const r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,r.width),h=Math.max(1,r.height);
     if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
     const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
@@ -5144,14 +5144,18 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   }
   function startDrop(){
     if(!dropPhase||dropPhase.stage!=='plane')return;const p=P(),d=dropPhase;
+    if(!d.exitReady){
+      if(d.exitT==null){d.exitT=0;d.exitWalk=0;$('dropJump').disabled=true;$('dropJump').textContent='EN ROUTE';$('dropStatus').textContent='LE SOLDAT SE DIRIGE VERS LA PORTE';$('dropHint').textContent='Déplacement vers la sortie…';}
+      return;
+    }
     const hd=d.heading??p.a,rx=-Math.sin(hd),ry=Math.cos(hd);
     d.hx=p.x;d.hy=p.y;
-    p.x=clamp(d.hx+rx*20,45,MAP-45);p.y=clamp(d.hy+ry*20,45,MAP-45);   // sortie par la porte latérale droite
+    p.x=clamp(d.hx+rx*18,45,MAP-45);p.y=clamp(d.hy+ry*18,45,MAP-45);
     d.stage='fall';d.fallTime=0;d.altitude=DROP_ALTITUDE;d.maxAltitude=DROP_ALTITUDE;d.heading=hd;
-    d.vx=d.hvx+rx*70;d.vy=d.hvy+ry*70;d.vz=-45;d.elapsed=0;d.jumpT=0;d.open=0;d.shock=0;d.bank=0;
+    d.vx=d.hvx+rx*95;d.vy=d.hvy+ry*95;d.vz=-45;d.elapsed=0;d.jumpT=0;d.open=0;d.shock=0;d.bank=0;
     document.body.classList.remove('drop-plane-active');$('dropScene').hidden=true;$('dropPad').hidden=false;
     if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.05;
-    $('dropJump').textContent='OUVRIR';$('dropStatus').textContent='CHUTE LIBRE · AVANCE POUR PLONGER, RECULE POUR RALENTIR';$('dropHint').textContent='Avance = plongeon (plus rapide), recule = chute à plat. Glisse à droite pour regarder autour. Espace : ouvrir le parachute (ouvre avant 480 m). V : vue extérieure.';
+    $('dropJump').textContent='OUVRIR';$('dropJump').disabled=false;$('dropStatus').textContent='SAUT · CHUTE LIBRE';$('dropHint').textContent='Avance = plongeon (plus rapide), recule = chute à plat. Glisse à droite pour regarder autour. Espace : ouvrir le parachute (ouvre avant 480 m). V : vue extérieure.';
     p.a=hd;
   }
   function deployDropChute(){
@@ -5187,7 +5191,12 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   function updateDrop(dt){
     const d=dropPhase;if(!d)return;const p=P();
     if(d.stage==='plane'){
-      d.elapsed+=dt;const q=Math.min(1,d.elapsed/d.planeDuration);p.x=d.planeStartX+(d.planeEndX-d.planeStartX)*q;p.y=d.planeStartY+(d.planeEndY-d.planeStartY)*q;p.a=d.heading;
+      d.elapsed+=dt;const q=Math.min(1,d.elapsed/d.planeDuration),bx=d.planeStartX+(d.planeEndX-d.planeStartX)*q,by=d.planeStartY+(d.planeEndY-d.planeStartY)*q;
+      d.cabinX=bx;d.cabinY=by;p.x=bx;p.y=by;p.a=d.heading;
+      if(d.exitT!=null){
+        d.exitT+=dt;const walk=Math.min(1,d.exitT/2.8),smooth=walk*walk*(3-2*walk);d.exitWalk=smooth;
+        if(d.exitT>=2.8&&!d.exitReady){const rx=-Math.sin(d.heading),ry=Math.cos(d.heading);p.x=clamp(bx+Math.cos(d.heading)*72+rx*92,45,MAP-45);p.y=clamp(by+Math.sin(d.heading)*72+ry*92,45,MAP-45);d.exitReady=true;startDrop();return;}
+      }
       $('dropAltitude').textContent=DROP_ALTITUDE.toLocaleString('fr-FR')+' m';$('dropAltitudeFill').style.height='100%';
     }else{
       d.elapsed+=dt;d.fallTime+=dt;d.jumpT=(d.jumpT||0)+dt;d.hx+=d.hvx*dt;d.hy+=d.hvy*dt;
@@ -5626,8 +5635,12 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     const stanceEyeTarget = p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46;
     p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 9) : 46;
     const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + dropHeight; CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
-    const fov = ((1.3 + (fovFor(wid, wt) - 1.3) * adsV) + (dp3 && dp3.stage === 'fall' ? Math.min(.28, Math.max(0, dp3.vz) / 1200) : 0)) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale)), pit = dropPhase && dropPhase.stage !== 'plane' ? (api.pitch || 0) : api.pitch || 0, cp = Math.cos(pit), sp2 = Math.sin(pit);
+    const fov = ((1.3 + (fovFor(wid, wt) - 1.3) * adsV) + (dp3 && dp3.stage === 'fall' ? Math.min(.28, Math.max(0, dp3.vz) / 1200) : 0)) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale)), pit = dropPhase && dropPhase.stage === 'plane' ? .025 : (dropPhase && dropPhase.stage !== 'plane' ? (api.pitch || 0) : api.pitch || 0), cp = Math.cos(pit), sp2 = Math.sin(pit);
     let ex = p.x, ez = p.y, eyy = ey;
+    if(dropPhase&&dropPhase.stage==='plane'){
+      const hd=dropPhase.heading,fx=Math.cos(hd),fz=Math.sin(hd);
+      ex=(dropPhase.cabinX??p.x)-fx*245;ez=(dropPhase.cabinY??p.y)-fz*245;eyy=dropHeight+112;
+    }
     let rollA = 0;
     if (dp3 && !tps) {
       const tt = now / 1000, shk = dp3.stage === 'fall' ? Math.min(1.6, Math.max(0, dp3.vz) / 200) : (dp3.shock || 0) * 3.5;
@@ -6055,6 +6068,45 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
     }
     YO = 0;
 
+    // Séquence d'embarquement : cabine d'hélicoptère et soldat entièrement modélisés en 3D.
+    if(dropPhase&&dropPhase.stage==='plane'){
+      const d=dropPhase,hd=d.heading,fx=Math.cos(hd),fz=Math.sin(hd),rx=-fz,rz=fx,cx=d.cabinX??p.x,cz=d.cabinY??p.y;
+      const at=(along,side)=>({x:cx+fx*along+rx*side,z:cz+fz*along+rz*side});
+      const walk=d.exitWalk||0,px=-112+walk*165,pz=walk*91,person=at(px,pz),face=hd+Math.PI/2,step=Math.sin(now/115)*walk;
+      YO=dropHeight;
+      const metal=col('#303a40',1.05),edge=col('#77848a',1.15),floor=col('#1a242a'),seat=col('#30383b'),olive=col('#4b5a4a'),dark=col('#20282b'),skinTone=col('#b99478'),glass=col('#536b73',.9);
+      // Plancher antidérapant, longerons et plafond partiel.
+      rbox(cx,0,cz,258,7,132,hd,floor);rbox(cx,7,cz,252,9,3,hd,edge);
+      for(let j=-3;j<=3;j++)rbox(cx+j*68,9,cz,1,10,122,hd,col('#59656a',.75));
+      rbox(cx,214,cz-128,258,220,5,hd,metal);rbox(cx,214,cz-128,258,222,2,hd,edge);
+      // Cloison arrière et nez de cabine.
+      {const a0=at(-255,0),a1=at(255,0);rbox(a0.x,0,a0.z,5,218,132,hd,metal);rbox(a1.x,0,a1.z,5,218,132,hd,metal);}
+      // Paroi gauche continue, paroi droite avec grande porte latérale ouverte.
+      {const l=at(0,-128),r1=at(-165,128),r2=at(220,128);rbox(l.x,0,l.z,258,218,5,hd,metal);rbox(r1.x,0,r1.z,91,218,5,hd,metal);rbox(r2.x,0,r2.z,38,218,5,hd,metal);}
+      // Cadre épais de la porte ouverte et marche extérieure.
+      for(const along of [-72,146]){const q=at(along,128);rbox(q.x,0,q.z,5,218,7,hd,edge);}
+      const sill=at(38,128);rbox(sill.x,3,sill.z,112,8,7,hd,col('#b39a62',1.2));
+      // Banquette, harnais, poignées et instruments.
+      const bench=at(-92,-83);rbox(bench.x,34,bench.z,88,37,29,hd,seat);rbox(bench.x,70,bench.z-23,88,139,7,hd,metal);
+      for(const k of [-48,0,48]){const q=at(-92+k,-112);rbox(q.x,72,q.z,2,120,2,hd,edge);}
+      const panel=at(195,-55);rbox(panel.x,48,panel.z,42,82,5,hd,dark);rbox(panel.x,116,panel.z,28,2,2,hd,col('#c2a15b',1.25));
+      // Fenêtres latérales teintées et hublots de cockpit.
+      for(const along of [-175,-65,45,180]){const q=at(along,-126);rbox(q.x,133,q.z,35,62,2,hd,glass);rbox(q.x,133,q.z,37,3,4,hd,edge);}
+      // Silhouette 3D articulée : marche, balancement des bras et progression vers la porte.
+      rbox(person.x,0,person.z,7,4,8,face,dark);
+      rbox(person.x+Math.cos(face)*-5,3,person.z+Math.sin(face)*-5,4,28,4,face,olive);
+      rbox(person.x+Math.cos(face)*5,3,person.z+Math.sin(face)*5,4,28,4,face,olive);
+      rbox(person.x,29,person.z,13,70,8,face,olive);rbox(person.x,66,person.z,14,24,9,face,dark);
+      rbox(person.x,86,person.z,9,105,9,face,skinTone);rbox(person.x,96,person.z,10,112,10,face,dark);
+      rbox(person.x+Math.cos(face+1.5708)*12,35,person.z+Math.sin(face+1.5708)*12,4,66,4,face,olive);
+      rbox(person.x+Math.cos(face-1.5708)*12,35,person.z+Math.sin(face-1.5708)*12,4,66,4,face,olive);
+      rbox(person.x-Math.cos(face)*10,12+step*4,person.z-Math.sin(face)*10,4,28,4,face,olive);
+      rbox(person.x+Math.cos(face)*10,12-step*4,person.z+Math.sin(face)*10,4,28,4,face,olive);
+      // Sac et détails de l'équipement.
+      rbox(person.x-Math.cos(face)*8,34,person.z-Math.sin(face)*8,9,52,5,face,col('#303d36'));
+      rbox(person.x,28,person.z,14,4,10,face,col('#a58a55',1.1));
+      YO=0;
+    }
     YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? 5e-9 : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, ins ? .78 : 1);
     gl.uniform1f(uG, 1); gl.uniform1f(uTm, (now / 1000) % 600); gl.uniform3f(uZc, zone ? zone.cx : 0, zone ? zone.cy : 0, zone ? zone.r : 1e9);
     gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
