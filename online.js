@@ -398,6 +398,8 @@ module.exports = function attachOnline(io, opts = {}) {
       const party = parties.get(code);
       if (!party) return reply({ ok: false, error: "Salon expiré." });
       qRemove(socket); if (socket.data.party && socket.data.party !== code) leaveParty(socket);
+      // Une reprise ne doit pas contourner la limite appliquée lors d’une invitation normale.
+      if (!party.members.includes(socket) && party.members.length >= MAXP) return reply({ ok: false, error: "Salon complet." });
       if (!party.members.includes(socket)) { if (socket.data.cid === party.hostCid) party.members.unshift(socket); else party.members.push(socket); }
       if (socket.data.cid === party.hostCid && party.expire) { clearTimeout(party.expire); party.expire = null; }
       socket.data.party = code;
