@@ -4345,13 +4345,13 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         <div class="duel-marks" aria-label="Résultats des cinq manches">${marks}</div>
         <p style="color:#aaa">${finished ? (wonSeries ? 'SÉRIE GAGNÉE : 3 manches remportées !' : 'SÉRIE PERDUE : 3 manches perdues.') : 'Premier à 3 victoires · 5 manches maximum'}</p>
         <div class="modes">${finished
-          ? '<button id="duReplay" type="button">Rejouer</button><button id="duQuit" class="sec" type="button">Quitter</button>'
-          : '<button id="duNext" type="button">Manche suivante</button><button id="duReplay" class="sec" type="button">Rejouer la série</button><button id="duQuit" class="sec" type="button">Quitter</button>'}</div>`;
+          ? '<button data-duel-action="replay" type="button">Rejouer</button><button data-duel-action="quit" class="sec" type="button">Quitter</button>'
+          : '<button data-duel-action="next" type="button">Manche suivante</button><button data-duel-action="replay" class="sec" type="button">Rejouer la série</button><button data-duel-action="quit" class="sec" type="button">Quitter</button>'}</div>`;
       playEndCinematic(finished ? wonSeries : G.win, finished ? null : roundNumber);
-      $('duReplay').addEventListener('click', () => { duelSeries = null; const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); $('over').hidden = true; start(); });
-      $('duQuit').addEventListener('click', () => { duelSeries = null; const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); showLobby(); });
+      $('over').querySelector('[data-duel-action="replay"]').addEventListener('click', () => { duelSeries = null; const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); $('over').hidden = true; start(); });
+      $('over').querySelector('[data-duel-action="quit"]').addEventListener('click', () => { duelSeries = null; const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); showLobby(); });
       if (!finished) {
-        $('duNext').addEventListener('click', () => {
+        $('over').querySelector('[data-duel-action="next"]').addEventListener('click', () => {
           const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove();
           $('over').hidden = true;
           showDuelRoundIntro(() => { init(); G.state = 'play'; cv.focus(); });
@@ -4992,6 +4992,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     s.on('pop', q => { NET.pop = q.n; renderNet(); });
     s.on('ranked-info', q => { NET.rank = q; renderNet(); });
     s.on('ranked-error', q => { NET.err = q && q.message || 'Mode classé indisponible.'; renderNet(); });
+    s.on('party-error', q => { NET.err = q && q.message || 'Action du salon impossible.'; renderNet(); });
     s.on('ranked-result', q => { const mine = q && Array.isArray(q.results) && q.results.find(x => x.id === NET.id); if (mine) toast('Classement : ' + (mine.delta > 0 ? '+' : '') + mine.delta + ' · ' + mine.rating + ' points · ' + mine.division); });
     s.on('ranked-leaderboard', q => { NET.leaderboard = q; renderNet(); });
     s.on('mm', m => { NET.mm = m; renderNet(); });
