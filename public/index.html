@@ -6098,9 +6098,30 @@ body.touch .drop-pad{display:grid}
       const walk=d.exitWalk||0,px=-112+walk*165,pz=walk*91,person=at(px,pz),face=hd+Math.PI/2,step=Math.sin(now/115)*walk;
       YO=dropHeight;
       const metal=col('#303a40',1.05),edge=col('#77848a',1.15),floor=col('#1a242a'),seat=col('#30383b'),olive=col('#4b5a4a'),dark=col('#20282b'),skinTone=col('#b99478'),glass=col('#536b73',.9);
+      // Structure extérieure de l'hélicoptère : fuselage, cockpit, poutre de queue,
+      // patins et rotor animé. Le toit reste ouvert pour garder la cinématique lisible.
+      rbox(cx-12,112,cz,300,116,142,hd,col('#263239',1.1));
+      rbox(cx+151,116,cz,104,86,118,hd,col('#35464b',1.12));
+      rbox(cx+197,128,cz,62,54,104,hd,glass);
+      rbox(cx-210,105,cz,250,42,30,hd,col('#39464a',1.05));
+      rbox(cx-331,108,cz,36,100,14,hd,metal);
+      rbox(cx-331,160,cz,5,5,90,hd,edge);
+      rbox(cx-333,160,cz,5,5,90,hd,edge);
+      rbox(cx,174,cz,18,42,18,hd,metal);
+      const rotorA=now*.018;
+      rbox(cx,198,cz,188,201,12,rotorA,skid);
+      rbox(cx,198,cz,188,201,12,rotorA+1.5708,skid);
+      rbox(cx-335,143,cz,72,145,5,hd,metal);
+      rbox(cx-335,143,cz,5,145,54,hd,edge);
       // Plancher antidérapant, longerons et plafond partiel.
       rbox(cx,0,cz,258,7,132,hd,floor);rbox(cx,7,cz,252,9,3,hd,edge);
       for(let j=-3;j<=3;j++)rbox(cx+j*68,9,cz,1,10,122,hd,col('#59656a',.75));
+      // Arceaux supérieurs et éclairage intérieur, sans fermer le champ de caméra.
+      for(const side of [-1,1]){
+        const q=at(-116,side*124),q2=at(118,side*124);
+        rbox(q.x,202,q.z,5,210,5,hd,edge);rbox(q2.x,202,q2.z,5,210,5,hd,edge);
+        rbox((q.x+q2.x)/2,207,(q.z+q2.z)/2,230,4,4,hd,col('#d4bd83',1.3));
+      }
       rbox(cx,214,cz-128,258,220,5,hd,metal);rbox(cx,214,cz-128,258,222,2,hd,edge);
       // Cloison arrière et nez de cabine.
       {const a0=at(-255,0),a1=at(255,0);rbox(a0.x,0,a0.z,5,218,132,hd,metal);rbox(a1.x,0,a1.z,5,218,132,hd,metal);}
@@ -6115,16 +6136,25 @@ body.touch .drop-pad{display:grid}
       const panel=at(195,-55);rbox(panel.x,48,panel.z,42,82,5,hd,dark);rbox(panel.x,116,panel.z,28,2,2,hd,col('#c2a15b',1.25));
       // Fenêtres latérales teintées et hublots de cockpit.
       for(const along of [-175,-65,45,180]){const q=at(along,-126);rbox(q.x,133,q.z,35,62,2,hd,glass);rbox(q.x,133,q.z,37,3,4,hd,edge);}
-      // Silhouette 3D articulée : marche, balancement des bras et progression vers la porte.
-      rbox(person.x,0,person.z,7,4,8,face,dark);
-      rbox(person.x+Math.cos(face)*-5,3,person.z+Math.sin(face)*-5,4,28,4,face,olive);
-      rbox(person.x+Math.cos(face)*5,3,person.z+Math.sin(face)*5,4,28,4,face,olive);
-      rbox(person.x,29,person.z,13,70,8,face,olive);rbox(person.x,66,person.z,14,24,9,face,dark);
-      rbox(person.x,86,person.z,9,105,9,face,skinTone);rbox(person.x,96,person.z,10,112,10,face,dark);
-      rbox(person.x+Math.cos(face+1.5708)*12,35,person.z+Math.sin(face+1.5708)*12,4,66,4,face,olive);
-      rbox(person.x+Math.cos(face-1.5708)*12,35,person.z+Math.sin(face-1.5708)*12,4,66,4,face,olive);
-      rbox(person.x-Math.cos(face)*10,12+step*4,person.z-Math.sin(face)*10,4,28,4,face,olive);
-      rbox(person.x+Math.cos(face)*10,12-step*4,person.z+Math.sin(face)*10,4,28,4,face,olive);
+      // Soldat 3D détaillé et animé : casque, gilet, sac, bras et jambes articulés.
+      const bobWalk=Math.abs(Math.sin(now/115))*walk*3,armSwing=Math.sin(now/115)*walk*13;
+      rbox(person.x,0,person.z,12,5,12,face,dark);
+      rbox(person.x,15+bobWalk,person.z,12,29,12,face,olive);
+      rbox(person.x,35+bobWalk,person.z,19,43,13,face,olive);
+      rbox(person.x,44+bobWalk,person.z,20,19,14,face,dark);
+      rbox(person.x,52+bobWalk,person.z,17,12,14,face,col('#69745d'));
+      rbox(person.x,64+bobWalk,person.z,13,13,13,face,skinTone);
+      rbox(person.x,72+bobWalk,person.z,15,7,15,face,dark);
+      rbox(person.x-Math.cos(face)*11,36,person.z-Math.sin(face)*11,10,40,9,face,col('#303d36'));
+      rbox(person.x-Math.cos(face)*14,68,person.z-Math.sin(face)*14,15,4,14,face,col('#a58a55',1.1));
+      for(const sd of [-1,1]){
+        const armX=person.x+Math.cos(face+sd*1.5708)*13,armZ=person.z+Math.sin(face+sd*1.5708)*13;
+        rbox(armX,35+bobWalk+armSwing*sd*.18,armZ,7,32,8,face,olive);
+        rbox(armX+Math.cos(face)*4,18+bobWalk+armSwing*sd*.3,armZ+Math.sin(face)*4,7,9,7,face,dark);
+        const legX=person.x+Math.cos(face+sd*1.5708)*6,legZ=person.z+Math.sin(face+sd*1.5708)*6;
+        rbox(legX,10+bobWalk+step*sd*5,legZ,8,22,9,face,olive);
+        rbox(legX+Math.cos(face)*5,3,legZ+Math.sin(face)*5,12,6,9,face,dark);
+      }
       // Sac et détails de l'équipement.
       rbox(person.x-Math.cos(face)*8,34,person.z-Math.sin(face)*8,9,52,5,face,col('#303d36'));
       rbox(person.x,28,person.z,14,4,10,face,col('#a58a55',1.1));
