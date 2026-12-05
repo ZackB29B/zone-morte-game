@@ -2272,27 +2272,29 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   function stairZ(e) {
     const b = e.lv ? blds[e.bi] : blds.find(bb => bb.st && insideB(e, bb));
     if (!b) return 0;
-    const on = (s, base) => s && e.x > s.x && e.x < s.x + s.w && e.y > s.y && e.y < s.y + s.h ? base + (e.x - s.x) / s.w * 94 : null;
+    const on = (s, base) => s && e.x >= s.x - 3 && e.x <= s.x + s.w + 3 && e.y >= s.y - 5 && e.y <= s.y + s.h + 5 ? base + clamp((e.x - s.x) / s.w, 0, 1) * 94 : null;
     const z1 = e.lv <= 1 ? on(b.st, 0) : null; if (z1 !== null) return z1;
     const z2 = e.lv >= 1 ? on(b.st2, 94) : null; if (z2 !== null) return e.lv === 2 ? 188 : z2;
     return e.lv === 2 ? 188 : e.lv === 1 ? 94 : 0;
   }
   function useStairs(e) {
     const b = e.lv ? blds[e.bi] : blds.find(bb => bb.st && insideB(e, bb));
-    if (!b) return;
-    const on = s => s && e.x > s.x && e.x < s.x + s.w && e.y > s.y && e.y < s.y + s.h;
+    if (!b || !b.st) return;
+    // Tolérance élargie : le joueur ne doit pas viser un pixel précis pour changer d'étage.
+    const on = s => s && e.x >= s.x - 5 && e.x <= s.x + s.w + 5 && e.y >= s.y - 7 && e.y <= s.y + s.h + 7;
+    const bi = blds.indexOf(b);
     if (e.lv === 0 && on(b.st)) {
       const u = (e.x - b.st.x) / b.st.w;
-      if (u > .96) { e.lv = 1; e.bi = blds.indexOf(b); e.x = b.st.x + b.st.w * .08; toast('Premier étage'); }
+      if (u >= .86) { e.lv = 1; e.bi = bi; e.x = b.st.x + b.st.w * .14; }
     } else if (e.lv === 1 && on(b.st)) {
       const u = (e.x - b.st.x) / b.st.w;
-      if (u < .04) { e.lv = 0; e.bi = -1; e.x = b.st.x + b.st.w * .92; toast('Rez-de-chaussée'); }
+      if (u <= .14) { e.lv = 0; e.bi = -1; e.x = b.st.x + b.st.w * .86; }
     } else if (e.lv === 1 && on(b.st2)) {
       const u = (e.x - b.st2.x) / b.st2.w;
-      if (u > .96) { e.lv = 2; e.bi = blds.indexOf(b); e.x = b.st2.x + b.st2.w * .08; toast('Toit du bâtiment'); }
+      if (u >= .86) { e.lv = 2; e.bi = bi; e.x = b.st2.x + b.st2.w * .14; }
     } else if (e.lv === 2 && on(b.st2)) {
       const u = (e.x - b.st2.x) / b.st2.w;
-      if (u < .04) { e.lv = 1; e.bi = blds.indexOf(b); e.x = b.st2.x + b.st2.w * .92; toast('Premier étage'); }
+      if (u <= .14) { e.lv = 1; e.bi = bi; e.x = b.st2.x + b.st2.w * .86; }
     }
   }
   function playGlassSound(big) {
@@ -5228,8 +5230,9 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
         if(d.altitude<=0){const imp=d.vz;if(imp>150&&p.hp!=null)p.hp=Math.max(1,p.hp-(imp-150)*.35);d.stage='land';d.landT=0;d.vz=0;}
       }
       if(d.stage==='land'&&d.landT>=.6){
-        const landing=safeDropLanding(p.x,p.y);p.x=landing.x;p.y=landing.y;collide(p);p.dropPack={x:p.x-Math.cos(p.a||0)*28,y:p.y-Math.sin(p.a||0)*28,a:p.a||0,at:performance.now()};if(window.ZM3D&&ZM3D.on)ZM3D.pitch=d.savedPitch||0;dropPhase=null;$('dropIntro').hidden=true;$('dropScene').hidden=true;$('dropPad').hidden=true;document.body.classList.remove('drop-active','drop-plane-active');
-        if(ONLINE){NET.sendT=0;netStep(.07);}toast('Atterrissage effectué · bonne mission !');
+        const landing=safeDropLanding(p.x,p.y);p.x=landing.x;p.y=landing.y;p.lv=landing.lv||0;p.bi=Number.isInteger(landing.bi)?landing.bi:-1;
+        collide(p);p.dropPack={x:p.x-Math.cos(p.a||0)*28,y:p.y-Math.sin(p.a||0)*28,a:p.a||0,at:performance.now()};if(window.ZM3D&&ZM3D.on)ZM3D.pitch=d.savedPitch||0;dropPhase=null;$('dropIntro').hidden=true;$('dropScene').hidden=true;$('dropPad').hidden=true;document.body.classList.remove('drop-active','drop-plane-active');
+        if(ONLINE){NET.sendT=0;netStep(.07);}toast(p.lv===2?'Atterrissage sur le toit · bonne mission !':'Atterrissage effectué · bonne mission !');
       }
     }
     if(ONLINE&&NET.sock&&NET.ok)netStep(dt);
@@ -5237,9 +5240,18 @@ body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important
   }
   function safeDropLanding(x,y){
     x=clamp(x,60,MAP-60);y=clamp(y,60,MAP-60);
-    if(!inObs(x,y,24))return{x,y};
-    for(let r=40;r<=420;r+=35)for(let a=0;a<Math.PI*2;a+=Math.PI/8){const nx=clamp(x+Math.cos(a)*r,60,MAP-60),ny=clamp(y+Math.sin(a)*r,60,MAP-60);if(!inObs(nx,ny,24))return{x:nx,y:ny};}
-    return freePoint();
+    // Un toit est une surface d'atterrissage valide : les murs du rez-de-chaussée
+    // ne doivent pas repousser le parachutiste hors du bâtiment.
+    const roof=blds.find(b=>b.st&&x>b.x+WT+24&&x<b.x+b.w-WT-24&&y>b.y+WT+24&&y<b.y+b.h-WT-24);
+    if(roof)return{x,y,lv:2,bi:blds.indexOf(roof)};
+    if(!inObs(x,y,24))return{x,y,lv:0,bi:-1};
+    for(let r=40;r<=420;r+=35)for(let a=0;a<Math.PI*2;a+=Math.PI/8){
+      const nx=clamp(x+Math.cos(a)*r,60,MAP-60),ny=clamp(y+Math.sin(a)*r,60,MAP-60);
+      const rb=blds.find(b=>b.st&&nx>b.x+WT+24&&nx<b.x+b.w-WT-24&&ny>b.y+WT+24&&ny<b.y+b.h-WT-24);
+      if(rb)return{x:nx,y:ny,lv:2,bi:blds.indexOf(rb)};
+      if(!inObs(nx,ny,24))return{x:nx,y:ny,lv:0,bi:-1};
+    }
+    const fallback=freePoint();return{x:fallback.x,y:fallback.y,lv:0,bi:-1};
   }
 
 
