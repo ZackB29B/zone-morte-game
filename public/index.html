@@ -1031,9 +1031,9 @@ body:not(.zm-playing) #tswap {
 .drop-altitude i b{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(#e7c66e,#bd8d37);transition:height .12s linear}
 .drop-altitude small{font-size:8px;color:#f0d48e}
 body.drop-active .hud{opacity:.55}
-body.drop-plane-active #c{visibility:hidden!important}
+body.drop-plane-active #c{visibility:visible!important;opacity:1!important}
 #dropScene{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
-#dropScene[hidden]{display:none!important}
+#dropScene[hidden]{display:none!important}.drop-main[hidden]{display:none!important}
 .drop-hud{z-index:2}
 .drop-pad[hidden]{display:none!important}
 #dropLookZone{position:absolute;z-index:1;right:0;top:0;width:48%;height:100%;pointer-events:auto;touch-action:none;background:transparent;cursor:grab}
@@ -5163,7 +5163,7 @@ body.touch .drop-pad{display:grid}
     dropInput.x=dropInput.y=0;dropInput.keys.clear();p.lv=0;p.a=angle;p.seen=true;
     // Les bots embarquent aussi : chacun saute après un court décalage et suit sa propre descente.
     for(const bot of ents){if(!bot.bot||!bot.alive)continue;const ba=angle+rnd(-.65,.65);bot.airDrop={stage:'plane',delay:rnd(.8,5.5),altitude:DROP_ALTITUDE,vx:Math.cos(ba)*rnd(90,190),vy:Math.sin(ba)*rnd(90,190),heading:ba,elapsed:0};bot.lv=0;}
-    $('dropIntro').hidden=false;$('dropPad').hidden=true;$('dropScene').hidden=false;document.body.classList.add('drop-active','drop-plane-active');$('dropJump').textContent='SAUTER';$('dropJump').disabled=false;$('dropAltitude').textContent=DROP_ALTITUDE.toLocaleString('fr-FR')+' m';$('dropAltitudeFill').style.height='100%';$('dropHint').textContent='Tu es dans la cabine. Appuie sur SAUTER pour sortir de l’hélicoptère.';
+    $('dropIntro').hidden=false;$('dropPad').hidden=true;$('dropScene').hidden=false;document.body.classList.add('drop-active','drop-plane-active');$('dropJump').hidden=false;$('dropJump').textContent='SAUTER';$('dropJump').disabled=false;$('dropAltitude').textContent=DROP_ALTITUDE.toLocaleString('fr-FR')+' m';$('dropAltitudeFill').style.height='100%';$('dropHint').textContent='Tu es dans la cabine. Appuie sur SAUTER pour sortir de l’hélicoptère.';
     $('dropStatus').textContent='À BORD DE L’HÉLICOPTÈRE · PORTE OUVERTE';drawDrop3D();
   }
   function startDrop(){
@@ -5177,7 +5177,7 @@ body.touch .drop-pad{display:grid}
     p.x=clamp(d.hx+rx*18,45,MAP-45);p.y=clamp(d.hy+ry*18,45,MAP-45);
     d.stage='fall';d.fallTime=0;d.altitude=DROP_ALTITUDE;d.maxAltitude=DROP_ALTITUDE;d.heading=hd;
     d.vx=d.hvx+rx*95;d.vy=d.hvy+ry*95;d.vz=-45;d.elapsed=0;d.jumpT=0;d.open=0;d.shock=0;d.bank=0;
-    document.body.classList.remove('drop-plane-active');$('dropScene').hidden=true;$('dropPad').hidden=false;
+    document.body.classList.remove('drop-plane-active');$('dropScene').hidden=true;$('dropPad').hidden=true;$('dropJump').hidden=false;
     if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.05;
     $('dropJump').textContent='OUVRIR';$('dropJump').disabled=false;$('dropStatus').textContent='SAUT · CHUTE LIBRE';$('dropHint').textContent='Avance = plongeon (plus rapide), recule = chute à plat. Glisse à droite pour regarder autour. Espace : ouvrir le parachute (ouvre avant 480 m). V : vue extérieure.';
     p.a=hd;
@@ -5186,8 +5186,8 @@ body.touch .drop-pad{display:grid}
     if(!dropPhase||dropPhase.stage!=='fall')return;
     const d=dropPhase;d.stage='parachute';d.parachute=true;d.open=0;d.shock=1;d.altitude=Math.max(120,d.altitude);
     if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.2;
-    $('dropPad').hidden=false;$('dropHint').textContent='Utilise le joystick pour diriger ton parachute et choisir ton atterrissage. Il se freine tout seul juste avant le sol.';
-    $('dropJump').textContent='PARACHUTE OUVERT';$('dropJump').disabled=true;$('dropStatus').textContent='PARACHUTE OUVERT · DIRIGE TON ATTERRISSAGE';
+    $('dropPad').hidden=false;$('dropJump').hidden=true;$('dropHint').textContent='Maintiens une direction pour choisir ton point d’atterrissage. Le parachute freine automatiquement avant le sol.';
+    $('dropStatus').textContent='PARACHUTE DÉPLOYÉ · PILOTE TON ATTERRISSAGE';
   }
   function dropAction(){if(!dropPhase)return;if(dropPhase.stage==='plane')startDrop();else if(dropPhase.stage==='fall')deployDropChute();}
   $('dropJump').addEventListener('click',dropAction);
@@ -5266,7 +5266,7 @@ body.touch .drop-pad{display:grid}
         const landing=d.landing||safeDropLanding(p.x,p.y);p.x=landing.x;p.y=landing.y;p.lv=landing.lv||0;p.bi=Number.isInteger(landing.bi)?landing.bi:-1;
         // La position validée par safeDropLanding est conservée : une collision au
         // même instant ne doit pas repousser le joueur hors du toit.
-        p.x=clamp(p.x,p.r,MAP-p.r);p.y=clamp(p.y,p.r,MAP-p.r);p.dropPack={x:p.x-Math.cos(p.a||0)*28,y:p.y-Math.sin(p.a||0)*28,a:p.a||0,at:performance.now()};if(window.ZM3D&&ZM3D.on)ZM3D.pitch=d.savedPitch||0;dropPhase=null;$('dropIntro').hidden=true;$('dropScene').hidden=true;$('dropPad').hidden=true;document.body.classList.remove('drop-active','drop-plane-active');
+        p.x=clamp(p.x,p.r,MAP-p.r);p.y=clamp(p.y,p.r,MAP-p.r);p.dropPack={x:p.x-Math.cos(p.a||0)*28,y:p.y-Math.sin(p.a||0)*28,a:p.a||0,at:performance.now()};if(window.ZM3D&&ZM3D.on)ZM3D.pitch=d.savedPitch||0;dropPhase=null;$('dropIntro').hidden=true;$('dropScene').hidden=true;$('dropPad').hidden=true;$('dropJump').hidden=false;document.body.classList.remove('drop-active','drop-plane-active');
         if(ONLINE){NET.sendT=0;netStep(.07);}toast(p.lv===2?'Atterrissage sur le toit · bonne mission !':'Atterrissage effectué · bonne mission !');
       }
     }
