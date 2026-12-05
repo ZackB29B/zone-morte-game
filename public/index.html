@@ -2549,6 +2549,14 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     // Zone de départ plane et abords des constructions conservés pour éviter les bâtiments enterrés.
     const center = Math.hypot(x-MAP/2,y-MAP/2), spawnBlend = Math.max(0,Math.min(1,(center-300)/260));
     h *= spawnBlend;
+    if (typeof blds!=='undefined') for (const b of blds) {
+      const dx=Math.max(b.x-x,0,x-(b.x+b.w)),dy=Math.max(b.y-y,0,y-(b.y+b.h)),d=Math.hypot(dx,dy);
+      if(d<145) h *= Math.max(0,Math.min(1,(d-24)/121));
+    }
+    if (typeof obs!=='undefined') for (const o of obs) {
+      const dx=Math.max(o.x-x,0,x-(o.x+o.w)),dy=Math.max(o.y-y,0,y-(o.y+o.h)),d=Math.hypot(dx,dy);
+      if(d<76) h *= Math.max(0,Math.min(1,(d-12)/64));
+    }
     return h;
   }
   function terrainHeight(x,y) {
@@ -6048,6 +6056,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     // Véhicules 3D pilotables : châssis, cabine vitrée, roues et détails.
     if (MAPT && MAPT.vehicles) for (const v of MAPT.vehicles) {
       if (!inR(v.x,v.y) && v!==activeVehicle) continue;
+      YO = heightAt ? heightAt(v.x,v.y) : 0;
       const truck=v.kind==='truck',buggy=v.kind==='buggy',len=truck?76:buggy?48:60,wid=truck?30:buggy?25:28,h=truck?27:21;
       const body=col(v.color||'#48534d'),dark=col('#171d20'),rubber=col('#101416'),glass=col('#54727c',1.25),trim=col('#a6a99a',.9);
       rbox(v.x,5,v.y,len,h,wid,v.a,body);
@@ -6057,9 +6066,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       for(const side of [-1,1])for(const fore of [-1,1]){const wx=v.x+Math.cos(v.a)*fore*(truck?25:18)-Math.sin(v.a)*side*(wid*.72),wy=v.y+Math.sin(v.a)*fore*(truck?25:18)+Math.cos(v.a)*side*(wid*.72);rbox(wx,2,wy,truck?9:7,14,truck?6:5,v.a,rubber);rbox(wx,8,wy,truck?5:4,6,truck?6:5,v.a,trim);}
       rbox(v.x+Math.cos(v.a)*(len*.48),8,v.y+Math.sin(v.a)*(len*.48),3,6,wid*.45,v.a,col('#d8b46b',1.4));
     }
+    YO = 0;
     // Volumes architecturaux propres au biome, rendus dans le monde WebGL 3D.
     if (MAPT && MAPT.features) for (const f of MAPT.features) {
       if (!inR(f.x, f.y)) continue;
+      YO = heightAt ? heightAt(f.x,f.y) : 0;
       const q = f.s, a = f.a, env = f.t;
       if (env === 'bush') {
         // Feuillage volumétrique dense, assez haut pour masquer un combattant accroupi.
