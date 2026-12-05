@@ -1047,6 +1047,20 @@ body:not(.touch) .drop-controls{grid-template-columns:1fr auto;justify-items:cen
 body:not(.touch) .drop-main{grid-column:1;justify-self:center}
 body:not(.touch) .drop-hint{grid-column:2;max-width:260px;text-align:right}
 body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-index:2;left:0;top:0;width:48%;height:100%;pointer-events:auto;touch-action:none;background:transparent;cursor:grab}
+  /* Repère visuel du joystick de chute sur téléphone. */
+  body.touch:not(.drop-plane-active) #dropSteerZone::before{
+    content:"";position:absolute;left:50%;top:50%;width:min(27vw,150px);height:min(27vw,150px);
+    transform:translate(-50%,-50%);border:2px solid #e6d3a0a8;border-radius:50%;
+    background:radial-gradient(circle,#d6bd7822 0 42%,#07101630 68%,#07101672 100%);
+    box-shadow:0 0 0 1px #0008,inset 0 0 18px #0008;pointer-events:none;
+  }
+  body.touch:not(.drop-plane-active) #dropSteerZone::after{
+    content:"";position:absolute;left:50%;top:50%;width:min(9vw,48px);height:min(9vw,48px);
+    transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)));
+    border:2px solid #f3d991;border-radius:50%;background:#c49b4380;
+    box-shadow:0 2px 12px #000b,inset 0 0 10px #fff4;pointer-events:none;
+  }
+
 </style>
 <style>.map-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.map-card{min-width:0;overflow:hidden;border:1px solid #46565b;background:#101719;border-radius:6px}.map-art{height:92px;overflow:hidden;background:#182126}.map-art svg{width:100%;height:100%;display:block;transform:scale(1.04);filter:saturate(.88);transition:transform .35s ease,filter .35s ease}.map-card-name{padding:7px 7px 2px;font:700 15px var(--display);color:#e7e1d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-card-tag{padding:0 7px 7px;font-size:8px;letter-spacing:.1em;color:#9eaaab}@media(max-width:650px){.map-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.map-art{height:86px}}</style>
 </head>
@@ -1067,6 +1081,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     <div id="weaponPickupHint" aria-live="polite"><b></b><small>ARME AU SOL · E POUR RAMASSER</small></div>
   <canvas id="c3"></canvas>
   <canvas id="c"></canvas>
+  <div id="fpsCounter" hidden aria-live="off">0 FPS</div>
 
   <div class="hud" id="zone"><div class="label" id="zlabel">Contraction dans</div><b id="ztime">0:35</b></div>
 
@@ -5202,9 +5217,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   $('dropPad').addEventListener('pointercancel',()=>{dropInput.keys.clear();$('dropPad').querySelectorAll('.active').forEach(b=>b.classList.remove('active'));});
   const dropSteer=$('dropSteerZone');
   let dropSteerPointer=null;
-  dropSteer.addEventListener('pointerdown',e=>{if(!dropPhase||!['fall','parachute'].includes(dropPhase.stage))return;e.preventDefault();dropSteerPointer=e.pointerId;dropSteer.setPointerCapture?.(e.pointerId);const r=dropSteer.getBoundingClientRect();dropInput.x=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width*.34)));dropInput.y=Math.max(-1,Math.min(1,(e.clientY-(r.top+r.height/2))/(r.height*.34)));});
+  dropSteer.addEventListener('pointerdown',e=>{if(!dropPhase||!['fall','parachute'].includes(dropPhase.stage))return;e.preventDefault();dropSteerPointer=e.pointerId;dropSteer.setPointerCapture?.(e.pointerId);const r=dropSteer.getBoundingClientRect();dropInput.x=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width*.34)));dropInput.y=Math.max(-1,Math.min(1,(e.clientY-(r.top+r.height/2))/(r.height*.34)));dropSteer.style.setProperty('--stick-x',(dropInput.x*38)+'px');dropSteer.style.setProperty('--stick-y',(dropInput.y*38)+'px');});
   dropSteer.addEventListener('pointermove',e=>{if(dropSteerPointer!==e.pointerId)return;e.preventDefault();const r=dropSteer.getBoundingClientRect();dropInput.x=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width*.34)));dropInput.y=Math.max(-1,Math.min(1,(e.clientY-(r.top+r.height/2))/(r.height*.34)));});
-  const endDropSteer=e=>{if(dropSteerPointer===e.pointerId){dropSteerPointer=null;dropInput.x=0;dropInput.y=0;}};
+  const endDropSteer=e=>{if(dropSteerPointer===e.pointerId){dropSteerPointer=null;dropInput.x=0;dropInput.y=0;dropSteer.style.setProperty('--stick-x','0px');dropSteer.style.setProperty('--stick-y','0px');}};
   dropSteer.addEventListener('pointerup',endDropSteer);dropSteer.addEventListener('pointercancel',endDropSteer);
   const dropLook=$('dropLookZone');
   dropLook.addEventListener('pointerdown',e=>{if(!dropPhase||!['fall','parachute'].includes(dropPhase.stage))return;e.preventDefault();dropPhase.lookPointer=e.pointerId;dropPhase.lookX=e.clientX;dropPhase.lookY=e.clientY;dropLook.setPointerCapture?.(e.pointerId);});
@@ -5406,8 +5421,14 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     $('play').focus();
   }
 
-  let last = performance.now();
+  let last = performance.now(), fpsLast = last, fpsFrames = 0;
   function loop(now) {
+    fpsFrames++;
+    if (now - fpsLast >= 500) {
+      const fpsNode = $('fpsCounter');
+      if (fpsNode) fpsNode.textContent = Math.round(fpsFrames * 1000 / (now - fpsLast)) + ' FPS';
+      fpsFrames = 0; fpsLast = now;
+    }
     try {
       // Les panneaux d'arme, munitions et commandes tactiles sont réservés au gameplay.
       document.body.classList.toggle('zm-playing', G.state === 'play');
