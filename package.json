@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "migrate:users": "node migrate-users.js"
+    "migrate:users": "node migrate-users.js",
+    "postinstall": "npm audit --json || true"
   },
   "engines": {
     "node": ">=20"
