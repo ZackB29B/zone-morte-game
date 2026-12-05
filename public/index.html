@@ -2642,7 +2642,6 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     // Chaque partie reçoit un biome aléatoire ; la graine du salon synchronise le tirage en ligne.
     const th = THEMES[Math.floor(rg() * THEMES.length)];
     MAPT = { th, terrainSeed: Math.floor(rg()*1e9)+1, pat: buildGround(th, rg), decor: genDecor(th, rg), features: genThemeFeatures(th, rg), sites: [], vehicles: [] };
-    { const cells=48, grid=new Float32Array((cells+1)*(cells+1)); for(let iy=0;iy<=cells;iy++) for(let ix=0;ix<=cells;ix++) grid[iy*(cells+1)+ix]=rawTerrainHeight(ix/cells*MAP,iy/cells*MAP); MAPT.terrainGrid=grid; }
     MAPT.vehicles = genVehicles(rg); activeVehicle = null;
   }
   function addStrategicSites() {
@@ -2745,6 +2744,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       }
     }
     addStrategicSites();
+    // Calcul après les bâtiments spéciaux pour que leurs fondations restent planes.
+    { const cells=48, grid=new Float32Array((cells+1)*(cells+1)); for(let iy=0;iy<=cells;iy++) for(let ix=0;ix<=cells;ix++) grid[iy*(cells+1)+ix]=rawTerrainHeight(ix/cells*MAP,iy/cells*MAP); MAPT.terrainGrid=grid; }
     // Point de départ légèrement variable à chaque partie, mais identique
     // chez tous les joueurs d'un même salon grâce à init() et NET.seed.
     const startA = rnd(0, Math.PI * 2), startR = rnd(0, 170);
