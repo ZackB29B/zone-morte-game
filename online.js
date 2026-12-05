@@ -5,8 +5,11 @@
 // les dégâts (portée, cadence, plafond) avant de les transmettre à la victime.
 const crypto = require("crypto");
 
-const DEFAULT_MAXP = 16;  // limite prudente des modes non-BR et du classé
-const PLAYER_CAPS = { br: 25, squad: 12, ranked: 16 };
+const DEFAULT_MAXP = 16;
+const PLAYER_CAPS = {
+  br: 25, squad: 12, duel: 2, train: 6, ranked: 16, gun: 11, confirmed: 9,
+  data: 16, domination: 16, ctf: 16, convoy: 16, extraction: 16
+};
 const maxPlayers = mode => PLAYER_CAPS[mode] || DEFAULT_MAXP;
 const MINP = 2;            // joueurs min pour lancer
 const START_IN = 5;        // compte à rebours client (secondes)
@@ -347,7 +350,7 @@ module.exports = function attachOnline(io, opts = {}) {
     const setName = p => { if (!acc && p && typeof p === "object") socket.data.name = cleanName(p.name, socket.data.name); };
     online++; io.emit("pop", { n: online });
 
-    socket.on("hello", (p, cb) => { setName(p); if (typeof cb === "function") cb({ id: socket.id, name: socket.data.name, account: !!acc, pop: online }); rankInfo(socket).then(r => socket.emit("ranked-info", r)).catch(() => {}); });
+    socket.on("hello", (p, cb) => { setName(p); if (typeof cb === "function") cb({ id: socket.id, name: socket.data.name, account: !!acc, pop: online }); rankInfo(socket).then(r => socket.emit("ranked-info", r)).catch(err => { console.error("Erreur informations classées:", err); socket.emit("ranked-error", { message: "Informations de classement momentanément indisponibles." }); }); });
     socket.on("ranked-leaderboard", async () => {
       try { const season = seasonId(); const rows = await getLeaderboard(season); socket.emit("ranked-leaderboard", { season, rows: Array.isArray(rows) ? rows : [] }); }
       catch (err) { socket.emit("ranked-leaderboard", { season: seasonId(), rows: [], error: "Classement momentanément indisponible." }); }
@@ -412,6 +415,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (!allow()) return;
       const party = parties.get(socket.data.party);
       if (!party || hostOf(party) !== socket || party.members.length < MINP) return;
+      if (party.members.length > maxPlayers(party.mode)) { socket.emit("party-error", { message: "Le salon dépasse la limite de ce mode." }); return; }
       if (party.mode === "ranked" && party.members.some(s => !getAccount(s))) { socket.emit("ranked-error", { message: "Le mode classé exige un compte connecté pour chaque joueur." }); return; }
       launch(party.members.slice(), party.mode);
     });
@@ -419,6 +423,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (!allow() || !p) return;
       const party = parties.get(socket.data.party);
       if (!party || hostOf(party) !== socket || !MODES.has(p.mode)) return;
+      if (party.members.length > maxPlayers(p.mode)) { socket.emit("party-error", { message: "Ce mode accepte au maximum " + maxPlayers(p.mode) + " joueurs. Réduis le salon avant de changer de mode." }); return; }
       if (p.mode === "ranked" && party.members.some(s => !getAccount(s))) { socket.emit("ranked-error", { message: "Le mode classé exige un compte connecté pour chaque joueur." }); return; }
       party.mode = p.mode;
       for (const s of party.members) s.emit("party-mode", { mode: party.mode });
