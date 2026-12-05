@@ -1031,7 +1031,7 @@ body:not(.zm-playing) #tswap {
 .drop-altitude i b{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(#e7c66e,#bd8d37);transition:height .12s linear}
 .drop-altitude small{font-size:8px;color:#f0d48e}
 body.drop-active .hud{opacity:.55}
-body.drop-plane-active #c,body.drop-plane-active #c3{visibility:hidden!important}
+body.drop-plane-active #c{visibility:hidden!important}
 #dropScene{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
 #dropScene[hidden]{display:none!important}
 .drop-hud{z-index:2}
@@ -5514,7 +5514,7 @@ body.touch .drop-pad{display:grid}
   const U = nm => gl.getUniformLocation(pr, nm);
   const uM = U('m'), uF = U('fog'), uK = U('fk'), uT = U('tx'), uB = U('br'), uG = U('ga'), uTm = U('tm'), uZc = U('zc');
 
-  let buf = new Float32Array(10 * 36 * 4500), n = 0;
+  let buf = new Float32Array(10 * 36 * 9000), n = 0;
   const cc = {};
   const col = (h, k) => { k = k || 1; const key = h + k; if (cc[key]) return cc[key]; const v = parseInt((h || '#808080').slice(1), 16); return cc[key] = [((v >> 16) & 255) / 255 * k, ((v >> 8) & 255) / 255 * k, (v & 255) / 255 * k]; };
   const LVH = 94; let YO = 0, CA = 1, CRX = 0, CRZ = 1, CX = 0, CY = 0;
@@ -5557,7 +5557,7 @@ body.touch .drop-pad{display:grid}
   let adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
 
   // ---- couches transparentes : 'a' = fondu normal (vitres, poussière), 'e' = additif (zone, étincelles)
-  const LY = { a: { b: new Float32Array(10 * 36 * 2500), n: 0 }, e: { b: new Float32Array(10 * 36 * 3200), n: 0 } };
+  const LY = { a: { b: new Float32Array(10 * 36 * 5000), n: 0 }, e: { b: new Float32Array(10 * 36 * 5000), n: 0 } };
   function lay(L, fn) { const sb = buf, sn = n, o = LY[L]; buf = o.b; n = o.n; try { fn(); } finally { o.n = n; buf = sb; n = sn; CA = 1; } }
   function drawLay(L, dst) {
     const o = LY[L]; if (!o.n) return;
@@ -5688,8 +5688,9 @@ body.touch .drop-pad{display:grid}
     const view = mul([cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * ex + ca * ez), -eyy, ca * ex + sa * ez, 1]));
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
     { const by = hy + 'px'; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; }
-    const proj = persp(fov, W / H, 2, dropPhase ? 5500 : 3200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
-    const R = dropPhase ? 5000 : 1250, inR = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
+    const dropFar = !!(dropPhase && dropPhase.stage !== 'plane');
+    const proj = persp(fov, W / H, 2, dropPhase ? (dropFar ? 4200 : 5500) : 3200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
+    const R = dropPhase ? (dropFar ? 2600 : 5000) : 1250, inR = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
 
     const base = (MAPT && MAPT.th && MAPT.th.base) || '#2d312d';
     YO = 0; let ins = false;
@@ -5699,10 +5700,17 @@ body.touch .drop-pad{display:grid}
     if (!zfx) { zfx = document.createElement('div'); zfx.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(130,40,190,0) 30%,rgba(140,45,200,.6) 100%)'; cv.parentNode.insertBefore(zfx, cv.nextSibling); }
     zfx.style.opacity = (zOut * (.6 + .25 * Math.sin(now / 240))).toFixed(3);
     box(0, -3, 0, MAP, 0, MAP, col(base, 1.7), 2);
+    const nearB = new Uint8Array(blds.length), NEARD = dropPhase ? 420 : 650;
     blds.forEach((b, bi) => {
       if (!inR(b.x + b.w / 2, b.y + b.h / 2)) return;
       const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h, two = !!b.st, s = b.st;
       if (p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1) ins = true;
+      { // niveaux de détail : derrière la caméra = ignoré, loin = simple volume + toit, près = détail complet
+        const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2, dd = Math.hypot(bcx - p.x, bcy - p.y), rad = Math.max(b.w, b.h) * .6;
+        if (dd > 260 && ((bcx - ex) * ca + (bcy - ez) * sa) < -rad) { nearB[bi] = 3; return; }
+        if (dd > NEARD + rad) { nearB[bi] = 2; const tp = two ? 182 : 88; box(x0, 0, y0, x1, tp, y1, WALL, 1); box(x0 - 3, tp, y0 - 3, x1 + 3, tp + 5, y1 + 3, ROOF, 3); return; }
+        nearB[bi] = 1;
+      }
       box(x0, 0, y0, x1, .8, y1, FLOOR, 3);
       let top = 88;
       if (two) {
@@ -5747,6 +5755,7 @@ body.touch .drop-pad{display:grid}
     });
     for (const o of obs) {
       if (o.dead || o.rail || !inR(o.x, o.y)) continue;
+      if (o.bi != null && o.bi >= 0 && blds[o.bi] && nearB[o.bi] !== 1) continue;
       if (o.lv > 0) { if (!(p.lv === o.lv && p.bi === o.bi)) continue; YO = o.lv === 2 ? 188 : LVH; } else YO = 0;
       const hz = o.w > o.h, len = Math.max(o.w, o.h);
       if (o.door) {
@@ -5849,7 +5858,7 @@ body.touch .drop-pad{display:grid}
     }
     YO = 0;
     if (MAPT && MAPT.decor) for (const d of MAPT.decor) {
-      if (!inR(d.x, d.y)) continue;
+      if (!inR(d.x, d.y) || (dropPhase && Math.hypot(d.x - p.x, d.y - p.y) > 700)) continue;
       const q = d.s || 6;
       if (d.t === 'rock') { rbox(d.x, 0, d.y, q, q * 1.1, q * .8, d.a, col('#5b5851')); rbox(d.x + q * .3, q * 1.1, d.y, q * .55, q * 1.6, q * .5, d.a + .5, col('#6a665e')); }
       else if (d.t === 'tuft') rbox(d.x, 0, d.y, 1.2, q * 1.3, 1.2, d.a, col('#7d7a4a'));
@@ -6103,7 +6112,7 @@ body.touch .drop-pad{display:grid}
       const at=(along,side)=>({x:cx+fx*along+rx*side,z:cz+fz*along+rz*side});
       const walk=d.exitWalk||0,px=-112+walk*165,pz=walk*91,person=at(px,pz),face=hd+Math.PI/2,step=Math.sin(now/115)*walk;
       YO=dropHeight;
-      const metal=col('#303a40',1.05),edge=col('#77848a',1.15),floor=col('#1a242a'),seat=col('#30383b'),olive=col('#4b5a4a'),dark=col('#20282b'),skinTone=col('#b99478'),glass=col('#536b73',.9);
+      const metal=col('#303a40',1.05),edge=col('#77848a',1.15),floor=col('#1a242a'),seat=col('#30383b'),olive=col('#4b5a4a'),dark=col('#20282b'),skinTone=col('#b99478'),glass=col('#536b73',.9),skid=col('#1d2224');
       // Structure extérieure de l'hélicoptère : fuselage, cockpit, poutre de queue,
       // patins et rotor animé. Le toit reste ouvert pour garder la cinématique lisible.
       rbox(cx-12,112,cz,300,116,142,hd,col('#263239',1.1));
@@ -6166,7 +6175,7 @@ body.touch .drop-pad{display:grid}
       rbox(person.x,28,person.z,14,4,10,face,col('#a58a55',1.1));
       YO=0;
     }
-    YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? 5e-9 : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, ins ? .78 : 1);
+    YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, ins ? .78 : 1);
     gl.uniform1f(uG, 1); gl.uniform1f(uTm, (now / 1000) % 600); gl.uniform3f(uZc, zone ? zone.cx : 0, zone ? zone.cy : 0, zone ? zone.r : 1e9);
     gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
     gl.enable(gl.BLEND); gl.depthMask(false);
@@ -6177,7 +6186,7 @@ body.touch .drop-pad{display:grid}
     if (dp3) {
       const d = dp3, hd = d.heading, fx = Math.cos(hd), fz = Math.sin(hd), rx = -fz, rz = fx, st = d.stage, tt = now / 1000, open = d.open || 0;
       const suit = col((skin && skin.color) || '#4d5a52', 1.05), dark = col('#1e2326'), glove = col('#2b2d2c'), skn = col('#c9a98a'), fab = col('#b9ad86', 1.18), edge = col('#e0d4b0', 1.35), fabD = col('#41483d', 1.15);
-      gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, 5e-9); gl.uniform1f(uT, 1); gl.uniform1f(uB, 1);
+      gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, 6e-7); gl.uniform1f(uT, 1); gl.uniform1f(uB, 1);
       YO = 0;
       let A = dropHeight;
       if (st === 'land') A -= 5 * Math.sin(Math.min(1, d.landT / .4) * Math.PI);
