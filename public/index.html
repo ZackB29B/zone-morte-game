@@ -1046,7 +1046,7 @@ body:not(.touch) .drop-pad{display:none!important}
 body:not(.touch) .drop-controls{grid-template-columns:1fr auto;justify-items:center}
 body:not(.touch) .drop-main{grid-column:1;justify-self:center}
 body:not(.touch) .drop-hint{grid-column:2;max-width:260px;text-align:right}
-body.touch .drop-pad{display:grid}
+body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-index:2;left:0;top:0;width:48%;height:100%;pointer-events:auto;touch-action:none;background:transparent;cursor:grab}
 </style>
 <style>.map-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.map-card{min-width:0;overflow:hidden;border:1px solid #46565b;background:#101719;border-radius:6px}.map-art{height:92px;overflow:hidden;background:#182126}.map-art svg{width:100%;height:100%;display:block;transform:scale(1.04);filter:saturate(.88);transition:transform .35s ease,filter .35s ease}.map-card-name{padding:7px 7px 2px;font:700 15px var(--display);color:#e7e1d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-card-tag{padding:0 7px 7px;font-size:8px;letter-spacing:.1em;color:#9eaaab}@media(max-width:650px){.map-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.map-art{height:86px}}</style>
 </head>
@@ -1265,6 +1265,7 @@ body.touch .drop-pad{display:grid}
   <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">DÉPLOIEMENT DANS 6 SECONDES · TOUCHER POUR PASSER</div></div></div>
   <div id="dropIntro" hidden aria-live="polite">
     <canvas id="dropScene" aria-hidden="true"></canvas>
+    <div id="dropSteerZone" aria-label="Glisser pour diriger la descente" role="presentation"></div>
     <div id="dropLookZone" aria-label="Glisser pour orienter la caméra" role="presentation"></div>
     <div class="drop-altitude" aria-label="Altitude restante"><span>ALTITUDE</span><strong id="dropAltitude">1000 m</strong><i><b id="dropAltitudeFill"></b></i><small>SOL</small></div>
     <div class="drop-hud">
@@ -5195,6 +5196,12 @@ body.touch .drop-pad{display:grid}
   $('dropPad').addEventListener('pointerdown',e=>{if(!dropPhase||!['fall','parachute'].includes(dropPhase.stage))return;const b=e.target.closest('[data-dir]');if(!b)return;e.preventDefault();b.setPointerCapture?.(e.pointerId);b.classList.add('active');dropInput.keys.add(b.dataset.dir);});
   $('dropPad').addEventListener('pointerup',e=>{const b=e.target.closest('[data-dir]');if(b){b.classList.remove('active');dropInput.keys.delete(b.dataset.dir);}});
   $('dropPad').addEventListener('pointercancel',()=>{dropInput.keys.clear();$('dropPad').querySelectorAll('.active').forEach(b=>b.classList.remove('active'));});
+  const dropSteer=$('dropSteerZone');
+  let dropSteerPointer=null;
+  dropSteer.addEventListener('pointerdown',e=>{if(!dropPhase||!['fall','parachute'].includes(dropPhase.stage))return;e.preventDefault();dropSteerPointer=e.pointerId;dropSteer.setPointerCapture?.(e.pointerId);const r=dropSteer.getBoundingClientRect();dropInput.x=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width*.34)));dropInput.y=Math.max(-1,Math.min(1,(e.clientY-(r.top+r.height/2))/(r.height*.34)));});
+  dropSteer.addEventListener('pointermove',e=>{if(dropSteerPointer!==e.pointerId)return;e.preventDefault();const r=dropSteer.getBoundingClientRect();dropInput.x=Math.max(-1,Math.min(1,(e.clientX-(r.left+r.width/2))/(r.width*.34)));dropInput.y=Math.max(-1,Math.min(1,(e.clientY-(r.top+r.height/2))/(r.height*.34)));});
+  const endDropSteer=e=>{if(dropSteerPointer===e.pointerId){dropSteerPointer=null;dropInput.x=0;dropInput.y=0;}};
+  dropSteer.addEventListener('pointerup',endDropSteer);dropSteer.addEventListener('pointercancel',endDropSteer);
   const dropLook=$('dropLookZone');
   dropLook.addEventListener('pointerdown',e=>{if(!dropPhase||!['fall','parachute'].includes(dropPhase.stage))return;e.preventDefault();dropPhase.lookPointer=e.pointerId;dropPhase.lookX=e.clientX;dropPhase.lookY=e.clientY;dropLook.setPointerCapture?.(e.pointerId);});
   dropLook.addEventListener('pointermove',e=>{const d=dropPhase;if(!d||d.lookPointer!==e.pointerId)return;e.preventDefault();const dx=e.clientX-d.lookX,dy=e.clientY-d.lookY;d.lookX=e.clientX;d.lookY=e.clientY;const p=P();if(p)p.a+=dx*.006*SETTINGS.cameraSensitivity;if(window.ZM3D&&ZM3D.on)ZM3D.pitch=Math.max(-1.15,Math.min(.75,(ZM3D.pitch||0)-dy*.005*SETTINGS.verticalSensitivity*(SETTINGS.invertY?-1:1)));});
