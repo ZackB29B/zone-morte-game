@@ -1911,7 +1911,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         objVis, LOOTC, zone: snapZone || zone, parts: [], chests,
         skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin),
         zOf: e => e.lv === 2 ? 188 : e.lv ? 94 : 0, WP,
-        wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin)
+        wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin), heightAt: terrainHeight
       });
     } finally {
       obs.forEach((o, i) => { if (savedDoors[i]) { o.open = savedDoors[i][0]; o.dead = savedDoors[i][1]; } });
@@ -2529,6 +2529,40 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     { n: 'Complexe industriel', base: '#202326', a: '#343b40', b: '#111619', speck: '#78848a', tuft: '#78848a', env: 'refinery', decor: ['plate', 'barrel', 'crate', 'stain'], site: 'industrie' },
     { n: 'Bunker souterrain', base: '#191d22', a: '#2a3038', b: '#101317', speck: '#65717a', tuft: '#65717a', env: 'bunker', decor: ['plate', 'crate', 'rock', 'toxic'], site: 'bunker' }
   ];
+  // Relief procédural déterministe : chaque biome possède une topographie propre.
+  function terrainHeight(x, y) {
+    const th = MAPT && MAPT.th, env = th && th.env || 'ash', seed = MAPT && MAPT.terrainSeed || 1;
+    const phase = (seed % 997) * .00631, phase2 = (Math.floor(seed / 997) % 991) * .00637;
+    const profiles = {
+      ash:[68,820,1160], snow:[48,1050,1380], jungle:[58,690,980], desert:[92,1250,760],
+      volcano:[78,760,620], yard:[28,1500,1250], city:[22,1700,1450], military:[54,1100,920],
+      radioactive:[82,720,1040], refinery:[30,1450,1180], bunker:[16,1900,1650]
+    };
+    const q = profiles[env] || profiles.ash, a=q[0], u=x/MAP, v=y/MAP;
+    let h = a * (Math.sin(x/q[1]+phase)*Math.cos(y/q[2]-phase2)*.48
+      + Math.sin((x+y)/(q[1]*1.42)+phase2)*.24
+      + Math.cos((x-y)/(q[2]*1.7)+phase)*.16
+      + Math.sin(Math.hypot(x-MAP*.48,y-MAP*.53)/(q[1]*1.8)+phase)*.12);
+    if (env==='desert') h += 24*Math.sin(x/2100+phase)*Math.sin(y/540+phase2);
+    if (env==='volcano') h += 18*Math.max(0,Math.sin(x/610+phase)*Math.cos(y/720-phase2));
+    if (env==='snow') h += 10*Math.max(0,Math.sin(x/470+phase)*Math.sin(y/530+phase2));
+    // Zone de départ plane et abords des constructions conservés pour éviter les bâtiments enterrés.
+    const center = Math.hypot(x-MAP/2,y-MAP/2), spawnBlend = Math.max(0,Math.min(1,(center-300)/260));
+    h *= spawnBlend;
+    if (typeof blds!=='undefined') for (const b of blds) {
+      const dx=Math.max(b.x-x,0,x-(b.x+b.w)),dy=Math.max(b.y-y,0,y-(b.y+b.h)),d=Math.hypot(dx,dy);
+      if(d<145) h *= Math.max(0,Math.min(1,(d-24)/121));
+    }
+    if (typeof obs!=='undefined') for (const o of obs) {
+      const dx=Math.max(o.x-x,0,x-(o.x+o.w)),dy=Math.max(o.y-y,0,y-(o.y+o.h)),d=Math.hypot(dx,dy);
+      if(d<76) h *= Math.max(0,Math.min(1,(d-12)/64));
+    }
+    return h;
+  }
+  function terrainGrade(x,y) {
+    const d=42, hx=terrainHeight(x+d,y)-terrainHeight(x-d,y), hy=terrainHeight(x,y+d)-terrainHeight(x,y-d);
+    return Math.min(1,Math.hypot(hx,hy)/(2*d));
+  }
   function buildGround(th, rg) {
     const S = 512, c = document.createElement('canvas'); c.width = c.height = S;
     const g = c.getContext('2d');
@@ -2599,7 +2633,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const rg = mulberry(Math.floor(Math.random() * 1e9) + 1);
     // Chaque partie reçoit un biome aléatoire ; la graine du salon synchronise le tirage en ligne.
     const th = THEMES[Math.floor(rg() * THEMES.length)];
-    MAPT = { th, pat: buildGround(th, rg), decor: genDecor(th, rg), features: genThemeFeatures(th, rg), sites: [], vehicles: [] };
+    MAPT = { th, terrainSeed: Math.floor(rg()*1e9)+1, pat: buildGround(th, rg), decor: genDecor(th, rg), features: genThemeFeatures(th, rg), sites: [], vehicles: [] };
     MAPT.vehicles = genVehicles(rg); activeVehicle = null;
   }
   function addStrategicSites() {
@@ -3650,7 +3684,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       let l = Math.hypot(mx, my) || 1, stance = p.stance || 'stand', sp = p.downed ? 58 : stance === 'prone' ? 62 : stance === 'crouch' ? 128 : ((KEYS.ShiftLeft || KEYS.ShiftRight) ? 300 : 215);
       if (T.move) { mx = T.move.dx; my = T.move.dy; const m = Math.hypot(mx, my); l = 1; sp = stance === 'prone' ? 62 : stance === 'crouch' ? 128 : (m > 1.7 ? 300 : 215); if (m > 1) { mx /= m; my /= m; } if (m < .1) { mx = 0; my = 0; } }
       if(activeVehicle){
-        const v=activeVehicle,steer=mx,throttle=-my,handling=(T.fire||M.down||(window.ZM3D&&ZM3D.ads)) ? .58 : 1;v.speed+=throttle*420*handling*dt;v.speed*=Math.pow(.985,dt*60);v.speed=clamp(v.speed,-145,390);
+        const v=activeVehicle,steer=mx,throttle=-my,handling=(T.fire||M.down||(window.ZM3D&&ZM3D.ads)) ? .58 : 1;v.speed+=throttle*420*handling*(1-Math.min(.28,terrainGrade(v.x,v.y)*1.5))*dt;v.speed*=Math.pow(.985,dt*60);v.speed=clamp(v.speed,-145,390);
         if(Math.abs(v.speed)>5)v.a+=steer*(v.speed>=0?1:-1)*1.65*dt*Math.min(1,Math.abs(v.speed)/95)*handling;
         const pad=v.kind==='truck'?58:46,nx=clamp(v.x+Math.cos(v.a)*v.speed*dt,55,MAP-55),ny=clamp(v.y+Math.sin(v.a)*v.speed*dt,55,MAP-55);
         const blocked=inObs(nx,ny,pad,0)||blds.some(b=>nx>b.x-pad&&nx<b.x+b.w+pad&&ny>b.y-pad&&ny<b.y+b.h+pad);
@@ -3664,7 +3698,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       else { sp = Math.min(sp, 215); if (p.stD > 0) p.stD -= dt; else p.st = Math.min(100, p.st + 20 * dt); }
       p.sprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0); p.noisy = p.sprint || (stance === 'stand' && (mx !== 0 || my !== 0));
       const stairFromX = p.x, stairFromY = p.y;
-      p.x += mx / l * sp * dt; p.y += my / l * sp * dt;
+      const grade = terrainGrade(p.x, p.y); sp *= 1 - Math.min(.34, grade * 1.8); p.x += mx / l * sp * dt; p.y += my / l * sp * dt;
       useStairs(p, stairFromX, stairFromY); collide(p); p.sprint = false;
       }
       if (is3() && touchMode && !p.downed && T.fire) fire(p);
@@ -5743,7 +5777,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 
   function renderInner(S) {
     dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
-    const { p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin } = S;
+    const { p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt } = S;
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
@@ -5766,7 +5800,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const a = p.a + (dp3 && dp3.stage === 'fall' ? (1 - sm) * (tps ? -.95 : 1.15) : 0), ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase ? Math.max(0, dropPhase.altitude || 0) : 0;
     const stanceEyeTarget = p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46;
     p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 9) : 46;
-    const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + dropHeight; CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
+    const groundY = heightAt ? heightAt(p.x,p.y) : 0; const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + groundY + dropHeight; CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
     const fov = ((1.3 + (fovFor(wid, wt) - 1.3) * adsV) + (dp3 && dp3.stage === 'fall' ? Math.min(.28, Math.max(0, dp3.vz) / 1200) : 0)) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale)), pit = dropPhase && dropPhase.stage === 'plane' ? .025 : (dropPhase && dropPhase.stage !== 'plane' ? (api.pitch || 0) : api.pitch || 0), cp = Math.cos(pit), sp2 = Math.sin(pit);
     let ex = p.x, ez = p.y, eyy = ey;
     if(dropPhase&&dropPhase.stage==='plane'){
@@ -5802,7 +5836,23 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const FOGC = [FOG[0] + (.45 - FOG[0]) * zOut * .8, FOG[1] + (.16 - FOG[1]) * zOut * .8, FOG[2] + (.6 - FOG[2]) * zOut * .8];
     if (!zfx) { zfx = document.createElement('div'); zfx.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(130,40,190,0) 30%,rgba(140,45,200,.6) 100%)'; cv.parentNode.insertBefore(zfx, cv.nextSibling); }
     zfx.style.opacity = (zOut * (.6 + .25 * Math.sin(now / 240))).toFixed(3);
-    box(0, -3, 0, MAP, 0, MAP, col(base, 1.7), 2);
+    // Maillage de terrain 3D : 48 x 48 cellules, adapté au mobile.
+    {
+      const cells = 48, step = MAP / cells, gc = col(base, 1.7);
+      const Ht = (x,z) => heightAt ? heightAt(x,z) : 0;
+      const tri = (A,B,C) => {
+        const ux=B[0]-A[0], uy=B[1]-A[1], uz=B[2]-A[2], vx=C[0]-A[0], vy=C[1]-A[1], vz=C[2]-A[2];
+        let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, nl=Math.hypot(nx,ny,nz)||1;
+        nx/=nl;ny/=nl;nz/=nl;if(ny<0){nx=-nx;ny=-ny;nz=-nz;}
+        for(const P of [A,B,C]){buf[n++]=P[0];buf[n++]=P[1];buf[n++]=P[2];buf[n++]=nx;buf[n++]=ny;buf[n++]=nz;buf[n++]=gc[0];buf[n++]=gc[1];buf[n++]=gc[2];buf[n++]=1;}
+      };
+      for(let ix=0;ix<cells;ix++) for(let iz=0;iz<cells;iz++){
+        const x=ix*step,z=iz*step,x1=x+step,z1=z+step;
+        if(!inR(x+step*.5,z+step*.5)) continue;
+        const a=[x,Ht(x,z),z],b=[x1,Ht(x1,z),z],c=[x1,Ht(x1,z1),z1],d=[x,Ht(x,z1),z1];
+        tri(a,c,b);tri(a,d,c);
+      }
+    }
     const nearB = new Uint8Array(blds.length), NEARD = dropPhase ? 420 : 650;
     blds.forEach((b, bi) => {
       if (!inR(b.x + b.w / 2, b.y + b.h / 2)) return;
@@ -5881,7 +5931,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     YO = 0;
     for (const l of loot) {
       if (!inR(l.x, l.y) || (l.lv || 0) !== (p.lv || 0)) continue;
-      YO = l.lv === 2 ? 188 : l.lv ? LVH : 0;
+      YO = (l.lv === 2 ? 188 : l.lv ? LVH : 0) + (heightAt ? heightAt(l.x,l.y) : 0);
       const wp = WP && WP[l.k], typ = wp ? wp.type : '';
       const rarity = l.rarity || 'common';
       const glow = rarity === 'legendary' ? '#ff9e38' : rarity === 'epic' ? '#bd75ff' : rarity === 'rare' ? '#55a9ff' : '#c4cbd0';
@@ -6139,7 +6189,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     for (const c of S.chests || []) {
       if (!inR(c.x, c.y) || (c.lv || 0) !== (p.lv || 0)) continue;
-      YO = c.lv === 2 ? 188 : c.lv ? LVH : 0;
+      YO = (c.lv === 2 ? 188 : c.lv ? LVH : 0) + (heightAt ? heightAt(c.x,c.y) : 0);
       if (c.airdrop) {
         const age = Math.max(0, G.time - (c.dropAt || 0)), falling = age < 10;
         const altitude = falling ? (1 - age / 10) * 620 : 0, sway = Math.sin(age * 1.8) * (falling ? 9 : 0);
@@ -6168,7 +6218,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     for (const e of ents) {
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0) || (e.airDrop && e.airDrop.stage === 'plane')) continue;
-      YO = zOf(e) + (e.airDrop ? e.airDrop.altitude : 0); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
+      YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0) + (e.airDrop ? e.airDrop.altitude : 0); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
       const suit = z ? '#52633c' : e.bot ? '#6b4a3b' : e.rem ? '#6a4b8a' : '#4d6a78', skin = z ? '#8aa86a' : '#c9a98a', dark = '#23272a';
       rbox(e.x, .2, e.y, 11, .6, 11, 0, col('#000000'));
       rbox(e.x + Math.cos(ya) * mv * 7, 0, e.y + Math.sin(ya) * mv * 7 - 3, 3.2, 22, 3.2, ya, col(dark));
