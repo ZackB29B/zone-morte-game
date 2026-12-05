@@ -49,7 +49,8 @@ try {
 }
 let usersWriteQueue = Promise.resolve();
 function persistUsers() {
-  usersWriteQueue = usersWriteQueue.then(async () => {
+  // Une écriture échouée ne doit pas bloquer définitivement toutes les sauvegardes suivantes.
+  usersWriteQueue = usersWriteQueue.catch(() => {}).then(async () => {
     await fs.promises.mkdir(dataDir, { recursive: true });
     const temp = usersFile + ".tmp";
     await fs.promises.writeFile(temp, JSON.stringify([...users.values()]), { mode: 0o600 });
@@ -66,7 +67,8 @@ async function supabaseRequest(table, options = {}) {
       "Content-Type": "application/json",
       ...(options.prefer ? { Prefer: options.prefer } : {})
     },
-    ...(options.body ? { body: JSON.stringify(options.body) } : {})
+    ...(options.body ? { body: JSON.stringify(options.body) } : {}),
+    signal: AbortSignal.timeout(12000)
   });
   const raw = await response.text();
   let data = null;
@@ -580,6 +582,17 @@ app.post("/api/user/data", async (req, res) => {
 app.use(express.static(publicDir));
 
 app.get("/health", (_req, res) => res.json({ status: "ok", service: "jeu-multijoueur", pid: process.pid, online: typeof onlineApi !== "undefined" ? onlineApi.stats() : null }));
+
+// Réponses API homogènes : JSON invalide, requête trop volumineuse, route inconnue et erreur inattendue.
+app.use("/api", (req, res) => res.status(404).json({ error: "Route API introuvable." }));
+app.use((error, req, res, next) => {
+  if (res.headersSent) return next(error);
+  const status = Number(error && error.status) || (error && error.type === "entity.parse.failed" ? 400 : error && error.type === "entity.too.large" ? 413 : 500);
+  const message = status === 400 ? "Requête JSON invalide." : status === 413 ? "Requête trop volumineuse." : status === 404 ? "Ressource introuvable." : status === 503 || status === 504 ? "Service temporairement indisponible." : "Erreur interne du serveur.";
+  if (status >= 500) console.error("Erreur HTTP non gérée:", { path: req.path, method: req.method, message: error && error.message });
+  if (req.path.startsWith("/api/") || req.path === "/api") return res.status(status >= 400 && status < 600 ? status : 500).json({ error: message });
+  return res.status(status >= 400 && status < 600 ? status : 500).send(message);
+});
 
 // Structure : roomId -> Map(socketId -> données du joueur)
 const rooms = new Map();
