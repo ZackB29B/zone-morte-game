@@ -1127,7 +1127,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         <dt>Maj</dt><dd>Sprinter (bruyant), consomme l'endurance (marcher sur une porte l'ouvre, sprinter dedans la défonce)</dd>
         <dt>R</dt><dd>Recharger</dd>
         <dt>F</dt><dd>Poignarder un ennemi par derrière</dd>
-        <dt>E</dt><dd>Ouvrir un coffre (armes, plaques d'armure, soins, munitions)</dd>
+        <dt>E</dt><dd>Entrer / sortir d'un véhicule à proximité ou ouvrir un coffre</dd>
         <dt>Escaliers</dt><dd>Marcher sur les marches pour monter ou descendre (bâtiments au toit clair)</dd>
         <dt>1 2 3 / molette</dt><dd>Changer d'arme</dd>
       </dl>
@@ -3584,6 +3584,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   function update(dt) {
     const p = ents[0];
     updateRevive(dt);
+    const vehicleBtn=$('tvehicle');
+    if(vehicleBtn){const nearby=!!activeVehicle||!!nearestVehicle(125);vehicleBtn.classList.toggle('near',nearby);vehicleBtn.classList.toggle('driving',!!activeVehicle);vehicleBtn.textContent=activeVehicle?'SORTIR':'RENTRER';}
     G.time += dt; WEATHER.time = (WEATHER.time || 0) + dt; advanceWeatherCycle(dt);
     for (const c of chests) {
       if (!c.airdrop || !c.opening) continue;
