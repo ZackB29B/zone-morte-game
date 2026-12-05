@@ -9,7 +9,8 @@ FICHIERS
 - public/index.html : jeu
 - public/grenades.js : script des grenades
 - online.js : fonctionnalités multijoueur
-- supabase-setup.sql : table à créer dans Supabase
+- supabase-setup.sql : schéma Supabase idempotent à exécuter dans SQL Editor
+- migrate-users.js : migration sécurisée des comptes depuis data/users.json
 - .env.example : exemple sans clé secrète
 
 1) SUPABASE
@@ -35,8 +36,11 @@ les joueurs devront se reconnecter, mais leurs comptes et progression restent st
 STOCKAGE LOCAL DE SECOURS
 Sans variables Supabase, le serveur utilise encore data/users.json en local.
 Sur Render, ce stockage local n'est pas garanti sans disque persistant.
-Les comptes existants dans un ancien users.json ne sont pas copiés automatiquement :
-il faut effectuer une migration séparée avant de supprimer l'ancien disque.
+Pour migrer un ancien fichier data/users.json vers Supabase, après avoir exécuté supabase-setup.sql et configuré les deux variables ci-dessus :
+- npm run migrate:users -- --dry-run (vérifie le fichier sans rien envoyer)
+- npm run migrate:users (importe les comptes valides par lots)
+- Pour un autre emplacement : npm run migrate:users -- ./chemin/users.json
+La migration ignore les comptes déjà présents dans Supabase et ne les écrase pas. Garde une copie de sauvegarde du fichier source.
 
 
 PASSE 38 · MOTEUR 3D SOLO COMMUN
