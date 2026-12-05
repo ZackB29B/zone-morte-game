@@ -2156,11 +2156,13 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     return null;
   }
-  // Vitre = 4 colonnes x 2 rangées (bas / haut). La rangée dépend de la hauteur de l'impact.
+  // Hauteur de référence commune aux étages et au toit.
+  function floorHeightForLevel(lv) { return lv >= 2 ? 188 : lv === 1 ? 94 : 0; }
+  // Vitre = 4 colonnes x 2 rangées (bas / haut), calculées depuis le vrai niveau.
   function glassTileAt(w, x, y, z) {
     const u = w.axis === 'x' ? (x - w.x + 17) / 34 : (y - w.y + 17) / 34;
     const col = Math.max(0, Math.min(3, Math.floor(u * 4)));
-    const row = Number.isFinite(z) && z >= (w.lv ? 94 : 0) + 47 ? 1 : 0;
+    const row = Number.isFinite(z) && z >= floorHeightForLevel(w.lv || 0) + 47 ? 1 : 0;
     return row * 4 + col;
   }
   function glassTileBroken(w, x, y, z) {
@@ -2324,7 +2326,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if (!w) return;
     // Le verre est divisé en zones indépendantes (4 colonnes x 2 rangées) : viser le même
     // endroit deux fois retire seulement cette zone, le cadre reste en place.
-    const base = w.lv ? 94 : 0;
+    const base = floorHeightForLevel(w.lv || 0);
     w.tiles = w.tiles || Array.from({ length: 8 }, () => ({ hits: 0, broken: false }));
     w.cracks = w.cracks || [];
     const px = ix == null ? w.x : ix, py = iy == null ? w.y : iy, pz = Number.isFinite(iz) ? iz : base + 47;
