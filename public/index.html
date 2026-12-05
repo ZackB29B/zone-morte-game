@@ -5762,13 +5762,15 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           }
         }
         box(x0 + b.w / 2 - 8, 85, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 88, y0 + b.h / 2 + 8, LIGHT);
-        if (!(p.lv && p.bi === bi)) {
-          YO = LVH;
-          const uw = (b.windows || []).filter(w => w.lv === 1), sd = ch => uw.filter(w => w.id[0] === ch);
-          wallBand(x0, y0, b.w, 14, true, sd('n'), 88); wallBand(x0, y1 - 14, b.w, 14, true, sd('s'), 88);
-          wallBand(x0, y0 + 14, 14, b.h - 28, false, sd('w'), 88); wallBand(x1 - 14, y0 + 14, 14, b.h - 28, false, sd('e'), 88);
-          YO = 0;
-        } else box(x0 + b.w / 2 - 8, 179, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 182, y0 + b.h / 2 + 8, LIGHT);
+        // Les murs de l'étage doivent rester visibles depuis l'intérieur :
+        // les masquer quand le joueur est dans le bâtiment laissait voir le ciel
+        // et l'extérieur à travers toute l'enveloppe de l'étage.
+        YO = LVH;
+        const uw = (b.windows || []).filter(w => w.lv === 1), sd = ch => uw.filter(w => w.id[0] === ch);
+        wallBand(x0, y0, b.w, 14, true, sd('n'), 88); wallBand(x0, y1 - 14, b.w, 14, true, sd('s'), 88);
+        wallBand(x0, y0 + 14, 14, b.h - 28, false, sd('w'), 88); wallBand(x1 - 14, y0 + 14, 14, b.h - 28, false, sd('e'), 88);
+        YO = 0;
+        box(x0 + b.w / 2 - 8, 179, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 182, y0 + b.h / 2 + 8, LIGHT);
       } else box(x0 + b.w / 2 - 8, 85, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 88, y0 + b.h / 2 + 8, LIGHT);
       if (two && b.st2) {
         const h = b.st2;
