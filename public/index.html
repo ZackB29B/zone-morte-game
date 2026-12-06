@@ -5651,8 +5651,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   function onDowned(m) {
     if (!NET.inMatch || !m) return;
     const e = remById(m.i); if (!e || !e.alive) return;
-    e.downed = true; e.hp = 1;
-    if (e === ents[0]) toast('À TERRE · maintiens E près d’un coéquipier pour être réanimé');
+    e.downed = true; e.hp = 100; e.mhp = Math.max(100, e.mhp || 100); e.downedHP = 100;
+    if (e === ents[0]) toast('À TERRE · 100 PV de survie · ton coéquipier doit te réanimer');
   }
   function onRevived(m) {
     if (!NET.inMatch || !m) return;
