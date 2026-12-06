@@ -5952,7 +5952,21 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     // Maillage de terrain 3D : 48 x 48 cellules, adapté au mobile.
     {
       const cells = 48, step = MAP / cells, gc = col(base, 1.7);
-      const Ht = (x,z) => heightAt ? heightAt(x,z) : 0;
+      // Le maillage est assez large pour passer au-dessus de petits creux.
+      // Autour des maisons, on raccorde donc le relief au niveau de leurs fondations
+      // afin qu'aucun triangle de terrain ne laisse un vide sous les murs.
+      const Ht = (x,z) => {
+        let h = heightAt ? heightAt(x,z) : 0;
+        for (const b of blds) {
+          const dx=Math.max(b.x-x,0,x-(b.x+b.w)), dz=Math.max(b.y-z,0,z-(b.y+b.h));
+          const d=Math.hypot(dx,dz);
+          if(d<260){
+            const t=Math.max(0,Math.min(1,d/260)), smooth=t*t*(3-2*t);
+            h=Math.max(0,h)*smooth;
+          }
+        }
+        return h;
+      };
       const tri = (A,B,C) => {
         const ux=B[0]-A[0], uy=B[1]-A[1], uz=B[2]-A[2], vx=C[0]-A[0], vy=C[1]-A[1], vz=C[2]-A[2];
         let nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, nl=Math.hypot(nx,ny,nz)||1;
@@ -5970,6 +5984,13 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     blds.forEach((b, bi) => {
       if (!inR(b.x + b.w / 2, b.y + b.h / 2)) return;
       const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h, two = !!b.st, s = b.st;
+      // Semelles enterrées continues : elles prolongent les murs dans les creux du relief.
+      // Le relief local est raccordé à zéro, et ces fondations couvrent les variations résiduelles.
+      const foot=-180, fw=18;
+      box(x0-fw,foot,y0-fw,x1+fw,0,y0+fw,PLINTH,1);
+      box(x0-fw,foot,y1-fw,x1+fw,0,y1+fw,PLINTH,1);
+      box(x0-fw,foot,y0+fw,x0+fw,0,y1-fw,PLINTH,1);
+      box(x1-fw,foot,y0+fw,x1+fw,0,y1-fw,PLINTH,1);
       if (p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1) ins = true;
       { // niveaux de détail : derrière la caméra = ignoré, loin = simple volume + toit, près = détail complet
         const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2, dd = Math.hypot(bcx - p.x, bcy - p.y), rad = Math.max(b.w, b.h) * .6;
