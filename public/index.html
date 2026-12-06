@@ -5814,8 +5814,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       radioCrackle(.42,.17);
       let advanced=false;
       const nextLine=()=>{if(advanced||closed)return;advanced=true;
-        if(radioLineIndex<radioLines.length)radioCloseTimer=setTimeout(sayRadioLine,420);
-        else radioCloseTimer=setTimeout(close,900);
+        if(radioLineIndex<radioLines.length)radioCloseTimer=setTimeout(sayRadioLine,1250);
+        else radioCloseTimer=setTimeout(close,2600);
       };
       // Quelques parasites courts pendant la transmission, comme une liaison militaire instable.
       [1150,2650].forEach((ms,i)=>{const timer=setTimeout(()=>radioCrackle(i? .22:.16,i? .075:.095),ms);brRadioTimers.push(timer);});
@@ -5824,18 +5824,18 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           const speak=()=>{
             if(closed)return;
             const u=new SpeechSynthesisUtterance(line);u.lang='fr-FR';
-            u.rate=.94;u.pitch=.78;u.volume=1;
+            u.rate=.88;u.pitch=.72;u.volume=1;
             const voices=window.speechSynthesis.getVoices();
             const french=voices.filter(x=>/^fr(-|_)?/i.test(x.lang));
             const v=french.find(x=>/henri|thomas|paul|male|homme/i.test(x.name))||french.find(x=>/google.*français|france/i.test(x.name))||french[0];
             if(v)u.voice=v;
             u.onend=nextLine;u.onerror=nextLine;
-            window.speechSynthesis.speak(u);
+            try{window.speechSynthesis.resume();}catch(_){} window.speechSynthesis.speak(u);
           };
           if(window.speechSynthesis.getVoices().length)speak();
           else{window.speechSynthesis.onvoiceschanged=()=>{window.speechSynthesis.onvoiceschanged=null;speak();};setTimeout(speak,900);}
           // Secours si le moteur vocal ne renvoie jamais l'événement de fin.
-          radioCloseTimer=setTimeout(nextLine,Math.max(5200,line.length*82));
+          radioCloseTimer=setTimeout(nextLine,Math.max(10500,line.length*145));
         }else nextLine();
       }catch(_){nextLine();}
     }
