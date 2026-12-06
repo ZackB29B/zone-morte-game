@@ -584,13 +584,26 @@
   #bootIntro .bt-vig{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 50%,transparent 40%,#000d 100%),linear-gradient(0deg,#000b,transparent 35%,transparent 65%,#000a)}
   #bootIntro .bt-bars:before,#bootIntro .bt-bars:after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000;z-index:4;animation:briBar 1.4s cubic-bezier(.2,.8,.2,1) both}
   #bootIntro .bt-bars:before{top:0}#bootIntro .bt-bars:after{bottom:0}
-  #bootIntro .bt-center{position:relative;z-index:3;text-align:center;padding:0 5vw}
-  #bootIntro .bt-kicker{font:600 11px var(--mono);letter-spacing:.55em;color:var(--intro-accent);text-shadow:0 0 18px var(--intro-accent);animation:briFade 1.2s .6s both}
-  #bootIntro .bt-title{font:700 clamp(68px,16vw,190px)/.88 var(--display);letter-spacing:.06em;margin:22px 0 18px;background:linear-gradient(180deg,#fff 6%,#f4e7c2 46%,var(--intro-accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #000a) drop-shadow(0 0 34px color-mix(in srgb,var(--intro-accent) 60%,transparent));animation:btTitle 2.2s cubic-bezier(.2,.8,.2,1) 1.1s both,btFlick 7s 4s infinite}
-  #bootIntro .bt-tag{font:clamp(10px,1.4vw,15px) var(--mono);letter-spacing:.42em;color:#c9d4d3;animation:briFade 1.1s 2.7s both}
-  #bootIntro .bt-bar{width:min(420px,70vw);height:2px;background:#ffffff22;margin:36px auto 18px;overflow:hidden;animation:briFade .6s 3s both}
-  #bootIntro .bt-bar i{display:block;height:100%;background:linear-gradient(90deg,transparent,var(--intro-accent),#fff);box-shadow:0 0 14px var(--intro-accent);transform:scaleX(0);transform-origin:left;animation:brLoad 2.2s ease-out 3.1s forwards}
-  #bootIntro .bt-press{font:600 12px var(--mono);letter-spacing:.38em;color:var(--intro-accent);opacity:0;animation:briFade .8s 5s both,btBlink 1.5s 5.8s infinite}
+  #bootIntro .bt-center{position:relative;z-index:3;width:min(760px,88vw);padding:clamp(20px,4vh,42px) clamp(18px,4vw,48px);text-align:center;border-top:1px solid #d4a53755;border-bottom:1px solid #d4a53755;background:linear-gradient(90deg,transparent,#05090dbd 18%,#05090dcf 50%,#05090dbd 82%,transparent);box-shadow:0 22px 70px #0005}
+  #bootIntro .bt-kicker{font:600 10px var(--mono);letter-spacing:.38em;color:#d4a537;text-shadow:0 0 14px #d4a53755;animation:briFade 1s .45s both}
+  #bootIntro .bt-title{font:700 clamp(64px,14vw,164px)/.82 var(--display);letter-spacing:.075em;margin:clamp(12px,2.2vh,24px) 0 12px;background:linear-gradient(180deg,#fff 4%,#e6e2d5 52%,#b5a477 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 5px 0 #000a) drop-shadow(0 0 26px #d4a53735);animation:btTitle 1.8s cubic-bezier(.2,.8,.4,1) .8s both}
+  #bootIntro .bt-tag{font:clamp(10px,1.15vw,13px) var(--mono);letter-spacing:.24em;color:#d4d9d4;animation:briFade 1s 1.8s both}
+  #bootIntro .bt-brief{max-width:560px;margin:clamp(12px,2.2vh,22px) auto 0;color:#aeb9b8;font:clamp(10px,1vw,12px)/1.7 var(--mono);letter-spacing:.08em;animation:briFade 1s 2.2s both}
+  #bootIntro .bt-bar{width:min(420px,70vw);height:2px;background:#ffffff20;margin:clamp(16px,3vh,30px) auto 14px;overflow:hidden;animation:briFade .6s 2.6s both}
+  #bootIntro .bt-bar i{display:block;height:100%;background:linear-gradient(90deg,transparent,#9e8957,#e9e2ca);box-shadow:0 0 12px #d4a53788;transform:scaleX(0);transform-origin:left;animation:brLoad 2.6s ease-out 2.7s forwards}
+  #bootIntro .bt-press{font:600 10px var(--mono);letter-spacing:.28em;color:#e0c88e;opacity:0;animation:briFade .8s 4.8s both,btBlink 2s 5.8s infinite}
+  #bootIntro .bt-topline,#bootIntro .bt-bottomline{position:absolute;z-index:3;left:clamp(16px,3vw,42px);right:clamp(16px,3vw,42px);display:flex;justify-content:space-between;gap:14px;color:#c1c9c4;font:9px var(--mono);letter-spacing:.16em;text-transform:uppercase;pointer-events:none}
+  #bootIntro .bt-topline{top:clamp(18px,4vh,42px);animation:briFade 1s .25s both}
+  #bootIntro .bt-bottomline{bottom:clamp(18px,4vh,42px);color:#899694;animation:briFade 1s 1.5s both}
+  #bootIntro .bt-topline b{color:#d4a537;font-weight:600}
+  #bootIntro .bt-status{color:#d4a537}
+  #bootIntro .bt-status:before{content:"";display:inline-block;width:6px;height:6px;margin:0 8px 1px 0;border-radius:50%;background:#d4a537;box-shadow:0 0 10px #d4a537;animation:btBlink 1.6s infinite}
+  #bootIntro .bt-crosshair{position:absolute;z-index:2;left:50%;top:50%;width:min(52vw,620px);height:min(52vw,620px);transform:translate(-50%,-50%);border:1px solid #d4a53718;border-radius:50%;pointer-events:none}
+  #bootIntro .bt-crosshair:before,#bootIntro .bt-crosshair:after{content:"";position:absolute;background:#d4a53728}
+  #bootIntro .bt-crosshair:before{left:50%;top:-12px;bottom:-12px;width:1px}
+  #bootIntro .bt-crosshair:after{top:50%;left:-12px;right:-12px;height:1px}
+  #bootIntro .bt-vig{background:radial-gradient(ellipse at 50% 50%,transparent 18%,#0009 74%,#000e 100%),linear-gradient(0deg,#000d,transparent 28%,transparent 72%,#000c)}
+  @media(max-width:650px){#bootIntro .bt-topline,#bootIntro .bt-bottomline{font-size:7px;letter-spacing:.08em}#bootIntro .bt-center{width:94vw;padding:16px 12px}#bootIntro .bt-title{font-size:clamp(58px,15vw,100px)}#bootIntro .bt-tag{letter-spacing:.12em}#bootIntro .bt-brief{max-width:90%;font-size:9px}}
   @keyframes btTitle{from{opacity:0;letter-spacing:.45em;transform:scale(1.18);filter:blur(22px)}to{opacity:1;letter-spacing:.06em;transform:scale(1);filter:blur(0) drop-shadow(0 5px 0 #000a) drop-shadow(0 0 34px color-mix(in srgb,var(--intro-accent) 60%,transparent))}}
   @keyframes btFlick{0%,91%,100%{transform:none;opacity:1}93%{transform:translateX(-4px) skewX(-2deg);opacity:.65}95%{transform:translateX(4px);opacity:1}97%{transform:translateX(-2px);opacity:.8}}
   @keyframes btBlink{50%{opacity:.25}}
@@ -1069,14 +1082,17 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 </head>
 <body>
 <div id="bootIntro" aria-live="polite">
-  <canvas id="bootScene"></canvas><div class="bt-vig"></div><div class="bt-bars"></div>
+  <canvas id="bootScene"></canvas><div class="bt-vig"></div><div class="bt-bars"></div><div class="bt-crosshair" aria-hidden="true"></div>
+  <div class="bt-topline"><span>BASTION 9 <b>// COMMANDEMENT</b></span><span class="bt-status" id="btStatus">LIAISON SÉCURISÉE</span></div>
   <div class="bt-center">
-    <div class="bt-kicker">BASTION 9 PRÉSENTE</div>
+    <div class="bt-kicker">DOSSIER OPÉRATIONNEL · SECTEUR 09</div>
     <div class="bt-title">WASTELAND</div>
-    <div class="bt-tag">SURVIS · ÉLIMINE · DOMINE</div>
+    <div class="bt-tag">ZONE DE CONFINEMENT — ACCÈS RESTREINT</div>
+    <p class="bt-brief">Le contact est rompu. Les communications sont instables.<br>Votre unité est autorisée à pénétrer dans le secteur.</p>
     <div class="bt-bar"><i></i></div>
-    <div class="bt-press" id="btPress">TOUCHE POUR COMMENCER</div>
+    <div class="bt-press" id="btPress">TOUCHER POUR ACCÉDER AU DOSSIER</div>
   </div>
+  <div class="bt-bottomline"><span>25 UNITÉS · CANAL 04</span><span>PROTOCOLE D’INSERTION // EN ATTENTE</span></div>
 </div>
 
 
@@ -5608,15 +5624,22 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   (function bootCinematic() {
     const el = $('bootIntro'); if (!el) return;
     const stop = startBriScene($('bootScene'), '#d4a537', 'br'), t0 = performance.now(); let closed = false;
+    const status = $('btStatus');
+    const statusLines = ['LIAISON SÉCURISÉE','SIGNAL DU SECTEUR ACQUIS','UNITÉ EN ATTENTE D’INSERTION','CANAL 04 · TRANSMISSION ACTIVE'];
+    let statusIndex = 0;
+    const statusTimer = setInterval(() => {
+      if (!closed && status) { statusIndex = (statusIndex + 1) % statusLines.length; status.textContent = statusLines[statusIndex]; }
+    }, 2400);
     const isMobile = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-    const close = async () => {
+    const close = () => {
       if (closed || performance.now() - t0 < 700) return; closed = true;
+      clearInterval(statusTimer);
       el.removeEventListener('pointerdown', close); removeEventListener('keydown', close);
-      try { playIntroTone(55, 1.5, 'sawtooth', .07); playIntroTone(110, 1, 'triangle', .05); playIntroTone(220, .6, 'sine', .04); } catch (_) {}
+      try { playIntroTone(48, 1.1, 'triangle', .055); playIntroTone(96, .8, 'sine', .035); } catch (_) {}
       el.classList.add('out'); setTimeout(() => { stop(); el.remove(); }, 950);
     };
     el.addEventListener('pointerdown', close); addEventListener('keydown', close);
-    if (isMobile()) $('btPress').textContent = 'TOUCHE L’ÉCRAN POUR COMMENCER';
+    if (isMobile()) $('btPress').textContent = 'TOUCHER L’ÉCRAN POUR ENTRER';
   })();
   requestAnimationFrame(loop);
 })();
