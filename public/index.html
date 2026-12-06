@@ -5564,12 +5564,18 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     $('play').focus();
   }
 
-  let last = performance.now(), fpsLast = last, fpsFrames = 0;
+  let last = performance.now(), fpsLast = last, fpsFrames = 0, loopDiagnostic = '';
+  function showLoopDiagnostic() {
+    const fpsNode = $('fpsCounter');
+    if (!fpsNode) return;
+    const fpsText = fpsNode.textContent.split(' · ')[0];
+    fpsNode.textContent = loopDiagnostic ? fpsText + ' · ' + loopDiagnostic : fpsText;
+  }
   function loop(now) {
     fpsFrames++;
     if (now - fpsLast >= 500) {
       const fpsNode = $('fpsCounter');
-      if (fpsNode) fpsNode.textContent = Math.round(fpsFrames * 1000 / (now - fpsLast)) + ' FPS';
+      if (fpsNode) fpsNode.textContent = Math.round(fpsFrames * 1000 / (now - fpsLast)) + ' FPS' + (loopDiagnostic ? ' · ' + loopDiagnostic : '');
       fpsFrames = 0; fpsLast = now;
     }
     try {
@@ -5589,7 +5595,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
             if (!$('ncount').hidden) $('ncount').hidden = true; update(dt); 
           }
         } catch (updateErr) {
+          loopDiagnostic = "ERREUR UPDATE: " + String(updateErr && updateErr.message || updateErr).slice(0, 110);
           console.error("Erreur isolée dans update/netStep:", updateErr);
+          showLoopDiagnostic();
         }
       }
       try {
@@ -5598,7 +5606,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         drawKillcam(now);
         finishKillcam();
       } catch (drawErr) {
+        loopDiagnostic = "ERREUR RENDU: " + String(drawErr && drawErr.message || drawErr).slice(0, 110);
         console.error("Erreur isolée dans draw:", drawErr);
+        showLoopDiagnostic();
       }
       try {
         if ((G.hudT -= dt) <= 0) { 
