@@ -6723,9 +6723,24 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         const armX=person.x+Math.cos(face+sd*1.5708)*13,armZ=person.z+Math.sin(face+sd*1.5708)*13;
         rbox(armX,35+bobWalk+armSwing*sd*.18,armZ,7,32,8,face,olive);
         rbox(armX+Math.cos(face)*4,18+bobWalk+armSwing*sd*.3,armZ+Math.sin(face)*4,7,9,7,face,dark);
-        const legX=person.x+Math.cos(face+sd*1.5708)*6,legZ=person.z+Math.sin(face+sd*1.5708)*6;
-        rbox(legX,10+bobWalk+step*sd*5,legZ,8,22,9,face,olive);
-        rbox(legX+Math.cos(face)*5,3,legZ+Math.sin(face)*5,12,6,9,face,dark);
+        // Cycle de marche articulé : cuisse, genou, tibia et botte suivent
+        // chacun leur phase opposée pour éviter l'effet de jambes rigides.
+        const phase = sd === 1 ? 0 : Math.PI;
+        const stride = Math.sin(now / 115 + phase) * walk;
+        const kneeBend = Math.max(0, Math.cos(now / 115 + phase)) * walk;
+        const hipX = person.x + Math.cos(face + sd * 1.5708) * 6;
+        const hipZ = person.z + Math.sin(face + sd * 1.5708) * 6;
+        const thighX = hipX + Math.cos(face) * stride * 5;
+        const thighZ = hipZ + Math.sin(face) * stride * 5;
+        const kneeX = hipX + Math.cos(face) * stride * 11;
+        const kneeZ = hipZ + Math.sin(face) * stride * 11;
+        const footX = kneeX + Math.cos(face) * (stride * 5 + kneeBend * 3);
+        const footZ = kneeZ + Math.sin(face) * (stride * 5 + kneeBend * 3);
+        const legY = bobWalk + Math.abs(stride) * 1.5;
+        rbox(thighX,12+legY,thighZ,8,15,9,face + stride * .045,olive);
+        rbox(kneeX,5+legY+kneeBend*2,kneeZ,7,9,8,face + stride * .07,dark);
+        rbox(footX,2+legY+kneeBend*2,footZ,9,5,13,face + stride * .025,dark);
+        rbox(footX+Math.cos(face)*2,1+legY+kneeBend*2,footZ+Math.sin(face)*2,9,2,13,face + stride * .025,col('#202624'));
       }
       // Sac et détails de l'équipement.
       rbox(person.x-Math.cos(face)*8,34,person.z-Math.sin(face)*8,9,52,5,face,col('#303d36'));
