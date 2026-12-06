@@ -1706,7 +1706,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   const angDiff = (want, cur) => { let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
   const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-  let ents, obs, blds, loot, chests, bullets, parts, craters, zone, Z;
+  let ents, obs, blds, loot, chests, bullets, parts, shells, craters, zone, Z;
   const G = { state: 'menu', hurt: 0, over: false, endT: 0, win: false, place: 1, time: 0, hudT: 0 };
   // Musiques du lobby : les pistes sont chargées depuis les fichiers audio du dossier du jeu.
   const AUDIO = { ctx: null, master: null, musicBus: null, sfxBus: null, music: true, sfx: true, unlocked: false, step: 0, track: 0, timer: null, auto: false, nextAt: 0, player: null };
@@ -2962,7 +2962,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         if (!inObs(x, y, 24, 1) && !(nearSt(b, x, y, 34))) { putChest(x, y, 1, bi); break; }
       }
     }
-    bullets = []; parts = [];
+    bullets = []; parts = []; shells = [];
     G.hurt = 0; G.over = false; G.endT = 0; G.win = false; G.time = 0; G.place = 1;
     $('feed').innerHTML = '';
     for (const e of ents) if (e.alive) collide(e);
@@ -3010,6 +3010,12 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const w = weaponStats(e.cur), s = e.ws[e.cur];
     if (s.mag <= 0) { reload(e); return; }
     s.mag--; e.cd = w.rate * (e.d ? e.d.cd : 1); e.flash = .06; e.shotT = 1.5;
+    // Étui éjecté par la fenêtre d'éjection, sur le côté/haut du boîtier.
+    { const side = e.a + Math.PI / 2, forward = e.a, sideSign = e === P() ? 1 : (e._ejectSide || 1);
+      const sx = e.x + Math.cos(forward) * 13 + Math.cos(side) * 5 * sideSign;
+      const sy = e.y + Math.sin(forward) * 13 + Math.sin(side) * 5 * sideSign;
+      shells.push({ x:sx, y:sy, z:stairZ(e)+49+(typeof terrainHeight==='function'?terrainHeight(sx,sy):0), vx:Math.cos(side)*rnd(48,72)*sideSign+Math.cos(forward)*rnd(8,18), vy:Math.sin(side)*rnd(48,72)*sideSign+Math.sin(forward)*rnd(8,18), vz:rnd(38,58), spin:rnd(0,6.28), life:1.15, lv:e.lv||0, bi:e.bi||-1 });
+    }
     recordKillAction('shot', e, { weapon: e.cur, angle: e.a, pitch: e === P() && window.ZM3D ? ZM3D.pitch || 0 : 0, x: e.x, y: e.y });
     if (e === P()) playShotSound(e);
     const aimPitch = e === P() && window.ZM3D && ZM3D.on ? Math.max(-.75, Math.min(.75, ZM3D.pitch || 0)) : 0;
@@ -3794,6 +3800,13 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   }
 
   function updateProjectiles(dt) {
+        if (!shells) shells = [];
+        for (let i = shells.length - 1; i >= 0; i--) {
+          const c = shells[i]; c.x += c.vx * dt; c.y += c.vy * dt;
+          c.z += c.vz * dt - 65 * dt * dt; c.vz -= 130 * dt; c.spin += dt * 18; c.life -= dt;
+          if (c.z < stairZ({lv:c.lv,bi:c.bi}) + 2) { c.z = stairZ({lv:c.lv,bi:c.bi}) + 2; c.vz = Math.abs(c.vz) * .22; c.vx *= .55; c.vy *= .55; }
+          if (c.life <= 0) shells.splice(i,1);
+        }
         for (let i = bullets.length - 1; i >= 0; i--) {
           const b = bullets[i];
           if (!b || isNaN(b.vx) || isNaN(b.vy)) { bullets.splice(i, 1); continue; }
@@ -4304,6 +4317,13 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
 
     ctx.lineCap = 'round';
+    for (const c of (shells || [])) {
+      if (!inR(c.x,c.y)) continue;
+      const base = c.z;
+      // Petite douille en laiton, éjectée vers le haut et le côté de l'arme.
+      rbox(c.x, base, c.y, 1.15, base + 3.8, .85, c.spin, col('#c99a45',1.8));
+      rbox(c.x, base + 3.4, c.y, .8, base + 4.1, .7, c.spin, col('#e4c477',1.6));
+    }
     for (const b of bullets) {
       if ((b.lv || 0) !== (p.lv || 0)) continue;
       ctx.strokeStyle = b.col; ctx.lineWidth = 2.5;
@@ -6656,9 +6676,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     for (const b of bullets) {
       if (!b.vis && b.own !== p || !inR(b.x, b.y)) continue;
       const bz = Number.isFinite(b.z) ? b.z : 40; YO = Number.isFinite(b.z) ? 0 : (p.lv === 2 ? 188 : p.lv ? LVH : 0);
-      box(b.x - 1.5, bz, b.y - 1.5, b.x + 1.5, bz + 3, b.y + 1.5, col('#ffd77a', 1.5));
+      box(b.x - .65, bz + .35, b.y - .65, b.x + .65, bz + 1.65, b.y + .65, col('#ffd77a', 1.5));
       const bm = Math.hypot(b.vx, b.vy) || 1;
-      lay('e', () => { CA = .65; rbox(b.x - b.vx / bm * 15, bz + .8, b.y - b.vy / bm * 15, 15, bz + 2.4, .6, Math.atan2(b.vy, b.vx), col('#ffcf70', 1.9)); });
+      lay('e', () => { CA = .65; rbox(b.x - b.vx / bm * 8, bz + .65, b.y - b.vy / bm * 8, 8, bz + 1.25, .35, Math.atan2(b.vy, b.vx), col('#ffcf70', 1.5)); });
     }
     YO = 0;
 
