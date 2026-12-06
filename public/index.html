@@ -580,8 +580,8 @@
   /* Cinématique de lancement */
   #bootIntro{position:fixed;inset:0;z-index:10000;background:#020406;color:#f0eadc;display:grid;place-items:center;overflow:hidden;cursor:pointer;--intro-accent:#d4a537;transition:opacity .9s ease,transform .9s ease;user-select:none;-webkit-user-select:none}
   #bootIntro.out{opacity:0;transform:scale(1.07);pointer-events:none}
-  #bootIntro .bt-art{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center 54%;animation:btArtPush 28s ease-out both}
-  #bootIntro #bootScene{position:absolute;z-index:1;inset:0;width:100%;height:100%;opacity:.24;mix-blend-mode:screen;animation:briPush 16s ease-out both}
+  #bootIntro .bt-art{display:none!important}
+  #bootIntro #bootScene{position:absolute;z-index:1;inset:0;width:100%;height:100%;opacity:1;mix-blend-mode:normal;animation:briPush 27s ease-out both}
   #bootIntro .bt-vig{position:absolute;inset:0;z-index:2;background:radial-gradient(ellipse at 50% 50%,transparent 40%,#000d 100%),linear-gradient(0deg,#000b,transparent 35%,transparent 65%,#000a)}
   #bootIntro .bt-bars:before,#bootIntro .bt-bars:after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000;z-index:4;animation:briBar 1.4s cubic-bezier(.2,.8,.2,1) both}
   #bootIntro .bt-bars:before{top:0}#bootIntro .bt-bars:after{bottom:0}
@@ -1090,11 +1090,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     <div class="bt-kicker">DOSSIER OPÉRATIONNEL · SECTEUR 09</div>
     <div class="bt-title">WASTELAND</div>
     <div class="bt-tag">SURVIVRE · ÉLIMINER · DOMINER</div>
-    <p class="bt-brief">Le contact est rompu. Les communications sont instables.<br>Votre unité est autorisée à pénétrer dans le secteur.</p>
+    <p class="bt-brief">Survol du secteur · insertion aérienne · largage de l’unité.<br>La zone est hostile. Préparez-vous à rejoindre le terrain.</p>
     <div class="bt-bar"><i></i></div>
     <div class="bt-press" id="btPress">TOUCHER POUR ACCÉDER AU DOSSIER</div>
   </div>
-  <div class="bt-bottomline"><span>25 UNITÉS · CANAL 04</span><span>PROTOCOLE D’INSERTION // EN ATTENTE</span></div>
+  <div class="bt-bottomline"><span>INSERTION AÉRIENNE · CANAL 04</span><span>PROTOCOLE D’INSERTION // EN ATTENTE</span></div>
 </div>
 
 
@@ -4544,7 +4544,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const fit=()=>{const d=Math.min(window.devicePixelRatio||1,1.35);W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);};
     fit(); window.addEventListener('resize',fit);
     const dust=Array.from({length:54},()=>({x:Math.random(),y:Math.random(),z:.25+Math.random()*.75,p:Math.random()*6}));
-    const buildings=Array.from({length:24},(_,i)=>({x:i/24,h:.08+Math.random()*.2,w:.018+Math.random()*.022,seed:Math.random()}));
+    const mapBuildings=()=>{try{return typeof blds!=='undefined'&&Array.isArray(blds)?blds.slice(0,180):[];}catch(_){return[];}}; const buildings=mapBuildings();
     const line=(x1,y1,x2,y2,c,w)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();};
     function soldier(x,y,scale,flip,alpha){
       g.save();g.translate(x,y);g.scale(scale*(flip?-1:1),scale);g.globalAlpha=alpha;
@@ -4583,7 +4583,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#03070b');sky.addColorStop(.52,'#17242b');sky.addColorStop(1,'#080d10');g.fillStyle=sky;g.fillRect(0,0,W,H);
       const glow=g.createRadialGradient(vpX,horizon*.8,0,vpX,horizon*.8,Math.max(W,H)*.58);glow.addColorStop(0,rgba(A,.3));glow.addColorStop(1,rgba(A,0));g.fillStyle=glow;g.fillRect(0,0,W,H);
       // Skyline en profondeur, avec fenêtres qui scintillent
-      buildings.forEach((b,i)=>{const x=b.x*W, y=horizon-b.h*H;g.fillStyle=i%3?'#0a1115':'#10191e';g.fillRect(x,y,b.w*W,b.h*H);g.fillStyle=rgba(A,.12+b.seed*.16);for(let wy=y+9;wy<horizon-5;wy+=12)for(let wx=x+4;wx<x+b.w*W-3;wx+=9)if(Math.sin(wx*wy+i)>-.15)g.fillRect(wx,wy,2,3);});
+      if(buildings.length&&typeof MAP==='number'){const camX=MAP*(.5+Math.sin(t*.09)*.035),camY=MAP*(.5+Math.cos(t*.075)*.035);buildings.forEach((b,i)=>{const dx=(b.x+(b.w||0)/2-camX)/MAP,dy=(b.y+(b.h||0)/2-camY)/MAP,depth=Math.max(.08,Math.min(1.2,.22+Math.abs(dx)*.8+Math.abs(dy)*.8)),x=W*(.5+dx*1.35),baseY=horizon+Math.min(H*.34,Math.abs(dy)*H*.8),bw=Math.max(3,Math.min(W*.11,(b.w||45)/MAP*W*2.7/depth)),bh=Math.max(5,Math.min(H*.28,(b.h||45)/MAP*H*1.9/depth));if(x<-bw||x>W+bw)return;g.fillStyle=i%3?'#10191d':'#1a2428';g.fillRect(x-bw/2,baseY-bh,bw,bh);g.fillStyle='#28343a';g.fillRect(x-bw/2-2,baseY-bh-3,bw+4,4);g.fillStyle=rgba(A,.13+(i%4)*.025);for(let wy=baseY-bh+5;wy<baseY-3;wy+=Math.max(7,bh/6))for(let wx=x-bw/2+4;wx<x+bw/2-2;wx+=Math.max(6,bw/5))if((i+Math.floor(wx+wy))%3!==0)g.fillRect(wx,wy,2,3);});}else{buildings.forEach((b,i)=>{const x=b.x*W,y=horizon-b.h*H;g.fillStyle=i%3?'#0a1115':'#10191e';g.fillRect(x,y,b.w*W,b.h*H);});}
       // Sol en perspective et lignes de fuite
       g.fillStyle='#080d10';g.beginPath();g.moveTo(0,horizon);g.lineTo(W,horizon);g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.fill();
       for(let i=-8;i<=8;i++){const bx=vpX+i*W*.13;line(vpX,horizon,bx,H,'rgba(125,145,151,.14)',1);}
@@ -4593,9 +4593,19 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       dust.forEach(d=>{const x=((d.x+t*.012*d.z)%1)*W,y=((d.y-t*.018*d.z+1)%1)*H;g.fillStyle=rgba(A,(.12+.2*Math.abs(Math.sin(t+d.p)))*d.z);g.beginPath();g.arc(x,y,d.z*1.7,0,Math.PI*2);g.fill();});
       // Éléments propres à chaque mission
       if(mode==='br'||mode==='squad'||mode==='ranked'){
-        helicopter(W*(.5+Math.sin(t*.22)*.16),H*.29,.72+Math.sin(t*.8)*.025,t);
-        for(let i=0;i<5;i++){const x=W*(.12+i*.19)+Math.sin(t*.6+i)*8,y=H*(.4+((t*.035+i*.21)% .35));g.strokeStyle=rgba(A,.55);g.beginPath();g.arc(x,y,9,Math.PI,0);g.lineTo(x+9,y+8);g.moveTo(x-9,y);g.lineTo(x-9,y+8);g.stroke();line(x,y+8,x,y+30,'rgba(210,220,220,.45)',1);}
-        soldier(W*.26,H*.88,1.5,false,.9);soldier(W*.73,H*.9,1.35,true,.75);
+        const phase=t%27;
+        // Transport aérien et largage dessinés en mouvement au-dessus du plan réel de la carte.
+        const px=W*(.16+Math.min(1,phase/11)*.68),py=H*(.22+Math.sin(t*.8)*.018);
+        g.save();g.translate(px,py);g.rotate(-.025);g.fillStyle='#111b20';g.strokeStyle=rgba(A,.85);g.lineWidth=2;
+        g.beginPath();g.moveTo(-72,0);g.lineTo(-34,-10);g.lineTo(22,-9);g.lineTo(75,0);g.lineTo(22,10);g.lineTo(-34,10);g.closePath();g.fill();g.stroke();
+        g.beginPath();g.moveTo(-14,-8);g.lineTo(-35,-34);g.lineTo(9,-13);g.lineTo(40,-13);g.lineTo(63,-28);g.lineTo(52,-8);g.moveTo(-14,8);g.lineTo(-35,34);g.lineTo(9,13);g.lineTo(40,13);g.lineTo(63,28);g.lineTo(52,8);g.stroke();g.restore();
+        helicopter(W*(.74+Math.sin(t*.22)*.12),H*.35,.52+Math.sin(t*.8)*.02,t);
+        for(let i=0;i<5;i++){const delay=i*1.15,fall=Math.max(0,Math.min(1,(phase-10-delay)/8)),x=W*(.38+i*.055)+Math.sin(t*.6+i)*W*.018,y=H*(.34+fall*.42);
+          if(phase>10+delay){const rad=Math.max(7,14-fall*3);g.strokeStyle=rgba(A,.78);g.lineWidth=1.5;g.beginPath();g.arc(x,y-17,rad,Math.PI,0);g.lineTo(x+rad,y-17);g.moveTo(x-rad,y-17);g.lineTo(x-rad,y-7);g.stroke();line(x,y-7,x,y+7,'rgba(220,225,220,.6)',1);soldier(x,y+19,.32,false,.85);}
+          else{g.fillStyle=rgba(A,.55);g.fillRect(x,y,3,3);}
+        }
+        if(phase>15){const flash=Math.max(0,1-Math.abs(phase-16.5)*1.5);if(flash){g.fillStyle='rgba(232,198,120,'+(flash*.18)+')';g.fillRect(0,0,W,H);}}
+        soldier(W*.26,H*.9,1.5,false,.9);soldier(W*.73,H*.91,1.35,true,.75);
       }else if(mode==='duel'){
         soldier(W*.28,H*.9,2.1,false,1);soldier(W*.72,H*.9,2.1,true,1);
         const pulse=12+Math.sin(t*3)*5;g.strokeStyle=rgba(A,.65);g.lineWidth=2;g.beginPath();g.arc(W*.5,H*.72,pulse,0,Math.PI*2);g.stroke();line(W*.35,H*.74,W*.65,H*.74,rgba(A,.35),1);
