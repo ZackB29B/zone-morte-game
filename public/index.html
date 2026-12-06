@@ -5811,7 +5811,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const stanceEyeTarget = p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46;
     p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 9) : 46;
     const groundY = heightAt ? heightAt(p.x,p.y) : 0; const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + groundY + dropHeight; CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
-    const fov = ((1.3 + (fovFor(wid, wt) - 1.3) * adsV) + (dp3 && dp3.stage === 'fall' ? Math.min(.28, Math.max(0, dp3.vz) / 1200) : 0)) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale)), pit = api.pitch || (dropPhase ? -.58 : 0), cp = Math.cos(pit), sp2 = Math.sin(pit);
+    const fov = ((1.3 + (fovFor(wid, wt) - 1.3) * adsV) + (dp3 && dp3.stage === 'fall' ? Math.min(.28, Math.max(0, dp3.vz) / 1200) : 0)) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale));
+    // En insertion aérienne, garde toujours une partie du terrain dans le champ :
+    // une caméra trop horizontale ne montre que le ciel à haute altitude.
+    const aerialPitch = dropPhase ? (dropPhase.stage === 'plane' ? -.72 : dropPhase.stage === 'parachute' ? -.78 : -.62) : 0;
+    const pit = dropPhase ? Math.max(-1.15, Math.min(-.35, api.pitch || aerialPitch)) : (api.pitch || 0), cp = Math.cos(pit), sp2 = Math.sin(pit);
     let ex = p.x, ez = p.y, eyy = ey;
     if(dropPhase&&dropPhase.stage==='plane'){
       const hd=dropPhase.heading,fx=Math.cos(hd),fz=Math.sin(hd);
@@ -5836,10 +5840,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
     { const by = hy + 'px'; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; }
     const dropFar = !!(dropPhase && dropPhase.stage !== 'plane');
-    const proj = persp(fov, W / H, 2, dropPhase ? (dropFar ? 9000 : 8500) : 5200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
-    // La caméra aérienne doit voir le sol sous elle ; au sol, on garde une marge
-    // suffisante pour éviter que le terrain disparaisse à l'horizon.
-    const R = dropPhase ? (dropFar ? 4600 : 5200) : 2300, inR = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
+    const proj = persp(fov, W / H, 2, dropPhase ? (dropFar ? 12000 : 10500) : 5200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
+    // Rayon élargi pendant l'insertion pour que le sol reste visible sous l'hélicoptère et le parachute.
+    const R = dropPhase ? 6800 : 2300, inR = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
 
     const base = (MAPT && MAPT.th && MAPT.th.base) || '#2d312d';
     YO = 0; let ins = false;
@@ -6583,7 +6586,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     return true;
   }
   let lastRenderError = '';
-  const api = { on: true, pitch: 0, ads: false, render(S) { try { return renderInner(S); } catch (e) { const msg = e && (e.stack || e.message) || String(e); if (msg !== lastRenderError) { console.error('ZM3D : erreur de rendu 3D (mode 3D conservé)', e); lastRenderError = msg; } return true; } } };
+  const api = { on: true, pitch: 0, ads: false, lastError: '', render(S) { try { const ok = renderInner(S); this.lastError = ''; return ok; } catch (e) { const msg = e && (e.stack || e.message) || String(e); this.lastError = msg; if (msg !== lastRenderError) { console.error('ZM3D : erreur de rendu 3D', e); lastRenderError = msg; } return false; } } };
   window.ZM3D = api;
   console.log('ZM3D : rendu 3D actif');
 })();
