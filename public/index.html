@@ -6090,7 +6090,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       // Vue subjective attachée au soldat : la caméra suit ses pas jusqu'à la porte.
       const hd=dropPhase.heading,fx=Math.cos(hd),fz=Math.sin(hd),rx=-fz,rz=fx;
       const walk=dropPhase.exitWalk||0,along=-112+walk*165,side=walk*91,cx=dropPhase.cabinX??p.x,cz=dropPhase.cabinY??p.y;
-      ex=cx+fx*along+rx*side;ez=cz+fz*along+rz*side;eyy=dropHeight+80;
+      ex=cx+fx*along+rx*side;ez=cz+fz*along+rz*side;eyy=dropHeight+84;
     }
     let rollA = 0;
     if (dp3 && !tps) {
@@ -6584,7 +6584,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const metal=col('#303a40',1.05),edge=col('#77848a',1.15),floor=col('#1a242a'),seat=col('#30383b'),olive=col('#4b5a4a'),dark=col('#20282b'),skinTone=col('#b99478'),glass=col('#536b73',.9),skid=col('#1d2224');
       // Structure extérieure de l'hélicoptère : fuselage, cockpit, poutre de queue,
       // patins et rotor animé. Le toit reste ouvert pour garder la cinématique lisible.
-      rbox(cx-12,112,cz,300,116,142,hd,col('#263239',1.1));
+      // Fuselage évidé : conserver uniquement le ventre bas pour que la caméra voie réellement l'intérieur.
+       rbox(cx-12,27,cz,300,48,142,hd,col('#263239',1.1));
       rbox(cx+151,116,cz,104,86,118,hd,col('#35464b',1.12));
       rbox(cx+197,128,cz,62,54,104,hd,glass);
       rbox(cx-210,105,cz,250,42,30,hd,col('#39464a',1.05));
