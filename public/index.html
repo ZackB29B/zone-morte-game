@@ -1393,6 +1393,19 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 
 <script src="/native-config.js"></script>
 <script src="/socket.io/socket.io.js"></script>
+<script src="/js/modes/br.js?v=1"></script>
+<script src="/js/modes/squad.js?v=1"></script>
+<script src="/js/modes/duel.js?v=1"></script>
+<script src="/js/modes/train.js?v=1"></script>
+<script src="/js/modes/ranked.js?v=1"></script>
+<script src="/js/modes/zombie.js?v=1"></script>
+<script src="/js/modes/gun.js?v=1"></script>
+<script src="/js/modes/confirmed.js?v=1"></script>
+<script src="/js/modes/domination.js?v=1"></script>
+<script src="/js/modes/ctf.js?v=1"></script>
+<script src="/js/modes/data.js?v=1"></script>
+<script src="/js/modes/convoy.js?v=1"></script>
+<script src="/js/modes/extraction.js?v=1"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -1461,16 +1474,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   const firstOwnedOfType = (p, type) => ownedWeaponIds(p).find(k => WP[k].type === type);
   const NAMES = ['Valk','Dren','Orsk','Maren','Thane','Kael','Brix','Ysolde','Garr','Neth','Ruk','Sable','Voss','Iven','Torv','Hale','Zorn','Lyra','Cade','Mord','Pike','Rhen','Skol','Tarn'];
 
-  const MODES = {
-    br:    { n: 'Battle royale', ent: 25, zs: 1,   desc: '25 combattants, grande zone qui se referme.' },
-    squad: { n: 'Escouade rapide', ent: 26, zs: 1, desc: 'Battle royale en 13 équipes de 2 joueurs · 26 combattants.' },
-    duel:  { n: 'Duel', ent: 2, zs: .35, desc: 'Toi contre un seul ennemi, petite zone.' },
-    train: { n: 'Entraînement', ent: 6, zs: 1, noZone: true, desc: '6 bots, sans zone, pour apprendre la carte.' },
-    ranked: { n: 'Classé', ent: 16, zs: 1, desc: 'Parties compétitives : +25 points en victoire, −15 en défaite. Compte requis.' },
-    zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
-    gun: { n: 'Gun Game', ent: 11, zs: .72, noZone: true, desc: 'Chaque élimination débloque automatiquement la prochaine arme. Premier à terminer la série : victoire.' },
-    confirmed: { n: 'Élimination confirmée', ent: 9, zs: .72, noZone: true, desc: 'Récupère les plaques des adversaires éliminés. 6 plaques pour gagner.' }
-  };
+  const MODES = window.WASTELAND_MODE_RULES || {};
   const DIFF = [
     { n: 'Recrue',     desc: 'Tirent très mal et réagissent lentement. Armés de pistolets.', err: .32, turn: 2.2, dmg: .35, spd: 125, view: 380, spread: 2.2, hp: 70,  cd: 1.8, cone: 1.0,  hear: 140, ar: 0,   react: 1.6,  wk: [1, 0, 0] },
     { n: '2nd classe', desc: 'Visent mal, peu de dégâts. Pistolets et quelques fusils.', err: .2,  turn: 3,   dmg: .5,  spd: 138, view: 430, spread: 1.7, hp: 85,  cd: 1.5, cone: 1.15, hear: 190, ar: 0,   react: 1.35, wk: [3, 2, 0] },
@@ -4605,21 +4609,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       o.connect(g); g.connect(brIntroAudio.destination); o.start(now); o.stop(now + duration + .02);
     } catch (_) {}
   }
-  const MODE_INTROS = {
-    br: { kicker:'BASTION 9 · PROTOCOLE DE DÉPLOIEMENT', title:'BATTLE<br>ROYALE', sub:'ZONE DE COMBAT DÉTECTÉE · INSERTION IMMINENTE', footer:'PRÉPARE-TOI À SURVIVRE', mission:'Tu es déployé dans une zone hostile avec les autres combattants. Fouille les bâtiments et récupère ton équipement.', orders:'Choisis ton point d’atterrissage, équipe-toi et reste attentif à la zone qui se referme.', win:'Sois le dernier joueur ou la dernière équipe encore en jeu.', color:'#d4a537', tone:110 },
-    squad: { kicker:'BATTLE ROYALE · 13 DUOS', title:'ESCOUADE<br>RAPIDE', sub:'26 JOUEURS · 13 ÉQUIPES DE 2', footer:'TON DUO CONTRE LES 12 AUTRES', mission:'Déploie-toi avec un seul coéquipier dans une grande zone de combat. Treize duos s’affrontent jusqu’à ce qu’il n’en reste qu’un.', orders:'Reste avec ton partenaire, partage les ressources et couvre ses déplacements. Vous pouvez vous réanimer si l’un de vous est à terre.', win:'Sois le dernier duo encore en vie pour remporter la partie.', color:'#55c9e8', tone:175 },
-    duel: { kicker:'PROTOCOLE D’ARÈNE · COMBAT SINGULIER', title:'DUEL<br>À MORT', sub:'UN ADVERSAIRE · UNE SEULE ISSUE', footer:'QUE LE MEILLEUR SURVIVE', mission:'Affronte un seul adversaire dans une arène fermée.', orders:'Observe ses déplacements, utilise le terrain et adapte ton équipement entre les manches.', win:'Remporte 3 manches avant ton adversaire.', color:'#ed665d', tone:85 },
-    train: { kicker:'SIMULATEUR BASTION 9 · MODE INSTRUCTION', title:'ZONE<br>D’ENTRAÎNEMENT', sub:'SIMULATION ACTIVE · PARCOURS DE FORMATION', footer:'ENTRAÎNE-TOI ET MAÎTRISE LA CARTE', mission:'Un secteur d’exercice est ouvert pour découvrir les commandes et les environnements.', orders:'Teste les déplacements, explore les bâtiments, récupère de l’équipement et entraîne-toi contre les bots.', win:'Aucun classement : prends le temps de maîtriser les mécaniques.', color:'#72d59a', tone:220 },
-    ranked: { kicker:'LIGUE COMPÉTITIVE · MATCH HOMOLOGUÉ', title:'MODE<br>CLASSÉ', sub:'RANG EN JEU · CHAQUE POINT COMPTE', footer:'PROUVE TA VALEUR SUR LE TERRAIN', mission:'Participe à une opération compétitive où le résultat influence ton classement.', orders:'Joue avec méthode, coordonne-toi avec ton équipe et évite les prises de risque inutiles.', win:'Termine la partie en victoire pour gagner des points de rang.', color:'#c58cff', tone:130 },
-    zombie: { kicker:'ALERTE BIOLOGIQUE · SECTEUR CONTAMINÉ', title:'SURVIE<br>ZOMBIE', sub:'SIGNATURES HOSTILES DÉTECTÉES · VAGUE IMMINENTE', footer:'TIENS JUSQU’À LA DERNIÈRE VAGUE', mission:'Le secteur est envahi par des vagues successives de zombies.', orders:'Reste mobile, surveille les accès et récupère des ressources entre les vagues.', win:'Survis au plus grand nombre de vagues possible.', color:'#a6d65b', tone:65 },
-    gun: { kicker:'ARSENAL BASTION 9 · ÉPREUVE PROGRESSIVE', title:'GUN<br>GAME', sub:'ÉQUIPEMENT ÉVOLUTIF · PROGRESSION À CHAQUE POINT', footer:'TERMINE LA SÉRIE EN PREMIER', mission:'Tous les participants commencent avec le même principe de progression d’armes.', orders:'Chaque élimination fait avancer automatiquement vers l’arme suivante.', win:'Termine la série d’armes avant les autres joueurs.', color:'#e4b45c', tone:155 },
-    confirmed: { kicker:'PROTOCOLE DE RÉCUPÉRATION · SECTEUR CONTESTÉ', title:'ÉLIMINATION<br>CONFIRMÉE', sub:'MARQUEURS À RÉCUPÉRER · 6 VALIDATIONS POUR GAGNER', footer:'RÉCUPÈRE LES PLAQUES DE TON ÉQUIPE', mission:'Les combattants éliminés laissent des plaques à récupérer sur le terrain.', orders:'Récupère les plaques adverses et sécurise celles de ton équipe en empêchant l’adversaire de les prendre.', win:'La première équipe à valider 6 plaques remporte la partie.', color:'#f0c65b', tone:125 },
-    domination: { kicker:'OPÉRATION DE CONTRÔLE · TROIS SECTEURS', title:'DOMINATION', sub:'CAPTURE LES ZONES ET MAINTIENS LE CONTRÔLE', footer:'CONTRÔLE LE TERRAIN POUR MARQUER', mission:'Trois secteurs stratégiques sont répartis sur la carte.', orders:'Entre dans les zones pour les capturer. Reste sur place avec ton équipe et reprends les secteurs contestés.', win:'La première équipe à atteindre le score objectif gagne.', color:'#59c6e8', tone:185 },
-    ctf: { kicker:'OPÉRATION FRONTALIER · DEUX BASES', title:'CAPTURE DU<br>DRAPEAU', sub:'INFILTRE LA BASE ADVERSE ET RAMÈNE LE DRAPEAU', footer:'PROTÈGE TA BASE · RAMÈNE LEUR DRAPEAU', mission:'Deux bases opposées abritent chacune un drapeau.', orders:'Récupère le drapeau adverse et rapporte-le à ta base. Protège aussi ton propre drapeau.', win:'Marque le nombre de captures requis avant l’équipe adverse.', color:'#e5b34d', tone:145 },
-    data: { kicker:'OPÉRATION CYBER · EXTRACTION DE DONNÉES', title:'RÉCUPÉRATION<br>DE DONNÉES', sub:'TERMINAL LOCALISÉ · RÉCUPÉRATION PRIORITAIRE', footer:'SÉCURISE LE TERMINAL ET LES DONNÉES', mission:'Un terminal contenant des données prioritaires a été localisé dans le secteur.', orders:'Rejoins le terminal, sécurise la zone et maintiens la position pendant la récupération.', win:'Complète la récupération des données avant l’équipe adverse.', color:'#65d5bd', tone:205 },
-    convoy: { kicker:'OPÉRATION MOBILE · ESCORTE', title:'CONVOI', sub:'VÉHICULE EN TRANSIT · ITINÉRAIRE À SÉCURISER', footer:'ESCORTE LE CONVOI JUSQU’À DESTINATION', mission:'Un véhicule allié doit traverser le secteur. Tu rejoins directement son escorte au point de rassemblement.', orders:'Monte avec l’escorte, protège le véhicule et aide-le à progresser sur son itinéraire.', win:'Accompagne le convoi jusqu’à sa destination et empêche son arrêt.', color:'#d6a45c', tone:105 },
-    extraction: { kicker:'PROTOCOLE D’ÉVACUATION · POINT DE RENDEZ-VOUS', title:'EXTRACTION', sub:'ZONE D’ÉVACUATION ACTIVE · RENDEZ-VOUS CONFIRMÉ', footer:'REJOINS LA ZONE ET TIENS LA POSITION', mission:'Un point d’évacuation est ouvert dans le secteur.', orders:'Rejoins la zone de rendez-vous, sécurise son périmètre et reste en position.', win:'Tiens le point jusqu’à la fin du compte à rebours.', color:'#75c7e9', tone:195 }
-  };
+  const MODE_INTROS = window.WASTELAND_MODE_INTROS || {};
 
   let brSceneStop = null;
   function startBriScene(cv, accent, mode) {
