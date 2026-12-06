@@ -3515,7 +3515,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       mx = Math.cos(ang) * k; my = Math.sin(ang) * k;
     }
     if (b.storm) sp += 45;
-    b.x += mx * sp * dt; b.y += my * sp * dt; useStairs(b); collide(b); useStairs(b);
+    const stairFromXb = b.x, stairFromYb = b.y;
+    b.x += mx * sp * dt; b.y += my * sp * dt; useStairs(b, stairFromXb, stairFromYb); collide(b);
   }
 
   // ---- entrées
@@ -3993,8 +3994,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         ctx.moveTo(hx-13,hy);ctx.lineTo(hx-5,hy);ctx.moveTo(hx+5,hy);ctx.lineTo(hx+13,hy);
         ctx.moveTo(hx,hy-13);ctx.lineTo(hx,hy-5);ctx.moveTo(hx,hy+5);ctx.lineTo(hx,hy+13);ctx.stroke();
         ctx.fillStyle='rgba(225,231,220,.72)';ctx.beginPath();ctx.arc(hx,hy,1.15,0,6.283);ctx.fill();
-      }
-    } else { ctx.fillStyle = '#0b0d0e'; ctx.fillRect(0, 0, W, H); }    const cx = p.x - W / 2, cy = p.y - H / 2;
+      }    } else { ctx.fillStyle = '#0b0d0e'; ctx.fillRect(0, 0, W, H); }
+    const cx = p.x - W / 2, cy = p.y - H / 2;
     if (!R3) {
     ctx.save(); ctx.translate(-cx, -cy);
 
@@ -4992,8 +4993,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   $('musicToggle').addEventListener('click', () => { AUDIO.music = !AUDIO.music; audioReady(); $('musicToggle').textContent = 'Musique du lobby : ' + (AUDIO.music ? 'ON' : 'OFF') + (AUDIO.track >= 0 ? ' · ' + LOBBY_TRACKS[Math.max(0, Math.min(AUDIO.track, LOBBY_TRACKS.length - 1))].name : ''); $('musicToggle').setAttribute('aria-pressed', String(AUDIO.music)); renderSocialMusic(); });
   $('socialMusicList').addEventListener('click', e => {
     const button = e.target.closest('[data-music]'); if (!button) return;
-    selectLobbyMusic(button.dataset.music);
-  });  $('lobbyTrackSelect').addEventListener('change', e => {
+    selectLobbyMusic(button.dataset.music);  });
+  $('lobbyTrackSelect').addEventListener('change', e => {
     const value = e.target.value;
     AUDIO.auto = value === 'random';
     if (AUDIO.auto) chooseLobbyTrack();
@@ -5991,8 +5992,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const ex = b[0] - a[0], ez = b[1] - a[1], l = Math.hypot(ex, ez) || 1; let nx = ez / l, nz = -ex / l; if (nx * (a[0] - cx) + nz * (a[1] - cz) < 0) { nx = -nx; nz = -nz; }
       const f = 14; vtx(a[0], .35, a[1], 0, c, A0); vtx(b[0], .35, b[1], 0, c, A0); vtx(b[0] + nx * f, .35, b[1] + nz * f, 0, c, 0); vtx(a[0], .35, a[1], 0, c, A0); vtx(b[0] + nx * f, .35, b[1] + nz * f, 0, c, 0); vtx(a[0] + nx * f, .35, a[1] + nz * f, 0, c, 0);
     }
-  }
-  const GLC = col('#86bccd', 1.2), GLW = col('#ffd89a', 1.25), CRK = col('#f4fcff', 1.7);  // Fenêtre : cadre + 4x2 vitres transparentes (une vitre cassée disparaît) + fissures.
+  }  const GLC = col('#86bccd', 1.2), GLW = col('#ffd89a', 1.25), CRK = col('#f4fcff', 1.7);
+  // Fenêtre : cadre + 4x2 vitres transparentes (une vitre cassée disparaît) + fissures.
   function winGlass(w, hz, a0, a1, lit, near) {
     const c = hz ? w.x : w.y, mid = (a0 + a1) / 2;
     const bx = (u0, u1, y0, y1, pr, q, m) => hz ? box(c + u0, y0, a0 - pr, c + u1, y1, a1 + pr, q, m) : box(a0 - pr, y0, c + u0, a1 + pr, y1, c + u1, q, m);
@@ -6350,7 +6351,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     // Véhicules 3D pilotables : châssis, cabine vitrée, roues et détails.
     if (MAPT && MAPT.vehicles) for (const v of MAPT.vehicles) {
-      if (!inR(v.x,v.y) && v!==activeVehicle) continue;
+      if (!inR(v.x,v.y) && !v.driver) continue;
       YO = heightAt ? heightAt(v.x,v.y) : 0;
       const truck=v.kind==='truck',buggy=v.kind==='buggy',len=truck?76:buggy?48:60,wid=truck?30:buggy?25:28,h=truck?27:21;
       const body=col(v.color||'#48534d'),dark=col('#171d20'),rubber=col('#101416'),glass=col('#54727c',1.25),trim=col('#a6a99a',.9);
