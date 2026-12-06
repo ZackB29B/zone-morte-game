@@ -2844,6 +2844,12 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     // Battle Royale : alliances variables. Escouade rapide : duos fixes, sans trahison.
     if (!ONLINE && (SAVE.mode === 'br' || SAVE.mode === 'squad')) {
       let teamId = 1, remaining = ents.filter(e => e.bot && e.alive);
+      // En Escouade rapide, le joueur reçoit son partenaire en premier :
+      // les 24 bots restants forment exactement 12 autres duos.
+      if (SAVE.mode === 'squad') {
+        const ally = remaining.shift();
+        if (ally) { ally.teamId = 0; ally.allySince = 0; ally.betrayAt = Infinity; ally.betrayed = false; }
+      }
       while (remaining.length) {
         const size = SAVE.mode === 'squad' ? 2 : Math.min(remaining.length, 2 + (Math.random() < .45 ? 1 : 0));
         const members = remaining.splice(0, size);
@@ -2856,7 +2862,6 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         teamId++;
       }
       ents[0].teamId = 0;
-      if (SAVE.mode === 'squad') { const ally = ents.find(e => e.bot && e.alive); if (ally) ally.teamId = 0; }
     } else {
       for (let i = 0; i < ents.length; i++) ents[i].teamId = i;
     }
