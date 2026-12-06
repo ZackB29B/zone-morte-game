@@ -3074,10 +3074,12 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     e.hp -= d;
     if (e === ents[0]) G.hurt = Math.min(.45, G.hurt + .12);
     if (e.hp <= 0) {
-      if (ONLINE && e === ents[0] && NET.mode === 'squad') {
-        e.downed = true; e.hp = 1; e.reviveProgress = 0;
-        if (NET.sock) NET.sock.emit('down');
-        toast('À TERRE · maintiens E près d’un coéquipier pendant 3 secondes');
+      if ((ONLINE && e === ents[0] && NET.mode === 'squad') || (!ONLINE && SAVE.mode === 'squad' && e === ents[0])) {
+        e.downed = true; e.hp = 100; e.mhp = Math.max(100, e.mhp || 100);
+        e.downedHP = 100; e.downedTime = 45; e.reviveProgress = 0;
+        e.stance = 'prone'; e.sprint = false;
+        if (ONLINE && NET.sock) NET.sock.emit('down');
+        toast('À TERRE · rampe et attends ton coéquipier pour être réanimé');
       } else kill(e, by);
     }
   }
@@ -3748,6 +3750,38 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
   }
 
+  function updateOfflineSquadRevive(dt) {
+    if (ONLINE || SAVE.mode !== 'squad' || G.over) return;
+    const p = ents[0];
+    if (!p || !p.alive || !p.downed) return;
+    p.downedHP = Math.max(0, (p.downedHP == null ? 100 : p.downedHP) - dt * (100 / 45));
+    p.downedTime = Math.max(0, (p.downedTime == null ? 45 : p.downedTime) - dt);
+    if (p.downedHP <= 0 || p.downedTime <= 0) { kill(p, null); toast('ÉQUIPE ÉLIMINÉE'); return; }
+    const ally = ents.find(e => e && e.bot && e.alive && !e.downed && e.teamId === 0);
+    if (!ally || ally.airDrop) return;
+    const sameFloor = (ally.lv || 0) === (p.lv || 0) && (!(ally.lv || p.lv) || ally.bi === p.bi);
+    if (!sameFloor) { ally.reviveProgress = 0; return; }
+    const d = Math.hypot(p.x - ally.x, p.y - ally.y);
+    if (d > 48) {
+      ally.reviveProgress = 0; ally.tgt = null; ally.lastSeen = null;
+      const wp = route(ally, p.x, p.y), dx = wp.x - ally.x, dy = wp.y - ally.y, len = Math.hypot(dx, dy) || 1;
+      const step = Math.min(d - 38, 155 * dt);
+      const ox = ally.x, oy = ally.y;
+      ally.a = Math.atan2(dy, dx);
+      ally.x += dx / len * step; ally.y += dy / len * step;
+      useStairs(ally, ox, oy); collide(ally);
+      return;
+    }
+    ally.reviveProgress = (ally.reviveProgress || 0) + dt;
+    ally.a = Math.atan2(p.y - ally.y, p.x - ally.x);
+    if (ally.reviveProgress >= 3) {
+      p.downed = false; p.hp = 45; p.downedHP = 0; p.downedTime = 0;
+      p.stance = 'crouch'; p.shieldUntil = Date.now() + 1800;
+      ally.reviveProgress = 0;
+      toast('COÉQUIPIER · RÉANIMATION TERMINÉE · 45 PV');
+    }
+  }
+
   function updateProjectiles(dt) {
         for (let i = bullets.length - 1; i >= 0; i--) {
           const b = bullets[i];
@@ -3950,6 +3984,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         }
       } else G.zTimer = 0;
     }
+
+    updateOfflineSquadRevive(dt);
 
     // Ouverture progressive des portes : le panneau prend de l'élan comme poussé par le joueur.
     for (const o of obs) if (o.door && o.open && (o.openT || 0) < 1) {
@@ -5428,7 +5464,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if(window.ZM3D&&ZM3D.on)ZM3D.pitch=-.62;
     dropInput.x=dropInput.y=0;dropInput.keys.clear();p.lv=0;p.a=angle;p.seen=true;
     // Les bots embarquent aussi : chacun saute après un court décalage et suit sa propre descente.
-    for(const bot of ents){if(!bot.bot||!bot.alive)continue;const ba=angle+rnd(-.65,.65);bot.airDrop={stage:'plane',delay:rnd(.8,5.5),altitude:DROP_ALTITUDE,vx:Math.cos(ba)*rnd(90,190),vy:Math.sin(ba)*rnd(90,190),heading:ba,elapsed:0};bot.lv=0;}
+    for(const bot of ents){if(!bot.bot||!bot.alive)continue;const squadAlly=!ONLINE&&SAVE.mode==='squad'&&bot.teamId===0;const ba=angle+rnd(squadAlly?-.12:-.65,squadAlly?.12:.65);bot.airDrop={stage:'plane',delay:squadAlly?rnd(.25,.85):rnd(.8,5.5),altitude:DROP_ALTITUDE,vx:Math.cos(ba)*(squadAlly?rnd(45,85):rnd(90,190)),vy:Math.sin(ba)*(squadAlly?rnd(45,85):rnd(90,190)),heading:ba,elapsed:0};bot.lv=0;}
     $('dropIntro').hidden=false;$('dropPad').hidden=true;$('dropScene').hidden=false;document.body.classList.add('drop-active','drop-plane-active');$('dropJump').hidden=false;$('dropJump').textContent='SAUTER';$('dropJump').disabled=false;$('dropAltitude').textContent=DROP_ALTITUDE.toLocaleString('fr-FR')+' m';$('dropAltitudeFill').style.height='100%';$('dropHint').textContent='Tu es dans la cabine. Appuie sur SAUTER pour sortir de l’hélicoptère.';
     $('dropStatus').textContent='À BORD DE L’HÉLICOPTÈRE · PORTE OUVERTE';drawDrop3D();
   }
