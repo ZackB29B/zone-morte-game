@@ -3919,7 +3919,14 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const p = ents[0];
     updateWeaponPickupHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R3 = window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight });
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    // Le rendu 2D historique n'est plus un mode de jeu de secours :
+    // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
+    // de basculer silencieusement WASTELAND en 2D.
+    if (!R3) {
+      ctx.clearRect(0, 0, W, H);
+      return;
+    }
     if (R3) {
       ctx.clearRect(0, 0, W, H);
       if (dropPhase && dropPhase.stage === 'fall') drawWind(ctx, W, H, dropPhase);
@@ -5210,9 +5217,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     // Le rendu 3D reste prioritaire. Le cockpit 2D ne s'affiche qu'en secours
     // si WebGL est indisponible ou si la dernière image 3D a échoué.
     const webglHealthy=!!(window.ZM3D&&ZM3D.on&&!ZM3D.lastError);
-    const fallbackNeeded=plane&&!webglHealthy;
-    c.hidden=!fallbackNeeded;
-    if(!fallbackNeeded)return;
+    // Aucun cockpit 2D de remplacement : la séquence aérienne reste en 3D.
+    const fallbackNeeded=false;
+    c.hidden=true;
+    if(!webglHealthy || !plane)return;
     c.style.display='block';c.style.visibility='visible';c.style.pointerEvents='none';
     try {
     const r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,r.width),h=Math.max(1,r.height);
