@@ -607,7 +607,14 @@
   #bootIntro .bt-crosshair:before,#bootIntro .bt-crosshair:after{content:"";position:absolute;background:#d4a53728}
   #bootIntro .bt-crosshair:before{left:50%;top:-12px;bottom:-12px;width:1px}
   #bootIntro .bt-crosshair:after{top:50%;left:-12px;right:-12px;height:1px}
-  #bootIntro .bt-vig{background:radial-gradient(ellipse at 50% 50%,transparent 18%,#0009 74%,#000e 100%),linear-gradient(0deg,#000d,transparent 28%,transparent 72%,#000c)}
+  /* Image plein écran : suppression des bandes noires et des cadres façon letterbox. */
+  #bootIntro .bt-bars{display:none!important}
+  #bootIntro .bt-vig{background:linear-gradient(180deg,rgba(0,0,0,.24),transparent 22%,transparent 76%,rgba(0,0,0,.3))}
+  #bootIntro .bt-center{width:min(900px,92vw);padding:clamp(12px,2vh,22px) 18px;border:0;background:transparent;box-shadow:none}
+  #bootIntro .bt-kicker,#bootIntro .bt-tag,#bootIntro .bt-brief,#bootIntro .bt-bar{display:none}
+  #bootIntro .bt-title{opacity:0;animation:btRevealMoment 4.8s 6.2s both}
+  #bootIntro .bt-press{margin-top:20px;animation:briFade .8s 11.2s both,btBlink 2s 12s infinite}
+  @keyframes btRevealMoment{0%{opacity:0;transform:translateY(22px) scale(.9);filter:blur(16px);letter-spacing:.42em}18%,76%{opacity:1;transform:none;filter:drop-shadow(0 5px 0 #000a) drop-shadow(0 0 34px #d4a53775);letter-spacing:.075em}100%{opacity:0;transform:translateY(-12px) scale(1.04);filter:blur(8px);letter-spacing:.2em}}
   @media(max-width:650px){#bootIntro .bt-topline,#bootIntro .bt-bottomline{font-size:7px;letter-spacing:.08em}#bootIntro .bt-center{width:94vw;padding:16px 12px}#bootIntro .bt-title{font-size:clamp(58px,15vw,100px)}#bootIntro .bt-tag{letter-spacing:.12em}#bootIntro .bt-brief{max-width:90%;font-size:9px}}
   @keyframes btArtPush{from{transform:scale(1.015);filter:saturate(.82) brightness(.78)}to{transform:scale(1.09);filter:saturate(1.08) brightness(.95)}}
   @keyframes btTitle{from{opacity:0;letter-spacing:.45em;transform:scale(1.18);filter:blur(22px)}to{opacity:1;letter-spacing:.06em;transform:scale(1);filter:blur(0) drop-shadow(0 5px 0 #000a) drop-shadow(0 0 34px color-mix(in srgb,var(--intro-accent) 60%,transparent))}}
@@ -5659,8 +5666,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const box=(x,y,z,w,h,d,k,rot=0)=>{const co=Math.cos(rot),si=Math.sin(rot),P=(a,b,c)=>[x+a*co-c*si,y+b,z+a*si+c*co],X=w/2,Y=h/2,Z=d/2,a=P(-X,-Y,-Z),b=P(X,-Y,-Z),c=P(X,Y,-Z),dd=P(-X,Y,-Z),e=P(-X,-Y,Z),f=P(X,-Y,Z),g=P(X,Y,Z),hh=P(-X,Y,Z);face(a,b,c,dd,k,.7);face(f,e,hh,g,k,.9);face(e,a,dd,hh,k,.78);face(b,f,g,c,k,1);face(dd,c,g,hh,k,1.12);face(e,f,b,a,k,.58);};
       const city=[];
       box(0,-.8,120,23,1.5,300,[.12,.14,.15]);
-      for(let z=0;z<280;z+=18){box(-3,0,z,.16,.04,7,[.55,.47,.3]);box(3,0,z,.16,.04,7,[.55,.47,.3]);}
-      const building=(x,z,w,h,d,i)=>{box(x,h/2,z,w,h,d,[.12+(i%3)*.02,.16+(i%4)*.012,.17]);box(x,h+.5,z,w+1,1,d+1,[.2,.22,.21]);for(let yy=3;yy<h-1;yy+=5)for(let xx=-w/2+2;xx<w/2-1;xx+=4)if((Math.floor(xx+yy)+i)%4!==0)box(x+xx,yy,z-d/2-.06,1,1.3,.1,(i+yy)%3?[.19,.25,.27]:[.67,.47,.22]);};
+      for(let z=0;z<300;z+=12){box(-3,0,z,.18,.045,5,[.72,.62,.39]);box(3,0,z,.18,.045,5,[.72,.62,.39]);box(-10,.01,z,1.4,.035,3,[.22,.24,.23]);box(10,.01,z,1.4,.035,3,[.22,.24,.23]);}box(0,.02,120,.12,.04,300,[.34,.35,.32]);
+      const building=(x,z,w,h,d,i)=>{const wall=[.12+(i%3)*.02,.16+(i%4)*.012,.17];box(x,h/2,z,w,h,d,wall);box(x,h+.5,z,w+1,1,d+1,[.2,.22,.21]);box(x,h*.48,z-d/2-.18,w*.94,.22,.28,[.25,.27,.25]);box(x,h*.48,z+d/2+.18,w*.94,.22,.28,[.22,.24,.23]);box(x,h+1.15,z,w*.62,.3,d*.62,[.16,.19,.19]);for(let yy=3;yy<h-1;yy+=5){for(let xx=-w/2+2;xx<w/2-1;xx+=4){if((Math.floor(xx+yy)+i)%4!==0){const lit=(i+yy)%3===0;box(x+xx,yy,z-d/2-.08,1.25,1.55,.14,lit?[.78,.53,.25]:[.19,.27,.29]);box(x+xx,yy-1.05,z-d/2-.1,1.55,.12,.22,[.28,.3,.28]);}}}for(let k=-1;k<=1;k++)box(x+k*w*.28,h*.28,z-d/2-.3,.12,h*.52,.12,[.24,.26,.25]);};
       for(let z=8;z<260;z+=18){building(-17-(z%3)*2,z,12+(z%4),19+(z%5)*6,13,z);building(19+(z%4),z+8,13+(z%3),24+(z%6)*4,14,z+4);}
       // Véhicule blindé, soldats, barricades et panaches de fumée.
       box(-5,1.4,65,6,2.4,9,[.16,.2,.18],-.08);box(-5,2.9,66,3.4,1.2,3.5,[.21,.24,.21]);
@@ -5674,7 +5681,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       let raf=0,dead=false,last=0;const resize=()=>{const d=Math.min(devicePixelRatio||1,1.2);canvas.width=Math.max(1,canvas.clientWidth*d);canvas.height=Math.max(1,canvas.clientHeight*d);gl.viewport(0,0,canvas.width,canvas.height);};resize();addEventListener('resize',resize);
       gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(ac);gl.vertexAttribPointer(ac,3,gl.FLOAT,false,24,12);
       const start=performance.now();
-      const frame=now=>{if(dead)return;raf=requestAnimationFrame(frame);if(now-last<32)return;last=now;const t=(now-start)/1000,u=Math.min(1,t/16),e=u*u*(3-2*u),cam=[Math.sin(t*.13)*1.4,3.5+Math.max(0,(u-.48)/.52)*24,-18+e*184],j=Math.max(0,Math.min(1,(t-12)/5)),target=[Math.sin(t*.1),5+j*22,cam[2]+38+j*12];
+      const frame=now=>{if(dead)return;raf=requestAnimationFrame(frame);if(now-last<24)return;last=now;const t=(now-start)/1000,u=Math.min(1,t/16),e=u*u*(3-2*u),cam=[Math.sin(t*.22)*2.8+Math.sin(t*.61)*.55,3.5+Math.max(0,(u-.42)/.58)*31+Math.sin(t*.48)*.7,-18+e*238],j=Math.max(0,Math.min(1,(t-11)/5)),target=[Math.sin(t*.19)*1.8,5+j*27,cam[2]+34+j*19];
         const h=[];const add=(x,y,z,w,d,a)=>{const co=Math.cos(a),si=Math.sin(a);for(const q of [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]])h.push(x+q[0]*co-q[1]*si,y,z+q[0]*si+q[1]*co,.62,.66,.61);};
         // Hélicoptère de transport 3D et rotor en rotation.
         const save=v.length;box(0,28,211,8,3.3,14,[.2,.24,.21]);box(0,29.8,212,5.5,1.5,7,[.24,.28,.25]);box(0,26,211,10,.3,10,[.09,.12,.1]);box(0,28,200,1.2,1.2,13,[.15,.18,.16]);add(0,31.8,211,26,.55,now*.007);add(0,32,211,3,.65,now*.007+1.57);
