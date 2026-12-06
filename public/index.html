@@ -5189,7 +5189,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   function drawDrop3D(){
     const c=$('dropScene');if(!c||!dropPhase)return;
     const plane=dropPhase.stage==='plane',chute=dropPhase.stage==='parachute';
-    c.hidden=!!(window.ZM3D&&ZM3D.on)||!(plane||chute);if((window.ZM3D&&ZM3D.on)||(!plane&&!chute))return;
+    // Secours visuel de l'hélicoptère : le cockpit reste affiché même si WebGL
+    // démarre sans dessiner la scène sur certains téléphones Android.
+    c.hidden=!plane;
+    if(!plane)return;
     const r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,r.width),h=Math.max(1,r.height);
     if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
     const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
