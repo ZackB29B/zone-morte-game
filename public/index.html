@@ -5765,7 +5765,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       };raf=requestAnimationFrame(frame);
       return ()=>{dead=true;cancelAnimationFrame(raf);removeEventListener('resize',resize);};
     }
-    const stop = startBoot3DScene($('bootScene3D')), t0 = performance.now(); let closed = false, radioStarted = false, radioCloseTimer = null, radioStartTimer = null;
+    const stop = startBoot3DScene($('bootScene3D')), t0 = performance.now(); let closed = false, radioStarted = false, radioCloseTimer = null, radioStartTimer = null, audioUnlocked = false, firstInputUsed = false;
     const status = $('btStatus');
     const radioLines = [
       'Base Bastion 9 à toutes les unités… contrôle radio, vous me recevez ?',
@@ -5774,11 +5774,30 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     ];
     let radioLineIndex = 0;
     const radioBox = $('btRadio'), radioText = $('btRadioText');
+    function unlockRadioAudio(){
+      try{
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(AC){
+          const ctx=window.__wastelandRadioCtx||(window.__wastelandRadioCtx=new AC());
+          if(ctx.state==='suspended')ctx.resume();
+          const buffer=ctx.createBuffer(1,1,ctx.sampleRate),source=ctx.createBufferSource();
+          source.buffer=buffer;source.connect(ctx.destination);source.start(0);
+        }
+        if(window.speechSynthesis){
+          window.speechSynthesis.getVoices();
+          if(typeof SpeechSynthesisUtterance!=='undefined'){
+            const warmup=new SpeechSynthesisUtterance(' ');warmup.volume=0;warmup.lang='fr-FR';
+            window.speechSynthesis.speak(warmup);
+          }
+        }
+        audioUnlocked=true;
+        if(radioStartTimer){clearTimeout(radioStartTimer);radioStartTimer=null;}
+        radioStartTimer=setTimeout(()=>{if(!closed)activateRadio();},1000);
+      }catch(_){}
+    }
     function radioCrackle(){
       try{
-        const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-        const ctx=window.__wastelandRadioCtx||(window.__wastelandRadioCtx=new AC());
-        if(ctx.state==='suspended')ctx.resume();
+        const ctx=window.__wastelandRadioCtx;if(!ctx||ctx.state!=='running')return;
         const n=Math.floor(ctx.sampleRate*.22),buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);
         for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
         const src=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),gain=ctx.createGain();
@@ -5788,14 +5807,16 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       }catch(_){}
     }
     function sayRadioLine(){
-      if(closed||radioLineIndex>=radioLines.length)return;
+      if(closed||!audioUnlocked||radioLineIndex>=radioLines.length)return;
       const line=radioLines[radioLineIndex++];if(radioText)radioText.textContent=line;if(radioBox)radioBox.classList.add('on');
       radioCrackle();
       try{
         if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined'){
-          const u=new SpeechSynthesisUtterance(line);u.lang='fr-FR';u.rate=.86;u.pitch=.68;u.volume=1;
-          const voices=window.speechSynthesis.getVoices();const v=voices.find(x=>/^fr(-|_)?FR/i.test(x.lang))||voices.find(x=>/^fr/i.test(x.lang));if(v)u.voice=v;
-          window.speechSynthesis.speak(u);
+          const speak=()=>{const u=new SpeechSynthesisUtterance(line);u.lang='fr-FR';u.rate=.86;u.pitch=.68;u.volume=1;
+            const voices=window.speechSynthesis.getVoices();const v=voices.find(x=>/^fr(-|_)?FR/i.test(x.lang))||voices.find(x=>/^fr/i.test(x.lang));if(v)u.voice=v;
+            window.speechSynthesis.speak(u);};
+          if(window.speechSynthesis.getVoices().length)speak();
+          else{window.speechSynthesis.onvoiceschanged=()=>{window.speechSynthesis.onvoiceschanged=null;speak();};setTimeout(speak,900);}
         }
       }catch(_){}
       if(radioLineIndex<radioLines.length)radioCloseTimer=setTimeout(sayRadioLine,2600);
@@ -5821,10 +5842,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       try { playIntroTone(48, 1.1, 'triangle', .055); playIntroTone(96, .8, 'sine', .035); } catch (_) {}
       el.classList.add('out'); setTimeout(() => { stop(); el.remove(); }, 950);
     };
-    const onBootInput=()=>close(), onBootKey=e=>{if(e.key==='Enter'||e.key===' '||e.key==='Escape')close();};
+    const onBootInput=()=>{if(!firstInputUsed){firstInputUsed=true;unlockRadioAudio();if($('btPress'))$('btPress').textContent='SON ACTIVÉ · COMMUNICATIONS EN COURS';return;}close();};
+    const onBootKey=e=>{if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();onBootInput();}};
     el.addEventListener('pointerdown',onBootInput);addEventListener('keydown',onBootKey);
-    if (isMobile()) $('btPress').textContent = 'TOUCHER POUR PASSER';
-    radioStartTimer = setTimeout(() => { if (!closed) activateRadio(); }, 1000);
+    if (isMobile()) $('btPress').textContent = 'TOUCHER POUR ACTIVER LE SON';
   })();
   requestAnimationFrame(loop);
 })();
