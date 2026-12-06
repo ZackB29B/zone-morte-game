@@ -6895,6 +6895,22 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       else tube(0, 1.55, tip, -34, 1.45, 1.3, col('#aeb8bb', .68));
       // Arêtes douces et reflets discrets pour casser l'aspect "bloc".
       B(-1.15, 3.65, -22, 1.15, 3.95, -10, col('#aeb8bb', .34));
+      // Bras et mains visibles en vue subjective : une main tient la poignée,
+      // l'autre soutient l'avant de l'arme. Mouvement léger synchronisé à la marche.
+      if (!scoped && !(reloadPhase > .04)) {
+        const armBob = Math.sin(bob) * 1.8 + k * 1.2;
+        // Avant-bras gauche qui rejoint le garde-main.
+        B(-31, -42 + armBob, -8, -23, -29 + armBob, 1, SKC);
+        B(-26, -32 + armBob, -8, -16, -23 + armBob, 1, SKC);
+        // Paume et doigts enroulés autour du garde-main.
+        B(-18, -24 + armBob, -12, -9, -18 + armBob, -4, col('#c7a58a',1));
+        B(-17, -20 + armBob, -14, -10, -17 + armBob, -11, col('#b9957c',1));
+        // Avant-bras droit et main sur la poignée de tir.
+        B(12, -40 + armBob, -7, 27, -25 + armBob, 3, SKC);
+        B(7, -28 + armBob, -8, 17, -19 + armBob, 1, SKC);
+        B(1, -18 + armBob, -12, 9, -8 + armBob, -4, col('#c7a58a',1));
+        B(2, -13 + armBob, -14, 8, -10 + armBob, -11, col('#b9957c',1));
+      }
       if (reloadPhase > .04 && !scoped) {
         // Le bras secondaire arrive, saisit le chargeur, le retire puis le replace.
         const reach = Math.min(1, reloadPhase / .34);
@@ -6927,8 +6943,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const pull = t < .22 ? t / .22 : 1;
       const release = t < .42 ? 0 : Math.min(1, (t - .42) / .2);
       const retract = t > .68 ? (t - .68) / .32 : 0;
-      // Avant-bras qui part de la hanche et suit la trajectoire.
-      B(-28 + pull * 5, -37 + pull * 3, -13, -19 + hx * .38, -28 + hy * .25, -5, SKC);
+      // Le bras lanceur est articulé en deux segments, avec une main qui tient la grenade.
+      B(-31 + pull * 5, -39 + pull * 4, -13, -20 + hx * .38, -29 + hy * .25, -5, SKC);
+      B(-22 + hx * .52, -31 + hy * .45, -12, hx + 3, hy + 3, -5, SKC);
       B(-22 + hx * .52, -31 + hy * .45, -12, hx + 3, hy + 3, -5, SKC);
       B(hx - 3, hy - 2, -13, hx + 4, hy + 3, -5, col('#c7a58a', 1));
       if (release < 1) {
