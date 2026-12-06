@@ -141,6 +141,41 @@
   body.touch #tbtns { display: flex; left: auto; right: 12px; transform: none; gap: 6px; }
   body.touch #grenadeHud { left: 8px !important; right: auto !important; transform: none !important; bottom: 16px !important; gap: 4px !important; }
   body.touch #tbtns .tb { font-size: 13px; padding: 8px 7px; transform:scale(var(--touch-scale,1)); transform-origin:bottom right; }
+
+  /* HUD mobile paysage : séparer les grenades des commandes pour éviter tout chevauchement. */
+  @media (max-height: 560px) and (pointer: coarse) {
+    body.touch #tbtns {
+      left: 8px !important;
+      right: 8px !important;
+      bottom: max(8px, env(safe-area-inset-bottom)) !important;
+      width: auto !important;
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      justify-content: stretch !important;
+      align-items: center !important;
+      gap: 4px !important;
+      z-index: 20 !important;
+    }
+    body.touch #tbtns .tb {
+      flex: 1 1 0 !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      padding: 7px 3px !important;
+      font-size: clamp(9px, 1.15vw, 12px) !important;
+      letter-spacing: .04em !important;
+      white-space: nowrap !important;
+      transform: none !important;
+      transform-origin: center !important;
+    }
+    body.touch #grenadeHud {
+      left: 8px !important;
+      right: auto !important;
+      bottom: 66px !important;
+      max-width: min(58vw, 390px) !important;
+      gap: 4px !important;
+      z-index: 19 !important;
+    }
+  }
   body.touch #tstance.active,body.touch #tprone.active { border-color:var(--brass); color:var(--brass); background:#263036ee; }
   body.touch #tdrop { border-color: #8b6262; }
   #tvehicle { border-color:#c49b43; color:#f0d18a; }
