@@ -1090,7 +1090,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     <div class="bt-kicker">DOSSIER OPÉRATIONNEL · SECTEUR 09</div>
     <div class="bt-title">WASTELAND</div>
     <div class="bt-tag">SURVIVRE · ÉLIMINER · DOMINER</div>
-    <p class="bt-brief">Survol du secteur · insertion aérienne · largage de l’unité.<br>La zone est hostile. Préparez-vous à rejoindre le terrain.</p>
+    <p class="bt-brief">La caméra traverse les rues du secteur, prend de l’altitude et rejoint l’hélicoptère d’insertion.<br>Unité en approche · zone hostile.</p>
     <div class="bt-bar"><i></i></div>
     <div class="bt-press" id="btPress">TOUCHER POUR ACCÉDER AU DOSSIER</div>
   </div>
@@ -4575,15 +4575,15 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       g.beginPath();g.moveTo(-35,0);g.lineTo(-65,-9);g.lineTo(-84,-4);g.lineTo(-82,1);g.lineTo(-37,5);g.stroke();
       g.beginPath();g.moveTo(-81,-9);g.lineTo(-81,8);g.moveTo(-90,0);g.lineTo(-72,0);g.stroke();
       g.fillStyle='#25373d';g.fillRect(8,-9,19,12);line(-8,-12,0,-23,rgba(A,.6),2);
-      line(-48,-24,48,-24,'#c4cdd0',2);line(0,-30,0,-18,'#c4cdd0',2);
+      const rotor=t*34;line(-48,-24,48,-24,'#c4cdd0',2);g.save();g.translate(0,-30);g.rotate(rotor);line(-57,0,57,0,'#d4d9d4',2.4);line(0,-5,0,5,'#d4d9d4',2);g.restore();
       g.restore();
     }
     function frame(now){
-      if(dead)return;const t=(now-t0)/1000, horizon=H*.59, vpX=W*(.5+Math.sin(t*.12)*.025);
+      if(dead)return;const t=(now-t0)/1000;const cityIn=Math.max(0,Math.min(1,t/7)),rise=Math.max(0,Math.min(1,(t-5)/7)),join=Math.max(0,Math.min(1,(t-9)/7));const ease=x=>x*x*(3-2*x);const climb=ease(rise),meet=ease(join);const horizon=H*(.62-.13*climb),vpX=W*(.5+Math.sin(t*.12)*.018+(1-climb)*Math.sin(t*.32)*.035);
       const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#03070b');sky.addColorStop(.52,'#17242b');sky.addColorStop(1,'#080d10');g.fillStyle=sky;g.fillRect(0,0,W,H);
       const glow=g.createRadialGradient(vpX,horizon*.8,0,vpX,horizon*.8,Math.max(W,H)*.58);glow.addColorStop(0,rgba(A,.3));glow.addColorStop(1,rgba(A,0));g.fillStyle=glow;g.fillRect(0,0,W,H);
       // Skyline en profondeur, avec fenêtres qui scintillent
-      if(buildings.length&&typeof MAP==='number'){const camX=MAP*(.5+Math.sin(t*.09)*.035),camY=MAP*(.5+Math.cos(t*.075)*.035);buildings.forEach((b,i)=>{const dx=(b.x+(b.w||0)/2-camX)/MAP,dy=(b.y+(b.h||0)/2-camY)/MAP,depth=Math.max(.08,Math.min(1.2,.22+Math.abs(dx)*.8+Math.abs(dy)*.8)),x=W*(.5+dx*1.35),baseY=horizon+Math.min(H*.34,Math.abs(dy)*H*.8),bw=Math.max(3,Math.min(W*.11,(b.w||45)/MAP*W*2.7/depth)),bh=Math.max(5,Math.min(H*.28,(b.h||45)/MAP*H*1.9/depth));if(x<-bw||x>W+bw)return;g.fillStyle=i%3?'#10191d':'#1a2428';g.fillRect(x-bw/2,baseY-bh,bw,bh);g.fillStyle='#28343a';g.fillRect(x-bw/2-2,baseY-bh-3,bw+4,4);g.fillStyle=rgba(A,.13+(i%4)*.025);for(let wy=baseY-bh+5;wy<baseY-3;wy+=Math.max(7,bh/6))for(let wx=x-bw/2+4;wx<x+bw/2-2;wx+=Math.max(6,bw/5))if((i+Math.floor(wx+wy))%3!==0)g.fillRect(wx,wy,2,3);});}else{buildings.forEach((b,i)=>{const x=b.x*W,y=horizon-b.h*H;g.fillStyle=i%3?'#0a1115':'#10191e';g.fillRect(x,y,b.w*W,b.h*H);});}
+      if(buildings.length&&typeof MAP==='number'){const travel=(cityIn-.5)*.34,camX=MAP*(.5+travel+Math.sin(t*.09)*.012),camY=MAP*(.5+(1-climb)*.075+Math.cos(t*.075)*.012);buildings.forEach((b,i)=>{const dx=(b.x+(b.w||0)/2-camX)/MAP,dy=(b.y+(b.h||0)/2-camY)/MAP;const streetDepth=Math.max(.06,Math.min(1.5,.12+Math.abs(dx)*.55+Math.abs(dy)*.65));const depth=streetDepth*(1-.28*climb);const x=W*(.5+dx*(1.72-.28*climb)),baseY=horizon+Math.min(H*(.43-.12*climb),Math.abs(dy)*H*(1.02-.24*climb));const bw=Math.max(3,Math.min(W*.22,(b.w||45)/MAP*W*(3.25-.35*climb)/depth)),bh=Math.max(5,Math.min(H*.46,(b.h||45)/MAP*H*(2.35-.25*climb)/depth));if(x<-bw||x>W+bw)return;g.fillStyle=i%3?'#10191d':'#1a2428';g.fillRect(x-bw/2,baseY-bh,bw,bh);g.fillStyle='#28343a';g.fillRect(x-bw/2-2,baseY-bh-3,bw+4,4);g.fillStyle=rgba(A,.13+(i%4)*.025);for(let wy=baseY-bh+5;wy<baseY-3;wy+=Math.max(7,bh/6))for(let wx=x-bw/2+4;wx<x+bw/2-2;wx+=Math.max(6,bw/5))if((i+Math.floor(wx+wy))%3!==0)g.fillRect(wx,wy,2,3);});}else{buildings.forEach((b,i)=>{const x=b.x*W,y=horizon-b.h*H;g.fillStyle=i%3?'#0a1115':'#10191e';g.fillRect(x,y,b.w*W,b.h*H);});}
       // Sol en perspective et lignes de fuite
       g.fillStyle='#080d10';g.beginPath();g.moveTo(0,horizon);g.lineTo(W,horizon);g.lineTo(W,H);g.lineTo(0,H);g.closePath();g.fill();
       for(let i=-8;i<=8;i++){const bx=vpX+i*W*.13;line(vpX,horizon,bx,H,'rgba(125,145,151,.14)',1);}
@@ -4599,7 +4599,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         g.save();g.translate(px,py);g.rotate(-.025);g.fillStyle='#111b20';g.strokeStyle=rgba(A,.85);g.lineWidth=2;
         g.beginPath();g.moveTo(-72,0);g.lineTo(-34,-10);g.lineTo(22,-9);g.lineTo(75,0);g.lineTo(22,10);g.lineTo(-34,10);g.closePath();g.fill();g.stroke();
         g.beginPath();g.moveTo(-14,-8);g.lineTo(-35,-34);g.lineTo(9,-13);g.lineTo(40,-13);g.lineTo(63,-28);g.lineTo(52,-8);g.moveTo(-14,8);g.lineTo(-35,34);g.lineTo(9,13);g.lineTo(40,13);g.lineTo(63,28);g.lineTo(52,8);g.stroke();g.restore();
-        helicopter(W*(.74+Math.sin(t*.22)*.12),H*.35,.52+Math.sin(t*.8)*.02,t);
+        const heliX=W*(.84-.34*meet+Math.sin(t*.22)*(.045-.025*meet));const heliY=H*(.34+.105*meet);const heliScale=.48+.92*meet;helicopter(heliX,heliY,heliScale,t);
         for(let i=0;i<5;i++){const delay=i*1.15,fall=Math.max(0,Math.min(1,(phase-10-delay)/8)),x=W*(.38+i*.055)+Math.sin(t*.6+i)*W*.018,y=H*(.34+fall*.42);
           if(phase>10+delay){const rad=Math.max(7,14-fall*3);g.strokeStyle=rgba(A,.78);g.lineWidth=1.5;g.beginPath();g.arc(x,y-17,rad,Math.PI,0);g.lineTo(x+rad,y-17);g.moveTo(x-rad,y-17);g.lineTo(x-rad,y-7);g.stroke();line(x,y-7,x,y+7,'rgba(220,225,220,.6)',1);soldier(x,y+19,.32,false,.85);}
           else{g.fillStyle=rgba(A,.55);g.fillRect(x,y,3,3);}
