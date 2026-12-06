@@ -7,7 +7,7 @@ const crypto = require("crypto");
 
 const DEFAULT_MAXP = 16;
 const PLAYER_CAPS = {
-  br: 25, squad: 12, duel: 2, train: 6, ranked: 16, gun: 11, confirmed: 9,
+  br: 25, squad: 26, duel: 2, train: 6, ranked: 16, gun: 11, confirmed: 9,
   data: 16, domination: 16, ctf: 16, convoy: 16, extraction: 16
 };
 const maxPlayers = mode => PLAYER_CAPS[mode] || DEFAULT_MAXP;
@@ -104,11 +104,11 @@ module.exports = function attachOnline(io, opts = {}) {
   }
   function qClear() { if (mmTimer) clearTimeout(mmTimer); mmTimer = null; mmDeadline = 0; }
   function qUpdate() {
-    for (const mode of ["ranked", "br"]) {
+    for (const mode of ["ranked", "br", "squad"]) {
       const group = eligibleGroup(mode);
       if (group.length >= maxPlayers(mode)) { qClear(); launch(group.slice(0, maxPlayers(mode)), mode); return qUpdate(); }
     }
-    const canStart = ["ranked", "br"].some(mode => eligibleGroup(mode).length >= MINP);
+    const canStart = ["ranked", "br", "squad"].some(mode => eligibleGroup(mode).length >= MINP);
     if (canStart && !mmTimer) {
       mmDeadline = Date.now() + MM_WAIT;
       mmTimer = setTimeout(() => {
@@ -270,10 +270,10 @@ module.exports = function attachOnline(io, opts = {}) {
     for (const s of list) { s.data.party = null; s.data.mmMode = null; s.data.mmJoinedAt = 0; s.emit("mm", null); s.emit("party", null); }
     const id = crypto.randomBytes(5).toString("hex");
     const gameMode = MODES.has(mode) ? mode : "br";
-    const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode), objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
+    const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
-      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null),
+      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null),
       ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
       lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
     }
@@ -285,6 +285,17 @@ module.exports = function attachOnline(io, opts = {}) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
     if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf" || m.mode === "data" || m.mode === "convoy" || m.mode === "extraction") return; // Ces modes se terminent par leur objectif, pas par élimination.
+    if (m.mode === "squad") {
+      const teams = [...new Set([...m.players.values()].filter(p => !p.left).map(p => p.teamId))].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
+      const aliveTeams = teams.filter(team => team.some(p => p.alive));
+      if (aliveTeams.length > 1) return;
+      m.over = true;
+      const winnerTeam = aliveTeams.length ? aliveTeams[0][0].teamId : null;
+      const winner = aliveTeams.length ? ((aliveTeams[0].find(p => p.alive) || {}).id || null) : null;
+      io.to(m.room).emit("match-end", { w: winner, team: winnerTeam, reason: "last-duo-standing" });
+      const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
+      return;
+    }
     if (m.teamMode) {
       const teams = [0, 1].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
       if (teams[0].some(p => p.alive) && teams[1].some(p => p.alive)) return;
@@ -364,7 +375,7 @@ module.exports = function attachOnline(io, opts = {}) {
       try {
       if (!allow() || socket.data.match) return;
       setName(p); leaveParty(socket);
-      const mode = p && p.mode === "ranked" ? "ranked" : "br";
+      const mode = p && ["ranked", "squad"].includes(p.mode) ? p.mode : "br";
       if (mode === "ranked" && !getAccount(socket)) { socket.emit("ranked-error", { message: "Le matchmaking classé exige un compte connecté." }); return; }
       qRemove(socket);
       socket.data.mmMode = mode;
