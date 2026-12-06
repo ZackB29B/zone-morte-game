@@ -3804,7 +3804,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         for (let i = shells.length - 1; i >= 0; i--) {
           const c = shells[i]; c.x += c.vx * dt; c.y += c.vy * dt;
           c.z += c.vz * dt - 65 * dt * dt; c.vz -= 130 * dt; c.spin += dt * 18; c.life -= dt;
-          if (c.z < stairZ({lv:c.lv,bi:c.bi}) + 2) { c.z = stairZ({lv:c.lv,bi:c.bi}) + 2; c.vz = Math.abs(c.vz) * .22; c.vx *= .55; c.vy *= .55; }
+          if (c.z < stairZ(c) + 2) { c.z = stairZ({lv:c.lv,bi:c.bi}) + 2; c.vz = Math.abs(c.vz) * .22; c.vx *= .55; c.vy *= .55; }
           if (c.life <= 0) shells.splice(i,1);
         }
         for (let i = bullets.length - 1; i >= 0; i--) {
