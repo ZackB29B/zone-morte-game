@@ -6822,7 +6822,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const sk = wskin || { id: 'standard', color: '#b9b8ad' };
     const M = col(sk.id === 'standard' ? '#383c3f' : sk.color, sk.id === 'standard' ? 1 : .72), D = col('#1f2224'), Wd = col('#6a4727'), TN = col('#8a7a5a'), GL = col('#2b2d2c'), SKC = col((skin && skin.color) || '#4d5a52', .8), GS = col('#6aa3c0', 1.3), RD = col('#ff3b2f', 2.4), FL = col('#ffe08a', 2);
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
-    const ox = 8 * (1 - adsV) + sw * (1 - adsV), oy = -8 * (1 - adsV) - ay * adsV + sy * (1 - adsV) + k * 1.1 - rlv * 9, oz = -k * 5 + rlv * 4;
+    const reloadLift = Math.sin(Math.max(0, Math.min(1, rlv)) * Math.PI) * 9, ox = 8 * (1 - adsV) + sw * (1 - adsV), oy = -8 * (1 - adsV) - ay * adsV + sy * (1 - adsV) + k * 1.1 - rlv * 9 + reloadLift, oz = -k * 5 + rlv * 4;
     const B = (a, b2, c, d, e, f, q) => box(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
     // Petits segments superposés : ils donnent aux canons et aux pièces longues
     // un profil adouci, moins cubique, sans changer les dimensions de jeu.
@@ -6914,32 +6914,42 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       // l'autre soutient l'avant de l'arme. Mouvement léger synchronisé à la marche.
       if (!scoped && !(reloadPhase > .04)) {
         const armBob = Math.sin(bob) * 1.8 + k * 1.2;
-        // Avant-bras gauche qui rejoint le garde-main.
         B(-31, -42 + armBob, -8, -23, -29 + armBob, 1, SKC);
         B(-26, -32 + armBob, -8, -16, -23 + armBob, 1, SKC);
-        // Paume et doigts enroulés autour du garde-main.
         B(-18, -24 + armBob, -12, -9, -18 + armBob, -4, col('#c7a58a',1));
         B(-17, -20 + armBob, -14, -10, -17 + armBob, -11, col('#b9957c',1));
-        // Avant-bras droit et main sur la poignée de tir.
         B(12, -40 + armBob, -7, 27, -25 + armBob, 3, SKC);
         B(7, -28 + armBob, -8, 17, -19 + armBob, 1, SKC);
         B(1, -18 + armBob, -12, 9, -8 + armBob, -4, col('#c7a58a',1));
         B(2, -13 + armBob, -14, 8, -10 + armBob, -11, col('#b9957c',1));
       }
       if (reloadPhase > .04 && !scoped) {
-        // Le bras secondaire arrive, saisit le chargeur, le retire puis le replace.
-        const reach = Math.min(1, reloadPhase / .34);
-        const extract = reloadPhase < .28 ? 0 : reloadPhase < .62 ? (reloadPhase - .28) / .34 : 1;
-        const handX = -10 - reach * 2 + extract * 2;
-        const handY = -19 + reach * 8 + extract * 7 - Math.max(0, (reloadPhase - .62) / .38) * 7;
-        B(-19, -31, -15, -12, -24, -5, SKC);
-        B(-17, -28, -12, -10, -20, -4, SKC);
-        B(handX - 3.5, handY - 2, -13, handX + 3.5, handY + 2.5, -5, col('#c7a58a', 1));
-        B(handX - 3, handY - 1, -17, handX + 3, handY + 1.5, -13, col('#d8b69a', 1));
-        if (reloadPhase > .28 && reloadPhase < .72) {
-          const mx = -1.5 + extract * 5, my = -14 - extract * 13;
-          B(mx - 1.8, my - 1.5, -25, mx + 1.8, my + 2, -18, D);
-          B(mx - 1.2, my - 1, -24, mx + 1.2, my + 1, -19, GL);
+        const smooth = v => v * v * (3 - 2 * v);
+        const reach = smooth(Math.min(1, reloadPhase / .30));
+        const pull = smooth(Math.max(0, Math.min(1, (reloadPhase - .22) / .25)));
+        const hold = smooth(Math.max(0, Math.min(1, (reloadPhase - .43) / .18)));
+        const insert = smooth(Math.max(0, Math.min(1, (reloadPhase - .67) / .23)));
+        const returnGrip = smooth(Math.max(0, Math.min(1, (reloadPhase - .88) / .12)));
+        const skinHand = col('#c7a58a', 1), skinLight = col('#d8b69a', 1);
+        // Bras gauche qui stabilise l'arme relevée.
+        B(-34, -42 + reach * 5, -9, -22, -29 + reach * 8, 1, SKC);
+        B(-27, -31 + reach * 8, -12, -12, -23 + reach * 10, -3, SKC);
+        B(-17, -23 + reach * 10, -15, -7, -17 + reach * 10, -7, skinHand);
+        B(-16, -20 + reach * 10, -17, -8, -18 + reach * 10, -13, skinLight);
+        // Bras droit : quitte la poignée, retire le chargeur puis revient l'insérer.
+        const hx = 19 - reach * 19 + pull * 8 + hold * 5 - insert * 8 + returnGrip * 12;
+        const hy = -28 - reach * 2 - pull * 13 + hold * 2 + insert * 10 + returnGrip * 10;
+        B(18, -42, -8, 31, -29, 2, SKC);
+        B(hx + 2, hy + 2, -13, hx + 10, hy + 8, -5, SKC);
+        B(hx - 1, hy - 1, -13, hx + 5, hy + 4, -5, skinHand);
+        B(hx - 1, hy + 2, -17, hx + 5, hy + 4, -12, skinLight);
+        // Chargeur détaché, visible devant la caméra et accompagné par la main droite.
+        if (reloadPhase > .34 && reloadPhase < .91) {
+          const magX = 1 + hold * 10 - insert * 9;
+          const magY = -19 - pull * 10 + hold * 1 + insert * 10;
+          B(magX - 2.5, magY - 5, -25, magX + 2.5, magY + 5, -19, D);
+          B(magX - 2, magY - 4, -25.6, magX + 2, magY + 3.5, -25, GL);
+          B(magX - 1.5, magY + 5, -24, magX + 1.5, magY + 6.5, -19, col('#777d78',1));
         }
       }
       if (k > .7) { const fs = wid === 'pistol_silenced' ? .5 : 1; B(-3.5 * fs, -1, tip - 7, 3.5 * fs, 3.6, tip, FL); B(-1, -3.4, tip - 7, 1, 6.2, tip, FL); }
