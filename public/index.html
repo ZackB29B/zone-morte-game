@@ -3067,7 +3067,18 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   }
   function hurtLocal(e, d, by) {
     if (!e.alive || e.downed || (e.shieldUntil && Date.now() < e.shieldUntil)) return;
-    if (e.ar > 0) { const a = Math.min(e.ar, d * .5); e.ar -= a; d -= a; }
+    // Les plaques absorbent tous les dégâts en premier. Seul l'excédent
+    // après destruction de la dernière plaque atteint les PV.
+    if (e.ar > 0) {
+      const absorbed = Math.min(e.ar, d);
+      e.ar = Math.max(0, e.ar - absorbed);
+      d = Math.max(0, d - absorbed);
+      if (absorbed > 0 && e === ents[0]) {
+        G.armorHit = Math.min(.5, (G.armorHit || 0) + .16);
+        if (e.ar <= 0) toast("PLAQUE D'ARMURE DÉTRUITE · les PV sont maintenant exposés");
+      }
+    }
+    if (d <= 0) return;
     // Garde la trace de l'aide du joueur : si un bot termine ensuite cette cible,
     // il peut reconnaître le joueur comme un allié potentiel.
     if (e.bot && by === ents[0]) e._playerAssistDamage = (e._playerAssistDamage || 0) + d;
