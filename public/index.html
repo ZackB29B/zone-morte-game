@@ -2927,7 +2927,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     for (const v of (MAPT.vehicles || [])) {
       if (e === P() && activeVehicle === v) continue;
-      const dx=e.x-v.x,dy=e.y-v.y,d=Math.hypot(dx,dy),min=e.r+(v.kind==='truck'?58:46);
+      const dx=e.x-v.x,dy=e.y-v.y,d=Math.hypot(dx,dy),min=e.r+(v.kind==='truck'?88:68);
       if(d<min){const k=(min-d)/(d||1);e.x+=(dx/(d||1))*k;e.y+=(dy/(d||1))*k;}
     }
     // Aucun mur invisible autour des escaliers : le joueur peut longer leur bord.
@@ -3521,16 +3521,16 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 
   // ---- entrées
   const KEYS = {}, MV = { up: false, down: false, left: false, right: false }, M = { x: 0, y: 0, down: false };
-  function nearestVehicle(maxDist) { const p=P(); let best=null,bd=maxDist||112; for(const v of (MAPT.vehicles||[])){const d=Math.hypot(v.x-p.x,v.y-p.y);if(d<bd&&(!v.driver||activeVehicle===v)){best=v;bd=d;}} return best; }
+  function nearestVehicle(maxDist) { const p=P(); let best=null,bd=maxDist||155; for(const v of (MAPT.vehicles||[])){const d=Math.hypot(v.x-p.x,v.y-p.y);if(d<bd&&(!v.driver||activeVehicle===v)){best=v;bd=d;}} return best; }
   function toggleVehicle() {
     const p=P(); if(!p||!p.alive||p.downed||G.over||G.state!=='play') return false;
     if(activeVehicle){
-      const v=activeVehicle,side=v.a+Math.PI/2,exits=[{x:v.x+Math.cos(side)*78,y:v.y+Math.sin(side)*78},{x:v.x-Math.cos(side)*78,y:v.y-Math.sin(side)*78},{x:v.x-Math.cos(v.a)*88,y:v.y-Math.sin(v.a)*88}];
+      const v=activeVehicle,side=v.a+Math.PI/2,exits=[{x:v.x+Math.cos(side)*112,y:v.y+Math.sin(side)*112},{x:v.x-Math.cos(side)*112,y:v.y-Math.sin(side)*112},{x:v.x-Math.cos(v.a)*125,y:v.y-Math.sin(v.a)*125}];
       const spot=exits.find(q=>q.x>p.r&&q.y>p.r&&q.x<MAP-p.r&&q.y<MAP-p.r&&!inObs(q.x,q.y,p.r+4,p.lv)&&!blds.some(b=>q.x>b.x-p.r&&q.x<b.x+b.w+p.r&&q.y>b.y-p.r&&q.y<b.y+b.h+p.r));
       if(!spot){toast('Impossible de sortir ici');return true;}
       v.driver=false;v.speed=0;p.x=spot.x;p.y=spot.y;p.a=v.a;activeVehicle=null;toast('Véhicule quitté');
     }else{
-      const v=nearestVehicle(112);if(!v)return false;v.driver=true;v.speed=0;activeVehicle=v;p.x=v.x;p.y=v.y;p.a=v.a;p.stance='stand';toast('Véhicule pris en main');
+      const v=nearestVehicle(155);if(!v)return false;v.driver=true;v.speed=0;activeVehicle=v;p.x=v.x;p.y=v.y;p.a=v.a;p.stance='stand';toast('Véhicule pris en main');
     }
     const b=$('tvehicle');if(b){b.textContent=activeVehicle?'SORTIR':'RENTRER';b.classList.toggle('driving',!!activeVehicle);}
     return true;
@@ -3678,7 +3678,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const p = ents[0];
     updateRevive(dt);
     const vehicleBtn=$('tvehicle');
-    if(vehicleBtn){const nearby=!!activeVehicle||!!nearestVehicle(125);vehicleBtn.classList.toggle('near',nearby);vehicleBtn.classList.toggle('driving',!!activeVehicle);vehicleBtn.textContent=activeVehicle?'SORTIR':'RENTRER';}
+    if(vehicleBtn){const nearby=!!activeVehicle||!!nearestVehicle(165);vehicleBtn.classList.toggle('near',nearby);vehicleBtn.classList.toggle('driving',!!activeVehicle);vehicleBtn.textContent=activeVehicle?'SORTIR':'RENTRER';}
     G.time += dt; WEATHER.time = (WEATHER.time || 0) + dt; advanceWeatherCycle(dt);
     for (const c of chests) {
       if (!c.airdrop || !c.opening) continue;
@@ -3745,7 +3745,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if(activeVehicle){
         const v=activeVehicle,steer=mx,throttle=-my,handling=(T.fire||M.down||(window.ZM3D&&ZM3D.ads)) ? .58 : 1;v.speed+=throttle*420*handling*(1-Math.min(.28,terrainGrade(v.x,v.y)*1.5))*dt;v.speed*=Math.pow(.985,dt*60);v.speed=clamp(v.speed,-145,390);
         if(Math.abs(v.speed)>5)v.a+=steer*(v.speed>=0?1:-1)*1.65*dt*Math.min(1,Math.abs(v.speed)/95)*handling;
-        const pad=v.kind==='truck'?58:46,nx=clamp(v.x+Math.cos(v.a)*v.speed*dt,55,MAP-55),ny=clamp(v.y+Math.sin(v.a)*v.speed*dt,55,MAP-55);
+        const pad=v.kind==='truck'?88:68,nx=clamp(v.x+Math.cos(v.a)*v.speed*dt,55,MAP-55),ny=clamp(v.y+Math.sin(v.a)*v.speed*dt,55,MAP-55);
         const blocked=inObs(nx,ny,pad,0)||blds.some(b=>nx>b.x-pad&&nx<b.x+b.w+pad&&ny>b.y-pad&&ny<b.y+b.h+pad);
         if(!blocked){v.x=nx;v.y=ny;}else v.speed=0;p.x=v.x;p.y=v.y;p.a=v.a;p.sprint=false;p.noisy=Math.abs(v.speed)>35;
         const vb=$('tvehicle');if(vb){vb.textContent='SORTIR';vb.classList.add('driving');}
@@ -6353,13 +6353,13 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if (MAPT && MAPT.vehicles) for (const v of MAPT.vehicles) {
       if (!inR(v.x,v.y) && !v.driver) continue;
       YO = heightAt ? heightAt(v.x,v.y) : 0;
-      const truck=v.kind==='truck',buggy=v.kind==='buggy',len=truck?76:buggy?48:60,wid=truck?30:buggy?25:28,h=truck?27:21;
+      const truck=v.kind==='truck',buggy=v.kind==='buggy',len=truck?114:buggy?72:90,wid=truck?45:buggy?38:42,h=truck?40:32;
       const body=col(v.color||'#48534d'),dark=col('#171d20'),rubber=col('#101416'),glass=col('#54727c',1.25),trim=col('#a6a99a',.9);
       rbox(v.x,5,v.y,len,h,wid,v.a,body);
-      rbox(v.x-Math.cos(v.a)*(truck?7:4),h+5,v.y-Math.sin(v.a)*(truck?7:4),truck?27:21,truck?31:27,wid*.78,v.a,truck?body:dark);
-      rbox(v.x+Math.cos(v.a)*(truck?24:12),h+4,v.y+Math.sin(v.a)*(truck?24:12),truck?18:13,truck?19:16,wid*.72,v.a,glass);
-      if(truck)rbox(v.x-Math.cos(v.a)*25,h+7,v.y-Math.sin(v.a)*25,22,18,wid*.82,v.a,col('#59645c'));
-      for(const side of [-1,1])for(const fore of [-1,1]){const wx=v.x+Math.cos(v.a)*fore*(truck?25:18)-Math.sin(v.a)*side*(wid*.72),wy=v.y+Math.sin(v.a)*fore*(truck?25:18)+Math.cos(v.a)*side*(wid*.72);rbox(wx,2,wy,truck?9:7,14,truck?6:5,v.a,rubber);rbox(wx,8,wy,truck?5:4,6,truck?6:5,v.a,trim);}
+      rbox(v.x-Math.cos(v.a)*(truck?7:4),h+5,v.y-Math.sin(v.a)*(truck?7:4),truck?40:32,truck?46:40,wid*.78,v.a,truck?body:dark);
+      rbox(v.x+Math.cos(v.a)*(truck?24:12),h+4,v.y+Math.sin(v.a)*(truck?24:12),truck?27:20,truck?28:24,wid*.72,v.a,glass);
+      if(truck)rbox(v.x-Math.cos(v.a)*38,h+7,v.y-Math.sin(v.a)*38,33,27,wid*.82,v.a,col('#59645c'));
+      for(const side of [-1,1])for(const fore of [-1,1]){const wx=v.x+Math.cos(v.a)*fore*(truck?38:27)-Math.sin(v.a)*side*(wid*.72),wy=v.y+Math.sin(v.a)*fore*(truck?25:18)+Math.cos(v.a)*side*(wid*.72);rbox(wx,2,wy,truck?9:7,14,truck?6:5,v.a,rubber);rbox(wx,8,wy,truck?5:4,6,truck?6:5,v.a,trim);}
       rbox(v.x+Math.cos(v.a)*(len*.48),8,v.y+Math.sin(v.a)*(len*.48),3,6,wid*.45,v.a,col('#d8b46b',1.4));
     }
     YO = 0;
