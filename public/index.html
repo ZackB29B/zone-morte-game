@@ -6076,7 +6076,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     gl.enable(gl.DEPTH_TEST);
     const dp3 = dropPhase && dropPhase.stage !== 'plane' ? dropPhase : null, tps = !!(dp3 && S.dropTps);
     const sj = dp3 && dp3.stage === 'fall' ? Math.min(1, dp3.jumpT / 1.7) : 1, sm = sj * sj * (3 - 2 * sj);
-    const a = p.a + (dp3 && dp3.stage === 'fall' ? (1 - sm) * (tps ? -.95 : 1.15) : 0), ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase ? Math.max(0, dropPhase.altitude || 0) : 0;
+    const a = dropPhase && dropPhase.stage === 'plane' ? (dropPhase.heading + Math.PI / 2) : p.a + (dp3 && dp3.stage === 'fall' ? (1 - sm) * (tps ? -.95 : 1.15) : 0), ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase ? Math.max(0, dropPhase.altitude || 0) : 0;
     const stanceEyeTarget = p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46;
     p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 9) : 46;
     const groundY = heightAt ? heightAt(p.x,p.y) : 0; const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + groundY + dropHeight; CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
@@ -6087,8 +6087,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const pit = dropPhase ? Math.max(-1.15, Math.min(-.35, api.pitch || aerialPitch)) : (api.pitch || 0), cp = Math.cos(pit), sp2 = Math.sin(pit);
     let ex = p.x, ez = p.y, eyy = ey;
     if(dropPhase&&dropPhase.stage==='plane'){
-      const hd=dropPhase.heading,fx=Math.cos(hd),fz=Math.sin(hd);
-      ex=(dropPhase.cabinX??p.x)-fx*245;ez=(dropPhase.cabinY??p.y)-fz*245;eyy=dropHeight+112;
+      // Vue subjective attachée au soldat : la caméra suit ses pas jusqu'à la porte.
+      const hd=dropPhase.heading,fx=Math.cos(hd),fz=Math.sin(hd),rx=-fz,rz=fx;
+      const walk=dropPhase.exitWalk||0,along=-112+walk*165,side=walk*91,cx=dropPhase.cabinX??p.x,cz=dropPhase.cabinY??p.y;
+      ex=cx+fx*along+rx*side;ez=cz+fz*along+rz*side;eyy=dropHeight+80;
     }
     let rollA = 0;
     if (dp3 && !tps) {
