@@ -178,15 +178,21 @@
 
     const speed = CFG.throwSpeed;
 
+    // Sur les toits, on dégage le lancer du bord/muret proche du joueur
+    // et on conserve son étage et son bâtiment pour les collisions.
+    const launchOffset = player.lv === 2 ? 26 : 12;
+    const launchX = player.x + Math.cos(player.a || 0) * launchOffset;
+    const launchY = player.y + Math.sin(player.a || 0) * launchOffset;
     grenades.push({
       type: key,
-      x: player.x,
-      y: player.y,
-      z: 8,
+      x: launchX,
+      y: launchY,
+      z: player.lv === 2 ? 22 : 12,
       vz: -CFG.throwLift,
       vx: Math.cos(angle) * speed,
       vy: Math.sin(angle) * speed,
       t: 0,
+      collisionGrace: player.lv === 2 ? .24 : .10,
       fuse: CFG.fuse,
       owner: player,
       lv: player.lv || 0,
@@ -462,7 +468,8 @@
     g.x += g.vx * dt;
     g.y += g.vy * dt;
 
-    const hit = obstacleAt(g.x, g.y, g);
+    // Laisse la grenade quitter le bord/muret au début du lancer.
+    const hit = g.t >= (g.collisionGrace || 0) ? obstacleAt(g.x, g.y, g) : null;
 
     if (hit) {
       if (g.type === 'lethal' || g.type === 'incend') {
