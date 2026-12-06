@@ -5189,13 +5189,19 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   function drawDrop3D(){
     const c=$('dropScene');if(!c||!dropPhase)return;
     const plane=dropPhase.stage==='plane',chute=dropPhase.stage==='parachute';
-    // Secours visuel de l'hélicoptère : le cockpit reste affiché même si WebGL
-    // démarre sans dessiner la scène sur certains téléphones Android.
-    c.hidden=!plane;
-    if(!plane)return;
+    // Le rendu 3D reste prioritaire. Le cockpit 2D ne s'affiche qu'en secours
+    // si WebGL est indisponible ou si la dernière image 3D a échoué.
+    const webglHealthy=!!(window.ZM3D&&ZM3D.on&&!ZM3D.lastError);
+    const fallbackNeeded=plane&&!webglHealthy;
+    c.hidden=!fallbackNeeded;
+    if(!fallbackNeeded)return;
+    c.style.display='block';c.style.visibility='visible';c.style.pointerEvents='none';
+    try {
     const r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),w=Math.max(1,r.width),h=Math.max(1,r.height);
     if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);}
-    const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+    const g=c.getContext('2d');
+    if(!g){c.style.background='linear-gradient(#426477 0%,#9cb6b8 45%,#52634a 70%,#18232a 100%)';return;}
+    g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
     const t=dropPhase.elapsed||0;
     if(chute){
       // La voile n'est plus dessinée en 2D : elle est modélisée dans la scène WebGL avec le terrain.
@@ -5267,6 +5273,12 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     g.restore();
     // Vignettage et reflets du vitrage avant.
     const vg=g.createRadialGradient(w*.5,h*.45,Math.min(w,h)*.2,w*.5,h*.45,Math.max(w,h)*.8);vg.addColorStop(.55,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.62)');g.fillStyle=vg;g.fillRect(0,0,w,h);
+    } catch(err) {
+      console.error('WASTELAND : secours visuel de la cabine impossible',err);
+      c.hidden=false;c.style.background='linear-gradient(#426477 0%,#9cb6b8 45%,#52634a 70%,#18232a 100%)';
+      const fallback=c.getContext('2d');
+      if(fallback){fallback.setTransform(1,0,0,1,0,0);fallback.fillStyle='#426477';fallback.fillRect(0,0,c.width,c.height);fallback.fillStyle='#263a31';fallback.fillRect(0,c.height*.58,c.width,c.height*.42);fallback.fillStyle='#11191e';fallback.fillRect(0,c.height*.78,c.width,c.height*.22);}
+    }
   }
   function beginDropSequence(){
     const p=P();if(!p)return;NET.cd=0;NET.sendT=0;$('ncount').hidden=true;clearKeys();
