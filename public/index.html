@@ -5755,7 +5755,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       };raf=requestAnimationFrame(frame);
       return ()=>{dead=true;cancelAnimationFrame(raf);removeEventListener('resize',resize);};
     }
-    const stop = startBoot3DScene($('bootScene3D')), t0 = performance.now(); let closed = false, radioStarted = false, radioCloseTimer = null, radioStartTimer = null, audioUnlocked = true;
+    const stop = startBoot3DScene($('bootScene3D')), t0 = performance.now(); let closed = false, radioStarted = false, radioDone = false, radioCloseTimer = null, radioStartTimer = null, audioUnlocked = true;
     const status = $('btStatus');
     const radioLines = [
       'Base Bastion 9 à toutes les unités… contrôle radio, vous me recevez ?',
@@ -5804,15 +5804,16 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       radioCrackle(.42,.17);
       let advanced=false;
       const nextLine=()=>{if(advanced||closed)return;advanced=true;
+        if(radioCloseTimer)clearTimeout(radioCloseTimer);
         if(radioLineIndex<radioLines.length)radioCloseTimer=setTimeout(sayRadioLine,1250);
-        else radioCloseTimer=setTimeout(close,2600);
+        else {radioDone=true;if($('btPress'))$('btPress').textContent='TOUCHER POUR JOUER';if(radioBox)radioBox.classList.add('on');}
       };
       // Quelques parasites courts pendant la transmission, comme une liaison militaire instable.
       [1150,2650].forEach((ms,i)=>{const timer=setTimeout(()=>radioCrackle(i? .22:.16,i? .075:.095),ms);brRadioTimers.push(timer);});
       try{
         if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined'){
-          const speak=()=>{
-            if(closed)return;
+          let speakStarted=false;const speak=()=>{
+            if(closed||speakStarted)return;speakStarted=true;
             const u=new SpeechSynthesisUtterance(line);u.lang='fr-FR';
             u.rate=.88;u.pitch=.72;u.volume=1;
             const voices=window.speechSynthesis.getVoices();
@@ -5825,7 +5826,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           if(window.speechSynthesis.getVoices().length)speak();
           else{window.speechSynthesis.onvoiceschanged=()=>{window.speechSynthesis.onvoiceschanged=null;speak();};setTimeout(speak,900);}
           // Secours si le moteur vocal ne renvoie jamais l'événement de fin.
-          radioCloseTimer=setTimeout(nextLine,Math.max(10500,line.length*145));
+          radioCloseTimer=setTimeout(nextLine,Math.max(14000,line.length*180));
         }else nextLine();
       }catch(_){nextLine();}
     }
@@ -5833,7 +5834,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if(radioStarted||closed)return;radioStarted=true;
       if(radioBox)radioBox.classList.add('on');
       sayRadioLine();
-      if($('btPress'))$('btPress').textContent='COMMUNICATION EN COURS · TOUCHER POUR PASSER';
+      if($('btPress'))$('btPress').textContent='COMMUNICATION EN COURS · PATIENTE';
     }
     const statusLines = ['LIAISON SÉCURISÉE','SIGNAL DU SECTEUR ACQUIS','UNITÉ EN ATTENTE D’INSERTION','CANAL 04 · TRANSMISSION ACTIVE'];
     let statusIndex = 0;
@@ -5842,7 +5843,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }, 2400);
     const isMobile = () => matchMedia('(pointer:coarse)').matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
     const close = () => {
-      if (closed || performance.now() - t0 < 700) return;
+      if (closed || !radioDone || performance.now() - t0 < 700) return;
       closed = true;clearInterval(statusTimer);if(radioStartTimer)clearTimeout(radioStartTimer);if(radioCloseTimer)clearTimeout(radioCloseTimer);
       try{if(window.speechSynthesis)window.speechSynthesis.cancel();}catch(_){}
       el.removeEventListener('pointerdown', onBootInput); removeEventListener('keydown', onBootKey);
