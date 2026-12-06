@@ -3951,7 +3951,6 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       } else G.zTimer = 0;
     }
 
-    updateProjectiles(dt);
     // Ouverture progressive des portes : le panneau prend de l'élan comme poussé par le joueur.
     for (const o of obs) if (o.door && o.open && (o.openT || 0) < 1) {
       o.openT = Math.min(1, (o.openT || 0) + dt * (o.openSpeed || (o.broken ? 7 : 1.65)));
@@ -5546,8 +5545,6 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     if(ONLINE&&NET.sock&&NET.ok)netStep(dt);
     if(dropPhase&&['fall','parachute'].includes(dropPhase.stage)&&p.alive&&!p.downed&&(T.fire||M.down))fire(p);
-    // Les projectiles continuent leur trajectoire pendant la chute et le parachute.
-    if(dropPhase&&['fall','parachute'].includes(dropPhase.stage))updateProjectiles(dt);
      if(dropPhase)drawDrop3D();
   }
   function roofBuildingAt(px,py){
@@ -5707,6 +5704,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           console.error("Erreur isolée dans update/netStep:", updateErr);
           showLoopDiagnostic();
         }
+      }
+      if (G.state === 'play') {
+        try { updateProjectiles(dt); }
+        catch (projectileErr) { loopDiagnostic = 'ERREUR BALLES: ' + String(projectileErr && projectileErr.message || projectileErr).slice(0, 90); console.error('Erreur projectiles:', projectileErr); showLoopDiagnostic(); }
       }
       try {
         draw();
