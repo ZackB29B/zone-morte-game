@@ -5786,40 +5786,58 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         if(window.speechSynthesis)window.speechSynthesis.getVoices();
       }catch(_){}
     }
-    function radioCrackle(){
+    function radioCrackle(duration=.32, level=.12){
       try{
         const ctx=window.__wastelandRadioCtx;if(!ctx||ctx.state!=='running')return;
-        const now=ctx.currentTime;
-        // Petit souffle radio audible à chaque prise de parole.
-        const n=Math.floor(ctx.sampleRate*.38),buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);
-        for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
-        const src=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),gain=ctx.createGain();
-        bp.type='bandpass';bp.frequency.value=1250;bp.Q.value=.7;
-        gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(.16,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.38);
-        src.buffer=buf;src.connect(bp);bp.connect(gain);gain.connect(ctx.destination);src.start(now);
-        // Deux bips radio synchronisés avec le début de la communication.
-        [0,.13].forEach((delay,j)=>{const osc=ctx.createOscillator(),og=ctx.createGain(),t=now+delay;
-          osc.type='sine';osc.frequency.value=j?980:740;
-          og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(.055,t+.012);og.gain.exponentialRampToValueAtTime(.0001,t+.085);
-          osc.connect(og);og.connect(ctx.destination);osc.start(t);osc.stop(t+.09);
+        const now=ctx.currentTime,n=Math.max(1,Math.floor(ctx.sampleRate*duration));
+        const buf=ctx.createBuffer(1,n,ctx.sampleRate),d=buf.getChannelData(0);
+        for(let i=0;i<n;i++){
+          const fade=Math.min(1,i/(ctx.sampleRate*.018), (n-i)/(ctx.sampleRate*.055));
+          d[i]=(Math.random()*2-1)*Math.max(0,fade);
+        }
+        const src=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),hp=ctx.createBiquadFilter(),gain=ctx.createGain();
+        bp.type='bandpass';bp.frequency.value=1750;bp.Q.value=.62;
+        hp.type='highpass';hp.frequency.value=520;
+        gain.gain.setValueAtTime(.0001,now);gain.gain.linearRampToValueAtTime(level,now+.018);
+        gain.gain.setTargetAtTime(.0001,now+duration*.55,.035);
+        src.buffer=buf;src.connect(bp);bp.connect(hp);hp.connect(gain);gain.connect(ctx.destination);src.start(now);
+        [0,.12].forEach((delay,j)=>{const osc=ctx.createOscillator(),og=ctx.createGain(),t=now+delay;
+          osc.type='sine';osc.frequency.value=j?1020:690;
+          og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(.045,t+.012);og.gain.exponentialRampToValueAtTime(.0001,t+.075);
+          osc.connect(og);og.connect(ctx.destination);osc.start(t);osc.stop(t+.08);
         });
       }catch(_){}
     }
     function sayRadioLine(){
       if(closed||!audioUnlocked||radioLineIndex>=radioLines.length)return;
       const line=radioLines[radioLineIndex++];if(radioText)radioText.textContent=line;if(radioBox)radioBox.classList.add('on');
-      radioCrackle();
+      radioCrackle(.42,.17);
+      let advanced=false;
+      const nextLine=()=>{if(advanced||closed)return;advanced=true;
+        if(radioLineIndex<radioLines.length)radioCloseTimer=setTimeout(sayRadioLine,420);
+        else radioCloseTimer=setTimeout(close,900);
+      };
+      // Quelques parasites courts pendant la transmission, comme une liaison militaire instable.
+      [1150,2650].forEach((ms,i)=>{const timer=setTimeout(()=>radioCrackle(i? .22:.16,i? .075:.095),ms);brRadioTimers.push(timer);});
       try{
         if(window.speechSynthesis&&typeof SpeechSynthesisUtterance!=='undefined'){
-          const speak=()=>{const u=new SpeechSynthesisUtterance(line);u.lang='fr-FR';u.rate=.86;u.pitch=.68;u.volume=1;
-            const voices=window.speechSynthesis.getVoices();const v=voices.find(x=>/^fr(-|_)?FR/i.test(x.lang))||voices.find(x=>/^fr/i.test(x.lang));if(v)u.voice=v;
-            window.speechSynthesis.speak(u);};
+          const speak=()=>{
+            if(closed)return;
+            const u=new SpeechSynthesisUtterance(line);u.lang='fr-FR';
+            u.rate=.94;u.pitch=.78;u.volume=1;
+            const voices=window.speechSynthesis.getVoices();
+            const french=voices.filter(x=>/^fr(-|_)?/i.test(x.lang));
+            const v=french.find(x=>/henri|thomas|paul|male|homme/i.test(x.name))||french.find(x=>/google.*français|france/i.test(x.name))||french[0];
+            if(v)u.voice=v;
+            u.onend=nextLine;u.onerror=nextLine;
+            window.speechSynthesis.speak(u);
+          };
           if(window.speechSynthesis.getVoices().length)speak();
           else{window.speechSynthesis.onvoiceschanged=()=>{window.speechSynthesis.onvoiceschanged=null;speak();};setTimeout(speak,900);}
-        }
-      }catch(_){}
-      if(radioLineIndex<radioLines.length)radioCloseTimer=setTimeout(sayRadioLine,2600);
-      else radioCloseTimer=setTimeout(close,3400);
+          // Secours si le moteur vocal ne renvoie jamais l'événement de fin.
+          radioCloseTimer=setTimeout(nextLine,Math.max(5200,line.length*82));
+        }else nextLine();
+      }catch(_){nextLine();}
     }
     function activateRadio(){
       if(radioStarted||closed)return;radioStarted=true;
