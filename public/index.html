@@ -3748,6 +3748,46 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
   }
 
+  function updateProjectiles(dt) {
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          if (!b || isNaN(b.vx) || isNaN(b.vy)) { bullets.splice(i, 1); continue; }
+          let dead = false;
+          const ns = Math.max(2, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 5));
+          for (let s = 0; s < ns && !dead; s++) {
+            const step = dt / ns;
+            if (WEATHER.strength > 0 && !b.vis) { const gust = 5.5 * WEATHER.strength; b.vx += WEATHER.x * gust * step; b.vy += WEATHER.y * gust * step; }
+            b.x += b.vx * step; b.y += b.vy * step;
+            if (Number.isFinite(b.z)) { b.z += (b.vz || 0) * step - .5 * (b.gravity || 90) * step * step; b.vz = (b.vz || 0) - (b.gravity || 90) * step; }
+            const ho = hitObs(b.x, b.y, b.lv, b.z, b.vx, b.vy);
+            if (ho || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) {
+              if (ho) impactFx(b.x, b.y, b.z, b.vx, b.vy, !!ho.door, b.lv);
+              if (ho && ho.door && !ho.open && !b.vis) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakDoor(ho, b.own); }
+              dead = true; break;
+            }
+            for (const e of ents) {
+              if (!e.alive || e === b.own) continue;
+              const sameFloor = (e.lv || 0) === (b.lv || 0) && (!(b.lv || e.lv) || e.bi === b.own.bi);
+              const stairCross = b.stairBi >= 0 && blds[b.stairBi] && nearSt(blds[b.stairBi], e.x, e.y, 0) && nearSt(blds[b.stairBi], b.x, b.y, 0);
+              if (!sameFloor && !stairCross) continue;
+              const targetZ = stairZ(e), bulletZ = Number.isFinite(b.z) ? b.z : targetZ + 46;
+              if (bulletZ >= targetZ + 18 && bulletZ <= targetZ + 62 && (e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
+                if (!b.vis) {
+                  lastElimShot = { owner: b.own, sx: Number.isFinite(b.sx) ? b.sx : b.x - b.vx * .15, sy: Number.isFinite(b.sy) ? b.sy : b.y - b.vy * .15, ex: b.x, ey: b.y };
+                  hurt(e, b.dmg, b.own, b.weapon);
+                  if (e.alive) lastElimShot = null;
+                }
+                dead = true;
+                for (let k = 0; k < 5; k++) parts.push({ x: b.x, y: b.y, vx: rnd(-100, 100), vy: rnd(-100, 100), life: rnd(.15, .35), col: '#e7e1d3' });
+                break;
+              }
+            }
+          }
+          b.life -= dt;
+          if (dead || b.life <= 0) bullets.splice(i, 1);
+        }
+  }
+
   function update(dt) {
     const p = ents[0];
     updateRevive(dt);
@@ -3911,44 +3951,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       } else G.zTimer = 0;
     }
 
-    // balles
-    for (let i = bullets.length - 1; i >= 0; i--) {
-      const b = bullets[i];
-      if (!b || isNaN(b.vx) || isNaN(b.vy)) { bullets.splice(i, 1); continue; }
-      let dead = false;
-      const ns = Math.max(2, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 5));
-      for (let s = 0; s < ns && !dead; s++) {
-        const step = dt / ns;
-        if (WEATHER.strength > 0 && !b.vis) { const gust = 5.5 * WEATHER.strength; b.vx += WEATHER.x * gust * step; b.vy += WEATHER.y * gust * step; }
-        b.x += b.vx * step; b.y += b.vy * step;
-        if (Number.isFinite(b.z)) { b.z += (b.vz || 0) * step - .5 * (b.gravity || 90) * step * step; b.vz = (b.vz || 0) - (b.gravity || 90) * step; }
-        const ho = hitObs(b.x, b.y, b.lv, b.z, b.vx, b.vy);
-        if (ho || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) {
-          if (ho) impactFx(b.x, b.y, b.z, b.vx, b.vy, !!ho.door, b.lv);
-          if (ho && ho.door && !ho.open && !b.vis) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakDoor(ho, b.own); }
-          dead = true; break;
-        }
-        for (const e of ents) {
-          if (!e.alive || e === b.own) continue;
-          const sameFloor = (e.lv || 0) === (b.lv || 0) && (!(b.lv || e.lv) || e.bi === b.own.bi);
-          const stairCross = b.stairBi >= 0 && blds[b.stairBi] && nearSt(blds[b.stairBi], e.x, e.y, 0) && nearSt(blds[b.stairBi], b.x, b.y, 0);
-          if (!sameFloor && !stairCross) continue;
-          const targetZ = stairZ(e), bulletZ = Number.isFinite(b.z) ? b.z : targetZ + 46;
-          if (bulletZ >= targetZ + 18 && bulletZ <= targetZ + 62 && (e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
-            if (!b.vis) {
-              lastElimShot = { owner: b.own, sx: Number.isFinite(b.sx) ? b.sx : b.x - b.vx * .15, sy: Number.isFinite(b.sy) ? b.sy : b.y - b.vy * .15, ex: b.x, ey: b.y };
-              hurt(e, b.dmg, b.own, b.weapon);
-              if (e.alive) lastElimShot = null;
-            }
-            dead = true;
-            for (let k = 0; k < 5; k++) parts.push({ x: b.x, y: b.y, vx: rnd(-100, 100), vy: rnd(-100, 100), life: rnd(.15, .35), col: '#e7e1d3' });
-            break;
-          }
-        }
-      }
-      b.life -= dt;
-      if (dead || b.life <= 0) bullets.splice(i, 1);
-    }
+    updateProjectiles(dt);
     // Ouverture progressive des portes : le panneau prend de l'élan comme poussé par le joueur.
     for (const o of obs) if (o.door && o.open && (o.openT || 0) < 1) {
       o.openT = Math.min(1, (o.openT || 0) + dt * (o.openSpeed || (o.broken ? 7 : 1.65)));
@@ -5543,6 +5546,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     if(ONLINE&&NET.sock&&NET.ok)netStep(dt);
     if(dropPhase&&['fall','parachute'].includes(dropPhase.stage)&&p.alive&&!p.downed&&(T.fire||M.down))fire(p);
+    // Les projectiles continuent leur trajectoire pendant la chute et le parachute.
+    if(dropPhase&&['fall','parachute'].includes(dropPhase.stage))updateProjectiles(dt);
      if(dropPhase)drawDrop3D();
   }
   function roofBuildingAt(px,py){
