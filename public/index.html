@@ -3046,10 +3046,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     e.rl = w.rel; e.rlW = e.cur;
     // Le chargeur encore engagé est éjecté et reste visible au sol.
     if (e === P()) {
-      if (s.mag > 0) {
-        const side = e.a + Math.PI / 2, sign = 1;
-        shells.push({ kind:'mag', x:e.x + Math.cos(e.a)*12 + Math.cos(side)*5, y:e.y + Math.sin(e.a)*12 + Math.sin(side)*5, z:stairZ(e)+34, vx:Math.cos(side)*rnd(12,20)*sign, vy:Math.sin(side)*rnd(12,20)*sign, vz:-rnd(8,16), spin:rnd(-.8,.8), life:32, settled:false, lv:e.lv||0, bi:e.bi||-1 });
-      }
+      const side = e.a + Math.PI / 2, sign = 1;
+      shells.push({ kind:'mag', x:e.x + Math.cos(e.a)*12 + Math.cos(side)*5, y:e.y + Math.sin(e.a)*12 + Math.sin(side)*5, z:stairZ(e)+34, vx:Math.cos(side)*rnd(12,20)*sign, vy:Math.sin(side)*rnd(12,20)*sign, vz:-rnd(8,16), spin:rnd(-.8,.8), life:32, settled:false, lv:e.lv||0, bi:e.bi||-1 });
       playReloadSound();
     }
     if (ONLINE && e === P()) netEmit('reload', { w: e.cur });
