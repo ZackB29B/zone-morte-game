@@ -3014,7 +3014,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     { const side = e.a + Math.PI / 2, forward = e.a, sideSign = e === P() ? 1 : (e._ejectSide || 1);
       const sx = e.x + Math.cos(forward) * 13 + Math.cos(side) * 5 * sideSign;
       const sy = e.y + Math.sin(forward) * 13 + Math.sin(side) * 5 * sideSign;
-      shells.push({ x:sx, y:sy, z:stairZ(e)+49+(typeof terrainHeight==='function'?terrainHeight(sx,sy):0), vx:Math.cos(side)*rnd(48,72)*sideSign+Math.cos(forward)*rnd(8,18), vy:Math.sin(side)*rnd(48,72)*sideSign+Math.sin(forward)*rnd(8,18), vz:rnd(38,58), spin:rnd(0,6.28), life:1.15, lv:e.lv||0, bi:e.bi||-1 });
+      shells.push({ kind:'casing', x:sx, y:sy, z:stairZ(e)+49+(typeof terrainHeight==='function'?terrainHeight(sx,sy):0), vx:Math.cos(side)*rnd(48,72)*sideSign+Math.cos(forward)*rnd(8,18), vy:Math.sin(side)*rnd(48,72)*sideSign+Math.sin(forward)*rnd(8,18), vz:rnd(38,58), spin:rnd(0,6.28), life:28, settled:false, lv:e.lv||0, bi:e.bi||-1 });
     }
     recordKillAction('shot', e, { weapon: e.cur, angle: e.a, pitch: e === P() && window.ZM3D ? ZM3D.pitch || 0 : 0, x: e.x, y: e.y });
     if (e === P()) playShotSound(e);
@@ -3044,7 +3044,14 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const w = weaponStats(e.cur), s = e.ws[e.cur];
     if (e.rl > 0 || s.mag >= w.mag || s.res <= 0) return;
     e.rl = w.rel; e.rlW = e.cur;
-    if (e === P()) playReloadSound();
+    // Le chargeur encore engagé est éjecté et reste visible au sol.
+    if (e === P()) {
+      if (s.mag > 0) {
+        const side = e.a + Math.PI / 2, sign = 1;
+        shells.push({ kind:'mag', x:e.x + Math.cos(e.a)*12 + Math.cos(side)*5, y:e.y + Math.sin(e.a)*12 + Math.sin(side)*5, z:stairZ(e)+34, vx:Math.cos(side)*rnd(12,20)*sign, vy:Math.sin(side)*rnd(12,20)*sign, vz:-rnd(8,16), spin:rnd(-.8,.8), life:32, settled:false, lv:e.lv||0, bi:e.bi||-1 });
+      }
+      playReloadSound();
+    }
     if (ONLINE && e === P()) netEmit('reload', { w: e.cur });
   }
   function switchTo(e, k) {
@@ -3802,9 +3809,16 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   function updateProjectiles(dt) {
         if (!shells) shells = [];
         for (let i = shells.length - 1; i >= 0; i--) {
-          const c = shells[i]; c.x += c.vx * dt; c.y += c.vy * dt;
-          c.z += c.vz * dt - 65 * dt * dt; c.vz -= 130 * dt; c.spin += dt * 18; c.life -= dt;
-          if (c.z < stairZ(c) + 2) { c.z = stairZ({lv:c.lv,bi:c.bi}) + 2; c.vz = Math.abs(c.vz) * .22; c.vx *= .55; c.vy *= .55; }
+          const c = shells[i]; c.life -= dt;
+          if (!c.settled) {
+            c.x += c.vx * dt; c.y += c.vy * dt;
+            c.z += c.vz * dt - 65 * dt * dt; c.vz -= 130 * dt; c.spin += dt * (c.kind === 'mag' ? 5 : 18);
+            const floorZ = stairZ({lv:c.lv,bi:c.bi,x:c.x,y:c.y}) + 2;
+            if (c.z <= floorZ) {
+              c.z = floorZ; c.vz = Math.abs(c.vz) * (c.kind === 'mag' ? .12 : .18); c.vx *= c.kind === 'mag' ? .35 : .42; c.vy *= c.kind === 'mag' ? .35 : .42;
+              if (Math.abs(c.vz) < 9 && Math.hypot(c.vx,c.vy) < 10) { c.vz=0; c.vx=0; c.vy=0; c.settled=true; }
+            }
+          }
           if (c.life <= 0) shells.splice(i,1);
         }
         for (let i = bullets.length - 1; i >= 0; i--) {
@@ -4320,9 +4334,16 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     for (const c of (shells || [])) {
       if (!inR(c.x,c.y)) continue;
       const base = c.z;
-      // Petite douille en laiton, éjectée vers le haut et le côté de l'arme.
-      rbox(c.x, base, c.y, 1.15, base + 3.8, .85, c.spin, col('#c99a45',1.8));
-      rbox(c.x, base + 3.4, c.y, .8, base + 4.1, .7, c.spin, col('#e4c477',1.6));
+      if (c.kind === 'mag') {
+        // Chargeur vide assez grand pour être repéré au sol, avec sa plaque de fond.
+        rbox(c.x, base, c.y, 2.5, base + 9, 1.8, c.spin, col('#343b3c',1.8));
+        rbox(c.x, base + 7.8, c.y, 2.7, base + 9.4, 2, c.spin, col('#8b9691',1.5));
+        rbox(c.x, base + 1.5, c.y, 1.9, base + 7.4, 1.95, c.spin, col('#59615e',1.3));
+      } else {
+        // Douille en laiton conservée au sol après son éjection.
+        rbox(c.x, base, c.y, 1.15, base + 3.8, .85, c.spin, col('#c99a45',1.8));
+        rbox(c.x, base + 3.4, c.y, .8, base + 4.1, .7, c.spin, col('#e4c477',1.6));
+      }
     }
     for (const b of bullets) {
       if ((b.lv || 0) !== (p.lv || 0)) continue;
