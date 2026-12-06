@@ -2946,7 +2946,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   }
 
   function fire(e) {
-    if (!e.alive || e.cd > 0 || e.rl > 0) return;
+    if (!e || !e.alive || e.cd > 0 || e.rl > 0) return;
+    if (!WP[e.cur]) e.cur = 'pistol';
+    if (!e.ws || typeof e.ws !== 'object') e.ws = {};
+    if (!e.ws[e.cur]) { const st = weaponStats(e.cur); e.ws[e.cur] = { mag: st.mag, res: st.mag * 2 }; }
     const w = weaponStats(e.cur), s = e.ws[e.cur];
     if (s.mag <= 0) { reload(e); return; }
     s.mag--; e.cd = w.rate * (e.d ? e.d.cd : 1); e.flash = .06; e.shotT = 1.5;
@@ -2971,6 +2974,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if (s.mag <= 0) reload(e);
   }
   function reload(e) {
+    if (!e) return;
+    if (!WP[e.cur]) e.cur = 'pistol';
+    if (!e.ws || typeof e.ws !== 'object') e.ws = {};
+    if (!e.ws[e.cur]) { const st = weaponStats(e.cur); e.ws[e.cur] = { mag: st.mag, res: st.mag * 2 }; }
     const w = weaponStats(e.cur), s = e.ws[e.cur];
     if (e.rl > 0 || s.mag >= w.mag || s.res <= 0) return;
     e.rl = w.rel; e.rlW = e.cur;
@@ -3241,6 +3248,12 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   const usable = (b, k) => b.ws[k] && (b.ws[k].mag > 0 || b.ws[k].res > 0);
 
   function ai(b, dt) {
+    // Répare les états incomplets avant toute logique IA : une seule entité mal initialisée
+    // ne doit jamais interrompre la simulation entière (joueur, bots et projectiles).
+    if (!b.d) b.d = DIFF[0];
+    if (!b.ws || typeof b.ws !== 'object') b.ws = {};
+    if (!WP[b.cur]) b.cur = 'pistol';
+    if (!b.ws[b.cur]) { const st = weaponStats(b.cur); b.ws[b.cur] = { mag: st.mag, res: st.mag * 4 }; }
     const D = b.d, tz = Z.to || zone;
     // IA dédiée au mode Survie zombie : poursuite et attaque au contact, sans armes.
     if (b.zombie && SAVE.mode === 'zombie' && !ONLINE) {
@@ -3797,7 +3810,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           }
           if(a.altitude<=0){const land=safeDropLanding(e.x,e.y);e.x=land.x;e.y=land.y;e.a=a.heading;collide(e);e.airDrop=null;}
         }
-      } else if (e.bot) ai(e, dt);
+      } else if (e.bot) {
+        try { ai(e, dt); }
+        catch (botErr) { console.error('IA bot isolée, simulation poursuivie:', e.name, botErr); e.aiT = .25; }
+      }
       if (e.cd > 0) e.cd -= dt;
       if (e.flash > 0) e.flash -= dt;
       if (e.kflash > 0) e.kflash -= dt;
@@ -3805,7 +3821,13 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if (e.shotT > 0) e.shotT -= dt;
       if (e.rl > 0) {
         e.rl -= dt;
-        if (e.rl <= 0) { const s = e.ws[e.rlW], w = weaponStats(e.rlW), t = Math.min(w.mag - s.mag, s.res); s.mag += t; s.res -= t; }
+        if (e.rl <= 0) {
+          const rk = WP[e.rlW] ? e.rlW : (WP[e.cur] ? e.cur : 'pistol');
+          if (!e.ws || typeof e.ws !== 'object') e.ws = {};
+          if (!e.ws[rk]) { const st = weaponStats(rk); e.ws[rk] = { mag: 0, res: 0 }; }
+          const rs = e.ws[rk], rw = weaponStats(rk), amount = Math.max(0, Math.min(rw.mag - (rs.mag || 0), rs.res || 0));
+          rs.mag = (rs.mag || 0) + amount; rs.res = Math.max(0, (rs.res || 0) - amount);
+        }
       }
       if (!e.airDrop && Math.hypot(e.x - zone.cx, e.y - zone.cy) > zone.r) hurt(e, ZDMG[Math.min(Z.p, ZDMG.length - 1)] * dt, null);
     }
