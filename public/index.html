@@ -580,8 +580,9 @@
   /* Cinématique de lancement */
   #bootIntro{position:fixed;inset:0;z-index:10000;background:#020406;color:#f0eadc;display:grid;place-items:center;overflow:hidden;cursor:pointer;--intro-accent:#d4a537;transition:opacity .9s ease,transform .9s ease;user-select:none;-webkit-user-select:none}
   #bootIntro.out{opacity:0;transform:scale(1.07);pointer-events:none}
-  #bootIntro #bootScene{position:absolute;inset:0;width:100%;height:100%;animation:briPush 16s ease-out both}
-  #bootIntro .bt-vig{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 50%,transparent 40%,#000d 100%),linear-gradient(0deg,#000b,transparent 35%,transparent 65%,#000a)}
+  #bootIntro .bt-art{position:absolute;inset:0;z-index:0;width:100%;height:100%;object-fit:cover;object-position:center 54%;animation:btArtPush 28s ease-out both}
+  #bootIntro #bootScene{position:absolute;z-index:1;inset:0;width:100%;height:100%;opacity:.24;mix-blend-mode:screen;animation:briPush 16s ease-out both}
+  #bootIntro .bt-vig{position:absolute;inset:0;z-index:2;background:radial-gradient(ellipse at 50% 50%,transparent 40%,#000d 100%),linear-gradient(0deg,#000b,transparent 35%,transparent 65%,#000a)}
   #bootIntro .bt-bars:before,#bootIntro .bt-bars:after{content:"";position:absolute;left:0;right:0;height:11vh;background:#000;z-index:4;animation:briBar 1.4s cubic-bezier(.2,.8,.2,1) both}
   #bootIntro .bt-bars:before{top:0}#bootIntro .bt-bars:after{bottom:0}
   #bootIntro .bt-center{position:relative;z-index:3;width:min(760px,88vw);padding:clamp(20px,4vh,42px) clamp(18px,4vw,48px);text-align:center;border-top:1px solid #d4a53755;border-bottom:1px solid #d4a53755;background:linear-gradient(90deg,transparent,#05090dbd 18%,#05090dcf 50%,#05090dbd 82%,transparent);box-shadow:0 22px 70px #0005}
@@ -604,6 +605,7 @@
   #bootIntro .bt-crosshair:after{top:50%;left:-12px;right:-12px;height:1px}
   #bootIntro .bt-vig{background:radial-gradient(ellipse at 50% 50%,transparent 18%,#0009 74%,#000e 100%),linear-gradient(0deg,#000d,transparent 28%,transparent 72%,#000c)}
   @media(max-width:650px){#bootIntro .bt-topline,#bootIntro .bt-bottomline{font-size:7px;letter-spacing:.08em}#bootIntro .bt-center{width:94vw;padding:16px 12px}#bootIntro .bt-title{font-size:clamp(58px,15vw,100px)}#bootIntro .bt-tag{letter-spacing:.12em}#bootIntro .bt-brief{max-width:90%;font-size:9px}}
+  @keyframes btArtPush{from{transform:scale(1.015);filter:saturate(.82) brightness(.78)}to{transform:scale(1.09);filter:saturate(1.08) brightness(.95)}}
   @keyframes btTitle{from{opacity:0;letter-spacing:.45em;transform:scale(1.18);filter:blur(22px)}to{opacity:1;letter-spacing:.06em;transform:scale(1);filter:blur(0) drop-shadow(0 5px 0 #000a) drop-shadow(0 0 34px color-mix(in srgb,var(--intro-accent) 60%,transparent))}}
   @keyframes btFlick{0%,91%,100%{transform:none;opacity:1}93%{transform:translateX(-4px) skewX(-2deg);opacity:.65}95%{transform:translateX(4px);opacity:1}97%{transform:translateX(-2px);opacity:.8}}
   @keyframes btBlink{50%{opacity:.25}}
@@ -1082,7 +1084,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 </head>
 <body>
 <div id="bootIntro" aria-live="polite">
-  <canvas id="bootScene"></canvas><div class="bt-vig"></div><div class="bt-bars"></div><div class="bt-crosshair" aria-hidden="true"></div>
+  <img class="bt-art" src="/wasteland-title-art.svg?v=1" alt="" aria-hidden="true"><canvas id="bootScene"></canvas><div class="bt-vig"></div><div class="bt-bars"></div><div class="bt-crosshair" aria-hidden="true"></div>
   <div class="bt-topline"><span>BASTION 9 <b>// COMMANDEMENT</b></span><span class="bt-status" id="btStatus">LIAISON SÉCURISÉE</span></div>
   <div class="bt-center">
     <div class="bt-kicker">DOSSIER OPÉRATIONNEL · SECTEUR 09</div>
