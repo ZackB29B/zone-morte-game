@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#111d2a"/><stop offset=".45" stop-color="#5a5550"/><stop offset=".72" stop-color="#e18a4c"/><stop offset="1" stop-color="#171e20"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#ffe2a1" stop-opacity=".95"/><stop offset=".22" stop-color="#f6a15e" stop-opacity=".55"/><stop offset="1" stop-color="#f6a15e" stop-opacity="0"/></radialGradient>
+ <linearGradient id="haze" x2="0" y2="1"><stop stop-color="#f4b77a" stop-opacity=".3"/><stop offset="1" stop-color="#1b2527" stop-opacity="0"/></linearGradient>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#49504a"/><stop offset=".38" stop-color="#222b2b"/><stop offset="1" stop-color="#090e11"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#8ca8ad" stop-opacity=".7"/><stop offset="1" stop-color="#1c2a31" stop-opacity=".9"/></linearGradient>
+ <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#68716d"/><stop offset=".5" stop-color="#263238"/><stop offset="1" stop-color="#0b1115"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="30"/></filter>
+ <filter id="glow"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="grain" width="120" height="120" patternUnits="userSpaceOnUse"><circle cx="12" cy="24" r="1" fill="#fff" opacity=".12"/><circle cx="80" cy="71" r=".8" fill="#fff" opacity=".1"/><circle cx="43" cy="105" r=".7" fill="#fff" opacity=".08"/></pattern>
+</defs>
+<!-- atmospheric sky and sun -->
+<rect width="1920" height="1080" fill="url(#sky)"/>
+<circle cx="340" cy="490" r="390" fill="url(#sun)"/>
+<path d="M0 400 Q240 340 430 405 T900 380 T1420 410 T1920 360 V650 H0Z" fill="#222b32" opacity=".38"/>
+<path d="M0 565 L170 390 290 505 465 325 625 500 805 355 970 520 1150 335 1320 520 1495 375 1660 530 1810 400 1920 500 V760 H0Z" fill="#29343a"/>
+<path d="M0 570 L170 390 290 505 465 325 625 500 805 355 970 520 1150 335 1320 520 1495 375 1660 530 1810 400 1920 500" fill="none" stroke="#9ba0a0" stroke-opacity=".35" stroke-width="5"/>
+<path d="M110 455 L170 390 215 438 185 423 165 440 150 420Z M395 395 L465 325 515 390 480 370 455 380 437 356Z M740 430 L805 355 855 422 822 400 800 412 780 385Z M1080 415 L1150 335 1205 410 1170 385 1148 397 1127 370Z M1435 440 L1495 375 1545 435 1510 412 1490 422 1474 397Z" fill="#d2d0c7" opacity=".75"/>
+<path d="M0 575 Q320 520 650 575 T1280 555 T1920 575 V1080 H0Z" fill="url(#haze)"/>
+<!-- distant ruined skyline -->
+<g fill="#172126" stroke="#849092" stroke-opacity=".18" stroke-width="3">
+ <path d="M0 600h70v-90h34v45h25v-120h42v165h35v-80h40v80h28v-135h55v135h35v-60h45v60h32v-155h53v155h35v-95h45v95h38v-140h56v140h35v-75h42v75h50v-110h56v110h34v-145h47v145h44v-90h45v90h36v-125h56v125h38v-80h54v80h38v-145h45v145h36v-105h48v105h42v-75h56v75h44v-130h52v130h40v-95h56v95h42v-150h52v150h35v-90h55v90h42v-120h55v120h40v-80h50v80h40v-140h52v140h40v-85h50v85h40v-130h50v130h50v480H0Z"/>
+</g>
+<g fill="#e2b27a" opacity=".34">
+ <path d="M160 540h7v12h-7zm23-20h7v12h-7zm82 38h7v12h-7zm105-45h7v12h-7zm85 31h7v12h-7zm220-5h7v12h-7zm90-24h7v12h-7zm150 35h7v12h-7zm230-42h7v12h-7zm120 40h7v12h-7zm150-18h7v12h-7zm130 28h7v12h-7zm130-35h7v12h-7z"/>
+</g>
+<!-- cooling towers / industrial complex -->
+<g fill="#303a3d" stroke="#a8a49a" stroke-opacity=".22" stroke-width="5">
+ <path d="M1320 595 Q1350 520 1385 595 L1410 780 H1295Z"/>
+ <path d="M1500 610 Q1535 515 1570 610 L1595 790 H1475Z"/>
+ <path d="M1645 630h28v-145h-28z M1635 485h48l-8-28h-32z"/>
+</g>
+<g stroke="#d2a36e" stroke-opacity=".45" stroke-width="5" fill="none"><path d="M1330 650h65M1505 665h75M1658 510h12"/></g>
+<!-- smoke plumes -->
+<g fill="#252c30" opacity=".62" filter="url(#blur)"><ellipse cx="1530" cy="500" rx="125" ry="70"/><ellipse cx="1650" cy="440" rx="115" ry="90"/><ellipse cx="1790" cy="520" rx="130" ry="80"/></g>
+<g fill="#a84331" opacity=".5" filter="url(#blur)"><ellipse cx="1765" cy="590" rx="100" ry="45"/><ellipse cx="1830" cy="550" rx="85" ry="60"/></g>
+<!-- terrain -->
+<path d="M0 660 Q230 610 430 670 Q650 720 870 650 Q1110 610 1310 670 Q1580 610 1920 660 V1080 H0Z" fill="url(#ground)"/>
+<path d="M0 735 Q280 670 530 760 T1040 735 T1500 720 T1920 750" fill="none" stroke="#b48b60" stroke-opacity=".28" stroke-width="5"/>
+<!-- roads and river winding through map -->
+<path d="M1020 1080 Q1120 950 980 875 Q870 810 1005 750 Q1110 700 1050 655" fill="none" stroke="#080f13" stroke-width="70" opacity=".9"/>
+<path d="M1020 1080 Q1120 950 980 875 Q870 810 1005 750 Q1110 700 1050 655" fill="none" stroke="#78817b" stroke-width="3" stroke-dasharray="20 24" opacity=".45"/>
+<path d="M520 1080 Q610 960 480 880 Q365 800 470 725" fill="none" stroke="#111a1e" stroke-width="34" opacity=".9"/>
+<!-- foreground rocks -->
+<g fill="#11191c" stroke="#69716b" stroke-opacity=".2" stroke-width="4">
+ <path d="M0 890l100-80 80 38 60-70 90 40 60 112-30 170H0Z"/>
+ <path d="M1150 930l85-90 70 40 75-85 95 60 90 180-20 45h-395Z"/>
+ <path d="M1660 900l80-65 55 35 65-48 60 48v210h-300Z"/>
+</g>
+<g fill="#c6a06e" opacity=".23"><path d="M50 880l48-55 38 15-48 55zm270 80l44-45 30 18-40 48zm890-10l50-48 36 22-47 46zm500-50l45-40 30 24-43 35z"/></g>
+<!-- military transport plane -->
+<g transform="translate(1370 230) rotate(-5)" fill="#111a20" stroke="#aab4b4" stroke-opacity=".5" stroke-width="3">
+ <path d="M-180 0 Q-145 -18 -80 -12 L115 -4 Q155 0 170 16 Q120 32 40 24 L-115 18 Q-165 16 -180 0Z"/>
+ <path d="M-20 -5L-110 -65L-65 -70L35 -7Z M30 8L130 50L145 42L88 2Z"/>
+ <path d="M-135 1L-185 -30L-165 -33L-105 -4Z"/>
+ <path d="M-120 12L-145 45L-125 48L-92 15Z"/>
+ <g fill="#d9b17c" stroke="none"><circle cx="-20" cy="2" r="3"/><circle cx="0" cy="3" r="3"/><circle cx="20" cy="4" r="3"/></g>
+</g>
+<!-- parachutists -->
+<g stroke="#d7d0bc" stroke-width="3" fill="none">
+ <path d="M1260 340q30-50 60 0m-60 0l30 55 30-55m-30 55v30"/>
+ <path d="M1420 375q28-45 56 0m-56 0l28 48 28-48m-28 48v25"/>
+ <path d="M1530 320q25-42 50 0m-50 0l25 43 25-43m-25 43v22"/>
+ <path d="M1130 400q22-37 44 0m-44 0l22 40 22-40m-22 40v20"/>
+</g>
+<g fill="#d7d0bc" fill-opacity=".08" stroke="#e0d9c8" stroke-width="3"><path d="M1250 340q40-65 80 0z"/><path d="M1410 375q38-58 76 0z"/><path d="M1522 320q33-52 66 0z"/><path d="M1124 400q28-48 56 0z"/></g>
+<!-- helicopter -->
+<g transform="translate(570 270) scale(1.45)" fill="#10191e" stroke="#b9c0ba" stroke-width="3" stroke-opacity=".68">
+ <path d="M-105 0Q-75 -35 -10 -32L55 -20Q86 -12 95 8L65 23L-80 22Q-105 17 -105 0Z"/>
+ <path d="M-10 -30L-55 -70L-34 -76L24 -28Z M10 -30L52 -64L70 -56L42 -19Z"/>
+ <path d="M-85 2L-170 -12L-180 -3L-102 15Z"/>
+ <path d="M-173 -16L-173 20M-190 1h34" fill="none"/>
+ <path d="M-48 23l-15 18m96-18 17 18m-116 0h130" fill="none" stroke-width="5"/>
+ <path d="M-15 -28L-5 -54L4 -28" fill="none"/>
+ <path d="M-5 -54L-5 -83M-100 -83H90" fill="none" stroke-width="4"/>
+ <path d="M-5 -89v12m-9-6h18" fill="none" stroke-width="3"/>
+ <path d="M38 -14h24l10 22H37Z" fill="url(#glass)" stroke="#d0d5cf"/>
+ <circle cx="-75" cy="5" r="5" fill="#b68b53" stroke="none"/>
+</g>
+<!-- rotor motion arcs -->
+<g fill="none" stroke="#d5d9d2" stroke-opacity=".45" stroke-width="3"><path d="M410 145Q560 95 715 145"/><path d="M445 125Q560 90 680 125"/></g>
+<!-- foreground soldier silhouette left -->
+<g transform="translate(245 840)">
+ <path d="M-95 240Q-112 110 -70 30L-50 -40Q-20 -78 32 -48L85 15Q112 90 105 240Z" fill="#0b1115" stroke="#7b827a" stroke-opacity=".3" stroke-width="6"/>
+ <path d="M-55 -38Q-66 -104 -16 -128Q35 -145 66 -98L70 -55Q25 -28 -55 -38Z" fill="#11191e" stroke="#8b928b" stroke-opacity=".45" stroke-width="5"/>
+ <path d="M-58 -98Q-25 -156 45 -122L65 -90L35 -82L-45 -83Z" fill="#202a2d"/>
+ <path d="M-35 -82L55 -75L68 -48L-48 -48Z" fill="#080e12"/>
+ <path d="M-75 0L-125 110L-90 130L-40 40M75 5L122 105L90 126L42 42" fill="#11191e" stroke="#626e6b" stroke-opacity=".25" stroke-width="7"/>
+ <path d="M-20 30L-12 240M38 20L65 240" stroke="#626d68" stroke-opacity=".24" stroke-width="10"/>
+ <path d="M-28 -10L85 30L110 42L92 62L-43 20Z" fill="#161f23"/>
+ <path d="M50 10L145 30L160 22L165 34L75 58Z" fill="#080d10" stroke="#707a77" stroke-opacity=".4" stroke-width="4"/>
+ <path d="M-35 -24L35 -24" stroke="#b78a50" stroke-opacity=".6" stroke-width="5"/>
+ <path d="M-4 -80L-4 -52" stroke="#c6a16b" stroke-width="4" opacity=".55"/>
+</g>
+<!-- small squad silhouettes on ridge -->
+<g fill="#0a1115" stroke="#7b8179" stroke-opacity=".28" stroke-width="3">
+ <circle cx="1530" cy="680" r="15"/><path d="M1510 698h40l15 75h-70z M1515 768l-12 58h18l18-52 15 52h18l-12-58z"/>
+ <circle cx="1610" cy="700" r="13"/><path d="M1593 715h34l13 65h-60z M1598 778l-10 45h16l14-42 14 42h16l-12-45z"/>
+</g>
+<!-- tactical map markers and subtle HUD frame -->
+<g fill="none" stroke="#d6b77c" stroke-opacity=".55" stroke-width="2">
+ <path d="M80 120h110M80 120v65M1840 120h-110M1840 120v65M80 960h110M80 960v-65M1840 960h-110M1840 960v-65"/>
+ <circle cx="1030" cy="690" r="26"/><circle cx="1030" cy="690" r="7"/><path d="M1030 650v-18m0 116v-18m-40-40h-18m116 0h-18"/>
+</g>
+<rect width="1920" height="1080" fill="url(#grain)" opacity=".55"/>
+<rect width="1920" height="1080" fill="#02070b" opacity=".16"/>
+</svg>
