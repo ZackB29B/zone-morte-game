@@ -4286,6 +4286,19 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if (Z.stage === 'wait' && Z.to && Z.to.r > 0) {
       mctx.strokeStyle = '#e7e1d3'; mctx.lineWidth = 1; mctx.beginPath(); mctx.arc(Z.to.cx * k, Z.to.cy * k, Z.to.r * k, 0, 6.283); mctx.stroke();
     }
+    // En Escouade rapide, le second rond bleu indique toujours la position réelle du partenaire.
+    if (SAVE.mode === 'squad' && p.alive) {
+      const ally = ents.find(e => e && e !== p && e.alive && e.teamId === p.teamId);
+      if (ally) {
+        const ax=ally.x*k, ay=ally.y*k, pulse=1+Math.sin(G.time*5)*.8;
+        mctx.save();
+        mctx.fillStyle='rgba(55,166,255,.2)';mctx.strokeStyle='#43a9ff';mctx.lineWidth=1.8;
+        mctx.beginPath();mctx.arc(ax,ay,5.5+pulse,0,6.283);mctx.fill();mctx.stroke();
+        mctx.fillStyle='#43a9ff';mctx.beginPath();mctx.arc(ax,ay,3.1,0,6.283);mctx.fill();
+        mctx.font='bold 7px sans-serif';mctx.textAlign='center';mctx.fillStyle='#d9efff';mctx.fillText('ALLIÉ',ax,ay-8);
+        mctx.restore();
+      }
+    }
     mctx.fillStyle = '#6fc3d9'; mctx.beginPath(); mctx.arc(p.x * k, p.y * k, 3, 0, 6.283); mctx.fill();
     mctx.strokeStyle = '#6fc3d9'; mctx.beginPath(); mctx.moveTo(p.x * k, p.y * k); mctx.lineTo(p.x * k + Math.cos(p.a) * 8, p.y * k + Math.sin(p.a) * 8); mctx.stroke();
   }
@@ -4604,10 +4617,25 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           soldier(a,cx-.75,cz,c);soldier(a,cx+.75,cz,c);
           a.push(obj(cx,3.15,cz,2.2,.09,.09,c));
         }
-        // Hélicoptère d'insertion au-dessus du secteur, avec rotor animé.
+        // Hélicoptère de transport détaillé : cabine, cockpit, patins et rotor animé.
         const hx=Math.sin(t*.55)*5, hz=-13+Math.cos(t*.35)*2;
-        a.push(obj(hx,12,hz,5.8,1.5,2.4,G),obj(hx,12.9,hz-1,2.7,.8,1.8,M),obj(hx+3.1,11.8,hz,3.4,.32,.38,M),obj(hx,13.05,hz,8,.12,.12,M,t*1.8),obj(hx,12.8,hz, .25,2.2,.25,M));
-        // Marquage au sol de la zone de combat.
+        a.push(
+          obj(hx,12,hz,5.8,1.5,2.4,G), obj(hx+2.35,12.05,hz-.15,1.35,1.05,1.8,[.12,.18,.2,1]),
+          obj(hx-1.1,12.05,hz-.12,2.7,1.08,1.95,[.16,.22,.24,1]),
+          obj(hx+3.1,11.8,hz,3.4,.32,.38,M), obj(hx-1.4,11.05,hz+.95,3.7,.16,.18,M),
+          obj(hx+1.6,11.05,hz+.95,2.5,.16,.18,M), obj(hx,13.05,hz,8,.12,.12,M,t*2.8),
+          obj(hx,12.8,hz,.25,2.2,.25,M), obj(hx-2.8,12.55,hz,1.05,.42,.18,[.38,.68,.78,1])
+        );
+        // Trois parachutes en approche et leurs silhouettes sous voile.
+        for(let q=0;q<3;q++){
+          const px=-13+q*13, pz=-2+(q%2)*5, sway=Math.sin(t*1.5+q)*.35;
+          a.push(obj(px+sway,7.8,pz,2.2,.24,1.05,[.72,.76,.72,1],0),
+                 obj(px+sway,6.65,pz,.28,1.35,.28,M),
+                 obj(px+sway,5.75,pz,.62,.48,.42,[.18,.24,.27,1]));
+          for(let cord=0;cord<3;cord++) a.push(obj(px+sway+(cord-1)*.65,7.15,pz,.035,.9,.035,M));
+        }
+        // Zone d'atterrissage du duo, balises tactiques et anneau de sécurité.
+        a.push(obj(-2.1,.2,5,3.1,.12,3.1,[.08,.32,.48,1]),obj(2.1,.2,5,3.1,.12,3.1,[.08,.32,.48,1]));
         for(let i=0;i<24;i++){const ang=i*Math.PI/12;a.push(obj(Math.cos(ang)*19,.16,-4+Math.sin(ang)*13,1.25,.1,.35,[.7,.55,.2,1],-ang));}
       }
       else if(mode==='duel'){a.push(obj(0,.1,-5,18,.2,18,R));soldier(a,-5,1, B);soldier(a,5,1,R);}
