@@ -5885,7 +5885,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   if (!gl) { window.ZM3D = { on: false }; return; }
   const cl = (w, ht, x, y, a) => 'radial-gradient(ellipse ' + w + '% ' + ht + '% at ' + x + '% ' + y + '%,rgba(255,255,255,' + a + '),transparent) repeat-x';
   cv.style.background = 'radial-gradient(circle at 12% 40%,#fffbe8 0,#ffe3a0 1.2%,rgba(255,205,125,.4) 6%,transparent 17%) repeat-x,' + cl(9, 5, 28, 20, .24) + ',' + cl(12, 4, 55, 14, .2) + ',' + cl(8, 4, 80, 26, .18) + ',linear-gradient(#3f5560 0%,#74868a 28%,#c3b08c 50%,#b9ab8c 100%)';
-  cv.style.backgroundSize = '483% 100%,483% 100%,483% 100%,483% 100%,100% 100%'; cv.style.backgroundRepeat = 'repeat-x,repeat-x,repeat-x,repeat-x,no-repeat'; cv.style.backgroundColor = '#3f5560';
+  cv.style.backgroundSize = '483% 100%,483% 100%,483% 100%,483% 100%,100% 100%'; cv.style.backgroundRepeat = 'repeat-x,repeat-x,repeat-x,repeat-x,no-repeat'; cv.style.backgroundColor = '#b9ab8c';
 
   const VS = 'attribute vec3 a,n;attribute vec4 c;uniform mat4 m;varying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh;' +
     'void main(){vec4 q=m*vec4(a,1.);gl_Position=q;vp=a;vc=c.rgb;va=c.a;vd=q.w;float L=length(n);vm=L-1.;vec3 u=n/L;vn=abs(u.y);' +
@@ -6109,7 +6109,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const cr = Math.cos(rollA), sr = Math.sin(rollA);
     const view = mul([cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * ex + ca * ez), -eyy, ca * ex + sa * ez, 1]));
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
-    { const by = hy + 'px'; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; }
+    { const skyShift = Math.max(-H * .08, Math.min(H * .08, hy)); const by = skyShift + 'px'; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; }
     const dropFar = !!(dropPhase && dropPhase.stage !== 'plane');
     const proj = persp(fov, W / H, 2, dropPhase ? (dropFar ? 12000 : 10500) : 5200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
     // Rayon élargi pendant l'insertion pour que le sol reste visible sous l'hélicoptère et le parachute.
