@@ -375,8 +375,20 @@ module.exports = function attachOnline(io, opts = {}) {
         const requester = getAccount(socket), wanted = payload && typeof payload.username === "string" ? payload.username.trim() : "";
         if (!requester || !/^[A-Za-z0-9_]{3,20}$/.test(wanted) || !(await areFriends(requester, wanted))) { reply({ok:false,error:"Tu peux uniquement regarder un ami confirmé."}); return; }
         if (socket.data.match || socket.data.party) { reply({ok:false,error:"Quitte d'abord ta partie ou ton groupe."}); return; }
-        const set = accountSockets.get(wanted.toLowerCase());
-        const targetSocket = set && [...set].find(q => q.connected && q.data.match && matches.has(q.data.match));
+        const wantedKey = wanted.toLowerCase();
+        // La session peut avoir été authentifiée après l'ouverture du socket :
+        // ne dépend pas uniquement de l'index construit à la connexion.
+        const candidates = new Set(accountSockets.get(wantedKey) || []);
+        for (const candidate of io.sockets.sockets.values()) {
+          if (!candidate.connected) continue;
+          const liveAccount = getAccount(candidate);
+          if (liveAccount && String(liveAccount).toLowerCase() === wantedKey) {
+            candidates.add(candidate);
+            if (!accountSockets.has(wantedKey)) accountSockets.set(wantedKey, new Set());
+            accountSockets.get(wantedKey).add(candidate);
+          }
+        }
+        const targetSocket = [...candidates].find(q => q.connected && q.data.match && matches.has(q.data.match));
         const match = targetSocket && matches.get(targetSocket.data.match), target = match && match.players.get(targetSocket.id);
         if (!match || match.over || !target || target.left) { reply({ok:false,error:"Cet ami n'est pas actuellement en partie."}); return; }
         if (socket.data.watching) { const prev=matches.get(socket.data.watching); if(prev)socket.leave(prev.room); }
