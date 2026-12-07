@@ -4316,21 +4316,57 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         refl.addColorStop(0, 'rgba(225,244,244,.14)'); refl.addColorStop(.28, 'rgba(225,244,244,.035)'); refl.addColorStop(.55, 'rgba(225,244,244,0)');
         ctx.fillStyle = refl; ctx.beginPath(); ctx.moveTo(cx0-RR,cy0-RR*.72); ctx.lineTo(cx0-RR*.55,cy0-RR); ctx.lineTo(cx0+RR,cy0+RR*.42); ctx.lineTo(cx0+RR*.72,cy0+RR*.7); ctx.closePath(); ctx.fill();
         ctx.restore();
-        // Réticule graphique minimal : quatre segments fins et un repère central lumineux.
-        ctx.strokeStyle = 'rgba(13,20,22,.86)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.beginPath();
-        ctx.moveTo(cx0-RR*.42,cy0); ctx.lineTo(cx0-RR*.12,cy0); ctx.moveTo(cx0+RR*.12,cy0); ctx.lineTo(cx0+RR*.42,cy0);
-        ctx.moveTo(cx0,cy0-RR*.42); ctx.lineTo(cx0,cy0-RR*.12); ctx.moveTo(cx0,cy0+RR*.12); ctx.lineTo(cx0,cy0+RR*.42); ctx.stroke();
-        ctx.fillStyle = 'rgba(230,91,69,.95)'; ctx.beginPath(); ctx.arc(cx0,cy0,2.4,0,6.283); ctx.fill();
-        ctx.strokeStyle = 'rgba(245,208,161,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx0,cy0,5,0,6.283); ctx.stroke();
+        // Réticule de lunette à fort contraste : contour sombre + traits clairs.
+        ctx.lineCap = 'square';
+        ctx.strokeStyle = 'rgba(0,0,0,.92)'; ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx0-RR*.58,cy0); ctx.lineTo(cx0-RR*.10,cy0);
+        ctx.moveTo(cx0+RR*.10,cy0); ctx.lineTo(cx0+RR*.58,cy0);
+        ctx.moveTo(cx0,cy0-RR*.58); ctx.lineTo(cx0,cy0-RR*.10);
+        ctx.moveTo(cx0,cy0+RR*.10); ctx.lineTo(cx0,cy0+RR*.58); ctx.stroke();
+        ctx.strokeStyle = 'rgba(232,239,222,.96)'; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(cx0-RR*.58,cy0); ctx.lineTo(cx0-RR*.10,cy0);
+        ctx.moveTo(cx0+RR*.10,cy0); ctx.lineTo(cx0+RR*.58,cy0);
+        ctx.moveTo(cx0,cy0-RR*.58); ctx.lineTo(cx0,cy0-RR*.10);
+        ctx.moveTo(cx0,cy0+RR*.10); ctx.lineTo(cx0,cy0+RR*.58); ctx.stroke();
+        // Graduations fines pour aider à centrer sans cacher la cible.
+        ctx.strokeStyle='rgba(232,239,222,.78)';ctx.lineWidth=1;
+        for(let q=1;q<=4;q++){
+          const d=RR*(.16+q*.085), tick=RR*.018;
+          ctx.beginPath();
+          ctx.moveTo(cx0-d,cy0-tick);ctx.lineTo(cx0-d,cy0+tick);
+          ctx.moveTo(cx0+d,cy0-tick);ctx.lineTo(cx0+d,cy0+tick);
+          ctx.moveTo(cx0-tick,cy0-d);ctx.lineTo(cx0+tick,cy0-d);
+          ctx.moveTo(cx0-tick,cy0+d);ctx.lineTo(cx0+tick,cy0+d);
+          ctx.stroke();
+        }
+        ctx.fillStyle='rgba(0,0,0,.9)';ctx.beginPath();ctx.arc(cx0,cy0,5.2,0,6.283);ctx.fill();
+        ctx.fillStyle='rgba(255,91,72,1)';ctx.beginPath();ctx.arc(cx0,cy0,2.6,0,6.283);ctx.fill();
+        ctx.strokeStyle='rgba(255,232,206,.95)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx0,cy0,6.5,0,6.283);ctx.stroke();
         // Micro-rayures décoratives sur le bord de la lentille.
         ctx.strokeStyle = 'rgba(207,221,218,.22)'; ctx.lineWidth = 1;
         for (let j=0;j<7;j++){const a=-2.7+j*.19;ctx.beginPath();ctx.moveTo(cx0+Math.cos(a)*RR*.91,cy0+Math.sin(a)*RR*.91);ctx.lineTo(cx0+Math.cos(a)*RR*.95,cy0+Math.sin(a)*RR*.95);ctx.stroke();}
       } else if (!ZM3D.ads) {
         const hx=W/2, hy=H/2;
-        ctx.strokeStyle = 'rgba(225,231,220,.82)'; ctx.lineWidth = 1.6; ctx.lineCap='round'; ctx.beginPath();
-        ctx.moveTo(hx-13,hy);ctx.lineTo(hx-5,hy);ctx.moveTo(hx+5,hy);ctx.lineTo(hx+13,hy);
-        ctx.moveTo(hx,hy-13);ctx.lineTo(hx,hy-5);ctx.moveTo(hx,hy+5);ctx.lineTo(hx,hy+13);ctx.stroke();
-        ctx.fillStyle='rgba(225,231,220,.72)';ctx.beginPath();ctx.arc(hx,hy,1.15,0,6.283);ctx.fill();
+        // Écartement dynamique : plus large en sprint, plus resserré à l'arrêt ou accroupi.
+        const spread = p.sprint ? 15 : (p.stance === 'crouch' ? 7 : p.stance === 'prone' ? 4 : 10);
+        ctx.save();
+        ctx.lineCap='round';
+        // Halo sombre pour rester visible sur les murs clairs et le ciel.
+        ctx.strokeStyle='rgba(0,0,0,.88)';ctx.lineWidth=5;ctx.beginPath();
+        ctx.moveTo(hx-spread-10,hy);ctx.lineTo(hx-spread-3,hy);
+        ctx.moveTo(hx+spread+3,hy);ctx.lineTo(hx+spread+10,hy);
+        ctx.moveTo(hx,hy-spread-10);ctx.lineTo(hx,hy-spread-3);
+        ctx.moveTo(hx,hy+spread+3);ctx.lineTo(hx,hy+spread+10);ctx.stroke();
+        ctx.strokeStyle='rgba(230,242,224,.98)';ctx.lineWidth=2;ctx.beginPath();
+        ctx.moveTo(hx-spread-10,hy);ctx.lineTo(hx-spread-3,hy);
+        ctx.moveTo(hx+spread+3,hy);ctx.lineTo(hx+spread+10,hy);
+        ctx.moveTo(hx,hy-spread-10);ctx.lineTo(hx,hy-spread-3);
+        ctx.moveTo(hx,hy+spread+3);ctx.lineTo(hx,hy+spread+10);ctx.stroke();
+        ctx.fillStyle='rgba(0,0,0,.92)';ctx.beginPath();ctx.arc(hx,hy,4,0,6.283);ctx.fill();
+        ctx.fillStyle='rgba(255,83,67,1)';ctx.beginPath();ctx.arc(hx,hy,1.8,0,6.283);ctx.fill();
+        ctx.restore();
       }    } else { ctx.fillStyle = '#0b0d0e'; ctx.fillRect(0, 0, W, H); }
     const cx = p.x - W / 2, cy = p.y - H / 2;
     if (!R3) {
