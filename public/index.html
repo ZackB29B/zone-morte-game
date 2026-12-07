@@ -2247,11 +2247,17 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const sky = document.getElementById('c3');
     if (!sky) return;
     const a = profile.sky;
-    const cloud = 'radial-gradient(ellipse 24% 18% at 16% 43%,rgba(255,226,190,.25) 0%,rgba(255,220,170,.10) 42%,transparent 100%) no-repeat';
-    sky.style.background = cloud + ',radial-gradient(ellipse 10% 4.2% at 24% 22%,rgba(255,255,255,.30),transparent 100%) repeat-x,radial-gradient(ellipse 14% 5.2% at 54% 15%,rgba(255,255,255,.23),transparent 100%) repeat-x,radial-gradient(ellipse 9% 3.8% at 82% 29%,rgba(255,255,255,.19),transparent 100%) repeat-x,linear-gradient(180deg,'+a[0]+' 0%,'+a[1]+' 25%,'+a[2]+' 55%,'+a[3]+' 100%)';
-    sky.style.backgroundSize='100% 100%,483% 100%,483% 100%,483% 100%,100% 100%';
-    sky.style.backgroundRepeat='no-repeat,repeat-x,repeat-x,repeat-x,no-repeat';
-    sky.style.backgroundColor=a[2];
+    // Nuages en halos indépendants, tous contenus dans le canvas : pas de répétition horizontale.
+    sky.style.backgroundImage =
+      'radial-gradient(ellipse 18% 7% at 18% 29%,rgba(255,255,255,.20),transparent 100%),' +
+      'radial-gradient(ellipse 23% 9% at 48% 21%,rgba(255,255,255,.16),transparent 100%),' +
+      'radial-gradient(ellipse 16% 6% at 78% 34%,rgba(255,255,255,.14),transparent 100%),' +
+      'radial-gradient(ellipse 32% 15% at 15% 49%,rgba(255,222,178,.15),transparent 100%),' +
+      'linear-gradient(180deg,'+a[0]+' 0%,'+a[1]+' 27%,'+a[2]+' 58%,'+a[3]+' 100%)';
+    sky.style.backgroundSize = '100% 100%';
+    sky.style.backgroundPosition = 'center center';
+    sky.style.backgroundRepeat = 'no-repeat';
+    sky.style.backgroundColor = a[2];
   }
   window.__applyWastelandTimeOfDay = applyTimeOfDaySetting;
   function applyWeatherPreference(forceAuto = false) {
@@ -6092,10 +6098,12 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   const cv = document.getElementById('c3');
   const gl = cv && (cv.getContext('webgl', { alpha: true, antialias: true }) || cv.getContext('experimental-webgl'));
   if (!gl) { window.ZM3D = { on: false }; return; }
-  // Ciel atmosphérique : dégradé profond, nuages doux en plusieurs couches et lumière près de l'horizon.
-  const cl = (w, ht, x, y, a) => 'radial-gradient(ellipse ' + w + '% ' + ht + '% at ' + x + '% ' + y + '%,rgba(255,255,255,' + a + ') 0%,rgba(255,255,255,' + (a*.72) + ') 38%,rgba(255,255,255,' + (a*.22) + ') 68%,transparent 100%) repeat-x';
-  cv.style.background = 'radial-gradient(ellipse 24% 18% at 16% 43%,rgba(255,226,170,.34) 0%,rgba(255,220,170,.13) 42%,transparent 100%) no-repeat,' + cl(10,4.2,24,22,.34) + ',' + cl(14,5.2,54,15,.27) + ',' + cl(9,3.8,82,29,.23) + ',linear-gradient(180deg,#24445f 0%,#47718b 25%,#8ba8b1 52%,#c8c3ad 78%,#e0cba5 100%)';
-  cv.style.backgroundSize = '100% 100%,483% 100%,483% 100%,483% 100%,100% 100%'; cv.style.backgroundRepeat = 'no-repeat,repeat-x,repeat-x,repeat-x,no-repeat'; cv.style.backgroundColor = '#8ba8b1';
+  // Ciel unique et stable : aucun calque géant répété, pour éviter les bandes/plaques bleues.
+  cv.style.backgroundColor = '#7896a7';
+  cv.style.backgroundImage = 'linear-gradient(180deg,#24445f 0%,#47718b 28%,#8ba8b1 58%,#c8c3ad 82%,#e0cba5 100%)';
+  cv.style.backgroundSize = '100% 100%';
+  cv.style.backgroundPosition = 'center center';
+  cv.style.backgroundRepeat = 'no-repeat';
   if (window.__applyWastelandTimeOfDay) window.__applyWastelandTimeOfDay();
 
   const VS = 'attribute vec3 a,n;attribute vec4 c;uniform mat4 m;varying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh;' +
@@ -6282,7 +6290,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     for (const b of bullets) if (b.own === p && !b._k) { b._k = 1; kick = 1; kick2 = 1; }
 
     const gf = document.getElementById('grenadeFx'); if (gf && gf.style.display !== 'none') gf.style.display = 'none';
-    { const bx = (-(p.a / 6.283) * 4.83 * W) + 'px'; cv.style.backgroundPositionX = bx + ',' + bx + ',' + bx + ',' + bx + ',0'; }
+    // Le ciel reste fixe dans le canvas : le défilement des anciens calques créait des plaques visibles.
     gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     const dp3 = dropPhase && dropPhase.stage !== 'plane' ? dropPhase : null, tps = !!(dp3 && S.dropTps);
