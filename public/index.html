@@ -2243,12 +2243,13 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if (weatherSet[index].kind === WEATHER.kind) index = (index + 1 + Math.floor(hash(seed + 31) * 3)) % weatherSet.length;
     if (MAPT.th && MAPT.th.env === 'snow' && hash(seed + 7) < .45) index = 3;
     const next = weatherSet[index], angle = hash(seed + 101) * Math.PI * 2;
+    if (MAPT.decor) MAPT.decor = MAPT.decor.filter(d => !d.weatherPuddle);
     WEATHER = { ...WEATHER, ...next, x: Math.cos(angle), y: Math.sin(angle), time: WEATHER.time || 0, cycleTime: 0, cycleIndex: WEATHER.cycleIndex, nextChange: 85 + hash(seed + 211) * 65, cycleSeed: WEATHER.cycleSeed };
     if (WEATHER.rain && MAPT.decor) {
       for (let i = 0; i < 12; i++) {
         const a = hash(seed + 300 + i * 2), b = hash(seed + 301 + i * 2);
         const x = 70 + a * Math.max(1, MAP - 140), y = 70 + b * Math.max(1, MAP - 140);
-        if (!inObs(x, y, 18) && bldAt(x, y) < 0) MAPT.decor.push({ t: 'puddle', x, y, s: 14 + hash(seed + 500 + i) * 18, a: hash(seed + 600 + i) * Math.PI });
+        if (!inObs(x, y, 18) && bldAt(x, y) < 0) MAPT.decor.push({ t: 'puddle', x, y, s: 14 + hash(seed + 500 + i) * 18, a: hash(seed + 600 + i) * Math.PI, weatherPuddle: true });
       }
     }
   }
@@ -4060,41 +4061,85 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   function drawWeatherOverlay(g) {
     if (!WEATHER || WEATHER.kind === 'clear') return;
     const t = WEATHER.time || 0, dx = WEATHER.x || 0, dy = WEATHER.y || 0;
+    const compact = W < 760 || H < 460;
+    const storm = !!WEATHER.storm;
     g.save();
     if (WEATHER.rain) {
-      g.strokeStyle = WEATHER.storm ? 'rgba(177,202,214,.34)' : 'rgba(174,205,220,.25)';
-      g.lineWidth = WEATHER.storm ? 1.35 : 1;
-      const count = Math.min(190, Math.round(W*H/5200));
-      for (let i=0;i<count;i++) {
-        const seed=i*127.1+19.7, x=((seed*37.17+t*(95+dx*130))%(W+80)+W+80)%(W+80)-40;
-        const y=((seed*71.31+t*(260+dy*90))%(H+80)+H+80)%(H+80)-40;
-        g.beginPath(); g.moveTo(x,y); g.lineTo(x-dx*8-2,y+13+Math.abs(dy)*5); g.stroke();
+      const count = Math.min(compact ? 230 : 460, Math.max(compact ? 100 : 170, Math.round(W * H / (compact ? 3600 : 3000))));
+      for (let i = 0; i < count; i++) {
+        const seed = i * 127.1 + 19.7, layer = i % 4;
+        const speed = 210 + layer * 72 + (storm ? 115 : 0);
+        const x = ((seed * 37.17 + t * (70 + dx * 155 + layer * 15)) % (W + 100) + W + 100) % (W + 100) - 50;
+        const y = ((seed * 71.31 + t * (speed + dy * 95)) % (H + 100) + H + 100) % (H + 100) - 50;
+        g.globalAlpha = .22 + layer * .085 + (storm ? .08 : 0);
+        g.strokeStyle = layer > 2 ? '#d9e8ef' : '#a9c8d6';
+        g.lineWidth = layer > 2 ? 1.35 : .8 + layer * .15;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - dx * (10 + layer * 3) - 3, y + 13 + layer * 5 + Math.abs(dy) * 7); g.stroke();
       }
-      g.fillStyle = WEATHER.storm ? 'rgba(8,18,27,.16)' : 'rgba(12,25,32,.07)';
-      g.fillRect(0,0,W,H);
+      g.globalAlpha = 1;
+      const splashes = compact ? 9 : 18;
+      for (let i = 0; i < splashes; i++) {
+        const phase = (t * (1.7 + (i % 4) * .35) + i * 2.37) % 1;
+        const x = ((i * 173.7 + t * (18 + dx * 26)) % (W + 40) + W + 40) % (W + 40) - 20;
+        const y = H * (.68 + (i % 5) * .065), radius = 1.2 + phase * 3.2;
+        g.globalAlpha = (1 - phase) * .34; g.strokeStyle = '#c6e2ec'; g.lineWidth = .8;
+        g.beginPath(); g.ellipse(x, y, radius * 1.7, radius * .55, 0, 0, Math.PI * 2); g.stroke();
+      }
+      g.globalAlpha = 1;
+      const shade = g.createLinearGradient(0, 0, 0, H);
+      shade.addColorStop(0, storm ? 'rgba(5,13,22,.24)' : 'rgba(12,25,32,.08)');
+      shade.addColorStop(.58, storm ? 'rgba(8,18,27,.13)' : 'rgba(12,25,32,.025)');
+      shade.addColorStop(1, storm ? 'rgba(5,12,20,.25)' : 'rgba(12,25,32,.08)');
+      g.fillStyle = shade; g.fillRect(0, 0, W, H);
     } else if (WEATHER.snow) {
-      g.fillStyle='rgba(226,240,246,.72)';
-      const count=Math.min(115,Math.round(W*H/7600));
-      for(let i=0;i<count;i++){
-        const seed=i*83.17+31, x=((seed*29.3+t*(12+dx*22))%(W+30)+W+30)%(W+30)-15;
-        const y=((seed*61.7+t*(24+Math.abs(dy)*12))%(H+30)+H+30)%(H+30)-15;
-        const r=1+(i%3)*.55;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+      const count = Math.min(compact ? 125 : 250, Math.max(65, Math.round(W * H / 6200)));
+      for (let i = 0; i < count; i++) {
+        const seed = i * 83.17 + 31, layer = i % 4;
+        const sway = Math.sin(t * (1.1 + layer * .18) + i * 1.7) * (5 + layer * 3);
+        const x = ((seed * 29.3 + t * (12 + dx * 25 + layer * 8) + sway) % (W + 40) + W + 40) % (W + 40) - 20;
+        const y = ((seed * 61.7 + t * (28 + layer * 24 + Math.abs(dy) * 18)) % (H + 40) + H + 40) % (H + 40) - 20;
+        const r = .8 + layer * .48 + (i % 3) * .25;
+        g.globalAlpha = .45 + layer * .12; g.fillStyle = layer > 2 ? '#f5fbff' : '#d8eaf2';
+        g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
       }
-      g.fillStyle='rgba(185,211,224,.055)';g.fillRect(0,0,W,H);
+      g.globalAlpha = 1;
+      const haze = g.createLinearGradient(0, 0, 0, H);
+      haze.addColorStop(0, 'rgba(180,207,222,.07)'); haze.addColorStop(1, 'rgba(195,218,229,.13)');
+      g.fillStyle = haze; g.fillRect(0, 0, W, H);
     } else if (WEATHER.kind === 'wind') {
-      g.strokeStyle='rgba(207,220,220,.17)';g.lineWidth=1.2;
-      for(let i=0;i<24;i++){const y=((i*53+t*34)%(H+30))-15,x=((i*97+t*(50+dx*45))%(W+100))-50;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+18,y-3,x+38+dx*12,y-1+dy*8);g.stroke();}
+      g.strokeStyle = 'rgba(207,220,220,.22)'; g.lineWidth = 1.1;
+      const gusts = compact ? 24 : 48;
+      for (let i = 0; i < gusts; i++) {
+        const y = ((i * 53 + t * (34 + (i % 3) * 9)) % (H + 40)) - 20;
+        const x = ((i * 97 + t * (65 + dx * 65)) % (W + 120)) - 60, len = 22 + (i % 5) * 9;
+        g.globalAlpha = .12 + (i % 4) * .035;
+        g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + len * .45, y - 4 + dy * 5, x + len + dx * 18, y - 1 + dy * 9); g.stroke();
+      }
+      g.globalAlpha = 1;
+      for (let i = 0; i < (compact ? 18 : 36); i++) {
+        const x = ((i * 131 + t * (35 + dx * 50)) % (W + 30)) - 15;
+        const y = ((i * 71 + t * (16 + Math.abs(dy) * 18)) % (H + 30)) - 15;
+        g.fillStyle = 'rgba(211,207,185,.24)'; g.fillRect(x, y, 2, 1);
+      }
     }
-    if (WEATHER.storm) {
-      const phase=t%18;
-      if (phase<.11 || (phase> .19 && phase<.24)) {
-        const alpha=phase<.11?.16:.08;
-        g.fillStyle='rgba(220,235,245,'+alpha+')';g.fillRect(0,0,W,H);
+    if (storm) {
+      const phase = t % 24, flash = (phase > .34 && phase < .49) || (phase > .62 && phase < .69);
+      if (flash) {
+        g.fillStyle = 'rgba(218,232,245,' + (phase < .49 ? .17 : .09) + ')'; g.fillRect(0, 0, W, H);
+        let seed = (Math.floor(t / 24) + 1) * 92821;
+        const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        let x = W * (.28 + rand() * .44), y = -8;
+        g.save(); g.shadowColor = '#d9f0ff'; g.shadowBlur = 14; g.strokeStyle = 'rgba(226,241,255,.92)'; g.lineWidth = compact ? 1.4 : 2;
+        g.beginPath(); g.moveTo(x, y);
+        for (let i = 0; i < 7; i++) {
+          x += (rand() - .5) * W * .075; y += H * (.055 + rand() * .045); g.lineTo(x, y);
+          if (i === 3) { g.moveTo(x, y); g.lineTo(x + (rand() - .5) * W * .12, y + H * .13); g.moveTo(x, y); }
+        }
+        g.stroke(); g.restore();
       }
     }
     g.restore();
   }
-
   function draw() {
     const p = ents[0];
     updateWeaponPickupHint(p);
