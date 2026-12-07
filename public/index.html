@@ -3007,6 +3007,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     s.mag--; e.cd = w.rate * (e.d ? e.d.cd : 1); e.flash = .06; e.shotT = 1.5;
     // Étui éjecté par la fenêtre d'éjection, sur le côté/haut du boîtier.
     { const side = e.a + Math.PI / 2, forward = e.a, sideSign = e === P() ? 1 : (e._ejectSide || 1);
+      if (shells.filter(c => c.kind === 'casing').length >= 180) { const oldest = shells.findIndex(c => c.kind === 'casing' && c.settled); shells.splice(oldest >= 0 ? oldest : shells.findIndex(c => c.kind === 'casing'), 1); }
       const sx = e.x + Math.cos(forward) * 13 + Math.cos(side) * 5 * sideSign;
       const sy = e.y + Math.sin(forward) * 13 + Math.sin(side) * 5 * sideSign;
       shells.push({ kind:'casing', x:sx, y:sy, z:stairZ(e)+49+(typeof terrainHeight==='function'?terrainHeight(sx,sy):0), vx:Math.cos(side)*rnd(48,72)*sideSign+Math.cos(forward)*rnd(8,18), vy:Math.sin(side)*rnd(48,72)*sideSign+Math.sin(forward)*rnd(8,18), vz:rnd(38,58), spin:rnd(0,6.28), life:55, settled:false, lv:e.lv||0, bi:e.bi||-1, viewBorn:e===P()?performance.now():0 });
@@ -6951,7 +6952,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if (Array.isArray(shells)) {
       for (const casing of shells) {
         if (!inR(casing.x, casing.y) || (casing.lv || 0) !== (p.lv || 0)) continue;
-        const ground = (casing.z || 0) + (heightAt ? heightAt(casing.x, casing.y) : 0);
+        const ground = casing.z || 0;
         if (casing.kind === 'casing') {
           const brass = col('#c99a45', 1.9), rim = col('#f0d27c', 1.8), dark = col('#805a25', 1.25);
           rbox(casing.x, ground + 1.1, casing.y, 3.8, 1.25, 1.25, casing.spin || 0, brass);
@@ -6963,6 +6964,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           rbox(casing.x, ground + 8.1, casing.y, 3.8, .7, 3.0, casing.spin || 0, edge);
         }
       }
+      gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
     }
 
     // arme à l'écran (espace caméra, pas de brouillard) — modèle selon l'arme
