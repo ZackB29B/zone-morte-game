@@ -4378,20 +4378,27 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         refl.addColorStop(0, 'rgba(225,244,244,.14)'); refl.addColorStop(.28, 'rgba(225,244,244,.035)'); refl.addColorStop(.55, 'rgba(225,244,244,0)');
         ctx.fillStyle = refl; ctx.beginPath(); ctx.moveTo(cx0-RR,cy0-RR*.72); ctx.lineTo(cx0-RR*.55,cy0-RR); ctx.lineTo(cx0+RR,cy0+RR*.42); ctx.lineTo(cx0+RR*.72,cy0+RR*.7); ctx.closePath(); ctx.fill();
         ctx.restore();
-        // Réticule de lunette à fort contraste : contour sombre + traits clairs.
+        // Réticule de lunette fin, symétrique et gradué, avec contour anti-perte de contraste.
         ctx.lineCap = 'square';
-        ctx.strokeStyle = 'rgba(0,0,0,.92)'; ctx.lineWidth = 5;
-        ctx.beginPath();
-        ctx.moveTo(cx0-RR*.58,cy0); ctx.lineTo(cx0-RR*.10,cy0);
-        ctx.moveTo(cx0+RR*.10,cy0); ctx.lineTo(cx0+RR*.58,cy0);
-        ctx.moveTo(cx0,cy0-RR*.58); ctx.lineTo(cx0,cy0-RR*.10);
-        ctx.moveTo(cx0,cy0+RR*.10); ctx.lineTo(cx0,cy0+RR*.58); ctx.stroke();
-        ctx.strokeStyle = 'rgba(232,239,222,.96)'; ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.moveTo(cx0-RR*.58,cy0); ctx.lineTo(cx0-RR*.10,cy0);
-        ctx.moveTo(cx0+RR*.10,cy0); ctx.lineTo(cx0+RR*.58,cy0);
-        ctx.moveTo(cx0,cy0-RR*.58); ctx.lineTo(cx0,cy0-RR*.10);
-        ctx.moveTo(cx0,cy0+RR*.10); ctx.lineTo(cx0,cy0+RR*.58); ctx.stroke();
+        const scopeSegments = () => {
+          ctx.beginPath();
+          ctx.moveTo(cx0-RR*.72,cy0); ctx.lineTo(cx0-RR*.12,cy0);
+          ctx.moveTo(cx0+RR*.12,cy0); ctx.lineTo(cx0+RR*.72,cy0);
+          ctx.moveTo(cx0,cy0-RR*.72); ctx.lineTo(cx0,cy0-RR*.12);
+          ctx.moveTo(cx0,cy0+RR*.12); ctx.lineTo(cx0,cy0+RR*.72);
+        };
+        ctx.strokeStyle='rgba(0,0,0,.95)';ctx.lineWidth=4.2;scopeSegments();ctx.stroke();
+        ctx.strokeStyle='rgba(231,244,232,.98)';ctx.lineWidth=1.35;scopeSegments();ctx.stroke();
+        // Repères de télémétrie courts et réguliers sur les quatre axes.
+        ctx.strokeStyle='rgba(231,244,232,.82)';ctx.lineWidth=1;
+        for(let q=1;q<=5;q++){
+          const d=RR*(.19+q*.075), tick=RR*(q===5?.018:.012);
+          ctx.beginPath();
+          ctx.moveTo(cx0-d,cy0-tick);ctx.lineTo(cx0-d,cy0+tick);
+          ctx.moveTo(cx0+d,cy0-tick);ctx.lineTo(cx0+d,cy0+tick);
+          ctx.moveTo(cx0-tick,cy0-d);ctx.lineTo(cx0+tick,cy0-d);
+          ctx.moveTo(cx0-tick,cy0+d);ctx.lineTo(cx0+tick,cy0+d);ctx.stroke();
+        }
         // Graduations fines pour aider à centrer sans cacher la cible.
         ctx.strokeStyle='rgba(232,239,222,.78)';ctx.lineWidth=1;
         for(let q=1;q<=4;q++){
@@ -4411,23 +4418,32 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         for (let j=0;j<7;j++){const a=-2.7+j*.19;ctx.beginPath();ctx.moveTo(cx0+Math.cos(a)*RR*.91,cy0+Math.sin(a)*RR*.91);ctx.lineTo(cx0+Math.cos(a)*RR*.95,cy0+Math.sin(a)*RR*.95);ctx.stroke();}
       } else if (!ZM3D.ads) {
         const hx=W/2, hy=H/2;
-        // Écartement dynamique : plus large en sprint, plus resserré à l'arrêt ou accroupi.
-        const spread = p.sprint ? 15 : (p.stance === 'crouch' ? 7 : p.stance === 'prone' ? 4 : 10);
+        // Viseur tactique : ouverture liée à la posture et au déplacement, sans modifier la hitbox.
+        const moving = Math.min(1, Math.hypot(p.vx || 0, p.vy || 0) / 230);
+        const baseSpread = p.sprint ? 13 : (p.stance === 'crouch' ? 6 : p.stance === 'prone' ? 3 : 8);
+        const spread = baseSpread + moving * 5 + Math.min(5, (p.kflash || 0) * 2.2);
+        const arm = 8, inner = spread + 4, outer = inner + arm;
         ctx.save();
-        ctx.lineCap='round';
-        // Halo sombre pour rester visible sur les murs clairs et le ciel.
-        ctx.strokeStyle='rgba(0,0,0,.88)';ctx.lineWidth=5;ctx.beginPath();
-        ctx.moveTo(hx-spread-10,hy);ctx.lineTo(hx-spread-3,hy);
-        ctx.moveTo(hx+spread+3,hy);ctx.lineTo(hx+spread+10,hy);
-        ctx.moveTo(hx,hy-spread-10);ctx.lineTo(hx,hy-spread-3);
-        ctx.moveTo(hx,hy+spread+3);ctx.lineTo(hx,hy+spread+10);ctx.stroke();
-        ctx.strokeStyle='rgba(230,242,224,.98)';ctx.lineWidth=2;ctx.beginPath();
-        ctx.moveTo(hx-spread-10,hy);ctx.lineTo(hx-spread-3,hy);
-        ctx.moveTo(hx+spread+3,hy);ctx.lineTo(hx+spread+10,hy);
-        ctx.moveTo(hx,hy-spread-10);ctx.lineTo(hx,hy-spread-3);
-        ctx.moveTo(hx,hy+spread+3);ctx.lineTo(hx,hy+spread+10);ctx.stroke();
-        ctx.fillStyle='rgba(0,0,0,.92)';ctx.beginPath();ctx.arc(hx,hy,4,0,6.283);ctx.fill();
-        ctx.fillStyle='rgba(255,83,67,1)';ctx.beginPath();ctx.arc(hx,hy,1.8,0,6.283);ctx.fill();
+        ctx.lineCap='round'; ctx.lineJoin='round';
+        // Ombre épaisse puis trait clair : le réticule reste lisible sur toutes les textures.
+        ctx.strokeStyle='rgba(0,0,0,.88)'; ctx.lineWidth=5.2; ctx.beginPath();
+        ctx.moveTo(hx-outer,hy);ctx.lineTo(hx-inner,hy);
+        ctx.moveTo(hx+inner,hy);ctx.lineTo(hx+outer,hy);
+        ctx.moveTo(hx,hy-outer);ctx.lineTo(hx,hy-inner);
+        ctx.moveTo(hx,hy+inner);ctx.lineTo(hx,hy+outer);ctx.stroke();
+        ctx.strokeStyle='rgba(225,242,239,.98)';ctx.lineWidth=2.1;ctx.beginPath();
+        ctx.moveTo(hx-outer,hy);ctx.lineTo(hx-inner,hy);
+        ctx.moveTo(hx+inner,hy);ctx.lineTo(hx+outer,hy);
+        ctx.moveTo(hx,hy-outer);ctx.lineTo(hx,hy-inner);
+        ctx.moveTo(hx,hy+inner);ctx.lineTo(hx,hy+outer);ctx.stroke();
+        // Petit repère central creux : précis sans cacher une tête à distance.
+        ctx.fillStyle='rgba(0,0,0,.9)';ctx.beginPath();ctx.arc(hx,hy,3.8,0,6.283);ctx.fill();
+        ctx.strokeStyle='rgba(255,205,105,.98)';ctx.lineWidth=1.35;
+        ctx.beginPath();ctx.arc(hx,hy,2.7,0,6.283);ctx.stroke();
+        ctx.fillStyle='rgba(255,92,72,.98)';ctx.beginPath();ctx.arc(hx,hy,.9,0,6.283);ctx.fill();
+        // Micro-repères latéraux pour retrouver instantanément le centre.
+        ctx.fillStyle='rgba(0,0,0,.75)';
+        for (const sx of [-1,1]) { ctx.beginPath();ctx.arc(hx+sx*(outer+3),hy,1.15,0,6.283);ctx.fill(); }
         ctx.restore();
       }    } else { ctx.fillStyle = '#0b0d0e'; ctx.fillRect(0, 0, W, H); }
     const cx = p.x - W / 2, cy = p.y - H / 2;
