@@ -256,7 +256,7 @@ app.post("/api/presence/heartbeat", async (req, res) => {
 const ADMIN_USERNAME = String(process.env.ADMIN_USERNAME || "ZackB29B").trim().toLowerCase();
 const ADMIN_WEAPONS = new Set([
   "pistol","pistol_mk2","pistol_heavy","pistol_silenced","rifle","rifle_burst","rifle_scar","rifle_aug","rifle_lmg",
-  "smg_vector","smg_mp5","shotgun","shotgun_auto","shotgun_slug","shotgun_tactical","sniper","sniper_heavy","dmr_scout","sniper_dragunov"
+  "smg_vector","smg_mp5","shotgun","shotgun_auto","shotgun_slug","shotgun_tactical","sniper","sniper_heavy","dmr_scout","sniper_dragunov","special_rpg","special_batteuse"
 ]);
 function isAdminRequest(req) {
   const username = currentUser(req);
@@ -551,8 +551,8 @@ app.post("/api/user/data", async (req, res) => {
         ...(user.data || {}),
         weapons: (bodyData.weapons && typeof bodyData.weapons === "object" && !Array.isArray(bodyData.weapons)) ? bodyData.weapons : (data.weapons || { pistol: 1 }),
         unlocked: (bodyData.unlocked && typeof bodyData.unlocked === 'object' && !Array.isArray(bodyData.unlocked)) ? { pistol: true, ...bodyData.unlocked } : (data.unlocked || { pistol: true }),
-        loadout: ['pistol', 'pistol_mk2', 'pistol_heavy', 'pistol_silenced', 'rifle', 'rifle_burst', 'rifle_scar', 'rifle_aug', 'rifle_lmg', 'smg_vector', 'smg_mp5', 'shotgun', 'shotgun_auto', 'shotgun_slug', 'shotgun_tactical', 'sniper', 'sniper_heavy', 'dmr_scout', 'sniper_dragunov'].includes(bodyData.loadout) ? bodyData.loadout : (data.loadout || 'pistol'),
-        loadoutSlots: Array.isArray(bodyData.loadoutSlots) ? [...new Set(bodyData.loadoutSlots.filter(k => ['pistol', 'pistol_mk2', 'pistol_heavy', 'pistol_silenced', 'rifle', 'rifle_burst', 'rifle_scar', 'rifle_aug', 'rifle_lmg', 'smg_vector', 'smg_mp5', 'shotgun', 'shotgun_auto', 'shotgun_slug', 'shotgun_tactical', 'sniper', 'sniper_heavy', 'dmr_scout', 'sniper_dragunov'].includes(k)))].slice(0, 6) : (data.loadoutSlots || ['pistol']),
+        loadout: ['pistol', 'pistol_mk2', 'pistol_heavy', 'pistol_silenced', 'rifle', 'rifle_burst', 'rifle_scar', 'rifle_aug', 'rifle_lmg', 'smg_vector', 'smg_mp5', 'shotgun', 'shotgun_auto', 'shotgun_slug', 'shotgun_tactical', 'sniper', 'sniper_heavy', 'dmr_scout', 'sniper_dragunov', 'special_rpg', 'special_batteuse'].includes(bodyData.loadout) ? bodyData.loadout : (data.loadout || 'pistol'),
+        loadoutSlots: Array.isArray(bodyData.loadoutSlots) ? [...new Set(bodyData.loadoutSlots.filter(k => ['pistol', 'pistol_mk2', 'pistol_heavy', 'pistol_silenced', 'rifle', 'rifle_burst', 'rifle_scar', 'rifle_aug', 'rifle_lmg', 'smg_vector', 'smg_mp5', 'shotgun', 'shotgun_auto', 'shotgun_slug', 'shotgun_tactical', 'sniper', 'sniper_heavy', 'dmr_scout', 'sniper_dragunov', 'special_rpg', 'special_batteuse'].includes(k)))].slice(0, 6) : (data.loadoutSlots || ['pistol']),
         xp: Number.isFinite(Number(bodyData.xp)) ? Math.max(0, Number(bodyData.xp)) : (data.xp || 0),
         games: Number.isFinite(Number(bodyData.games)) ? Math.max(0, Number(bodyData.games)) : (data.games || 0),
         wins: Number.isFinite(Number(bodyData.wins)) ? Math.max(0, Number(bodyData.wins)) : (data.wins || 0),
