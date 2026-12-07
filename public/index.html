@@ -2871,8 +2871,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     N = M0.ent; R0 = Math.round((MAP / 2 - 50) * M0.zs); PH = PH0.map(v => Math.round(v * M0.zs));
     obs = []; blds = [];
     const mapDensity = MAPT && MAPT.th && MAPT.th.env === 'fields' ? .42 : .78;
-    const nB = Math.max(32, Math.round(200 * mapDensity * M0.zs * M0.zs));
-    for (let i = 0, tries = 0; i < nB && tries < 6400; tries++) {
+    const nB = Math.max(36, Math.round(225 * mapDensity * M0.zs * M0.zs));
+    for (let i = 0, tries = 0; i < nB && tries < 8200; tries++) {
       const w = rnd(260, 480), h = rnd(220, 360), x = rnd(60, MAP - w - 60), y = rnd(60, MAP - h - 60);
       if (Math.hypot(x + w / 2 - MAP / 2, y + h / 2 - MAP / 2) > R0 - 40) continue;
       if (blds.some(b => x < b.x + b.w + 90 && x + w + 90 > b.x && y < b.y + b.h + 90 && y + h + 90 > b.y)) continue;
