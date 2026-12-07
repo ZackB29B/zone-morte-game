@@ -3007,7 +3007,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     { const side = e.a + Math.PI / 2, forward = e.a, sideSign = e === P() ? 1 : (e._ejectSide || 1);
       const sx = e.x + Math.cos(forward) * 13 + Math.cos(side) * 5 * sideSign;
       const sy = e.y + Math.sin(forward) * 13 + Math.sin(side) * 5 * sideSign;
-      shells.push({ kind:'casing', x:sx, y:sy, z:stairZ(e)+49+(typeof terrainHeight==='function'?terrainHeight(sx,sy):0), vx:Math.cos(side)*rnd(48,72)*sideSign+Math.cos(forward)*rnd(8,18), vy:Math.sin(side)*rnd(48,72)*sideSign+Math.sin(forward)*rnd(8,18), vz:rnd(38,58), spin:rnd(0,6.28), life:28, settled:false, lv:e.lv||0, bi:e.bi||-1 });
+      shells.push({ kind:'casing', x:sx, y:sy, z:stairZ(e)+49+(typeof terrainHeight==='function'?terrainHeight(sx,sy):0), vx:Math.cos(side)*rnd(48,72)*sideSign+Math.cos(forward)*rnd(8,18), vy:Math.sin(side)*rnd(48,72)*sideSign+Math.sin(forward)*rnd(8,18), vz:rnd(38,58), spin:rnd(0,6.28), life:28, settled:false, lv:e.lv||0, bi:e.bi||-1, viewBorn:e===P()?performance.now():0 });
     }
     recordKillAction('shot', e, { weapon: e.cur, angle: e.a, pitch: e === P() && window.ZM3D ? ZM3D.pitch || 0 : 0, x: e.x, y: e.y });
     if (e === P()) playShotSound(e);
@@ -4185,7 +4185,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const p = ents[0];
     updateWeaponPickupHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu 2D historique n'est plus un mode de jeu de secours :
     // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
     // de basculer silencieusement WASTELAND en 2D.
@@ -6173,7 +6173,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 
   function renderInner(S) {
     dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
-    const { p, ents, obs, blds, bullets, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt } = S;
+    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt } = S;
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
@@ -7155,6 +7155,24 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       }
       // Le bras revient naturellement après le lâcher.
       if (retract > 0) B(hx - retract * 7 - 3, hy - retract * 8 - 2, -13, hx + 3, hy + 2, -5, col('#c7a58a',1));
+    }
+    // Douilles visibles en vue subjective : elles jaillissent du côté droit du boîtier,
+    // puis montent et s'éloignent pendant quelques dixièmes de seconde.
+    if (Array.isArray(shells)) {
+      const nowMs = performance.now();
+      for (const casing of shells) {
+        if (casing.kind !== 'casing' || !casing.viewBorn) continue;
+        const age = (nowMs - casing.viewBorn) / 1000;
+        if (age < 0 || age > .62) continue;
+        const t = Math.min(1, age / .62);
+        const ease = 1 - Math.pow(1 - t, 2);
+        const cx = 8 + ease * 23, cy = -2 + Math.sin(t * Math.PI) * 11 + ease * 4;
+        const cz = -24 + ease * 13;
+        const brass = col('#d6a64c', 1.65), rim = col('#f0d27c', 1.8), shade = col('#805a25', 1.25);
+        box(cx - 1.05, cy - .55, cz - 1.4, cx + 1.05, cy + .55, cz + 1.4, brass);
+        box(cx - 1.25, cy - .7, cz + 1.0, cx + 1.25, cy + .7, cz + 1.65, rim);
+        box(cx - .75, cy - .9, cz - 1.5, cx + .75, cy - .72, cz + 1.35, shade);
+      }
     }
     gl.uniformMatrix4fv(uM, false, wproj); flush();
     return true;
