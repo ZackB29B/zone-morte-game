@@ -3037,7 +3037,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if (e === P()) {
       if (w.type !== 'sniper') {
         const side = e.a + Math.PI / 2, sign = 1;
-        shells.push({ kind:'mag', x:e.x + Math.cos(e.a)*12 + Math.cos(side)*5, y:e.y + Math.sin(e.a)*12 + Math.sin(side)*5, z:stairZ(e)+34, vx:Math.cos(side)*rnd(12,20)*sign, vy:Math.sin(side)*rnd(12,20)*sign, vz:-rnd(8,16), spin:rnd(-.8,.8), life:32, settled:false, lv:e.lv||0, bi:e.bi||-1 });
+        if (shells.filter(c => c.kind === 'mag').length >= 60) { const oldest = shells.findIndex(c => c.kind === 'mag' && c.settled); if (oldest >= 0) shells.splice(oldest, 1); }
+        shells.push({ kind:'mag', x:e.x + Math.cos(e.a)*12 + Math.cos(side)*5, y:e.y + Math.sin(e.a)*12 + Math.sin(side)*5, z:stairZ(e)+34, vx:Math.cos(side)*rnd(12,20)*sign, vy:Math.sin(side)*rnd(12,20)*sign, vz:-rnd(8,16), spin:rnd(-.8,.8), life:999999, settled:false, lv:e.lv||0, bi:e.bi||-1 });
       }
       playReloadSound();
     }
@@ -3800,7 +3801,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   function updateProjectiles(dt) {
         if (!shells) shells = [];
         for (let i = shells.length - 1; i >= 0; i--) {
-          const c = shells[i]; c.life -= dt;
+          const c = shells[i];
+          // Les chargeurs tombés restent visibles jusqu'à la fin de la partie.
+          if (!(c.kind === 'mag' && c.settled)) c.life -= dt;
           if (!c.settled) {
             c.x += c.vx * dt; c.y += c.vy * dt;
             c.z += c.vz * dt - 65 * dt * dt; c.vz -= 130 * dt; c.spin += dt * (c.kind === 'mag' ? 5 : 18);
