@@ -684,6 +684,10 @@ const onlineApi = require("./online")(io, {
       .filter(u => u.rating > 0)
       .sort((a, b) => b.rating - a.rating || b.wins - a.wins || a.username.localeCompare(b.username))
       .slice(0, 10);
+  },
+  areFriends: async (a, b) => {
+    const ua = await findUser(String(a || "").toLowerCase()), ub = await findUser(String(b || "").toLowerCase());
+    return !!(ua && ub && socialFor(ua).friends.includes(ub.usernameKey) && socialFor(ub).friends.includes(ua.usernameKey));
   }
 });
 
