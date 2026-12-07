@@ -2253,6 +2253,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     sky.style.backgroundRepeat='no-repeat,repeat-x,repeat-x,repeat-x,no-repeat';
     sky.style.backgroundColor=a[2];
   }
+  window.__applyWastelandTimeOfDay = applyTimeOfDaySetting;
   function applyWeatherPreference() {
     if (!WEATHER || (SETTINGS.weather || 'auto') === 'auto') return;
     const options = {
@@ -6067,6 +6068,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   const cl = (w, ht, x, y, a) => 'radial-gradient(ellipse ' + w + '% ' + ht + '% at ' + x + '% ' + y + '%,rgba(255,255,255,' + a + ') 0%,rgba(255,255,255,' + (a*.72) + ') 38%,rgba(255,255,255,' + (a*.22) + ') 68%,transparent 100%) repeat-x';
   cv.style.background = 'radial-gradient(ellipse 24% 18% at 16% 43%,rgba(255,226,170,.34) 0%,rgba(255,220,170,.13) 42%,transparent 100%) no-repeat,' + cl(10,4.2,24,22,.34) + ',' + cl(14,5.2,54,15,.27) + ',' + cl(9,3.8,82,29,.23) + ',linear-gradient(180deg,#24445f 0%,#47718b 25%,#8ba8b1 52%,#c8c3ad 78%,#e0cba5 100%)';
   cv.style.backgroundSize = '100% 100%,483% 100%,483% 100%,483% 100%,100% 100%'; cv.style.backgroundRepeat = 'no-repeat,repeat-x,repeat-x,repeat-x,no-repeat'; cv.style.backgroundColor = '#8ba8b1';
+  if (window.__applyWastelandTimeOfDay) window.__applyWastelandTimeOfDay();
 
   const VS = 'attribute vec3 a,n;attribute vec4 c;uniform mat4 m;varying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh;' +
     'void main(){vec4 q=m*vec4(a,1.);gl_Position=q;vp=a;vc=c.rgb;va=c.a;vd=q.w;float L=length(n);vm=L-1.;vec3 u=n/L;vn=abs(u.y);' +
