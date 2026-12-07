@@ -6154,7 +6154,12 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     'if(vm>3.5){if(vc.r>1.){k=vc*(.85+.2*h(floor(vp.xz*.4)));}else{float s=(vp.x+vp.z)*.06-vp.y*.05;k=mix(vc*vl*.55,mix(vec3(.3,.45,.55),vec3(.95,.85,.6),smoothstep(30.,66.,vp.y)),.5)+.32*step(.86,fract(s))+.1*step(.5,fract(s*3.));}}' +
     'else if(vm>.5&&vm<1.5&&vn<.5){float r=floor(vp.y/6.),u=(vp.x+vp.z)/16.+mod(r,2.)*.5;vec2 f=fract(vec2(u,vp.y/6.));float mo=clamp(step(f.x,.07)+step(f.y,.14),0.,1.);k*=(.8+.35*h(vec2(floor(u),r)))*(1.-.3*mo);}' +
     'else if(vm>2.5&&vm<3.5){vec2 f=fract(vp.xz/22.);k*=(1.-.22*clamp(step(f.x,.04)+step(f.y,.04),0.,1.))*(.9+.2*h(floor(vp.xz/22.)));}' +
-    'else if(vm>1.5){k*=mix(.7,1.2,vz(vp.xz*.011))*mix(.88,1.12,vz(vp.xz*.07))*(.94+.12*h(floor(vp.xz*.8)));}' +
+    'else if(vm>1.5){' +
+    'float broad=vz(vp.xz*.0045);float mid=vz(vp.xz*.026);float fine=h(floor(vp.xz*1.7));float grain=h(floor(vp.xz*5.2));' +
+    'float patch=smoothstep(.48,.82,broad*.62+mid*.38);' +
+    'k*=mix(.78,1.16,broad)*mix(.88,1.12,mid)*(.96+.08*fine);' +
+    'k=mix(k,k*vec3(.86,1.06,.78),patch*.12);k*=.985+.03*grain;' +
+    '}' +
     'else{k*=.9+.14*h(floor(vp.xz*1.3)+floor(vp.y*.4));}' +
     'k*=mix(.72+.28*smoothstep(0.,55.,vp.y),1.,vn);}' +
     'k*=br;float lm=dot(k,vec3(.3,.59,.11));k=mix(vec3(lm),k,.8)*vec3(1.06,1.,.9);k=k/(1.+max(k-.8,0.)*.45);k+=(h(gl_FragCoord.xy)-.5)/200.;k=clamp(k,0.,1.);' +
