@@ -2651,7 +2651,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if (!slots.length) slots.push('pistol');
     const startWeapon = bot ? wk : (slots.includes(SAVE.loadout) ? SAVE.loadout : slots[0]);
     const playerWs = Object.fromEntries(slots.map(k => [k, { mag: weaponStats(k).mag, res: weaponStats(k).mag * (bot ? 8 : 2) }]));
-    return { x, y, r: 14, hp: dd ? dd.hp : 100, mhp: dd ? dd.hp : 100, ar: dd ? dd.ar : 0, d: dd, a: rnd(0, 6.28), bot, name, cur: startWeapon,
+    return { x, y, r: 14, hitL: 24, hitW: 20, hp: dd ? dd.hp : 100, mhp: dd ? dd.hp : 100, ar: dd ? dd.ar : 0, d: dd, a: rnd(0, 6.28), bot, name, cur: startWeapon,
       ws: playerWs, cd: 0, rl: 0, rlW: startWeapon, flash: 0,
       alive: true, kills: 0, tgt: null, aiT: rnd(0, .3), gx: x, gy: y, gT: 0, aimErr: 0, grenadeT: rnd(2, 5),
       strafe: Math.random() < .5 ? 1 : -1, goingZone: false, lx: x, ly: y, stT: 0, st: 100, exh: false, stD: 0 };
@@ -3011,6 +3011,23 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     for (const e of ents) if (e.alive) collide(e);
   }
 
+  // Hitboxes rectangulaires orientées : dimensions calées sur les modèles 3D.
+  function pointInOrientedBox(x,y,cx,cy,angle,halfLength,halfWidth,pad=0) {
+    const dx=x-cx,dy=y-cy,ca=Math.cos(angle||0),sa=Math.sin(angle||0);
+    const along=dx*ca+dy*sa,side=-dx*sa+dy*ca;
+    return Math.abs(along)<=halfLength+pad && Math.abs(side)<=halfWidth+pad;
+  }
+  function pushEntityFromVehicle(e,v) {
+    const truck=v.kind==='truck',halfL=(truck?114:v.kind==='buggy'?72:90)/2,halfW=(truck?45:v.kind==='buggy'?38:42)/2;
+    const dx=e.x-v.x,dy=e.y-v.y,ca=Math.cos(v.a||0),sa=Math.sin(v.a||0);
+    let along=dx*ca+dy*sa,side=-dx*sa+dy*ca;
+    const ex=(e.hitL||24)/2,ey=(e.hitW||20)/2;
+    const limL=halfL+ex,limW=halfW+ey;
+    if(Math.abs(along)>=limL||Math.abs(side)>=limW)return;
+    const penL=limL-Math.abs(along),penW=limW-Math.abs(side);
+    if(penL<penW)along=(along<0?-1:1)*limL;else side=(side<0?-1:1)*limW;
+    e.x=v.x+along*ca-side*sa;e.y=v.y+along*sa+side*ca;
+  }
   function collide(e) {
     e.x = clamp(e.x, e.r, MAP - e.r); e.y = clamp(e.y, e.r, MAP - e.r);
     for (const o of obs) {
@@ -3031,8 +3048,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     for (const v of (MAPT.vehicles || [])) {
       if (e === P() && activeVehicle === v) continue;
-      const dx=e.x-v.x,dy=e.y-v.y,d=Math.hypot(dx,dy),min=e.r+(v.kind==='truck'?88:68);
-      if(d<min){const k=(min-d)/(d||1);e.x+=(dx/(d||1))*k;e.y+=(dy/(d||1))*k;}
+      pushEntityFromVehicle(e,v);
     }
     // Aucun mur invisible autour des escaliers : le joueur peut longer leur bord.
   }
@@ -3898,8 +3914,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
             b.x += b.vx * step; b.y += b.vy * step;
             if (Number.isFinite(b.z)) { b.z += (b.vz || 0) * step - .5 * (b.gravity || 90) * step * step; b.vz = (b.vz || 0) - (b.gravity || 90) * step; }
             const ho = hitObs(b.x, b.y, b.lv, b.z, b.vx, b.vy);
-            if (ho || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) {
+            const vehicleHit = !ho && (MAPT.vehicles||[]).find(v=>pointInOrientedBox(b.x,b.y,v.x,v.y,v.a||0,(v.kind==='truck'?114:v.kind==='buggy'?72:90)/2,(v.kind==='truck'?45:v.kind==='buggy'?38:42)/2,0));
+            if (ho || vehicleHit || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) {
               if (ho) impactFx(b.x, b.y, b.z, b.vx, b.vy, !!ho.door, b.lv);
+              else if(vehicleHit) impactFx(b.x,b.y,b.z,b.vx,b.vy,false,b.lv);
               if (ho && ho.door && !ho.open && !b.vis) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakDoor(ho, b.own); }
               dead = true; break;
             }
@@ -3908,8 +3926,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
               const sameFloor = (e.lv || 0) === (b.lv || 0) && (!(b.lv || e.lv) || e.bi === b.own.bi);
               const stairCross = b.stairBi >= 0 && blds[b.stairBi] && nearSt(blds[b.stairBi], e.x, e.y, 0) && nearSt(blds[b.stairBi], b.x, b.y, 0);
               if (!sameFloor && !stairCross) continue;
-              const targetZ = stairZ(e), bulletZ = Number.isFinite(b.z) ? b.z : targetZ + 46;
-              if (bulletZ >= targetZ + 18 && bulletZ <= targetZ + 62 && (e.x - b.x) ** 2 + (e.y - b.y) ** 2 < (e.r + 4) ** 2) {
+              const targetZ = stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(e.x,e.y) : 0), bulletZ = Number.isFinite(b.z) ? b.z : targetZ + 46;
+              const bodyHit = pointInOrientedBox(b.x,b.y,e.x,e.y,e.a||0,(e.hitL||24)/2,(e.hitW||20)/2,2);
+              if (bulletZ >= targetZ + 3 && bulletZ <= targetZ + 58 && bodyHit) {
                 if (!b.vis) {
                   lastElimShot = { owner: b.own, sx: Number.isFinite(b.sx) ? b.sx : b.x - b.vx * .15, sy: Number.isFinite(b.sy) ? b.sy : b.y - b.vy * .15, ex: b.x, ey: b.y };
                   hurt(e, b.dmg, b.own, b.weapon);
