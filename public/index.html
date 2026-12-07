@@ -4561,8 +4561,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     for (const b of bullets) {
       if ((b.lv || 0) !== (p.lv || 0)) continue;
-      ctx.strokeStyle = b.col; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * .022, b.y - b.vy * .022); ctx.stroke();
+      ctx.strokeStyle = b.col; ctx.lineWidth = 1.35; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * .012, b.y - b.vy * .012); ctx.stroke();
+      ctx.fillStyle = '#fff0bd'; ctx.beginPath(); ctx.arc(b.x, b.y, 1.15, 0, Math.PI * 2); ctx.fill();
     }
 
     for (const e of ents) {
@@ -6801,45 +6802,24 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       rbox(e.x - Math.cos(ya) * mv * 7, 0, e.y - Math.sin(ya) * mv * 7 + 3, 3.2, 22, 3.2, ya, col(dark));
       rbox(e.x, 22, e.y, 6, 44, 8.5, ya, col(suit));
       rbox(e.x, 40, e.y, 7, 44, 9, ya, col('#2a2f31'));
+      // Silhouette d'origine conservée : proportions fines, sans gilet ni casque surdimensionnés.
       const ax = -Math.sin(ya), az = Math.cos(ya), fx = Math.cos(ya), fz = Math.sin(ya);
+      const gait = Math.sin(w), bob = Math.abs(Math.cos(w)) * .9;
+      const legSwing = gait * (z ? 2.2 : 3.1), armSwing = -gait * (z ? 1.2 : 2.2);
+      rbox(e.x + fx * mv * 7 + ax * legSwing, 0, e.y + fz * mv * 7 + az * legSwing - 3, 3.2, 22, 3.2, ya, col(dark));
+      rbox(e.x - fx * mv * 7 - ax * legSwing, 0, e.y - fz * mv * 7 - az * legSwing + 3, 3.2, 22, 3.2, ya, col(dark));
+      rbox(e.x, 22 + bob, e.y, 6, 44 + bob, 8.5, ya, col(suit));
+      rbox(e.x, 40 + bob, e.y, 7, 44 + bob, 9, ya, col('#2a2f31'));
       if (z) {
-        for (const sd of [-1, 1]) rbox(e.x + fx * 9 + ax * sd * 8, 26, e.y + fz * 9 + az * sd * 8, 8, 31, 2.4, ya, col(skin));
+        for (const sd of [-1, 1]) rbox(e.x + fx * (9 + armSwing) + ax * sd * 8, 26 + bob, e.y + fz * (9 + armSwing) + az * sd * 8, 8, 31 + bob, 2.4, ya, col(skin));
       } else {
-        // Silhouette militaire plus lisible : épaules, manches articulées et gants.
         for (const sd of [-1, 1]) {
-          rbox(e.x + fx * 6 + ax * sd * 8, 31, e.y + fz * 6 + az * sd * 8, 7, 34, 3.2, ya, col(suit));
-          rbox(e.x + fx * 8 + ax * sd * 10, 39, e.y + fz * 8 + az * sd * 10, 8, 11, 4, ya, col('#39443e'));
-          rbox(e.x + fx * 9 + ax * sd * 9, 17, e.y + fz * 9 + az * sd * 9, 5.2, 8, 3.4, ya, col('#303a35'));
-          rbox(e.x + fx * 8 + ax * sd * 9, 12, e.y + fz * 8 + az * sd * 9, 5.8, 5, 3.8, ya, col('#252c2a'));
-        }
-        // Gilet pare-éclats en couches, plaques frontales et poches de poitrine.
-        rbox(e.x + fx * 4, 29, e.y + fz * 4, 12.5, 27, 8.8, ya, col('#34423a'));
-        rbox(e.x + fx * 8.7, 31, e.y + fz * 8.7, 9.2, 18, 2.1, ya, col('#536052'));
-        rbox(e.x + fx * 10, 34, e.y + fz * 10, 5.4, 10, 1.1, ya, col('#78806b'));
-        for (const sd of [-1, 1]) {
-          rbox(e.x + fx * 9 + ax * sd * 4.1, 23, e.y + fz * 9 + az * sd * 4.1, 4.1, 7, 2.1, ya, col('#252d29'));
-          rbox(e.x + fx * 9 + ax * sd * 4.1, 31, e.y + fz * 9 + az * sd * 4.1, 4.1, 6, 2.1, ya, col('#252d29'));
-          rbox(e.x + fx * 8 + ax * sd * 7.5, 42, e.y + fz * 8 + az * sd * 7.5, 5.5, 8, 4.2, ya, col('#465247'));
-        }
-        // Ceinture, boucles et sac à dos à volume séparé du torse.
-        rbox(e.x - fx * 2, 17, e.y - fz * 2, 11.5, 5, 8, ya, col('#242b28'));
-        rbox(e.x + fx * 1, 17, e.y + fz * 1, 2.5, 3.4, 1.2, ya, col('#b29a60'));
-        rbox(e.x - fx * 7, 31, e.y - fz * 7, 9, 22, 6.5, ya, col('#303b34'));
-        rbox(e.x - fx * 10, 34, e.y - fz * 10, 6, 12, 7, ya, col('#465247'));
-      }
-      // Tête, casque, visière et bandeau : détails adaptés au personnage.
-      const hx = e.x + fx * (z ? 3 : 0), hz = e.y + fz * (z ? 3 : 0);
-      rbox(hx, 44, hz, 5, 54, 5, ya, col(skin));
-      if (!z) {
-        rbox(hx, 49.5, hz, 6.6, 58, 6.6, ya, col('#3d4941'));
-        rbox(hx + fx * 2, 47, hz + fz * 2, 5.8, 2.2, 5.8, ya, col('#252d2b'));
-        rbox(hx + fx * 4.1, 45, hz + fz * 4.1, 5.5, 2.1, 1.1, ya, col('#a7b3ad', .9));
-        rbox(hx + fx * 4.5, 41.5, hz + fz * 4.5, 5.6, 2.1, 1.1, ya, col('#252a29'));
-        for (const sd of [-1, 1]) {
-          rbox(hx + ax * sd * 3, 43, hz + az * sd * 3, 2.2, 4.2, 2.1, ya, col('#252c29'));
-          rbox(hx + ax * sd * 3.2, 47, hz + az * sd * 3.2, 1.2, 2.2, 1.2, ya, col('#9b8758'));
+          rbox(e.x + fx * (6 + armSwing) + ax * sd * 8, 28 + bob, e.y + fz * (6 + armSwing) + az * sd * 8, 6, 38 + bob, 2.4, ya, col(suit));
+          rbox(e.x + fx * 11, 31 + bob, e.y + fz * 11, 9, 35 + bob, 1.8, ya, col('#15181a'));
         }
       }
+      rbox(e.x + fx * (z ? 3 : 0), 44 + bob, e.y + fz * (z ? 3 : 0), 5, 54 + bob, 5, ya, col(skin));
+      if (!z) rbox(e.x, 51 + bob, e.y, 6, 56 + bob, 6, ya, col('#2d3330'));
       if(e.airDrop && e.airDrop.stage==='parachute'){
         const canopyY=132,ca=e.airDrop.heading,fx=Math.cos(ca),fz=Math.sin(ca),rx=-fz,rz=fx;
         for(let panel=0;panel<7;panel++){
@@ -6878,11 +6858,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if (!b.vis && b.own !== p || !inR(b.x, b.y)) continue;
       const bz = Number.isFinite(b.z) ? b.z : 40; YO = Number.isFinite(b.z) ? 0 : (p.lv === 2 ? 188 : p.lv ? LVH : 0);
       const bm = Math.hypot(b.vx, b.vy) || 1, ba = Math.atan2(b.vy,b.vx);
-      const bx = b.x - b.vx / bm * 1.1, by = b.y - b.vy / bm * 1.1;
-      // Projectile 3D : noyau clair, manteau métallique et traînée courte.
-      rbox(bx,bz + .9,by,3.8,1.5,1.35,ba,col('#d8c49a',1.55));
-      rbox(b.x,bz + 1.05,b.y,1.35,1.05,1.05,ba,col('#fff0b0',1.9));
-      lay('e', () => { CA = .82; rbox(b.x - b.vx / bm * 10, bz + .75, b.y - b.vy / bm * 10, 10, 1.5, .65, ba, col('#ffbd61', 1.65)); });
+      // Projectile discret et proportionné : petite ogive, corps fin et traînée très courte.
+      rbox(b.x - b.vx / bm * .55, bz + .72, b.y - b.vy / bm * .55, 1.65, .48, .48, ba, col('#d8c49a',1.45));
+      rbox(b.x, bz + .78, b.y, .62, .52, .52, ba, col('#fff0b0',1.8));
+      lay('e', () => { CA = .58; rbox(b.x - b.vx / bm * 3.4, bz + .7, b.y - b.vy / bm * 3.4, 3.4, .32, .32, ba, col('#ffbd61', 1.15)); });
     }
     YO = 0;
 
