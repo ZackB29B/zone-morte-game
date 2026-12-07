@@ -362,7 +362,7 @@ module.exports = function attachOnline(io, opts = {}) {
     socket.data.name = acc || "Invité-" + String(socket.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
     socket.data.party = null; socket.data.match = null; socket.data.watching = null;
     const accountKey = acc ? String(acc).toLowerCase() : null;
-    if (accountKey) { if (!accountSockets.has(accountKey)) accountSockets.set(accountKey, new Set()); accountSockets.get(accountKey).add(socket); }
+    if (accountKey) { socket.data.accountSocketKey = accountKey; if (!accountSockets.has(accountKey)) accountSockets.set(accountKey, new Set()); accountSockets.get(accountKey).add(socket); }
     { const c = socket.handshake && socket.handshake.auth && socket.handshake.auth.cid; socket.data.cid = ID_RE.test(String(c)) ? String(c) : socket.id; }
     const bucket = { t: Date.now(), n: 120 };
     const allow = () => { const t = Date.now(); bucket.n = Math.min(120, bucket.n + (t - bucket.t) * .12); bucket.t = t; if (bucket.n < 1) return false; bucket.n--; return true; };
@@ -386,6 +386,7 @@ module.exports = function attachOnline(io, opts = {}) {
             candidates.add(candidate);
             if (!accountSockets.has(wantedKey)) accountSockets.set(wantedKey, new Set());
             accountSockets.get(wantedKey).add(candidate);
+            candidate.data.accountSocketKey = wantedKey;
           }
         }
         const targetSocket = [...candidates].find(q => q.connected && q.data.match && matches.has(q.data.match));
@@ -716,7 +717,7 @@ module.exports = function attachOnline(io, opts = {}) {
     socket.on("stop-watching", () => { const id=socket.data.watching, m=id&&matches.get(id); if(m)socket.leave(m.room); socket.data.watching=null; });
     socket.on("leave-match", () => leaveMatch(socket));
     socket.on("disconnect", () => {
-      if(accountKey){const set=accountSockets.get(accountKey);if(set){set.delete(socket);if(!set.size)accountSockets.delete(accountKey);}}
+      { const key=socket.data.accountSocketKey || accountKey; if(key){const set=accountSockets.get(key);if(set){set.delete(socket);if(!set.size)accountSockets.delete(key);}} }
       if(socket.data.watching){const m=matches.get(socket.data.watching);if(m)socket.leave(m.room);socket.data.watching=null;}
       online = Math.max(0, online - 1); io.emit("pop", { n: online });
       const i = queue.indexOf(socket); if (i >= 0) { queue.splice(i, 1); qUpdate(); }
