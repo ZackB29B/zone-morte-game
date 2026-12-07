@@ -6490,6 +6490,25 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       box(x0 - 3, top + 5, y0 - 3, x1 + 3, top + 9, y0 - .5, RIM); box(x0 - 3, top + 5, y1 + .5, x1 + 3, top + 9, y1 + 3, RIM);
       box(x0 - 3, top + 5, y0 - .5, x0 - .5, top + 9, y1 + .5, RIM); box(x1 + .5, top + 5, y0 - .5, x1 + 3, top + 9, y1 + .5, RIM);
       box(x0 + b.w * .35, top + 5, y0 + b.h * .3, x0 + b.w * .35 + 28, top + 19, y0 + b.h * .3 + 20, AC);
+      // Détails architecturaux visibles de près : unités de ventilation et bandes de façade.
+      if (nearB[bi] === 1) {
+        const ventX = x0 + b.w * (.62 + (bi % 3) * .06), ventZ = y0 + b.h * (.58 + (bi % 2) * .08);
+        box(ventX - 18, top + 5, ventZ - 13, ventX + 18, top + 10, ventZ + 13, col('#303b40'));
+        box(ventX - 14, top + 10, ventZ - 10, ventX + 14, top + 17, ventZ + 10, col('#59666a'));
+        for (let vi = 0; vi < 4; vi++) box(ventX - 11 + vi * 7, top + 17, ventZ - 9, ventX - 8 + vi * 7, top + 18, ventZ + 9, col('#20292d'));
+        // Repères de façade métalliques aux angles, sans toucher aux ouvertures.
+        for (const [fx, fz] of [[x0 + 24, y0 + 24], [x1 - 24, y0 + 24], [x0 + 24, y1 - 24], [x1 - 24, y1 - 24]]) {
+          box(fx - 2, 8, fz - 2, fx + 2, top - 8, fz + 2, col('#66747a'));
+          box(fx - 3, top - 12, fz - 3, fx + 3, top - 8, fz + 3, col('#b08a4a'));
+        }
+        // Petites unités techniques sur les toits, espacées selon la taille du bâtiment.
+        if (b.w > 350) {
+          const ax = x0 + b.w * .78, az = y0 + b.h * .22;
+          box(ax - 12, top + 5, az - 10, ax + 12, top + 8, az + 10, col('#252e32'));
+          box(ax - 9, top + 8, az - 7, ax + 9, top + 16, az + 7, col('#657177'));
+          box(ax - 7, top + 16, az - 5, ax + 7, top + 17, az + 5, col('#20282b'));
+        }
+      }
     });
     for (const o of obs) {
       if (o.dead || o.rail || !inR(o.x, o.y)) continue;
