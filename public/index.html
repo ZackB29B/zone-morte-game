@@ -7158,13 +7158,20 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         const ground = casing.z || 0;
         if (casing.kind === 'casing') {
           const brass = col('#c99a45', 1.9), rim = col('#f0d27c', 1.8), dark = col('#805a25', 1.25);
-          rbox(casing.x, ground + 1.1, casing.y, 3.8, 1.25, 1.25, casing.spin || 0, brass);
-          rbox(casing.x, ground + 1.45, casing.y, 1.0, .35, 1.35, casing.spin || 0, rim);
-          rbox(casing.x, ground + .65, casing.y, 3.1, .22, 1.3, casing.spin || 0, dark);
+          const spin = casing.spin || 0;
+          // Douille couchée : toutes les hauteurs sont exprimées dans le même repère vertical.
+          rbox(casing.x, ground + .35, casing.y, 3.8, ground + 2.85, 1.25, spin, brass);
+          rbox(casing.x + Math.cos(spin) * 3.1, ground + .45, casing.y + Math.sin(spin) * 3.1, .75, ground + 2.75, 1.38, spin, rim);
+          rbox(casing.x - Math.cos(spin) * 3.2, ground + .3, casing.y - Math.sin(spin) * 3.2, .65, ground + 2.9, 1.3, spin, dark);
         } else if (casing.kind === 'mag') {
-          const metal = col('#41494a', 1.7), edge = col('#9ba39c', 1.5);
-          rbox(casing.x, ground + 4.2, casing.y, 3.4, 8.4, 2.8, casing.spin || 0, metal);
-          rbox(casing.x, ground + 8.1, casing.y, 3.8, .7, 3.0, casing.spin || 0, edge);
+          const metal = col('#343b3c', 1.8), edge = col('#9ba39c', 1.5), groove = col('#1b2225', 1.35);
+          const spin = casing.spin || 0;
+          // Chargeur posé sur son talon, avec lèvres, rainures et plaque de fond.
+          rbox(casing.x, ground + .4, casing.y, 3.4, ground + 9.4, 2.8, spin, metal);
+          rbox(casing.x, ground + 8.8, casing.y, 3.8, ground + 10.1, 3.0, spin, edge);
+          rbox(casing.x - Math.cos(spin) * 1.8, ground + 1.5, casing.y - Math.sin(spin) * 1.8, .28, ground + 8.1, .22, spin, groove);
+          rbox(casing.x + Math.cos(spin) * 1.8, ground + 1.5, casing.y + Math.sin(spin) * 1.8, .28, ground + 8.1, .22, spin, groove);
+          rbox(casing.x, ground + .2, casing.y, 3.7, ground + 1.0, 3.0, spin, edge);
         }
       }
       gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
