@@ -644,6 +644,7 @@
   #bootIntro .bt-bar{width:min(420px,70vw);height:2px;background:#ffffff20;margin:clamp(16px,3vh,30px) auto 14px;overflow:hidden;animation:briFade .6s 2.6s both}
   #bootIntro .bt-bar i{display:block;height:100%;background:linear-gradient(90deg,transparent,#9e8957,#e9e2ca);box-shadow:0 0 12px #d4a53788;transform:scaleX(0);transform-origin:left;animation:brLoad 2.6s ease-out 2.7s forwards}
   #bootIntro .bt-press{font:600 10px var(--mono);letter-spacing:.28em;color:#e0c88e;opacity:0;animation:briFade .8s 4.8s both,btBlink 2s 5.8s infinite}
+  #bootIntro .bt-skip{position:relative;z-index:5;margin:18px auto 0;padding:11px 18px;border:1px solid #d4a53788;border-radius:3px;background:#111a1dcc;color:#e6d3a2;font:700 10px var(--mono);letter-spacing:.18em;cursor:pointer;opacity:0;animation:briFade .6s 1.2s forwards;transition:background .2s,border-color .2s}#bootIntro .bt-skip:hover,#bootIntro .bt-skip:focus-visible{background:#5b4824;border-color:#f0c65c;outline:2px solid #f0c65c;outline-offset:3px}
   #bootIntro .bt-topline,#bootIntro .bt-bottomline{position:absolute;z-index:3;left:clamp(16px,3vw,42px);right:clamp(16px,3vw,42px);display:flex;justify-content:space-between;gap:14px;color:#c1c9c4;font:9px var(--mono);letter-spacing:.16em;text-transform:uppercase;pointer-events:none}
   #bootIntro .bt-topline{top:clamp(18px,4vh,42px);animation:briFade 1s .25s both}
   #bootIntro .bt-bottomline{bottom:clamp(18px,4vh,42px);color:#899694;animation:briFade 1s 1.5s both}
@@ -1173,7 +1174,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     <div class="bt-tag">SURVIVRE · ÉLIMINER · DOMINER</div>
     <p class="bt-brief">La caméra traverse les rues du secteur, prend de l’altitude et rejoint l’hélicoptère d’insertion.<br>Unité en approche · zone hostile.</p>
     <div class="bt-bar"><i></i></div>
-    <div class="bt-press" id="btPress">TOUCHER POUR ACCÉDER AU DOSSIER</div>
+    <div class="bt-press" id="btPress">CINÉMATIQUE EN COURS · PASSAGE AUTOMATIQUE À L’ACCUEIL</div><button type="button" class="bt-skip" id="btSkip">PASSER LA CINÉMATIQUE</button>
   </div>
   <div class="bt-bottomline"><span>INSERTION AÉRIENNE · CANAL 04</span><span>PROTOCOLE D’INSERTION // EN ATTENTE</span></div>
 </div>
@@ -6134,14 +6135,16 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       return ()=>{dead=true;cancelAnimationFrame(raf);removeEventListener('resize',resize);};
     }
     const stop = startBoot3DScene($('bootScene3D')), t0 = performance.now();
-    let closed = false;
+    let closed = false, autoFinish = 0;
     const status = $('btStatus');
     if (status) status.textContent = 'INSERTION AÉRIENNE';
     const close = () => {
       if (closed || performance.now() - t0 < 700) return;
       closed = true;
+      if (autoFinish) clearTimeout(autoFinish);
       el.removeEventListener('pointerdown', onBootInput);
       removeEventListener('keydown', onBootKey);
+      const skip = $('btSkip'); if (skip) skip.disabled = true;
       el.classList.add('out');
       setTimeout(() => { stop(); el.remove(); }, 950);
     };
@@ -6149,7 +6152,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const onBootKey=e=>{if(e.key==='Enter'||e.key===' '||e.key==='Escape'){e.preventDefault();onBootInput();}};
     el.addEventListener('pointerdown',onBootInput);
     addEventListener('keydown',onBootKey);
-    if ($('btPress')) $('btPress').textContent = 'TOUCHER POUR JOUER';
+    const skipButton = $('btSkip');
+    if (skipButton) skipButton.addEventListener('click', e => { e.stopPropagation(); close(); });
+    // La caméra termine son travelling au bout de 18 secondes, puis laisse apparaître l'écran d'accueil/JOUER.
+    autoFinish = setTimeout(close, 18000);
+    if ($('btPress')) $('btPress').textContent = 'LA CINÉMATIQUE SE TERMINE AUTOMATIQUEMENT';
   })();
   requestAnimationFrame(loop);
 })();
