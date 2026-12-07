@@ -2009,7 +2009,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     let ok = false;
     try {
       ok = ZM3D.render({
-        p: shooter, ents: replayEnts, obs, blds, bullets: replayBullets, loot, MAP, W, H, dpr, MAPT, time: 0,
+        p: shooter, ents: replayEnts, obs, blds, bullets: replayBullets, loot, MAP, W, H, dpr, MAPT, time: 0, timeLight: TIME_LIGHT,
         objVis, LOOTC, zone: snapZone || zone, parts: [], chests,
         skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin),
         zOf: e => e.lv === 2 ? 188 : e.lv ? 94 : 0, WP,
@@ -4315,7 +4315,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const p = ents[0];
     updateWeaponPickupHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu 2D historique n'est plus un mode de jeu de secours :
     // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
     // de basculer silencieusement WASTELAND en 2D.
@@ -6301,7 +6301,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 
   function renderInner(S) {
     dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
-    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0 } = S;
+    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null } = S;
+    const renderTimeLight = timeLight || { brightness: 1, fog: [0.55, 0.64, 0.66] };
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
@@ -6364,7 +6365,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     YO = 0; let ins = false;
     const zOutNow = zone && zone.r < 6000 && Math.hypot(p.x - zone.cx, p.y - zone.cy) > zone.r ? 1 : 0;
     zOut += (zOutNow - zOut) * Math.min(1, dt * 2.2);
-    const tf = TIME_LIGHT || TIME_PROFILES.afternoon;
+    const tf = renderTimeLight;
     const FOGC = [FOG[0] * .72 + tf.fog[0] * .28 + (.45 - FOG[0]) * zOut * .8, FOG[1] * .72 + tf.fog[1] * .28 + (.16 - FOG[1]) * zOut * .8, FOG[2] * .72 + tf.fog[2] * .28 + (.6 - FOG[2]) * zOut * .8];
     if (!zfx) { zfx = document.createElement('div'); zfx.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(130,40,190,0) 30%,rgba(140,45,200,.6) 100%)'; cv.parentNode.insertBefore(zfx, cv.nextSibling); }
     zfx.style.opacity = (zOut * (.6 + .25 * Math.sin(now / 240))).toFixed(3);
@@ -7032,7 +7033,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       rbox(person.x,28,person.z,14,4,10,face,col('#a58a55',1.1));
       YO=0;
     }
-    YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, (ins ? .78 : 1) * (TIME_LIGHT ? TIME_LIGHT.brightness : 1));
+    YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, (ins ? .78 : 1) * renderTimeLight.brightness);
     gl.uniform1f(uG, 1); gl.uniform1f(uTm, (now / 1000) % 600); gl.uniform3f(uZc, zone ? zone.cx : 0, zone ? zone.cy : 0, zone ? zone.r : 1e9);
     gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
     gl.enable(gl.BLEND); gl.depthMask(false);
