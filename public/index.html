@@ -5057,7 +5057,22 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if(['br','squad','ranked','convoy','extraction'].includes(mode))soldier(a,-9+Math.sin(t*.6)*2,-12,G);
       return a;};
     const draw=(items,vp)=>{for(const o of items){const c=Math.cos(o.r),s=Math.sin(o.r),m=[c*o.sx,0,-s*o.sx,0,0,o.sy,0,0,s*o.sz,0,c*o.sz,0,o.x,o.y,o.z,1];gl.uniformMatrix4fv(um,false,new Float32Array(m));gl.uniformMatrix4fv(uv,false,new Float32Array(mul(vp,m)));gl.uniform4fv(uc,o.c);gl.drawArrays(gl.TRIANGLES,0,36);}};
-    const t0=performance.now();function frame(now){if(dead)return;const t=(now-t0)/1000,phase=Math.min(1,t/8),ease=phase*phase*(3-2*phase),orbit=Math.sin(t*.42),push=Math.max(0,Math.min(1,(t-1.6)/6.2)),reveal=Math.max(0,Math.min(1,(t-4.2)/3.8));gl.enable(gl.DEPTH_TEST);gl.clearColor(.009+.012*Math.sin(t*.19),.019+.018*Math.sin(t*.16),.027+.02*Math.sin(t*.14),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const eye=[Math.sin(t*.27)*9+Math.sin(t*.73)*.55,4.2+Math.sin(t*.48)*1.35-1.35*push,23-13*ease+Math.sin(t*.21)*2.1],target=[Math.sin(t*.2)*2.8+orbit*1.4,.95+Math.sin(t*.31)*.35,-5-push*5],view=look(eye,target),proj=persp(.99-.13*push+.018*Math.sin(t*.2),cv.width/cv.height,.1,150);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
+    const t0=performance.now();function frame(now){if(dead)return;const t=(now-t0)/1000,phase=Math.min(1,t/8),ease=phase*phase*(3-2*phase),orbit=Math.sin(t*.42),push=Math.max(0,Math.min(1,(t-1.6)/6.2)),reveal=Math.max(0,Math.min(1,(t-4.2)/3.8));gl.enable(gl.DEPTH_TEST);gl.clearColor(.009+.012*Math.sin(t*.19),.019+.018*Math.sin(t*.16),.027+.02*Math.sin(t*.14),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eye,target;
+      // Chaque mode possède son propre mouvement de caméra, au lieu du même travelling générique.
+      if(mode==='duel'){const a=t*.62;eye=[Math.sin(a)*13,3.2+Math.sin(t*.8)*.45,Math.cos(a)*13+2];target=[0,1.35,-1];}
+      else if(mode==='ctf'){eye=[-15+Math.min(1,t/7)*24,5+Math.sin(t*.55)*.55,18-10*ease];target=[Math.sin(t*.4)*1.5,1.5,-5];}
+      else if(mode==='convoy'){eye=[-13+push*17,4.4+Math.sin(t*.7)*.55,19-12*ease];target=[Math.sin(t*.38)*1.4,1.5,-13+Math.cos(t*.28)*.8];}
+      else if(mode==='zombie'){eye=[Math.sin(t*.34)*7,2.4+Math.sin(t*.8)*.35,20-9*ease];target=[0,1.6,-7];}
+      else if(mode==='train'){eye=[-13+ease*22,7-2*push,17-10*ease];target=[0,1.1,-7];}
+      else if(mode==='domination'){eye=[Math.sin(t*.28)*8,13-7*push,19-12*ease];target=[0,.8,-5];}
+      else if(mode==='confirmed'){eye=[-12+push*23,2.8+Math.sin(t*.9)*.35,16-10*ease];target=[0,1.2,-1];}
+      else if(mode==='extraction'){eye=[Math.sin(t*.22)*11,8-3*push,22-12*ease];target=[0,1.4,-5];}
+      else if(mode==='data'){eye=[Math.sin(t*.4)*10,5+Math.sin(t*.7)*.5,20-11*ease];target=[0,2,-5];}
+      else if(mode==='gun'){eye=[-15+ease*30,3.1+Math.sin(t*.65)*.4,15-8*ease];target=[0,1,-4];}
+      else if(mode==='ranked'){eye=[Math.sin(t*.35)*13,7-2*push,21-11*ease];target=[0,1.5,-7];}
+      else if(mode==='squad'){eye=[Math.sin(t*.3)*15,9-3*push,25-14*ease];target=[0,1.3,-4];}
+      else {eye=[Math.sin(t*.27)*9+Math.sin(t*.73)*.55,4.2+Math.sin(t*.48)*1.35-1.35*push,23-13*ease+Math.sin(t*.21)*2.1];target=[Math.sin(t*.2)*2.8+orbit*1.4,.95+Math.sin(t*.31)*.35,-5-push*5];}
+      const view=look(eye,target),proj=persp(.99-.13*push+.018*Math.sin(t*.2),cv.width/cv.height,.1,150);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
     return()=>{dead=true;cancelAnimationFrame(raf);removeEventListener('resize',fit);};
   }
   let modeLoadTimer = null, modeLoadDone = null;
