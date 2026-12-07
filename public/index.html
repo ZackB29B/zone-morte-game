@@ -2872,8 +2872,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     obs = []; blds = [];
     const mapDensity = MAPT && MAPT.th && MAPT.th.env === 'fields' ? .42 : .78;
     const nB = Math.max(36, Math.round(225 * mapDensity * M0.zs * M0.zs));
-    for (let i = 0, tries = 0; i < nB && tries < 8200; tries++) {
-      const w = rnd(260, 480), h = rnd(220, 360), x = rnd(60, MAP - w - 60), y = rnd(60, MAP - h - 60);
+    for (let i = 0, tries = 0; i < nB && tries < 11000; tries++) {
+      const w = rnd(310, 560), h = rnd(260, 420), x = rnd(60, MAP - w - 60), y = rnd(60, MAP - h - 60);
       if (Math.hypot(x + w / 2 - MAP / 2, y + h / 2 - MAP / 2) > R0 - 40) continue;
       if (blds.some(b => x < b.x + b.w + 90 && x + w + 90 > b.x && y < b.y + b.h + 90 && y + h + 90 > b.y)) continue;
       addBuilding(x, y, w, h); i++;
@@ -6624,7 +6624,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         rbox(l.x + 5, bobY + 1, l.y - 3, 1.7, 8.2, 2, yaw, m2);
         rbox(l.x + 5, bobY + 8.5, l.y - 3, 1.9, .8, 2.2, yaw, brass);
         // Petites cartouches stylisées à côté du lot.
-        for (let ci = 0; ci < 3; ci++) rbox(l.x - 5 + ci * 2.1, bobY + 1.2, l.y + 5, .65, 2.6, .65, yaw, brass);
+        for (let ci = 0; ci < 3; ci++) rbox(l.x - 5 + ci * 1.8, bobY + 1.2, l.y + 5, .42, 1.8, .42, yaw, brass);
       } else {
         const c = col((LOOTC && LOOTC[l.k]) || '#ffd36b');
         rbox(l.x, 1, l.y, 9, 2, 9, 0, c); rbox(l.x, 3.2, l.y, 5, 2, 5, 0, accent);
