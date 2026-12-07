@@ -3747,7 +3747,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const p = ents[0];
     if (!p || !p.alive || p.downed) return;
     let target = null, best = 105;
-    for (const e of ents) if (e.rem && e.alive && e.downed && e.seen) {
+    for (const e of ents) if (e.rem && e.alive && e.downed && e.seen && e.teamId === p.teamId) {
+      const sameFloor = (e.lv || 0) === (p.lv || 0) && (!(e.lv || p.lv) || e.bi === p.bi);
+      if (!sameFloor) continue;
       const d = Math.hypot(e.x - p.x, e.y - p.y);
       if (d < best) { best = d; target = e; }
     }
@@ -5596,9 +5598,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     if(!inObs(x,y,24,0))return{x,y,lv:0,bi:-1};
     for(let r=35;r<=560;r+=25)for(let a=0;a<Math.PI*2;a+=Math.PI/12){
       const nx=clamp(x+Math.cos(a)*r,60,MAP-60),ny=clamp(y+Math.sin(a)*r,60,MAP-60);
-      const rb=roofAt(nx,ny);
+      const rb=roofBuildingAt(nx,ny);
       if(rb)return{x:nx,y:ny,lv:2,bi:blds.indexOf(rb)};
-      if(!inObs(nx,ny,24,0))return{x:nx,y:ny,lv:0,bi:-1};
+      // Ne pose jamais le parachutiste au rez-de-chaussée à l'intérieur
+      // de l'emprise d'un bâtiment lorsque le toit n'est pas accessible.
+      if(!inObs(nx,ny,24,0) && bldAt(nx,ny)<0)return{x:nx,y:ny,lv:0,bi:-1};
     }
     const fallback=freePoint();return{x:fallback.x,y:fallback.y,lv:0,bi:-1};
   }
