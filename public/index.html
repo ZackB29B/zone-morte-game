@@ -6915,10 +6915,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     for (const b of bullets) {
       if (!b.vis && b.own !== p || !inR(b.x, b.y)) continue;
       const bz = Number.isFinite(b.z) ? b.z : 40; YO = Number.isFinite(b.z) ? 0 : (p.lv === 2 ? 188 : p.lv ? LVH : 0);
-      const bm = Math.hypot(b.vx, b.vy) || 1, ba = Math.atan2(b.vy,b.vx);
-      // Projectile 3D sans traînée : petite bille lumineuse, bien distincte.
-      rbox(b.x,bz + .85,b.y,.95,.95,.95,ba,col('#e4d0a6',1.55));
-      rbox(b.x,bz + .88,b.y,.48,.48,.48,ba,col('#fff0bd',1.85));
+      // Projectile affiché comme un point rond face caméra, sans corps allongé ni traînée.
+      lay('e', () => puff(b.x, bz + .9, b.y, 2.15, col('#fff0bd', 2.0), .98, 0));
     }
     YO = 0;
 
