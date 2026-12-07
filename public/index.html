@@ -751,6 +751,7 @@
   @keyframes em-symbol{from{opacity:0;transform:scale(.1) rotate(-35deg)}to{opacity:1;transform:scale(1) rotate(0)}}
   @keyframes em-title{from{opacity:0;letter-spacing:.3em;transform:scale(1.15)}to{opacity:1;letter-spacing:.025em;transform:scale(1)}}
   @keyframes em-rule{to{transform:scaleX(1)}}
+  @keyframes em-field-drift{from{transform:perspective(900px) rotateX(5deg) scale(1.05) translateY(0)}to{transform:perspective(900px) rotateX(1deg) scale(1.14) translateY(-1.5%)}}
   @keyframes em-scan{to{transform:translateY(90px)}}
   @keyframes em-grid{to{background-position:0 48px,48px 0}}
   @keyframes em-orbit{to{rotate:360deg}}
@@ -762,7 +763,7 @@
   /* Habillage militaire renforcé des cinématiques */
   #over .end-movie{background-color:#090d0b;background-image:radial-gradient(ellipse at 50% 48%,color-mix(in srgb,var(--movie-accent) 15%,#182019 85%) 0%,#090e0b 58%,#020403 100%)}
   #over .end-movie:before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(90deg,#050806e8,transparent 23%,transparent 77%,#050806e8),linear-gradient(0deg,#020403a8,transparent 25%,#0204038a);}
-  #over .em-battlefield{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:repeating-linear-gradient(115deg,transparent 0 80px,#b7c19a08 82px,#b7c19a08 84px,transparent 86px)}
+  #over .em-battlefield{position:absolute;inset:-8%;z-index:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 82%,color-mix(in srgb,var(--movie-accent) 20%,transparent),transparent 48%),linear-gradient(180deg,#070c12 0%,#111b20 52%,#090d0d 100%),repeating-linear-gradient(115deg,transparent 0 80px,#b7c19a08 82px,#b7c19a08 84px,transparent 86px);transform:perspective(900px) rotateX(5deg) scale(1.05);animation:em-field-drift 8s ease-in-out infinite alternate}
   #over .em-smoke{position:absolute;width:55vw;height:34vw;min-width:320px;min-height:180px;border-radius:50%;filter:blur(48px);background:#66705b25;animation:em-smoke-drift 12s ease-in-out infinite alternate}
   #over .em-smoke-a{left:-12%;bottom:2%;}#over .em-smoke-b{right:-15%;top:4%;animation-delay:-6s;background:#687b8a20}
   #over .em-radar{position:absolute;right:5%;top:7%;width:clamp(90px,13vw,170px);aspect-ratio:1;border:1px solid #a9b69b38;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 18%,#a9b69b20 19% 19.5%,transparent 20% 39%);opacity:.55}
