@@ -3671,7 +3671,14 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if (G.state === 'play' && !G.over && !dropPhase && !activeVehicle) {
         const p = P();
         if (p && p.alive && !p.downed && (p.jumpZ || 0) <= 0.5 && p.stance !== 'prone' && !e.repeat) {
-          p.jumpZ = 1; p.jumpV = 235; p.jumpCooldown = 0.72;
+          const moving = !!(MV.up || MV.down || MV.left || MV.right || (T.move && Math.hypot(T.move.dx,T.move.dy) > .25));
+          const sprinting = moving && (KEYS.ShiftLeft || KEYS.ShiftRight) && p.stance === 'stand' && !p.exh && p.st > 0;
+          if (sprinting) {
+            p.slideT = 0.78; p.slideSpeed = 390; p.slidePrevStance = p.stance;
+            p.slideDir = p.a; p.stance = 'crouch'; p.jumpZ = 0; p.jumpV = 0;
+          } else {
+            p.jumpZ = 1; p.jumpV = 235; p.jumpCooldown = 0.72;
+          }
           e.preventDefault();
         }
       }
@@ -3949,7 +3956,13 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if (MV.left) mx -= 1;
       if (MV.right) mx += 1;
       let l = Math.hypot(mx, my) || 1, stance = p.stance || 'stand', sp = p.downed ? 58 : stance === 'prone' ? 62 : stance === 'crouch' ? 128 : ((KEYS.ShiftLeft || KEYS.ShiftRight) ? 300 : 215);
-      if (T.move) { mx = T.move.dx; my = T.move.dy; const m = Math.hypot(mx, my); l = 1; sp = stance === 'prone' ? 62 : stance === 'crouch' ? 128 : (m > 1.7 ? 300 : 215); if (m > 1) { mx /= m; my /= m; } if (m < .1) { mx = 0; my = 0; } }
+      if ((p.slideT || 0) > 0) {
+        p.slideT = Math.max(0, p.slideT - dt);
+        p.slideSpeed = Math.max(190, (p.slideSpeed || 390) - 245 * dt);
+        const sd = p.slideDir || p.a; mx = Math.cos(sd); my = Math.sin(sd); l = 1; sp = p.slideSpeed;
+        if (p.slideT <= 0) { p.slideSpeed = 0; p.stance = p.slidePrevStance || 'stand'; p.slidePrevStance = null; }
+      }
+      if (T.move && !(p.slideT > 0)) { mx = T.move.dx; my = T.move.dy; const m = Math.hypot(mx, my); l = 1; sp = stance === 'prone' ? 62 : stance === 'crouch' ? 128 : (m > 1.7 ? 300 : 215); if (m > 1) { mx /= m; my /= m; } if (m < .1) { mx = 0; my = 0; } }
       if(activeVehicle){
         const v=activeVehicle,steer=mx,throttle=-my,handling=(T.fire||M.down||(window.ZM3D&&ZM3D.ads)) ? .58 : 1;v.speed+=throttle*420*handling*(1-Math.min(.28,terrainGrade(v.x,v.y)*1.5))*dt;v.speed*=Math.pow(.985,dt*60);v.speed=clamp(v.speed,-145,390);
         if(Math.abs(v.speed)>5)v.a+=steer*(v.speed>=0?1:-1)*1.65*dt*Math.min(1,Math.abs(v.speed)/95)*handling;
