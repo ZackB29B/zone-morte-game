@@ -5878,7 +5878,25 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const frame=now=>{if(dead)return;raf=requestAnimationFrame(frame);if(now-last<24)return;last=now;const t=(now-start)/1000,u=Math.min(1,t/16),e=u*u*(3-2*u),cam=[Math.sin(t*.22)*2.8+Math.sin(t*.61)*.55,3.5+Math.max(0,(u-.42)/.58)*31+Math.sin(t*.48)*.7,-18+e*238],j=Math.max(0,Math.min(1,(t-11)/5)),target=[Math.sin(t*.19)*1.8,5+j*27,cam[2]+34+j*19];
         const h=[];const add=(x,y,z,w,d,a)=>{const co=Math.cos(a),si=Math.sin(a);for(const q of [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]])h.push(x+q[0]*co-q[1]*si,y,z+q[0]*si+q[1]*co,.62,.66,.61);};
         // Hélicoptère de transport 3D et rotor en rotation.
-        const save=v.length;box(0,28,211,8,3.3,14,[.2,.24,.21]);box(0,29.8,212,5.5,1.5,7,[.24,.28,.25]);box(0,26,211,10,.3,10,[.09,.12,.1]);box(0,28,200,1.2,1.2,13,[.15,.18,.16]);add(0,31.8,211,26,.55,now*.007);add(0,32,211,3,.65,now*.007+1.57);
+        const save=v.length;
+        // Silhouette plus lisible de l'hélicoptère dans la cinématique d'ouverture.
+        box(0,28,211,9,3.8,14,[.2,.24,.21]);
+        box(0,29.7,212,6,1.8,8,[.24,.28,.25]);
+        box(3.2,29.1,212,2.4,1.5,6,[.15,.22,.25]);
+        box(0,26,211,10,.35,11,[.09,.12,.1]);
+        box(-5.4,28,211,2.2,1.5,11,[.16,.2,.18]);
+        box(-9,28,211,7,1.1,1.2,[.15,.18,.16]);
+        box(-12.2,29,211,1.2,4.2,1.4,[.15,.18,.16]);
+        box(-12.2,31,211,4,.3,7,[.28,.31,.29]);
+        box(-12.4,29,211,1.1,3.1,.8,[.1,.13,.13]);
+        box(0,26.5,205,12,.35,.4,[.1,.13,.13]);
+        box(0,26.5,217,12,.35,.4,[.1,.13,.13]);
+        box(0,31,211,1.1,3,1.1,[.28,.31,.29]);
+        box(0,32.4,211,1.8,.5,1.8,[.38,.41,.38]);
+        add(0,33,211,29,.48,now*.007);
+        add(0,33.2,211,29,.48,now*.007+1.57);
+        box(-12.8,30,211,1.1,5.5,.9,[.2,.23,.22]);
+        box(-12.8,30,211,5.5,.9,.9,[.2,.23,.22]);
         const heli=new Float32Array(v.slice(save));v.length=save;const all=new Float32Array(cityData.length+heli.length);all.set(cityData);all.set(heli,cityData.length);gl.bufferData(gl.ARRAY_BUFFER,all,gl.DYNAMIC_DRAW);
         gl.uniformMatrix4fv(um,false,mul(persp(1.02,canvas.width/canvas.height,.1,600),view(cam,target)));gl.clearColor(.025,.04,.05,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,all.length/6);
       };raf=requestAnimationFrame(frame);
@@ -6629,19 +6647,53 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       // Structure extérieure de l'hélicoptère : fuselage, cockpit, poutre de queue,
       // patins et rotor animé. Le toit reste ouvert pour garder la cinématique lisible.
       // Fuselage évidé : conserver uniquement le ventre bas pour que la caméra voie réellement l'intérieur.
-       rbox(cx-12,27,cz,300,48,142,hd,col('#263239',1.1));
-      rbox(cx+151,116,cz,104,86,118,hd,col('#35464b',1.12));
-      rbox(cx+197,128,cz,62,54,104,hd,glass);
+       // Fuselage central et nez profilé, avec cockpit vitré en plusieurs panneaux.
+      rbox(cx-12,27,cz,300,48,142,hd,col('#263239',1.1));
+      rbox(cx+119,82,cz,112,72,122,hd,col('#35464b',1.12));
+      rbox(cx+177,111,cz,70,62,110,hd,col('#35464b',1.12));
+      rbox(cx+211,125,cz,8,49,94,hd,glass);
+      rbox(cx+177,151,cz-38,53,4,43,hd,glass);
+      rbox(cx+177,151,cz+38,53,4,43,hd,glass);
+      rbox(cx+151,105,cz-57,4,68,4,hd,edge);
+      rbox(cx+151,105,cz+57,4,68,4,hd,edge);
+      rbox(cx+218,91,cz,8,5,102,hd,edge);
+      // Capot moteur, échappements et panneaux de maintenance.
+      rbox(cx-48,65,cz,128,31,104,hd,col('#354047',1.12));
+      rbox(cx-70,84,cz-37,62,9,28,hd,metal);
+      rbox(cx-70,84,cz+37,62,9,28,hd,metal);
+      for(let vent=0;vent<5;vent++){
+        rbox(cx-91+vent*10,82,cz-54,3,13,3,hd,edge);
+        rbox(cx-91+vent*10,82,cz+54,3,13,3,hd,edge);
+      }
       rbox(cx-210,105,cz,250,42,30,hd,col('#39464a',1.05));
+      rbox(cx-284,112,cz,105,22,22,hd,col('#303a40',1.05));
       rbox(cx-331,108,cz,36,100,14,hd,metal);
       rbox(cx-331,160,cz,5,5,90,hd,edge);
       rbox(cx-333,160,cz,5,5,90,hd,edge);
+      // Dérive, stabilisateur horizontal et rotor anticouple stylisé.
+      rbox(cx-349,143,cz,38,128,12,hd,col('#303a40',1.1));
+      rbox(cx-347,143,cz,8,118,58,hd,metal);
+      rbox(cx-329,190,cz,78,8,82,hd,edge);
+      const tailSpin=now*.035;
+      rbox(cx-356,151,cz,9,57,8,hd+tailSpin,skid);
+      rbox(cx-356,151,cz,57,9,8,hd+tailSpin+1.5708,skid);
+      // Mât, tête de rotor et quatre pales épaisses animées.
       rbox(cx,174,cz,18,42,18,hd,metal);
+      rbox(cx,190,cz,34,13,34,hd,edge);
       const rotorA=now*.018;
-      rbox(cx,198,cz,188,201,12,rotorA,skid);
-      rbox(cx,198,cz,188,201,12,rotorA+1.5708,skid);
-      rbox(cx-335,143,cz,72,145,5,hd,metal);
-      rbox(cx-335,143,cz,5,145,54,hd,edge);
+      rbox(cx,198,cz,290,8,18,rotorA,skid);
+      rbox(cx,198,cz,290,8,18,rotorA+1.5708,skid);
+      // Patins d'atterrissage avec quatre jambes de liaison.
+      for(const side of [-1,1]){
+        rbox(cx-5,7,cz+side*76,278,8,12,hd,skid);
+        rbox(cx-108,19,cz+side*72,12,29,12,hd,metal);
+        rbox(cx+104,19,cz+side*72,12,29,12,hd,metal);
+        rbox(cx-5,12,cz+side*76,270,3,3,hd,edge);
+      }
+      // Projecteur avant et antennes discrètes.
+      rbox(cx+224,73,cz,13,12,18,hd,col('#d8c99a',1.25));
+      rbox(cx-114,104,cz-58,3,28,3,hd,edge);
+      rbox(cx-114,104,cz+58,3,28,3,hd,edge);
       // Plancher antidérapant, longerons et plafond partiel.
       rbox(cx,0,cz,258,7,132,hd,floor);rbox(cx,7,cz,252,9,3,hd,edge);
       for(let j=-3;j<=3;j++)rbox(cx+j*68,9,cz,1,10,122,hd,col('#59656a',.75));
@@ -6664,7 +6716,25 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       for(const k of [-48,0,48]){const q=at(-92+k,-112);rbox(q.x,72,q.z,2,120,2,hd,edge);}
       const panel=at(195,-55);rbox(panel.x,48,panel.z,42,82,5,hd,dark);rbox(panel.x,116,panel.z,28,2,2,hd,col('#c2a15b',1.25));
       // Fenêtres latérales teintées et hublots de cockpit.
-      for(const along of [-175,-65,45,180]){const q=at(along,-126);rbox(q.x,133,q.z,35,62,2,hd,glass);rbox(q.x,133,q.z,37,3,4,hd,edge);}
+      for(const along of [-175,-65,45,180]){
+        for(const side of [-1,1]){
+          const q=at(along,side*126);
+          rbox(q.x,133,q.z,35,62,2,hd,glass);
+          rbox(q.x,133,q.z,37,3,4,hd,edge);
+          rbox(q.x,133,q.z,3,65,4,hd,edge);
+          rbox(q.x,102,q.z,37,3,4,hd,edge);
+        }
+      }
+      // Rails et galets visibles de la porte latérale coulissante.
+      for(const y of [190,78]){
+        const q=at(38,128);
+        rbox(q.x,y,q.z,112,3,4,hd,edge);
+      }
+      for(const x of [-12,38,88]){
+        const q=at(x,128);
+        rbox(q.x,184,q.z,7,7,5,hd,metal);
+        rbox(q.x,84,q.z,7,7,5,hd,metal);
+      }
       // Soldat 3D détaillé et animé : casque, gilet, sac, bras et jambes articulés.
       const bobWalk=Math.abs(Math.sin(now/115))*walk*3,armSwing=Math.sin(now/115)*walk*13;
       rbox(person.x,0,person.z,12,5,12,face,dark);
