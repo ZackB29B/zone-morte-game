@@ -2786,7 +2786,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     // déterministe grâce à la graine commune de la partie.
     const maxShift = Math.max(0, MAP - nr);
     Z.to = { cx: Math.max(nr, Math.min(maxShift, zone.cx + Math.cos(a) * off)), cy: Math.max(nr, Math.min(maxShift, zone.cy + Math.sin(a) * off)), r: nr };
-    Z.stage = 'wait'; Z.t = ZWAIT[Math.min(Z.p, ZWAIT.length - 1)]; Z.dur = ZDUR[Math.min(Z.p, ZDUR.length - 1)];
+    Z.stage = 'wait'; Z.t = ZWAIT[Math.min(Z.p, ZWAIT.length - 1)]; Z.dur = ZDUR[Math.min(Z.p, ZDUR.length - 1)] * 1.5;
   }
 
   function onlineMode() { const n = NET.players.length, base = MODES[NET.mode] || MODES.br; return Object.assign({}, base, { n: 'En ligne', ent: n, zs: NET.mode === 'br' || !NET.mode ? (n <= 2 ? .35 : n <= 6 ? .65 : 1) : base.zs }); }
@@ -3016,8 +3016,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       // reçoit aussi une élévation indépendante, au lieu de rester sur un seul plan.
       const verticalSpread = w.type === 'shotgun' && w.pel > 1 ? w.spread * spreadScale : 0;
       const pelletPitch = aimPitch + (Math.random() - .5) * 2 * verticalSpread;
-      const hs = w.spd * Math.cos(pelletPitch);
-      bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(mx0, my0) : 0) + (e === P() && dropPhase ? dropPhase.altitude : 0), vz: Math.sin(pelletPitch) * w.spd, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
+      const bulletVelocity = w.spd * 1.3;
+      const hs = bulletVelocity * Math.cos(pelletPitch);
+      bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(mx0, my0) : 0) + (e === P() && dropPhase ? dropPhase.altitude : 0), vz: Math.sin(pelletPitch) * bulletVelocity, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
         dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, own: e, lv: e.lv || 0, stairBi: Number.isInteger(e._stairShotBi) ? e._stairShotBi : -1, life: w.rng / Math.max(1, hs), col: w.col });
     }
     if (ONLINE && e === ents[0]) netEmit('shot', { x: mx0, y: my0, a: e.a, pitch: aimPitch, w: e.cur });
@@ -5638,8 +5639,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const basePitch = Number.isFinite(m.pitch) ? Math.max(-.75, Math.min(.75, m.pitch)) : 0;
       const verticalSpread = w.type === 'shotgun' && w.pel > 1 ? w.spread : 0;
       const pelletPitch = basePitch + (Math.random() - .5) * 2 * verticalSpread;
-      const hs = w.spd * Math.cos(pelletPitch);
-      bullets.push({ x: m.x, y: m.y, sx: m.x, sy: m.y, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(m.x, m.y) : 0), vz: Math.sin(pelletPitch) * w.spd, gravity: 90, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs, dmg: 0, own: e, lv: e.lv || 0, life: w.rng / Math.max(1, hs), col: w.col, vis: true });
+      const bulletVelocity = w.spd * 1.3;
+      const hs = bulletVelocity * Math.cos(pelletPitch);
+      bullets.push({ x: m.x, y: m.y, sx: m.x, sy: m.y, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(m.x, m.y) : 0), vz: Math.sin(pelletPitch) * bulletVelocity, gravity: 90, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs, dmg: 0, own: e, lv: e.lv || 0, life: w.rng / Math.max(1, hs), col: w.col, vis: true });
     }
   }
   function onDoor(m) {
