@@ -3009,7 +3009,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     { const side = e.a + Math.PI / 2, forward = e.a, sideSign = e === P() ? 1 : (e._ejectSide || 1);
       const sx = e.x + Math.cos(forward) * 13 + Math.cos(side) * 5 * sideSign;
       const sy = e.y + Math.sin(forward) * 13 + Math.sin(side) * 5 * sideSign;
-      shells.push({ kind:'casing', x:sx, y:sy, z:stairZ(e)+49+(typeof terrainHeight==='function'?terrainHeight(sx,sy):0), vx:Math.cos(side)*rnd(48,72)*sideSign+Math.cos(forward)*rnd(8,18), vy:Math.sin(side)*rnd(48,72)*sideSign+Math.sin(forward)*rnd(8,18), vz:rnd(38,58), spin:rnd(0,6.28), life:28, settled:false, lv:e.lv||0, bi:e.bi||-1, viewBorn:e===P()?performance.now():0 });
+      shells.push({ kind:'casing', x:sx, y:sy, z:stairZ(e)+49+(typeof terrainHeight==='function'?terrainHeight(sx,sy):0), vx:Math.cos(side)*rnd(48,72)*sideSign+Math.cos(forward)*rnd(8,18), vy:Math.sin(side)*rnd(48,72)*sideSign+Math.sin(forward)*rnd(8,18), vz:rnd(38,58), spin:rnd(0,6.28), life:55, settled:false, lv:e.lv||0, bi:e.bi||-1, viewBorn:e===P()?performance.now():0 });
     }
     recordKillAction('shot', e, { weapon: e.cur, angle: e.a, pitch: e === P() && window.ZM3D ? ZM3D.pitch || 0 : 0, x: e.x, y: e.y });
     if (e === P()) playShotSound(e);
@@ -3810,11 +3810,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         for (let i = shells.length - 1; i >= 0; i--) {
           const c = shells[i];
           // Les chargeurs tombés restent visibles jusqu'à la fin de la partie.
-          if (!(c.kind === 'mag' && c.settled)) c.life -= dt;
+          if (!(c.settled && (c.kind === 'mag' || c.kind === 'casing'))) c.life -= dt;
           if (!c.settled) {
             c.x += c.vx * dt; c.y += c.vy * dt;
             c.z += c.vz * dt - 65 * dt * dt; c.vz -= 130 * dt; c.spin += dt * (c.kind === 'mag' ? 5 : 18);
-            const floorZ = stairZ({lv:c.lv,bi:c.bi,x:c.x,y:c.y}) + 2;
+            const floorZ = stairZ({lv:c.lv,bi:c.bi,x:c.x,y:c.y}) + (typeof terrainHeight === 'function' ? terrainHeight(c.x,c.y) : 0) + 2;
             if (c.z <= floorZ) {
               c.z = floorZ; c.vz = Math.abs(c.vz) * (c.kind === 'mag' ? .12 : .18); c.vx *= c.kind === 'mag' ? .35 : .42; c.vy *= c.kind === 'mag' ? .35 : .42;
               if (Math.abs(c.vz) < 9 && Math.hypot(c.vx,c.vy) < 10) { c.vz=0; c.vx=0; c.vy=0; c.settled=true; }
@@ -6947,6 +6947,24 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
     }
 
+    // Douilles et chargeurs au sol : géométrie 3D persistante, visible après leur chute.
+    if (Array.isArray(shells)) {
+      for (const casing of shells) {
+        if (!inR(casing.x, casing.y) || (casing.lv || 0) !== (p.lv || 0)) continue;
+        const ground = (casing.z || 0) + (heightAt ? heightAt(casing.x, casing.y) : 0);
+        if (casing.kind === 'casing') {
+          const brass = col('#c99a45', 1.9), rim = col('#f0d27c', 1.8), dark = col('#805a25', 1.25);
+          rbox(casing.x, ground + 1.1, casing.y, 3.8, 1.25, 1.25, casing.spin || 0, brass);
+          rbox(casing.x, ground + 1.45, casing.y, 1.0, .35, 1.35, casing.spin || 0, rim);
+          rbox(casing.x, ground + .65, casing.y, 3.1, .22, 1.3, casing.spin || 0, dark);
+        } else if (casing.kind === 'mag') {
+          const metal = col('#41494a', 1.7), edge = col('#9ba39c', 1.5);
+          rbox(casing.x, ground + 4.2, casing.y, 3.4, 8.4, 2.8, casing.spin || 0, metal);
+          rbox(casing.x, ground + 8.1, casing.y, 3.8, .7, 3.0, casing.spin || 0, edge);
+        }
+      }
+    }
+
     // arme à l'écran (espace caméra, pas de brouillard) — modèle selon l'arme
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(uK, 0); gl.uniform1f(uT, 0); gl.uniform1f(uB, 1);
     const wproj = persp(1.1, W / H, .5, 300), kf = p.kflash > 0 ? 1 - p.kflash / .18 : 0;
@@ -6954,7 +6972,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const sk = wskin || { id: 'standard', color: '#b9b8ad' };
     const M = col(sk.id === 'standard' ? '#383c3f' : sk.color, sk.id === 'standard' ? 1 : .72), D = col('#1f2224'), Wd = col('#6a4727'), TN = col('#8a7a5a'), GL = col('#2b2d2c'), SKC = col((skin && skin.color) || '#4d5a52', .8), GS = col('#6aa3c0', 1.3), RD = col('#ff3b2f', 2.4), FL = col('#ffe08a', 2);
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
-    const reloadLift = Math.sin(Math.max(0, Math.min(1, rlv)) * Math.PI) * 9, ox = 8 * (1 - adsV) + sw * (1 - adsV), oy = -8 * (1 - adsV) - ay * adsV + sy * (1 - adsV) + k * 1.1 - rlv * 9 + reloadLift, oz = -k * 5 + rlv * 4;
+    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 8 * (1 - adsV) + sw * (1 - adsV), oy = -8 * (1 - adsV) - ay * adsV + sy * (1 - adsV) + k * 1.1 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4;
     const B = (a, b2, c, d, e, f, q) => box(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
     // Petits segments superposés : ils donnent aux canons et aux pièces longues
     // un profil adouci, moins cubique, sans changer les dimensions de jeu.
