@@ -2871,7 +2871,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     N = M0.ent; R0 = Math.round((MAP / 2 - 50) * M0.zs); PH = PH0.map(v => Math.round(v * M0.zs));
     obs = []; blds = [];
     const mapDensity = MAPT && MAPT.th && MAPT.th.env === 'fields' ? .42 : .78;
-    const nB = Math.max(28, Math.round(170 * mapDensity * M0.zs * M0.zs));
+    const nB = Math.max(32, Math.round(200 * mapDensity * M0.zs * M0.zs));
     for (let i = 0, tries = 0; i < nB && tries < 6400; tries++) {
       const w = rnd(260, 480), h = rnd(220, 360), x = rnd(60, MAP - w - 60), y = rnd(60, MAP - h - 60);
       if (Math.hypot(x + w / 2 - MAP / 2, y + h / 2 - MAP / 2) > R0 - 40) continue;
@@ -4572,9 +4572,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     for (const b of bullets) {
       if ((b.lv || 0) !== (p.lv || 0)) continue;
-      ctx.strokeStyle = b.col; ctx.lineWidth = 1.35; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * .012, b.y - b.vy * .012); ctx.stroke();
-      ctx.fillStyle = '#fff0bd'; ctx.beginPath(); ctx.arc(b.x, b.y, 1.15, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = b.col; ctx.lineWidth = .85; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * .0035, b.y - b.vy * .0035); ctx.stroke();
+      ctx.fillStyle = '#e8d9b6'; ctx.beginPath(); ctx.arc(b.x, b.y, .8, 0, Math.PI * 2); ctx.fill();
     }
 
     for (const e of ents) {
@@ -6881,9 +6881,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const bz = Number.isFinite(b.z) ? b.z : 40; YO = Number.isFinite(b.z) ? 0 : (p.lv === 2 ? 188 : p.lv ? LVH : 0);
       const bm = Math.hypot(b.vx, b.vy) || 1, ba = Math.atan2(b.vy,b.vx);
       // Projectile discret et proportionné : petite ogive, corps fin et traînée très courte.
-      rbox(b.x - b.vx / bm * .55, bz + .72, b.y - b.vy / bm * .55, 1.65, .48, .48, ba, col('#d8c49a',1.45));
-      rbox(b.x, bz + .78, b.y, .62, .52, .52, ba, col('#fff0b0',1.8));
-      lay('e', () => { CA = .58; rbox(b.x - b.vx / bm * 3.4, bz + .7, b.y - b.vy / bm * 3.4, 3.4, .32, .32, ba, col('#ffbd61', 1.15)); });
+      rbox(b.x - b.vx / bm * .35, bz + .62, b.y - b.vy / bm * .35, 1.15, .34, .34, ba, col('#c6b18a',1.35));
+      rbox(b.x + b.vx / bm * .28, bz + .68, b.y + b.vy / bm * .28, .42, .38, .38, ba, col('#eee0bd',1.55));
     }
     YO = 0;
 
@@ -7168,11 +7167,12 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           const metal = col('#343b3c', 1.8), edge = col('#9ba39c', 1.5), groove = col('#1b2225', 1.35);
           const spin = casing.spin || 0;
           // Chargeur posé sur son talon, avec lèvres, rainures et plaque de fond.
-          rbox(casing.x, ground + .4, casing.y, 3.4, ground + 9.4, 2.8, spin, metal);
-          rbox(casing.x, ground + 8.8, casing.y, 3.8, ground + 10.1, 3.0, spin, edge);
-          rbox(casing.x - Math.cos(spin) * 1.8, ground + 1.5, casing.y - Math.sin(spin) * 1.8, .28, ground + 8.1, .22, spin, groove);
-          rbox(casing.x + Math.cos(spin) * 1.8, ground + 1.5, casing.y + Math.sin(spin) * 1.8, .28, ground + 8.1, .22, spin, groove);
-          rbox(casing.x, ground + .2, casing.y, 3.7, ground + 1.0, 3.0, spin, edge);
+          rbox(casing.x, ground + .35, casing.y, 4.2, ground + 11.8, 3.2, spin, metal);
+          rbox(casing.x, ground + 10.9, casing.y, 4.6, ground + 12.5, 3.5, spin, edge);
+          rbox(casing.x - Math.cos(spin) * 2.25, ground + 1.2, casing.y - Math.sin(spin) * 2.25, .38, ground + 10.2, .28, spin, groove);
+          rbox(casing.x + Math.cos(spin) * 2.25, ground + 1.2, casing.y + Math.sin(spin) * 2.25, .38, ground + 10.2, .28, spin, groove);
+          rbox(casing.x, ground + .2, casing.y, 4.5, ground + 1.2, 3.5, spin, edge);
+          rbox(casing.x, ground + 4.5, casing.y, 2.1, ground + 8.4, 1.0, spin, col('#59635e',1.25));
         }
       }
       gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
