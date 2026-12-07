@@ -2219,7 +2219,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   }
   const P = () => ents[0];
   let ONLINE = false;
-  const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', leaderboard: null };
+  const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', leaderboard: null, spectator: false, spectatorTargetId: null };
   let dropPhase = null, dropTPS = false;
   let MAPT = { th: null, pat: null, decor: [], sites: [], vehicles: [] };
   let activeVehicle = null;
@@ -5251,7 +5251,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const friends = Array.isArray(data.friends) ? data.friends.filter(Boolean).map(String) : [];
       $('socialIncoming').innerHTML = incoming.length ? incoming.map(u => '<div class="social-user"><b>' + socialEsc(u) + '</b><span><button class="small" data-social-accept="' + socialEsc(u) + '">Accepter</button> <button class="small sec" data-social-decline="' + socialEsc(u) + '">Refuser</button></span></div>').join('') : '<p class="note">Aucune demande.</p>';
       $('socialOutgoing').innerHTML = outgoing.length ? outgoing.map(u => '<div class="social-user"><b>' + socialEsc(u) + '</b><span class="social-status">En attente</span></div>').join('') : '<p class="note">Aucune demande.</p>';
-      $('socialFriends').innerHTML = friends.length ? friends.map(u => '<div class="social-user"><b>' + socialEsc(u) + '</b><span class="social-status">Ami</span></div>').join('') : '<p class="note">Tu n’as pas encore d’amis.</p>';
+      $('socialFriends').innerHTML = friends.length ? friends.map(u => '<div class="social-user"><b>' + socialEsc(u) + '</b><span><span class="social-status">Ami</span> <button type="button" class="small" data-watch-friend="' + socialEsc(u) + '">Regarder</button></span></div>').join('') : '<p class="note">Tu n’as pas encore d’amis.</p>';
     } catch (e) { $('socialMsg').textContent = e.message; }
   }
   async function searchSocial() {
@@ -5271,6 +5271,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const b = e.target.closest('[data-social-send]'); if (!b) return;
     try { await api('/api/social/request', { username: b.dataset.socialSend }); $('socialMsg').textContent = 'Demande envoyée à ' + b.dataset.socialSend + ' !'; await searchSocial(); await loadSocial(); }
     catch (err) { $('socialMsg').textContent = err.message; }
+  });
+  $('socialFriends').addEventListener('click', e => {
+    const b=e.target.closest('[data-watch-friend]');if(!b)return;
+    if(!NET.sock||!NET.ok){$('socialMsg').textContent='Connexion au serveur nécessaire pour regarder un ami.';return;}
+    b.disabled=true;NET.sock.emit('watch-friend',{username:b.dataset.watchFriend},r=>{b.disabled=false;if(!r||!r.ok)$('socialMsg').textContent=r&&r.error||'Observation indisponible.';else $('socialMsg').textContent='Connexion à la partie de '+r.name+'…';});
   });
   $('socialIncoming').addEventListener('click', async e => {
     const accept = e.target.closest('[data-social-accept]'), decline = e.target.closest('[data-social-decline]');
@@ -5384,18 +5389,17 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   });
 
   function startOnline(m) {
-    if (!m || !Array.isArray(m.players)) return;
-    ONLINE = true; NET.inMatch = true; NET.players = m.players; NET.seed = m.seed | 0; NET.mm = null; NET.party = null; NET.cd = m.startIn || 5;
-    NET.mode = m.mode && MODES[m.mode] ? m.mode : 'br';
-    ZR = mulberry((NET.seed ^ 0x5bd1e995) | 0);
-    const me = m.players.find(q => q.id === NET.id); NET.name = me ? me.name : NET.name;
-    const launch = () => {
-      init(); G.state = 'play';
-      $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true; $('auth').hidden = true;
-      cv.focus(); toast('Carte : ' + MAPT.th.n); beginModeInsertion(ONLINE ? NET.mode : SAVE.mode);
+    if(!m||!Array.isArray(m.players))return;
+    ONLINE=true;NET.inMatch=true;NET.spectator=!!m.spectator;NET.spectatorTargetId=NET.spectator?m.targetId:null;
+    NET.players=m.players;NET.seed=m.seed|0;NET.mm=null;NET.party=null;NET.cd=m.startIn||5;NET.mode=m.mode&&MODES[m.mode]?m.mode:'br';
+    ZR=mulberry((NET.seed^0x5bd1e995)|0);
+    const me=m.players.find(q=>q.id===NET.id);NET.name=NET.spectator?(m.targetName||m.players[0]?.name||'Ami'):(me?me.name:NET.name);
+    const launch=()=>{init();G.state='play';$('menu').hidden=true;$('over').hidden=true;$('lobby').hidden=true;$('auth').hidden=true;$('ncount').hidden=true;cv.focus();
+      if(NET.spectator){dropPhase=null;const p=ents[0],t=m.players.find(q=>q.id===NET.spectatorTargetId);if(p&&t&&Number.isFinite(t.x)){p.x=p.tx=t.x;p.y=p.ty=t.y;p.lv=t.lv||0;p.bi=t.bi??-1;p.seen=true;}toast('OBSERVATION · '+NET.name+' · Échap pour quitter');}
+      else{toast('Carte : '+MAPT.th.n);beginModeInsertion(ONLINE?NET.mode:SAVE.mode);}
     };
-    $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true; $('auth').hidden = true;
-    runBattleIntro(NET.mode, launch);
+    $('menu').hidden=true;$('over').hidden=true;$('lobby').hidden=true;$('auth').hidden=true;
+    if(NET.spectator)launch();else runBattleIntro(NET.mode,launch);
   }
 
   // Descente pilotable : trajectoire libre dans le monde, avec rendu en perspective.
@@ -5654,30 +5658,31 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   }
 
 
+  window.addEventListener('keydown',e=>{if(NET.spectator&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();leaveMatch();}});
   function leaveMatch() {
-    if (NET.sock && NET.inMatch) NET.sock.emit('leave-match');
-    NET.inMatch = false; ONLINE = false; $('ncount').hidden = true;
+    if(NET.sock&&NET.inMatch)NET.sock.emit(NET.spectator?'stop-watching':'leave-match');
+    NET.inMatch=false;ONLINE=false;NET.spectator=false;NET.spectatorTargetId=null;$('ncount').hidden=true;
     init(); showLobby();
   }
   const remById = id => ents.find(e => e.nid === id);
   function netStep(dt) {
-    for (const e of ents) if (e.rem && e.alive && e.seen) { const k = Math.min(1, dt * 14); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; e.a += angDiff(e.ta, e.a) * k; }
+    for (const e of ents) if ((e.rem || (NET.spectator && e === ents[0])) && e.alive && e.seen) { const k = Math.min(1, dt * 14); e.x += (e.tx - e.x) * k; e.y += (e.ty - e.y) * k; e.a += angDiff(e.ta, e.a) * k; }
     NET.sendT -= dt;
     const p = ents[0];
-    if (NET.sendT <= 0 && p.alive && NET.sock && NET.ok) {
+    if (!NET.spectator && NET.sendT <= 0 && p.alive && NET.sock && NET.ok) {
       NET.sendT = .066;
       NET.sock.volatile.emit('st', { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, d: p.downed ? 1 : 0, a: Math.round(p.a * 100) / 100, l: p.lv || 0, b: p.lv ? p.bi : -1, c: p.cur, r: p.noisy ? 1 : 0, ar: Math.round(p.ar) });
     }
   }
   function onSt(m) {
-    if (!NET.inMatch || !m) return; const e = remById(m.i); if (!e || !e.alive) return;
+    if(!NET.inMatch||!m)return;const e=NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i);if(!e||!e.alive)return;
     if (!e.seen) { e.x = m.x; e.y = m.y; e.a = m.a; e.seen = true; }
     e.tx = m.x; e.ty = m.y; e.ta = m.a; e.downed = !!m.d; e.lv = m.l; e.bi = m.b;
     if (WP[m.c]) { e.cur = m.c; if (!e.ws[m.c]) e.ws[m.c] = { mag: 9, res: 9 }; }
     e.ar = m.ar; e.noisy = !!m.r;
   }
   function onShot(m) {
-    if (!NET.inMatch || !m) return; const e = remById(m.i), w = e && WP[m.w]; if (!e || !e.alive || !w) return;
+    if (!NET.inMatch || !m) return; const e = NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i), w=e&&WP[m.w];if(!e||!e.alive||!w)return;
     e.flash = .06; e.shotT = 1.5;
     for (let i = 0; i < w.pel; i++) {
       const a = m.a + (Math.random() - .5) * 2 * w.spread;
@@ -5702,18 +5707,18 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   function onCh(m) { if (!NET.inMatch || !m) return; const c = chests[m.i]; if (c && !c.open) { openChest(c, m.s, true); playChestOpenSound(false); } }
   function onDowned(m) {
     if (!NET.inMatch || !m) return;
-    const e = remById(m.i); if (!e || !e.alive) return;
+    const e=NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i);if(!e||!e.alive)return;
     e.downed = true; e.hp = 100; e.mhp = Math.max(100, e.mhp || 100); e.downedHP = 100;
     if (e === ents[0]) toast('À TERRE · 100 PV de survie · ton coéquipier doit te réanimer');
   }
   function onRevived(m) {
     if (!NET.inMatch || !m) return;
-    const e = remById(m.i); if (!e || !e.alive) return;
+    const e=NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i);if(!e||!e.alive)return;
     e.downed = false; e.hp = 35; e.ar = Math.max(e.ar || 0, 10); e.shieldUntil = Date.now() + 2500;
     if (e === ents[0]) toast('Réanimé · 35 PV');
   }
   function onDead(m) {
-    if (!NET.inMatch || !m) return; const e = remById(m.i); if (!e || !e.alive) return;
+    if (!NET.inMatch || !m) return; const e=NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i);if(!e||!e.alive)return;
     e.dropsIn = (m.dr || []).map(d => ({ x: d.x, y: d.y, k: d.k, lv: Number(d.lv) || 0, bi: d.bi, id: d.id }));
     kill(e, m.b === NET.id ? ents[0] : (m.b ? remById(m.b) : null));
   }
@@ -5729,7 +5734,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const by = remById(m.f);
     if (m.k) hurtLocal(ents[0], 999, by); else hurtLocal(ents[0], Math.min(160, +m.d || 0), by);
   }
-  function onGone(m) { if (!NET.inMatch || !m) return; const e = remById(m.i); if (!e || !e.alive) return; e.quit = true; kill(e, null); }
+  function onGone(m) { if(!NET.inMatch||!m)return;const e=NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i);if(!e||!e.alive)return;e.quit=true;kill(e,null); }
   function onEnd(m) { if (NET.inMatch && m && !G.over) endGame(m.w === NET.id); }
 
   function startLobbyMusic() {
@@ -5779,14 +5784,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       last = now;
       if (G.state === 'play') {
         try {
-          if (dropPhase) {
-            updateDrop(dt);
-          } else if (ONLINE && NET.cd > 0) { 
-            NET.cd -= dt; $('ncount').hidden = false; 
-            $('ncount').textContent = 'Départ dans ' + Math.max(1, Math.ceil(NET.cd)); netStep(dt); 
-          } else { 
-            if (!$('ncount').hidden) $('ncount').hidden = true; update(dt); 
-          }
+          if(NET.spectator){netStep(dt);}
+          else if(dropPhase){updateDrop(dt);}
+          else if(ONLINE&&NET.cd>0){NET.cd-=dt;$('ncount').hidden=false;$('ncount').textContent='Départ dans '+Math.max(1,Math.ceil(NET.cd));netStep(dt);}
+          else{if(!$('ncount').hidden)$('ncount').hidden=true;update(dt);}
         } catch (updateErr) {
           loopDiagnostic = "ERREUR UPDATE: " + String(updateErr && updateErr.message || updateErr).slice(0, 110);
           console.error("Erreur isolée dans update/netStep:", updateErr);
