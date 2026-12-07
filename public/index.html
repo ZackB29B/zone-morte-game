@@ -7317,24 +7317,22 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const sightDark = col('#101719', 1.65), sightEdge = col('#aebdc0', 1.35);
       const sightGlass = col('#55b6d6', 1.45), sightDot = col('#ff5146', 2.8), sightGlow = col('#f5d889', 2.1);
       if (wt === 'rifle' || wt === 'smg') {
-        // Optique compacte ouverte : cadre marqué, lentille bleutée et point central visible.
-        const sy0 = railY + 1.15, sz0 = -22;
-        B(-2.8, sy0, sz0 - 4.2, 2.8, sy0 + 4.2, sz0 + 4.2, sightDark);
-        B(-2.25, sy0 + 3.25, sz0 - 3.6, 2.25, sy0 + 3.85, sz0 + 3.6, sightEdge);
-        B(-2.25, sy0 - 3.85, sz0 - 3.6, 2.25, sy0 - 3.25, sz0 + 3.6, sightEdge);
-        B(-2.8, sy0 - 3.2, sz0 - 3.6, -2.2, sy0 + 3.2, sz0 + 3.6, sightEdge);
-        B(2.2, sy0 - 3.2, sz0 - 3.6, 2.8, sy0 + 3.2, sz0 + 3.6, sightEdge);
-        B(-1.65, sy0 - 1.7, sz0 - 3.75, 1.65, sy0 + 1.7, sz0 - 3.35, sightGlass);
-        B(-.38, sy0 - .38, sz0 - 4.05, .38, sy0 + .38, sz0 - 3.8, sightDot);
-        B(-1.25, sy0 + 4.2, sz0 - 1.4, 1.25, sy0 + 4.65, sz0 + 1.4, sightDark);
+        // Petit viseur reflex bas et dégagé : le centre de l'écran reste visible en visée.
+        const sy0 = railY + .65, sz0 = -22;
+        B(-2.15, sy0 - 2.35, sz0 - 2.8, -1.65, sy0 + 2.35, sz0 + 2.8, sightDark);
+        B(1.65, sy0 - 2.35, sz0 - 2.8, 2.15, sy0 + 2.35, sz0 + 2.8, sightDark);
+        B(-1.65, sy0 + 1.9, sz0 - 2.8, 1.65, sy0 + 2.35, sz0 + 2.8, sightEdge);
+        B(-1.65, sy0 - 2.35, sz0 - 2.8, 1.65, sy0 - 1.9, sz0 + 2.8, sightEdge);
+        B(-1.1, sy0 - 1.1, sz0 - 2.95, 1.1, sy0 + 1.1, sz0 - 2.65, sightGlass);
+        B(-.22, sy0 - .22, sz0 - 3.15, .22, sy0 + .22, sz0 - 2.9, sightDot);
       } else if (wt === 'pistol') {
-        // Hausse et guidon bien séparés, avec repères clairs sur le dessus de la glissière.
-        B(-2.3, 5.2, -11.5, -1.35, 7.3, -9.8, sightDark);
-        B(1.35, 5.2, -11.5, 2.3, 7.3, -9.8, sightDark);
-        B(-1.1, 6.7, -11.2, -.55, 7.15, -10.8, sightGlow);
-        B(.55, 6.7,  -11.2, 1.1, 7.15, -10.8, sightGlow);
-        B(-.5, 4.9, -30.5, .5, 6.9, -29.2, sightDark);
-        B(-.22, 6.4, -30.8, .22, 6.85, -30.4, sightGlow);
+        // Repères de pistolet miniaturisés : deux points fins et un guidon discret.
+        B(-1.8, 5.6, -11.2, -1.15, 6.9, -10, sightDark);
+        B(1.15, 5.6, -11.2, 1.8, 6.9, -10, sightDark);
+        B(-.78, 6.45, -11.05, -.48, 6.75, -10.8, sightGlow);
+        B(.48, 6.45, -11.05, .78, 6.75, -10.8, sightGlow);
+        B(-.3, 5.2, -30.3, .3, 6.25, -29.4, sightDark);
+        B(-.13, 5.95, -30.55, .13, 6.15, -30.3, sightGlow);
       } else if (wt === 'shotgun') {
         // Guidon avant lumineux, dimensionné pour rester visible au-dessus du canon.
         B(-.65, 4.1, tip + 1.2, .65, 5.5, tip + 2.5, sightDark);
