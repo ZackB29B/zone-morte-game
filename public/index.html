@@ -6024,9 +6024,10 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   const cv = document.getElementById('c3');
   const gl = cv && (cv.getContext('webgl', { alpha: true, antialias: true }) || cv.getContext('experimental-webgl'));
   if (!gl) { window.ZM3D = { on: false }; return; }
-  const cl = (w, ht, x, y, a) => 'radial-gradient(ellipse ' + w + '% ' + ht + '% at ' + x + '% ' + y + '%,rgba(255,255,255,' + a + '),transparent) repeat-x';
-  cv.style.background = 'radial-gradient(circle at 12% 40%,#fffbe8 0,#ffe3a0 1.2%,rgba(255,205,125,.4) 6%,transparent 17%) repeat-x,' + cl(9, 5, 28, 20, .24) + ',' + cl(12, 4, 55, 14, .2) + ',' + cl(8, 4, 80, 26, .18) + ',linear-gradient(#3f5560 0%,#74868a 28%,#c3b08c 50%,#b9ab8c 100%)';
-  cv.style.backgroundSize = '483% 100%,483% 100%,483% 100%,483% 100%,100% 100%'; cv.style.backgroundRepeat = 'repeat-x,repeat-x,repeat-x,repeat-x,no-repeat'; cv.style.backgroundColor = '#b9ab8c';
+  // Ciel atmosphérique : dégradé profond, nuages doux en plusieurs couches et lumière près de l'horizon.
+  const cl = (w, ht, x, y, a) => 'radial-gradient(ellipse ' + w + '% ' + ht + '% at ' + x + '% ' + y + '%,rgba(255,255,255,' + a + ') 0%,rgba(255,255,255,' + (a*.72) + ') 38%,rgba(255,255,255,' + (a*.22) + ') 68%,transparent 100%) repeat-x';
+  cv.style.background = 'radial-gradient(ellipse 24% 18% at 16% 43%,rgba(255,226,170,.34) 0%,rgba(255,220,170,.13) 42%,transparent 100%) no-repeat,' + cl(10,4.2,24,22,.34) + ',' + cl(14,5.2,54,15,.27) + ',' + cl(9,3.8,82,29,.23) + ',linear-gradient(180deg,#24445f 0%,#47718b 25%,#8ba8b1 52%,#c8c3ad 78%,#e0cba5 100%)';
+  cv.style.backgroundSize = '100% 100%,483% 100%,483% 100%,483% 100%,100% 100%'; cv.style.backgroundRepeat = 'no-repeat,repeat-x,repeat-x,repeat-x,no-repeat'; cv.style.backgroundColor = '#8ba8b1';
 
   const VS = 'attribute vec3 a,n;attribute vec4 c;uniform mat4 m;varying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh;' +
     'void main(){vec4 q=m*vec4(a,1.);gl_Position=q;vp=a;vc=c.rgb;va=c.a;vd=q.w;float L=length(n);vm=L-1.;vec3 u=n/L;vn=abs(u.y);' +
