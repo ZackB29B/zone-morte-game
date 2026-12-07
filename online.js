@@ -49,6 +49,7 @@ module.exports = function attachOnline(io, opts = {}) {
   const getRank = opts.getRank || (async () => ({ rating: 1000, games: 0, wins: 0 }));
   const saveRank = opts.saveRank || (async () => false);
   const getLeaderboard = opts.getLeaderboard || (async () => []);
+  const areFriends = opts.areFriends || (async () => false);
   const seasonId = () => { const d = new Date(); return d.getUTCFullYear() + "-S" + (Math.floor(d.getUTCMonth() / 3) + 1); };
   const divisionFor = score => score >= 2200 ? "Élite" : score >= 1800 ? "Diamant" : score >= 1500 ? "Or" : score >= 1200 ? "Argent" : "Bronze";
   const seasonPrize = division => ({
@@ -82,7 +83,8 @@ module.exports = function attachOnline(io, opts = {}) {
   const MM_WAIT = opts.mmWait || 15000;
   const queue = [];                 // sockets en recherche
   const parties = new Map();        // code -> { code, members:[socket] }
-  const matches = new Map();        // id -> match
+  const matches = new Map();
+  const accountSockets = new Map();        // id -> match
   let mmTimer = null, mmDeadline = 0, online = 0;
 
   const eta = () => (mmDeadline ? Math.max(0, Math.ceil((mmDeadline - Date.now()) / 1000)) : null);
@@ -358,13 +360,33 @@ module.exports = function attachOnline(io, opts = {}) {
     socket.data = socket.data || {};
     const acc = getAccount(socket) || null;
     socket.data.name = acc || "Invité-" + String(socket.id).replace(/[^A-Za-z0-9]/g, "").slice(0, 4);
-    socket.data.party = null; socket.data.match = null;
+    socket.data.party = null; socket.data.match = null; socket.data.watching = null;
+    const accountKey = acc ? String(acc).toLowerCase() : null;
+    if (accountKey) { if (!accountSockets.has(accountKey)) accountSockets.set(accountKey, new Set()); accountSockets.get(accountKey).add(socket); }
     { const c = socket.handshake && socket.handshake.auth && socket.handshake.auth.cid; socket.data.cid = ID_RE.test(String(c)) ? String(c) : socket.id; }
     const bucket = { t: Date.now(), n: 120 };
     const allow = () => { const t = Date.now(); bucket.n = Math.min(120, bucket.n + (t - bucket.t) * .12); bucket.t = t; if (bucket.n < 1) return false; bucket.n--; return true; };
     const setName = p => { if (!acc && p && typeof p === "object") socket.data.name = cleanName(p.name, socket.data.name); };
     online++; io.emit("pop", { n: online });
 
+    socket.on("watch-friend", async (payload, callback) => {
+      const reply = typeof callback === "function" ? callback : () => {};
+      try {
+        const requester = getAccount(socket), wanted = payload && typeof payload.username === "string" ? payload.username.trim() : "";
+        if (!requester || !/^[A-Za-z0-9_]{3,20}$/.test(wanted) || !(await areFriends(requester, wanted))) { reply({ok:false,error:"Tu peux uniquement regarder un ami confirmé."}); return; }
+        if (socket.data.match || socket.data.party) { reply({ok:false,error:"Quitte d'abord ta partie ou ton groupe."}); return; }
+        const set = accountSockets.get(wanted.toLowerCase());
+        const targetSocket = set && [...set].find(q => q.connected && q.data.match && matches.has(q.data.match));
+        const match = targetSocket && matches.get(targetSocket.data.match), target = match && match.players.get(targetSocket.id);
+        if (!match || match.over || !target || target.left) { reply({ok:false,error:"Cet ami n'est pas actuellement en partie."}); return; }
+        if (socket.data.watching) { const prev=matches.get(socket.data.watching); if(prev)socket.leave(prev.room); }
+        socket.data.watching=match.id; socket.join(match.room);
+        const players=[...match.players.values()].filter(p=>!p.left).map(p=>({id:p.id,name:p.name,teamId:p.teamId,alive:p.alive,downed:p.downed,x:p.x,y:p.y,lv:p.lv,bi:p.bi}));
+        players.sort((a,b)=>a.id===target.id?-1:b.id===target.id?1:0);
+        socket.emit("match-start",{seed:match.seed,players,startIn:0,mode:match.mode,teamMode:match.teamMode,spectator:true,targetId:target.id,targetName:target.name});
+        reply({ok:true,name:target.name,mode:match.mode});
+      } catch(err) { console.error("Erreur observation ami:",err); reply({ok:false,error:"Impossible de rejoindre l'observation."}); }
+    });
     socket.on("hello", (p, cb) => { setName(p); if (typeof cb === "function") cb({ id: socket.id, name: socket.data.name, account: !!acc, pop: online }); rankInfo(socket).then(r => socket.emit("ranked-info", r)).catch(err => { console.error("Erreur informations classées:", err); socket.emit("ranked-error", { message: "Informations de classement momentanément indisponibles." }); }); });
     socket.on("ranked-leaderboard", async () => {
       try { const season = seasonId(); const rows = await getLeaderboard(season); socket.emit("ranked-leaderboard", { season, rows: Array.isArray(rows) ? rows : [] }); }
@@ -679,8 +701,11 @@ module.exports = function attachOnline(io, opts = {}) {
       }
       checkEnd(m);
     });
+    socket.on("stop-watching", () => { const id=socket.data.watching, m=id&&matches.get(id); if(m)socket.leave(m.room); socket.data.watching=null; });
     socket.on("leave-match", () => leaveMatch(socket));
     socket.on("disconnect", () => {
+      if(accountKey){const set=accountSockets.get(accountKey);if(set){set.delete(socket);if(!set.size)accountSockets.delete(accountKey);}}
+      if(socket.data.watching){const m=matches.get(socket.data.watching);if(m)socket.leave(m.room);socket.data.watching=null;}
       online = Math.max(0, online - 1); io.emit("pop", { n: online });
       const i = queue.indexOf(socket); if (i >= 0) { queue.splice(i, 1); qUpdate(); }
       leaveParty(socket, true); leaveMatch(socket);
