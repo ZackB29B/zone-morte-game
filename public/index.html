@@ -2254,8 +2254,14 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     sky.style.backgroundColor=a[2];
   }
   window.__applyWastelandTimeOfDay = applyTimeOfDaySetting;
-  function applyWeatherPreference() {
-    if (!WEATHER || (SETTINGS.weather || 'auto') === 'auto') return;
+  function applyWeatherPreference(forceAuto = false) {
+    if (!WEATHER) return;
+    if ((SETTINGS.weather || 'auto') === 'auto') {
+      if (!forceAuto) return;
+      const pool=[{kind:'clear',label:'Temps clair',strength:0,rain:false,snow:false,storm:false},{kind:'wind',label:'Vent fort',strength:1,rain:false,snow:false,storm:false},{kind:'rain',label:'Pluie',strength:.65,rain:true,snow:false,storm:false},{kind:'snow',label:'Neige',strength:.8,rain:false,snow:true,storm:false},{kind:'storm',label:'Orage',strength:1.25,rain:true,snow:false,storm:true}];
+      const pick=pool[Math.floor(Math.random()*pool.length)];WEATHER={...WEATHER,...pick,x:Math.cos(Math.random()*Math.PI*2),y:Math.sin(Math.random()*Math.PI*2)};
+      return;
+    }
     const options = {
       clear:{kind:'clear',label:'Temps clair',strength:0,rain:false,snow:false,storm:false},
       wind:{kind:'wind',label:'Vent fort',strength:1,rain:false,snow:false,storm:false},
@@ -5402,7 +5408,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     try { await api('/api/social/respond', { username: (accept || decline).dataset[accept ? 'socialAccept' : 'socialDecline'], accept: !!accept }); await loadSocial(); }
     catch (err) { $('socialMsg').textContent = err.message; }
   });
-  $('settingWeather').addEventListener('change',e=>{SETTINGS.weather=e.target.value;applySettings();saveSettings();$('settingsMessage').textContent='Météo appliquée à la partie.';});
+  $('settingWeather').addEventListener('change',e=>{SETTINGS.weather=e.target.value;applyWeatherPreference(true);saveSettings();$('settingsMessage').textContent='Météo appliquée à la partie.';});
   $('settingTimeOfDay').addEventListener('change',e=>{SETTINGS.timeOfDay=e.target.value;applySettings();saveSettings();$('settingsMessage').textContent='Éclairage appliqué à la partie.';});
   $('settingQuality').addEventListener('change',e=>{SETTINGS.quality=e.target.value;saveAndRenderSettings();resize();});
   $('settingCamera').addEventListener('input',e=>{SETTINGS.cameraSensitivity=Number(e.target.value)/100;$('settingCameraVal').textContent=e.target.value+' %';saveSettings();});
