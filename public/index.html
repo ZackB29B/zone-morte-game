@@ -7278,8 +7278,46 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       B(-2.8, 1.8, -20, -2.35, 2.45, -16, col('#c1c8c4',1.15));
       B(2.35, 1.8, -20, 2.8, 2.45, -16, col('#c1c8c4',1.15));
       B(-2.2, -5.2, -31, 2.2, -4.7, -27, col('#111719',1.35));
-      // Repères lumineux discrets sur le viseur.
-      B(-.35, 5.1, -24, .35, 5.35, -23.5, col('#d8b86c',1.35));
+      // Viseurs plus lisibles : silhouettes contrastées et repères lumineux adaptés à chaque famille.
+      const sightDark = col('#101719', 1.65), sightEdge = col('#aebdc0', 1.35);
+      const sightGlass = col('#55b6d6', 1.45), sightDot = col('#ff5146', 2.8), sightGlow = col('#f5d889', 2.1);
+      if (wt === 'rifle' || wt === 'smg') {
+        // Optique compacte ouverte : cadre marqué, lentille bleutée et point central visible.
+        const sy0 = railY + 1.15, sz0 = -22;
+        B(-2.8, sy0, sz0 - 4.2, 2.8, sy0 + 4.2, sz0 + 4.2, sightDark);
+        B(-2.25, sy0 + 3.25, sz0 - 3.6, 2.25, sy0 + 3.85, sz0 + 3.6, sightEdge);
+        B(-2.25, sy0 - 3.85, sz0 - 3.6, 2.25, sy0 - 3.25, sz0 + 3.6, sightEdge);
+        B(-2.8, sy0 - 3.2, sz0 - 3.6, -2.2, sy0 + 3.2, sz0 + 3.6, sightEdge);
+        B(2.2, sy0 - 3.2, sz0 - 3.6, 2.8, sy0 + 3.2, sz0 + 3.6, sightEdge);
+        B(-1.65, sy0 - 1.7, sz0 - 3.75, 1.65, sy0 + 1.7, sz0 - 3.35, sightGlass);
+        B(-.38, sy0 - .38, sz0 - 4.05, .38, sy0 + .38, sz0 - 3.8, sightDot);
+        B(-1.25, sy0 + 4.2, sz0 - 1.4, 1.25, sy0 + 4.65, sz0 + 1.4, sightDark);
+      } else if (wt === 'pistol') {
+        // Hausse et guidon bien séparés, avec repères clairs sur le dessus de la glissière.
+        B(-2.3, 5.2, -11.5, -1.35, 7.3, -9.8, sightDark);
+        B(1.35, 5.2, -11.5, 2.3, 7.3, -9.8, sightDark);
+        B(-1.1, 6.7, -11.2, -.55, 7.15, -10.8, sightGlow);
+        B(.55, 6.7,  -11.2, 1.1, 7.15, -10.8, sightGlow);
+        B(-.5, 4.9, -30.5, .5, 6.9, -29.2, sightDark);
+        B(-.22, 6.4, -30.8, .22, 6.85, -30.4, sightGlow);
+      } else if (wt === 'shotgun') {
+        // Guidon avant lumineux, dimensionné pour rester visible au-dessus du canon.
+        B(-.65, 4.1, tip + 1.2, .65, 5.5, tip + 2.5, sightDark);
+        B(-.3, 5.15, tip + .9, .3, 5.65, tip + 1.4, sightGlow);
+        if (wid === 'shotgun_tactical') {
+          B(-2.2, 4.2, -31, -1.5, 6.2, -29, sightDark);
+          B(1.5, 4.2, -31, 2.2, 6.2, -29, sightDark);
+        }
+      } else {
+        // Lentilles renforcées sur les lunettes déjà présentes des armes de précision.
+        B(-2.8, 4.6, -45, 2.8, 7.9, -44.2, sightEdge);
+        B(-2.1, 5.1, -45.2, 2.1, 7.4, -44.8, sightGlass);
+        B(-.32, 6.05, -45.45, .32, 6.45, -45.1, sightDot);
+      }
+      // Détails latéraux et arêtes métalliques pour mieux différencier les modèles.
+      B(-2.55, .1, -27, -2.25, 2.25, -18, sightEdge);
+      B(2.25, .1, -27, 2.55, 2.25, -18, sightEdge);
+      B(-1.15, -4.8, -24, 1.15, -4.35, -20, sightDark);
       // Arêtes douces et reflets discrets pour casser l'aspect "bloc".
       B(-1.15, 3.65, -22, 1.15, 3.95, -10, col('#aeb8bb', .5));
       // Bras et mains visibles en vue subjective : une main tient la poignée,
