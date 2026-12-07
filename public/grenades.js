@@ -42,7 +42,26 @@
   let grenades = [];
   let fires = [];
   let clouds = [];
+  let blasts = [];
   let blind = 0;
+
+  // Effet d'explosion partagé : anneau lumineux, flash central, fumée et braises.
+  function spawnBlastEffect(x, y, scale = 1, kind = 'fragmentation') {
+    blasts.push({ x, y, scale, kind, age: 0, life: kind === 'rocket' ? 1.15 : .92 });
+    if (blasts.length > 12) blasts.shift();
+    if (api.grenadeGetParts) {
+      const parts = api.grenadeGetParts();
+      const count = Math.round((kind === 'rocket' ? 46 : 32) * Math.min(1.5, scale));
+      for (let i = 0; i < count && parts.length < 650; i++) {
+        const a = Math.random() * Math.PI * 2, speed = 55 + Math.random() * (kind === 'rocket' ? 260 : 205);
+        parts.push({ x, y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+          z: 2 + Math.random() * 12, vz: 25 + Math.random() * 105,
+          r: 2 + Math.random() * 4, gr: 12 + Math.random() * 18,
+          life: .45 + Math.random() * .65, maxLife: 1.1, a0: .85,
+          col: Math.random() < .55 ? '#ffb34e' : '#d9d2c2' });
+      }
+    }
+  }
   let last = performance.now();
 
   const style = document.createElement('style');
@@ -376,6 +395,8 @@
     addParticles(g, type.color, 24);
 
     if (g.type === 'incend') {
+      // Petit flash initial puis nappe de flammes animées qui persiste au sol.
+      spawnBlastEffect(g.x, g.y, .62, 'incendiary');
       fires.push({
         x: g.x,
         y: g.y,
@@ -383,6 +404,7 @@
         life: CFG.fireDuration,
         max: CFG.fireDuration,
         tick: 0,
+        pulse: Math.random() * 6.28,
         lv: g.lv,
         bi: g.bi,
         owner: g.owner
@@ -434,6 +456,7 @@
     }
 
     if (g.type === 'lethal') {
+      spawnBlastEffect(g.x, g.y, 1, 'fragmentation');
       damageNearby(g, CFG.fragRadius, CFG.fragDamage);
       api.grenadeToast('Grenade mortelle !');
     }
@@ -522,9 +545,13 @@
 
     clouds = clouds.filter(c => c.life > 0);
 
+    for (const b of blasts) b.age += dt;
+    blasts = blasts.filter(b => b.age < b.life);
+
     for (const f of fires) {
       f.life -= dt;
       f.tick -= dt;
+      f.pulse = (f.pulse || 0) + dt * 5;
 
       if (f.tick <= 0) {
         f.tick = .5;
@@ -599,22 +626,57 @@
       }
     }
 
+    // Détonations : onde de choc et flash qui s'agrandissent puis s'éteignent.
+    for (const b of blasts) {
+      const t = Math.min(1, b.age / b.life), x = b.x - camX, y = b.y - camY;
+      const radius = (b.kind === 'rocket' ? 118 : 88) * b.scale * (0.25 + t * 1.1);
+      gx.save();
+      gx.globalAlpha = (1 - t) * .72;
+      gx.strokeStyle = b.kind === 'incendiary' ? '#ff9a42' : '#ffd28a';
+      gx.lineWidth = Math.max(1.5, 9 * (1 - t));
+      gx.beginPath(); gx.arc(x, y, radius, 0, Math.PI * 2); gx.stroke();
+      const glow = gx.createRadialGradient(x, y, 1, x, y, radius * .82);
+      glow.addColorStop(0, 'rgba(255,244,204,.88)');
+      glow.addColorStop(.18, 'rgba(255,174,75,.62)');
+      glow.addColorStop(.55, 'rgba(220,78,32,.24)');
+      glow.addColorStop(1, 'rgba(65,49,42,0)');
+      gx.globalAlpha = (1 - t) * .82; gx.fillStyle = glow;
+      gx.beginPath(); gx.arc(x, y, radius * .82, 0, Math.PI * 2); gx.fill();
+      gx.restore();
+    }
+
+    // Flammes du cocktail incendiaire : plusieurs langues irrégulières, cœur jaune et lueur au sol.
     for (const f of fires) {
       const fade = Math.min(1, f.life, (f.max - f.life + .6) / .6);
       const flicker = .9 + Math.sin(now / 90 + f.x) * .1;
-
-      gx.globalAlpha = .30 * fade;
-      gx.fillStyle = '#ff6b35';
-      gx.beginPath();
-      gx.arc(f.x - camX, f.y - camY, f.r * flicker, 0, Math.PI * 2);
-      gx.fill();
-
-      gx.globalAlpha = .35 * fade;
-      gx.fillStyle = '#ffb36b';
-      gx.beginPath();
-      gx.arc(f.x - camX, f.y - camY, f.r * .55 * flicker, 0, Math.PI * 2);
-      gx.fill();
+      const x = f.x - camX, y = f.y - camY, pulse = f.pulse || 0;
+      const radius = f.r * flicker;
+      const glow = gx.createRadialGradient(x, y, radius * .06, x, y, radius * 1.18);
+      glow.addColorStop(0, 'rgba(255,224,112,.58)');
+      glow.addColorStop(.28, 'rgba(255,112,35,.38)');
+      glow.addColorStop(.72, 'rgba(190,48,20,.17)');
+      glow.addColorStop(1, 'rgba(70,28,18,0)');
+      gx.globalAlpha = fade; gx.fillStyle = glow;
+      gx.beginPath(); gx.arc(x, y, radius * 1.18, 0, Math.PI * 2); gx.fill();
+      for (let i = 0; i < 13; i++) {
+        const a = i * Math.PI * 2 / 13 + pulse * .13;
+        const rr = radius * (.18 + .52 * ((i * 7 % 11) / 11));
+        const fx = x + Math.cos(a) * rr, fy = y + Math.sin(a) * rr * .68;
+        const height = radius * (.20 + .18 * (.5 + .5 * Math.sin(pulse * 1.8 + i * 2.4)));
+        const width = Math.max(3, radius * .095);
+        const flame = gx.createLinearGradient(fx, fy + height, fx, fy - height);
+        flame.addColorStop(0, 'rgba(255,65,20,0)');
+        flame.addColorStop(.35, 'rgba(255,91,24,.82)');
+        flame.addColorStop(.72, 'rgba(255,190,54,.92)');
+        flame.addColorStop(1, 'rgba(255,239,160,0)');
+        gx.globalAlpha = fade * (.48 + .32 * Math.sin(pulse + i));
+        gx.fillStyle = flame; gx.beginPath();
+        gx.ellipse(fx, fy, width, height, a, 0, Math.PI * 2); gx.fill();
+      }
+      gx.globalAlpha = fade * .48;
+      gx.fillStyle = '#ffbd55'; gx.beginPath(); gx.arc(x, y, radius * .19, 0, Math.PI * 2); gx.fill();
     }
+    gx.globalAlpha = 1;
 
     // Voile respiratoire : la vision se trouble progressivement en entrant dans le nuage,
     // avec un maximum au cœur de la fumée. L'effet reste fixé à l'écran comme une vraie gêne visuelle.
@@ -736,6 +798,7 @@
     get grenades() { return grenades; },
     get fires() { return fires; },
     get clouds() { return clouds; },
+    spawnBlastEffect,
     throwBot,
     config: CFG
   };
