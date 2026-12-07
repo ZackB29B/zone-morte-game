@@ -567,6 +567,17 @@
   #brIntro:after{transform:rotate(18deg);animation-direction:reverse;border-color:#c49b4b33;inset:-45%}
   #brIntro .bri-grid{position:absolute;inset:0;opacity:.16;background-image:linear-gradient(#9bb9bd22 1px,transparent 1px),linear-gradient(90deg,#9bb9bd22 1px,transparent 1px);background-size:58px 58px;mask-image:radial-gradient(ellipse,#000 12%,transparent 78%);animation:briGrid 24s linear infinite}
   #brIntro .bri-vignette{position:absolute;inset:0;background:linear-gradient(90deg,#020608c9,transparent 28%,transparent 72%,#020608c9),linear-gradient(0deg,#020608a8,transparent 35%,#02060870);pointer-events:none}
+  /* Finition cinéma : brume mobile, faisceaux de projecteurs et balayage de caméra. */
+  #brIntro:before{content:"";position:absolute;z-index:1;inset:-25%;pointer-events:none;background:radial-gradient(ellipse at 18% 72%,#c6d0c31c 0,transparent 36%),radial-gradient(ellipse at 82% 58%,#b5c5d01a 0,transparent 34%);filter:blur(24px);animation:briAtmosphere 11s ease-in-out infinite alternate}
+  #brIntro:after{content:"";position:absolute;z-index:1;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 34%,#d4a5370b 48%,transparent 62%);transform:translateX(-70%);animation:briLightSweep 7s ease-in-out infinite}
+  #brIntro #briScene{filter:contrast(1.12) saturate(.88);animation:briSceneGrade 8s ease-in-out both}
+  #brIntro .bri-content{box-shadow:0 28px 110px #000d,0 0 90px color-mix(in srgb,var(--intro-accent) 18%,transparent),inset 0 0 50px #ffffff0a}
+  #brIntro .bri-title{animation:briTitleCine .9s cubic-bezier(.16,.85,.25,1) both;text-shadow:0 0 44px color-mix(in srgb,var(--intro-accent) 55%,transparent),0 7px 0 #0009}
+  @keyframes briAtmosphere{from{transform:translate3d(-3%,2%,0) scale(.96);opacity:.55}to{transform:translate3d(3%,-2%,0) scale(1.08);opacity:1}}
+  @keyframes briLightSweep{0%,20%{transform:translateX(-85%);opacity:0}42%{opacity:1}78%,100%{transform:translateX(85%);opacity:0}}
+  @keyframes briSceneGrade{0%{filter:contrast(1) saturate(.7) brightness(.72)}45%{filter:contrast(1.16) saturate(.9) brightness(1.02)}100%{filter:contrast(1.12) saturate(.88) brightness(.94)}}
+  @keyframes briTitleCine{from{opacity:0;transform:translateY(22px) scale(.94);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+
   .bri-content{position:relative;z-index:2;width:min(780px,90vw);padding:clamp(26px,4.5vw,56px);border:1px solid color-mix(in srgb,var(--intro-accent) 48%,#53616a);border-radius:3px;background:linear-gradient(135deg,#0b141bf2,#101a20e8);box-shadow:0 24px 100px #000b,0 0 70px color-mix(in srgb,var(--intro-accent) 12%,transparent),inset 0 0 45px #ffffff08;backdrop-filter:blur(14px);animation:brReveal .65s cubic-bezier(.2,.8,.2,1) both}
   .bri-content:before,.bri-content:after{content:"";position:absolute;width:48px;height:3px;background:var(--intro-accent);box-shadow:0 0 16px var(--intro-accent)}
   .bri-content:before{top:-1px;left:-1px}.bri-content:after{right:-1px;bottom:-1px}
@@ -4968,9 +4979,24 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const look=(e,a)=>{let z=e.map((v,i)=>v-a[i]),l=Math.hypot(...z);z=z.map(v=>v/l);let x=[z[2],0,-z[0]],xl=Math.hypot(...x);x=x.map(v=>v/xl);const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-x.reduce((v,q,i)=>v+q*e[i],0),-y.reduce((v,q,i)=>v+q*e[i],0),-z.reduce((v,q,i)=>v+q*e[i],0),1];};
     const color=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255,1],A=color(accent),K=[.07,.09,.1,1],M=[.25,.3,.32,1],G=[.22,.39,.25,1],Y=[.78,.57,.2,1],R=[.72,.15,.13,1],B=[.13,.37,.75,1];
     const obj=(x,y,z,sx,sy,sz,c,r=0)=>({x,y,z,sx,sy,sz,c,r});
-    const soldier=(a,x,z,c)=>{a.push(obj(x,1,z,.65,1.35,.48,G),obj(x,2,z,.42,.42,.42,M),obj(x-.22,.35,z,.18,.7,.2,K),obj(x+.22,.35,z,.18,.7,.2,K),obj(x+.5,1.3,z,.85,.13,.13,M));};
+    // Silhouettes de cinématique articulées : marche, balancement des bras et recul du torse.
+    const soldier=(a,x,z,c)=>{
+      const q=performance.now()*.006+x*.31+z*.13,step=Math.sin(q)*.24,bob=Math.abs(Math.cos(q))*.07;
+      a.push(obj(x,1.02+bob,z,.58,1.28,.42,G),obj(x,1.88+bob,z,.39,.39,.39,M),
+        obj(x-.18-step,.36,z,.17,.68,.18,K,.08+step*.45),obj(x+.18+step,.36,z,.17,.68,.18,K,-.08-step*.45),
+        obj(x-.39,1.22+bob,z,.16,.68,.17,M,-.18-Math.sin(q)*.18),
+        obj(x+.39,1.22+bob,z,.16,.68,.17,M,.18+Math.sin(q)*.18),
+        obj(x,1.39+bob,z+.24,.48,.48,.13,G),
+        obj(x+.02,2.13+bob,z,.44,.13,.44,K),
+        obj(x+.43,1.28+bob,z,.72,.11,.11,M,.02),
+        obj(x+.12,1.55+bob,z,.12,.1,.12,c));
+    };
     const flag=(a,x,z,c)=>a.push(obj(x,1.8,z,.1,3.6,.1,M),obj(x+.7,2.85,z,1.4,1,.08,c));
     const build=(t)=>{const a=[obj(0,-.5,0,80,1,80,K)];
+      // Décor cinématique commun : voie d'accès, marquages, débris et balises qui respirent.
+      a.push(obj(0,.015,8,7,.035,52,[.13,.16,.17,1]),obj(-3.1,.035,8,.12,.025,52,Y),obj(3.1,.035,8,.12,.025,52,Y));
+      for(let i=0;i<9;i++){const z=-24+i*7;a.push(obj(0,.045,z,.18,.025,2.8,[.72,.68,.53,1]));}
+      for(let i=0;i<12;i++){const side=i%2?1:-1,z=-25+((i*13)%48),x=side*(7+(i%3)*2),pulse=.5+.5*Math.sin(t*2+i);a.push(obj(x,.18,z,.7+((i%3)*.25),.28,.65,i%3?M:[.34,.3,.22,1]),obj(x,.55,z,.08,.5,.08,[.58,.48,.27,1]));if(i%3===0)a.push(obj(x,.9,z,.32,.08,.32,[.7,.48,.18,1]));}
       for(let i=0;i<8;i++)a.push(obj((i-3.5)*8,2+(i%3),-15-(i%2)*3,5,4+(i%3)*1.5,3,i%2?M:[.32,.29,.23,1]));
       if(mode==='br'){a.push(obj(0,1,-5,2,2,2,M),obj(0,3,-5,8,.12,.12,Y));for(let i=0;i<5;i++)a.push(obj(-8+i*4,5-i*.5,-7,.2,1.5,.2,Y),obj(-8+i*4,6-i*.5,-7,.8,.08,.8,M));}
       else if(mode==='squad'){
@@ -5013,7 +5039,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if(['br','squad','ranked','convoy','extraction'].includes(mode))soldier(a,-9+Math.sin(t*.6)*2,-12,G);
       return a;};
     const draw=(items,vp)=>{for(const o of items){const c=Math.cos(o.r),s=Math.sin(o.r),m=[c*o.sx,0,-s*o.sx,0,0,o.sy,0,0,s*o.sz,0,c*o.sz,0,o.x,o.y,o.z,1];gl.uniformMatrix4fv(um,false,new Float32Array(m));gl.uniformMatrix4fv(uv,false,new Float32Array(mul(vp,m)));gl.uniform4fv(uc,o.c);gl.drawArrays(gl.TRIANGLES,0,36);}};
-    const t0=performance.now();function frame(now){if(dead)return;const t=(now-t0)/1000,phase=Math.min(1,t/8),ease=phase*phase*(3-2*phase),orbit=Math.sin(t*.42),push=Math.max(0,Math.min(1,(t-2.2)/5.8));gl.enable(gl.DEPTH_TEST);gl.clearColor(.012+.01*Math.sin(t*.19),.025+.012*Math.sin(t*.16),.036+.014*Math.sin(t*.14),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const eye=[Math.sin(t*.31)*7.5+Math.sin(t*.8)*.7,5.4+Math.sin(t*.55)*1.2-2.2*push,19-10*ease+Math.sin(t*.24)*1.8],target=[Math.sin(t*.22)*2.2+orbit*1.2,1.2+Math.sin(t*.33)*.3,-4-push*4],view=look(eye,target),proj=persp(.96-.09*push+.025*Math.sin(t*.2),cv.width/cv.height,.1,140);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
+    const t0=performance.now();function frame(now){if(dead)return;const t=(now-t0)/1000,phase=Math.min(1,t/8),ease=phase*phase*(3-2*phase),orbit=Math.sin(t*.42),push=Math.max(0,Math.min(1,(t-1.6)/6.2)),reveal=Math.max(0,Math.min(1,(t-4.2)/3.8));gl.enable(gl.DEPTH_TEST);gl.clearColor(.009+.012*Math.sin(t*.19),.019+.018*Math.sin(t*.16),.027+.02*Math.sin(t*.14),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const eye=[Math.sin(t*.27)*9+Math.sin(t*.73)*.55,4.2+Math.sin(t*.48)*1.35-1.35*push,23-13*ease+Math.sin(t*.21)*2.1],target=[Math.sin(t*.2)*2.8+orbit*1.4,.95+Math.sin(t*.31)*.35,-5-push*5],view=look(eye,target),proj=persp(.99-.13*push+.018*Math.sin(t*.2),cv.width/cv.height,.1,150);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
     return()=>{dead=true;cancelAnimationFrame(raf);removeEventListener('resize',fit);};
   }
   let modeLoadTimer = null, modeLoadDone = null;
