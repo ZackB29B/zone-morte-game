@@ -182,9 +182,6 @@
   }
   body.touch #tstance.active,body.touch #tprone.active { border-color:var(--brass); color:var(--brass); background:#263036ee; }
   body.touch #tdrop { border-color: #8b6262; }
-  #tvehicle { border-color:#c49b43; color:#f0d18a; }
-  body.touch #tvehicle { display:none; }
-  body.touch #tvehicle.near, body.touch #tvehicle.driving { display:inline-block; }
   
   body.touch .touchhint { display: block; }
   body.touch #stage { touch-action: none; }
@@ -1204,7 +1201,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   <div class="hud" id="ncount" hidden></div>
   <button id="tc" type="button" hidden>Ouvrir</button>
   <button id="tk" type="button" hidden>Poignarder</button>
-  <div id="tbtns"><button class="tb" id="tr" type="button">Recharger</button><button class="tb" id="tw" type="button">Arme</button><button class="tb" id="tdrop" type="button">Jeter arme</button><button class="tb" id="tstance" type="button">Accroupi</button><button class="tb" id="tprone" type="button">Ramper</button><button class="tb" id="tvehicle" type="button">RENTRER</button></div>
+  <div id="tbtns"><button class="tb" id="tr" type="button">Recharger</button><button class="tb" id="tw" type="button">Arme</button><button class="tb" id="tdrop" type="button">Jeter arme</button><button class="tb" id="tstance" type="button">Accroupi</button><button class="tb" id="tprone" type="button">Ramper</button></div>
 
   <div class="screen" id="menu">
     <div class="card">
@@ -2787,18 +2784,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     return out;
   }
-  function genVehicles(rg) {
-    const out = [], env = MAPT.th && MAPT.th.env;
-    const colors = env === 'snow' ? ['#65747b','#aeb9bd'] : env === 'desert' || env === 'ash' ? ['#8b6545','#514b42'] : env === 'jungle' || env === 'radioactive' ? ['#40533a','#6b7545'] : ['#48534d','#6b7779'];
-    for (let i = 0, tries = 0; i < 5 && tries < 150; tries++) {
-      const a = rg() * Math.PI * 2, d = 260 + rg() * Math.max(100, R0 - 380), x = MAP / 2 + Math.cos(a) * d, y = MAP / 2 + Math.sin(a) * d;
-      if (x < 100 || y < 100 || x > MAP - 100 || y > MAP - 100) continue;
-      if (blds.some(b => x > b.x - 105 && x < b.x + b.w + 105 && y > b.y - 105 && y < b.y + b.h + 105)) continue;
-      if (inObs(x, y, 76, 0) || out.some(v => Math.hypot(v.x-x,v.y-y)<230)) continue;
-      out.push({ id:'veh-'+i, x, y, a:rg()*6.283, speed:0, kind:rg()<.32?'truck':rg()<.58?'buggy':'jeep', color:colors[Math.floor(rg()*colors.length)], driver:false }); i++;
-    }
-    return out;
-  }
+  // Les véhicules pilotables et les véhicules décoratifs de carte sont désactivés.
+  function genVehicles(rg) { return []; }
   function initGround() {
     const rg = mulberry(Math.floor(Math.random() * 1e9) + 1);
     // Chaque partie reçoit un biome aléatoire ; la graine du salon synchronise le tirage en ligne.
@@ -3694,20 +3681,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 
   // ---- entrées
   const KEYS = {}, MV = { up: false, down: false, left: false, right: false }, M = { x: 0, y: 0, down: false };
-  function nearestVehicle(maxDist) { const p=P(); let best=null,bd=maxDist||155; for(const v of (MAPT.vehicles||[])){const d=Math.hypot(v.x-p.x,v.y-p.y);if(d<bd&&(!v.driver||activeVehicle===v)){best=v;bd=d;}} return best; }
-  function toggleVehicle() {
-    const p=P(); if(!p||!p.alive||p.downed||G.over||G.state!=='play') return false;
-    if(activeVehicle){
-      const v=activeVehicle,side=v.a+Math.PI/2,exits=[{x:v.x+Math.cos(side)*112,y:v.y+Math.sin(side)*112},{x:v.x-Math.cos(side)*112,y:v.y-Math.sin(side)*112},{x:v.x-Math.cos(v.a)*125,y:v.y-Math.sin(v.a)*125}];
-      const spot=exits.find(q=>q.x>p.r&&q.y>p.r&&q.x<MAP-p.r&&q.y<MAP-p.r&&!inObs(q.x,q.y,p.r+4,p.lv)&&!blds.some(b=>q.x>b.x-p.r&&q.x<b.x+b.w+p.r&&q.y>b.y-p.r&&q.y<b.y+b.h+p.r));
-      if(!spot){toast('Impossible de sortir ici');return true;}
-      v.driver=false;v.speed=0;p.x=spot.x;p.y=spot.y;p.a=v.a;activeVehicle=null;toast('Véhicule quitté');
-    }else{
-      const v=nearestVehicle(155);if(!v)return false;v.driver=true;v.speed=0;activeVehicle=v;p.x=v.x;p.y=v.y;p.a=v.a;p.stance='stand';toast('Véhicule pris en main');
-    }
-    const b=$('tvehicle');if(b){b.textContent=activeVehicle?'SORTIR':'RENTRER';b.classList.toggle('driving',!!activeVehicle);}
-    return true;
-  }
+  function nearestVehicle(maxDist) { return null; }
+  function toggleVehicle() { return false; }
   let tabHoldTimer = 0, tabHoldFired = false;
   const clearKeys = () => { for (const k in KEYS) KEYS[k] = false; MV.up = MV.down = MV.left = MV.right = false; clearTimeout(tabHoldTimer); tabHoldFired = false; };
   // quand on écrit dans un champ (pseudo, mot de passe, code de salon), Z Q S D servent à taper
@@ -3827,7 +3802,6 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   $('tr').addEventListener('click', () => { if (G.state === 'play' && !G.over) reload(P()); });
   $('tw').addEventListener('click', () => { if (G.state === 'play' && !G.over) cycleW(1); });
   $('tdrop').addEventListener('click', () => { if (G.state === 'play' && !G.over) dropWeapon(P()); });
-  $('tvehicle').addEventListener('click', () => { if (G.state === 'play' && !G.over) toggleVehicle(); });
   $('tk').addEventListener('click', knife);
   $('tc').addEventListener('click', openNear);
   
@@ -3980,8 +3954,6 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   function update(dt) {
     const p = ents[0];
     updateRevive(dt);
-    const vehicleBtn=$('tvehicle');
-    if(vehicleBtn){const nearby=!!activeVehicle||!!nearestVehicle(165);vehicleBtn.classList.toggle('near',nearby);vehicleBtn.classList.toggle('driving',!!activeVehicle);vehicleBtn.textContent=activeVehicle?'SORTIR':'RENTRER';}
     G.time += dt; WEATHER.time = (WEATHER.time || 0) + dt; advanceWeatherCycle(dt);
     // Saut au sol : impulsion verticale courte avec gravité et retour au niveau du terrain.
     if (p && (p.jumpZ || 0) > 0) {
