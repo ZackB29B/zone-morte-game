@@ -1490,11 +1490,13 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     shotgun_slug:{ n: 'Fusil à pompe slug', type: 'shotgun', dmg: 62, rate: .95, mag: 5, spd: 1100, spread: .018, pel: 1, rng: 520, rel: 2.1, col: '#ff9f6b' },
     shotgun_tactical:{ n: 'Pompe tactique', type: 'shotgun', dmg: 8, rate: .62, mag: 8, spd: 800, spread: .19, pel: 9, rng: 340, rel: 2.0, col: '#ff9f6b' },
     dmr_scout:{ n: 'Fusil de précision Scout', type: 'sniper', dmg: 68, rate: .72, mag: 10, spd: 1350, spread: .009, pel: 1, rng: 1080, rel: 1.9, col: '#9bc8ff' },
-    sniper_dragunov:{ n: 'Sniper Dragunov', type: 'sniper', dmg: 82, rate: .82, mag: 10, spd: 1450, spread: .008, pel: 1, rng: 1180, rel: 2.2, col: '#9bc8ff' }
+    sniper_dragunov:{ n: 'Sniper Dragunov', type: 'sniper', dmg: 82, rate: .82, mag: 10, spd: 1450, spread: .008, pel: 1, rng: 1180, rel: 2.2, col: '#9bc8ff' },
+    special_rpg:{ n: 'RPG · Lance-roquettes', type: 'special', dmg: 92, rate: 1.65, mag: 1, spd: 760, spread: .012, pel: 1, rng: 1050, rel: 2.8, col: '#ff925c', explosiveRadius: 118 },
+    special_batteuse:{ n: 'Batteuse lourde', type: 'special', dmg: 10, rate: .078, mag: 90, spd: 960, spread: .095, pel: 1, rng: 820, rel: 2.7, col: '#ffd36b' }
   };
   const WEAPON_IDS = Object.keys(WP);
-  const WEAPON_TYPES = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper'];
-  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900 };
+  const WEAPON_TYPES = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'special'];
+  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, special_rpg: 1450, special_batteuse: 1250 };
   const ownedWeaponIds = p => Object.keys(p.ws || {}).filter(k => WP[k] && p.ws[k]);
   const firstOwnedOfType = (p, type) => ownedWeaponIds(p).find(k => WP[k].type === type);
   const NAMES = ['Valk','Dren','Orsk','Maren','Thane','Kael','Brix','Ysolde','Garr','Neth','Ruk','Sable','Voss','Iven','Torv','Hale','Zorn','Lyra','Cade','Mord','Pike','Rhen','Skol','Tarn'];
@@ -3101,7 +3103,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const bulletVelocity = w.spd * 1.7;
       const hs = bulletVelocity * Math.cos(pelletPitch);
       bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(mx0, my0) : 0) + (e === P() && dropPhase ? dropPhase.altitude : 0), vz: Math.sin(pelletPitch) * bulletVelocity, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
-        dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, own: e, lv: e.lv || 0, stairBi: Number.isInteger(e._stairShotBi) ? e._stairShotBi : -1, life: w.rng / Math.max(1, hs), col: w.col });
+        dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, explosiveRadius: w.explosiveRadius || 0, own: e, lv: e.lv || 0, stairBi: Number.isInteger(e._stairShotBi) ? e._stairShotBi : -1, life: w.rng / Math.max(1, hs), col: w.col });
     }
     if (ONLINE && e === ents[0]) netEmit('shot', { x: mx0, y: my0, a: e.a, pitch: aimPitch, w: e.cur });
     if (s.mag <= 0) reload(e);
@@ -3895,6 +3897,25 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
   }
 
+  function explodeRocketAt(b, x, y) {
+    const radius = Math.max(0, b.explosiveRadius || 0);
+    if (!radius) return;
+    if (window.ZoneMorteGrenades && window.ZoneMorteGrenades.spawnBlastEffect) window.ZoneMorteGrenades.spawnBlastEffect(x, y, 1.2, 'rocket');
+    else impactFx(x, y, b.z, b.vx, b.vy, false, b.lv);
+    for (const target of ents) {
+      if (!target.alive || target === b.own || (target.lv || 0) !== (b.lv || 0)) continue;
+      const distance = Math.hypot(target.x - x, target.y - y);
+      if (distance > radius) continue;
+      const steps = Math.ceil(distance / 12); let blocked = false;
+      for (let i = 1; i < steps; i++) if (inObs(x + (target.x-x)*i/steps, y + (target.y-y)*i/steps, 0, b.lv)) { blocked = true; break; }
+      if (!blocked) hurt(target, b.dmg * Math.max(.18, 1 - distance / (radius * 1.25)), b.own, b.weapon);
+    }
+    for (let i = 0; i < 16 && parts.length < 650; i++) {
+      const a = Math.random() * Math.PI * 2, speed = rnd(25, 115);
+      parts.push({x,y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,z:b.z||0,vz:rnd(12,65),r:rnd(2,5),gr:rnd(10,18),life:rnd(.25,.65),maxLife:.65,a0:.7,col:i%2?'#ff9b45':'#d9d2c2'});
+    }
+  }
+
   function updateProjectiles(dt) {
         if (!shells) shells = [];
         for (let i = shells.length - 1; i >= 0; i--) {
@@ -3925,7 +3946,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
             const ho = hitObs(b.x, b.y, b.lv, b.z, b.vx, b.vy);
             const vehicleHit = !ho && (b.lv||0)===0 && Number.isFinite(b.z) && b.z<=44 && (MAPT.vehicles||[]).find(v=>pointInOrientedBox(b.x,b.y,v.x,v.y,v.a||0,(v.kind==='truck'?114:v.kind==='buggy'?72:90)/2,(v.kind==='truck'?45:v.kind==='buggy'?38:42)/2,0));
             if (ho || vehicleHit || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) {
-              if (ho) impactFx(b.x, b.y, b.z, b.vx, b.vy, !!ho.door, b.lv);
+              if (b.explosiveRadius) explodeRocketAt(b,b.x,b.y);
+              else if (ho) impactFx(b.x, b.y, b.z, b.vx, b.vy, !!ho.door, b.lv);
               else if(vehicleHit) impactFx(b.x,b.y,b.z,b.vx,b.vy,false,b.lv);
               if (ho && ho.door && !ho.open && !b.vis) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakDoor(ho, b.own); }
               dead = true; break;
@@ -3940,7 +3962,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
               if (bulletZ >= targetZ + 3 && bulletZ <= targetZ + 58 && bodyHit) {
                 if (!b.vis) {
                   lastElimShot = { owner: b.own, sx: Number.isFinite(b.sx) ? b.sx : b.x - b.vx * .15, sy: Number.isFinite(b.sy) ? b.sy : b.y - b.vy * .15, ex: b.x, ey: b.y };
-                  hurt(e, b.dmg, b.own, b.weapon);
+                  if (b.explosiveRadius) explodeRocketAt(b,b.x,b.y);
+                  else hurt(e, b.dmg, b.own, b.weapon);
                   if (e.alive) lastElimShot = null;
                 }
                 dead = true;
@@ -5193,17 +5216,19 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     pistol: 'M8 9h37v8H31l-4 12H17l3-12H8z',
     rifle: 'M2 12h18l5-5h24v5h17v-4h9v10H57v4H34l-4 8h-9l3-8H2z',
     shotgun: 'M2 10h57v5H34l-3 7h-9l3-7H2zM58 8h19v10H58z',
-    sniper: 'M1 12h72v4H43l-5 7h-9l4-7H1zM28 6h23v5H28z'
+    sniper: 'M1 12h72v4H43l-5 7h-9l4-7H1zM28 6h23v5H28z',
+    special: 'M1 13h72v8H1zM14 8h36v5H14zM28 21h10v9H28z'
   };
   const GUN_DETAIL = {
     pistol:'M12 11h22M20 18h8M39 10v5M14 18l-2 8',
     rifle:'M9 14h10M27 9h14M47 14h9M24 19v7M63 9v8',
     shotgun:'M7 12h43M20 16v5M56 10v7',
-    sniper:'M5 14h61M31 8h16M35 18v5M52 10v4'
+    sniper:'M5 14h61M31 8h16M35 18v5M52 10v4',
+    special:'M8 11h18M32 11h8M45 11h19M25 21v5M56 18v6'
   };
   function weaponSvg(k) {
     const t = WP[k].type;
-    const accent = t === 'sniper' ? '#9bc8ff' : t === 'shotgun' ? '#ff9f6b' : (t === 'rifle' || t === 'smg') ? '#ffd36b' : '#f0dc9a';
+    const accent = t === 'special' ? '#ff925c' : t === 'sniper' ? '#9bc8ff' : t === 'shotgun' ? '#ff9f6b' : (t === 'rifle' || t === 'smg') ? '#ffd36b' : '#f0dc9a';
     return '<svg viewBox="0 0 80 34" aria-hidden="true"><path class="gunbody" d="' + GUN[t === 'smg' ? 'rifle' : t] + '"/><path class="gundetail" d="' + GUN_DETAIL[t === 'smg' ? 'rifle' : t] + '"/><path class="gunaccent" d="M4 5h' + (t === 'sniper' ? '22' : '12') + 'M' + (t === 'sniper' ? '28' : '42') + ' 25h8"/></svg>';
   }
 
@@ -5213,7 +5238,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     pistol:'Pistolet M9', pistol_mk2:'Pistolet MK2', pistol_heavy:'Pistolet lourd', pistol_silenced:'Pistolet silencieux',
     rifle:'Fusil d’assaut AK', rifle_burst:'Fusil rafale', rifle_scar:'Fusil SCAR', rifle_aug:'Fusil AUG', rifle_lmg:'Mitrailleuse M249',
     smg_vector:'Mitraillette Vector', smg_mp5:'Mitraillette MP5', shotgun:'Pompe M870', shotgun_auto:'Pompe automatique', shotgun_slug:'Pompe slug', shotgun_tactical:'Pompe tactique',
-    sniper:'Sniper M24', sniper_heavy:'Sniper lourd', dmr_scout:'Fusil Scout', sniper_dragunov:'Sniper Dragunov'
+    sniper:'Sniper M24', sniper_heavy:'Sniper lourd', dmr_scout:'Fusil Scout', sniper_dragunov:'Sniper Dragunov',
+    special_rpg:'RPG · Lance-roquettes', special_batteuse:'Batteuse lourde'
   };
   $('adminWeapon').innerHTML = Object.entries(ADMIN_WEAPON_NAMES).map(([id,name]) => '<option value="'+id+'">'+name+'</option>').join('');
   async function checkAdminAccess() {
@@ -5314,7 +5340,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     renderChancePass(); renderBattlePass(); applyPassTab();
     const shopGroups = [
       ['pistol', 'Pistolets'], ['rifle', 'Fusils d’assaut'], ['smg', 'Mitraillettes'],
-      ['shotgun', 'Fusils à pompe'], ['sniper', 'Snipers']
+      ['shotgun', 'Fusils à pompe'], ['sniper', 'Snipers'], ['special', 'Armes spéciales']
     ];
     $('shop').innerHTML = shopGroups.map(([type, title]) => {
       const cards = WEAPON_IDS.filter(k => k !== 'pistol' && WP[k].type === type).map(k => {
@@ -5846,7 +5872,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const pelletPitch = basePitch + (Math.random() - .5) * 2 * verticalSpread;
       const bulletVelocity = w.spd * 1.3;
       const hs = bulletVelocity * Math.cos(pelletPitch);
-      bullets.push({ x: m.x, y: m.y, sx: m.x, sy: m.y, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(m.x, m.y) : 0), vz: Math.sin(pelletPitch) * bulletVelocity, gravity: 90, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs, dmg: 0, own: e, lv: e.lv || 0, life: w.rng / Math.max(1, hs), col: w.col, vis: true });
+      bullets.push({ x: m.x, y: m.y, sx: m.x, sy: m.y, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(m.x, m.y) : 0), vz: Math.sin(pelletPitch) * bulletVelocity, gravity: 90, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs, dmg: 0, weapon: m.w, explosiveRadius: (WP[m.w] && WP[m.w].explosiveRadius) || 0, own: e, lv: e.lv || 0, life: w.rng / Math.max(1, hs), col: w.col, vis: true });
     }
   }
   function onDoor(m) {
