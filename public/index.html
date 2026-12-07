@@ -6500,14 +6500,6 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         rbox(cx - 14, lift + 13, cy, 2, 26, 26, 0, col(tint[1],1.35));
         rbox(cx + 14, lift + 13, cy, 2, 26, 26, 0, col(tint[1],1.35));
         rbox(cx, lift + 13, cy - 12, 4, 26, 2, 0, col('#20282b'));
-        // Renforts d'angles, charnières et panneau d'accès façon caisse militaire.
-        for(const sx of [-1,1]) for(const sz of [-1,1]){
-          rbox(cx+sx*12.7,lift+13,cy+sz*10.8,2.8,27,2.8,0,col('#252b2d',1.25));
-          rbox(cx+sx*12.8,lift+26,cy+sz*10.8,3.2,3,3.2,0,col('#9da49c',1.25));
-        }
-        rbox(cx,lift+18,cy+13.2,12,8,1.2,0,col('#20282b',1.2));
-        rbox(cx,lift+20,cy+13.9,7,3,1.1,0,col('#6f8b78',1.4));
-        for(let bolt=-1;bolt<=1;bolt++) rbox(cx+bolt*5,lift+9,cy+13.4,.65,1.1,.65,0,col('#c2bda9',1.2));
         if (lid > 0) rbox(cx, lift + 27 + Math.sin(lid * 1.35) * 10, cy - Math.cos(lid * 1.35) * 13, 29, 3, 25, lid * 1.35, col(tint[1],1.5));
         continue;
       }
@@ -6528,54 +6520,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if (z) { for (const sd of [-1, 1]) rbox(e.x + Math.cos(ya) * 9 + ax * sd * 8, 26, e.y + Math.sin(ya) * 9 + az * sd * 8, 8, 31, 2.4, ya, col(skin)); }
       else { for (const sd of [-1, 1]) rbox(e.x + Math.cos(ya) * 6 + ax * sd * 8, 28, e.y + Math.sin(ya) * 6 + az * sd * 8, 6, 38, 2.4, ya, col(suit)); rbox(e.x + Math.cos(ya) * 11, 31, e.y + Math.sin(ya) * 11, 9, 35, 1.8, ya, col('#15181a')); }
       rbox(e.x + Math.cos(ya) * (z ? 3 : 0), 44, e.y + Math.sin(ya) * (z ? 3 : 0), 5, 54, 5, ya, col(skin));
-      if (!z) {
-        // Équipement tactique renforcé : casque, visière, gilet porte-plaques et poches.
-        const forward = Math.cos(ya), forwardZ = Math.sin(ya), sideX = -forwardZ, sideZ = forward;
-        const gear = e.bot ? '#665044' : e.rem ? '#59456d' : '#46594b';
-        const web = '#252d2a', metal = '#8b8b76';
-        const at = (along, side) => ({x:e.x + forward*along + sideX*side, z:e.y + forwardZ*along + sideZ*side});
-        rbox(e.x, 48, e.y, 7.2, 10, 7.2, ya, col('#303638'));
-        rbox(e.x, 56, e.y, 8.2, 7, 8.4, ya, col(gear,1.08));
-        rbox(e.x, 59, e.y, 8.5, 2.4, 8.7, ya, col('#252b2b'));
-        const visor=at(4.5,0);
-        rbox(visor.x,54,visor.z,5.8,2.1,1.2,ya,col('#182326',1.25));
-        rbox(visor.x+sideX*1.6,54.2,visor.z+sideZ*1.6,1.1,1.1,.7,ya,col('#9ab0b1',.9));
-        // Plaque frontale, sangles et poches du gilet.
-        const chest=at(5.2,0);
-        rbox(chest.x,34,chest.z,10.5,15,3.2,ya,col(gear,1.2));
-        rbox(chest.x+sideX*3.2,34,chest.z+sideZ*3.2,3.2,11,2.2,ya,col(web));
-        rbox(chest.x-sideX*3.2,34,chest.z-sideZ*3.2,3.2,11,2.2,ya,col(web));
-        for(const side of [-1,0,1]){
-          const pouch=at(8,side*3.15);
-          rbox(pouch.x,27,pouch.z,2.8,5.5,2.6,ya,col('#353d38',1.1));
-          rbox(pouch.x,29.8,pouch.z,2.2,1,2.2,ya,col(metal,1.05));
-        }
-        const belt=at(1,0); rbox(belt.x,21,belt.z,9.5,2.5,8,ya,col('#242a29'));
-        rbox(belt.x+forward*1.5,22,belt.z+forwardZ*1.5,2.4,2.4,1.2,ya,col('#a28a56',1.15));
-        // Épaulières, gants, genouillères et bottes séparés pour mieux lire la silhouette.
-        for(const side of [-1,1]){
-          const shoulder=at(1,side*8.5);
-          rbox(shoulder.x,39,shoulder.z,4.4,6,4.4,ya,col(gear,1.2));
-          const forearm=at(5,side*9);
-          rbox(forearm.x,25,forearm.z,3.4,9,3.5,ya,col('#303a35'));
-          const glove=at(8,side*9);
-          rbox(glove.x,19,glove.z,3.5,4.2,3.8,ya,col('#202725'));
-          const knee=at(-4,side*4.2);
-          rbox(knee.x,8,knee.z,4.8,5.4,2.2,ya,col('#303735',1.2));
-          const boot=at(-9,side*4.4);
-          rbox(boot.x,2.8,boot.z,5.2,5.5,7.2,ya,col('#292f2c',1.15));
-          // petites attaches latérales du gilet
-          const strap=at(1,side*6.2);
-          rbox(strap.x,34,strap.z,1.1,13,1.1,ya,col('#a18a5c',1.05));
-        }
-        // Sac à dos compact et radio d'épaule.
-        const pack=at(-5,0);
-        rbox(pack.x,34,pack.z,8.5,17,5.5,ya,col('#303b34',1.15));
-        rbox(pack.x,29,pack.z,9,2,5.8,ya,col('#59624e',1.1));
-        const radio=at(2,-7.2);
-        rbox(radio.x,43,radio.z,2.1,8,2.1,ya,col('#20282a'));
-        rbox(radio.x,47,radio.z,1.1,1.4,1.1,ya,col('#a5a58b',1.2));
-      }
+      if (!z) rbox(e.x, 51, e.y, 6, 56, 6, ya, col('#2d3330'));
       if(e.airDrop && e.airDrop.stage==='parachute'){
         const canopyY=132,ca=e.airDrop.heading,fx=Math.cos(ca),fz=Math.sin(ca),rx=-fz,rz=fx;
         for(let panel=0;panel<7;panel++){
@@ -6759,20 +6704,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       }
       if (d.hx !== undefined && st !== 'land') {
         const hc = Math.cos(Math.atan2(d.hvy, d.hvx)), hs = Math.sin(Math.atan2(d.hvy, d.hvx)), ha = Math.atan2(d.hvy, d.hvx), H0 = d.maxAltitude || 5000, hxx = d.hx, hzz = d.hy, hrx = -hs, hrz = hc;
-        const body = col('#3d4a44'), glass = col('#243038', 1.3), skid = col('#1d2224'), trim = col('#879087',1.1);
-        // Fuselage facetté, cockpit vitré, portes latérales et poutre de queue.
+        const body = col('#3d4a44'), glass = col('#243038', 1.3), skid = col('#1d2224');
         rbox(hxx, H0, hzz, 34, H0 + 26, 13, ha, body);
         rbox(hxx + hc * 18, H0 + 8, hzz + hs * 18, 14, H0 + 24, 12, ha, glass);
-        rbox(hxx + hc * 22, H0 + 13, hzz + hs * 22, 7, H0 + 19, 1.2, ha, trim);
-        for(const side of [-1,1]){
-          rbox(hxx+hrx*side*15,H0+5,hzz+hrz*side*15,12,H0+16,2.2,ha,col('#29363a',1.1));
-          rbox(hxx+hrx*side*15+hc*4,H0+13,hzz+hrz*side*15+hs*4,2,H0+15,2.6,ha,trim);
-          rbox(hxx+hrx*side*19,H0+1,hzz+hrz*side*19,3,H0+5,3,ha,skid);
-        }
         rbox(hxx - hc * 62, H0 + 14, hzz - hs * 62, 38, H0 + 20, 3, ha, body);
         rbox(hxx - hc * 96, H0 + 14, hzz - hs * 96, 5, H0 + 40, 2, ha, body);
-        rbox(hxx - hc * 103, H0 + 27, hzz - hs * 103, 23, H0 + 28, 2, ha, skid);
-        rbox(hxx - hc * 103, H0 + 27, hzz - hs * 103, 2, H0 + 39, 2, ha, skid);
         rbox(hxx + hrx * 13.5, H0 + 6, hzz + hrz * 13.5, 18, H0 + 22, 1, ha, dark);
         for (const sd of [-1, 1]) { rbox(hxx + hrx * sd * 12, H0 - 4, hzz + hrz * sd * 12, 34, H0 - 1.5, 1.6, ha, skid); rbox(hxx + hrx * sd * 11 + hc * 14, H0 - 4, hzz + hrz * sd * 11 + hs * 14, 1.2, H0, 1.2, ha, skid); rbox(hxx + hrx * sd * 11 - hc * 14, H0 - 4, hzz + hrz * sd * 11 - hs * 14, 1.2, H0, 1.2, ha, skid); }
         rbox(hxx, H0 + 26, hzz, 2.5, H0 + 34, 2.5, 0, skid);
@@ -6876,21 +6812,6 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       else tube(0, 1.55, tip, -34, 1.45, 1.3, col('#aeb8bb', .68));
       // Arêtes douces et reflets discrets pour casser l'aspect "bloc".
       B(-1.15, 3.65, -22, 1.15, 3.95, -10, col('#aeb8bb', .34));
-      // Finitions supplémentaires des armes : rail supérieur, optique, commandes et embout.
-      if (wt === 'rifle' || wt === 'smg' || wt === 'sniper' || wt === 'dmr') {
-        B(-2.8,4.1,-34,2.8,4.8,-13,col('#171b1d',1.1));
-        B(-2.3,4.8,-28,2.3,5.4,-18,col('#707a78',.9));
-        B(-.8,5.4,-27,.8,6.1,-19,col('#202629',1.2));
-        B(-2.5,2.8,tip-3,2.5,3.5,tip-1,col('#171c1e',1.15));
-        B(-1.8,1.8,tip-1,1.8,2.4,tip+1,col('#8c9691',.8));
-      }
-      if (wt === 'rifle' || wt === 'sniper' || wt === 'dmr') {
-        B(-2.6,4.2,-25,2.6,7.2,-20,col('#252c2e',1.2));
-        B(-1.9,7.1,-24,1.9,7.7,-21,col('#77817d',1.1));
-        B(-1.4,5.2,-24,1.4,6.8,-23,col('#26383c',1.4));
-        B(-.8,5.5,-23.5,.8,6.5,-23,col('#9ab2b7',1.15));
-      }
-      B(-3.1,-5.2,-16,3.1,-4.4,-9,col('#68716c',.75));
       // Bras et mains visibles en vue subjective : une main tient la poignée,
       // l'autre soutient l'avant de l'arme. Mouvement léger synchronisé à la marche.
       if (!scoped && !(reloadPhase > .04)) {
