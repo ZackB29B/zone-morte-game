@@ -2628,7 +2628,9 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     { n: 'Base militaire', base: '#20251d', a: '#303a29', b: '#141a13', speck: '#78805c', tuft: '#8b9564', env: 'military', decor: ['crate', 'barrel', 'plate', 'rock'], site: 'militaire' },
     { n: 'Forêt radioactive', base: '#18221b', a: '#263b29', b: '#101710', speck: '#6f9b4e', tuft: '#83b45c', env: 'radioactive', decor: ['tree', 'tree', 'spore', 'toxic'], site: 'radioactive' },
     { n: 'Complexe industriel', base: '#202326', a: '#343b40', b: '#111619', speck: '#78848a', tuft: '#78848a', env: 'refinery', decor: ['plate', 'barrel', 'crate', 'stain'], site: 'industrie' },
-    { n: 'Bunker souterrain', base: '#191d22', a: '#2a3038', b: '#101317', speck: '#65717a', tuft: '#65717a', env: 'bunker', decor: ['plate', 'crate', 'rock', 'toxic'], site: 'bunker' }
+    { n: 'Bunker souterrain', base: '#191d22', a: '#2a3038', b: '#101317', speck: '#65717a', tuft: '#65717a', env: 'bunker', decor: ['plate', 'crate', 'rock', 'toxic'], site: 'bunker' },
+    { n: 'Plaines agricoles', base: '#20251b', a: '#34432a', b: '#151b13', speck: '#8b8750', tuft: '#a0a65b', env: 'fields', decor: ['tuft', 'tuft', 'rock', 'crate'] },
+    { n: 'Usine désaffectée', base: '#202326', a: '#343b40', b: '#111619', speck: '#78848a', tuft: '#78848a', env: 'factory', decor: ['plate', 'barrel', 'crate', 'rock'], site: 'factory' }
   ];
   // Relief procédural déterministe : chaque biome possède une topographie propre.
   function rawTerrainHeight(x, y) {
@@ -2699,7 +2701,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     return ctx.createPattern(c, 'repeat');
   }
   function genDecor(th, rg) {
-    const out = [], n = 2080;
+    const out = [], n = 980;
     for (let i = 0, tries = 0; i < n && tries < n * 4; tries++) {
       const x = rg() * MAP, y = rg() * MAP;
       if (blds.some(b => x > b.x - 20 && x < b.x + b.w + 20 && y > b.y - 20 && y < b.y + b.h + 20) || inObs(x, y, 10, 0)) continue;
@@ -2708,16 +2710,17 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     return out;
   }
   function genThemeFeatures(th, rg) {
-    const out = [], count = ['city','refinery','military'].includes(th.env) ? 58 : 78;
+    const out = [], count = th.env === 'fields' ? 30 : ['city','refinery','military','factory'].includes(th.env) ? 42 : 48;
     for (let i = 0, tries = 0; i < count && tries < count * 10; tries++) {
       const x = 180 + rg() * (MAP - 360), y = 180 + rg() * (MAP - 360);
       if (Math.hypot(x - MAP / 2, y - MAP / 2) > R0 - 120) continue;
       if (blds.some(b => x > b.x - 100 && x < b.x + b.w + 100 && y > b.y - 100 && y < b.y + b.h + 100)) continue;
       if (inObs(x, y, 65, 0)) continue;
-      out.push({ x, y, a: rg() * 6.283, s: ['city','refinery'].includes(th.env) ? 1.15 + rg() * 1.25 : .75 + rg() * 1.15, t: th.env }); i++;
+      const size = th.env === 'fields' ? 24 + rg() * 22 : th.env === 'factory' ? 1.25 + rg() * .85 : ['city','refinery'].includes(th.env) ? 1.15 + rg() * 1.25 : .75 + rg() * 1.15;
+      out.push({ x, y, a: rg() * 6.283, s: size, t: th.env }); i++;
     }
     // Buissons denses servant de cachettes naturelles sur toutes les cartes.
-    for (let i = 0, tries = 0; i < 22 && tries < 260; tries++) {
+    for (let i = 0, tries = 0; i < 14 && tries < 190; tries++) {
       const x = 180 + rg() * (MAP - 360), y = 180 + rg() * (MAP - 360);
       if (Math.hypot(x - MAP / 2, y - MAP / 2) > R0 - 140) continue;
       if (blds.some(b => x > b.x - 90 && x < b.x + b.w + 90 && y > b.y - 90 && y < b.y + b.h + 90)) continue;
@@ -2729,7 +2732,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   function genVehicles(rg) {
     const out = [], env = MAPT.th && MAPT.th.env;
     const colors = env === 'snow' ? ['#65747b','#aeb9bd'] : env === 'desert' || env === 'ash' ? ['#8b6545','#514b42'] : env === 'jungle' || env === 'radioactive' ? ['#40533a','#6b7545'] : ['#48534d','#6b7779'];
-    for (let i = 0, tries = 0; i < 7 && tries < 180; tries++) {
+    for (let i = 0, tries = 0; i < 5 && tries < 150; tries++) {
       const a = rg() * Math.PI * 2, d = 260 + rg() * Math.max(100, R0 - 380), x = MAP / 2 + Math.cos(a) * d, y = MAP / 2 + Math.sin(a) * d;
       if (x < 100 || y < 100 || x > MAP - 100 || y > MAP - 100) continue;
       if (blds.some(b => x > b.x - 105 && x < b.x + b.w + 105 && y > b.y - 105 && y < b.y + b.h + 105)) continue;
@@ -2753,7 +2756,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       militaire: [{ n: 'QG MILITAIRE', x: 900, y: 900 }, { n: 'HANGARS', x: 3500, y: 900 }, { n: 'ARSENAL', x: 2200, y: 3500 }],
       radioactive: [{ n: 'LABORATOIRE', x: 900, y: 900 }, { n: 'SERRE MUTANTE', x: 3500, y: 900 }, { n: 'RÉACTEUR', x: 2200, y: 3500 }],
       industrie: [{ n: 'USINE', x: 900, y: 900 }, { n: 'RAFFINERIE', x: 3500, y: 900 }, { n: 'ENTREPÔTS', x: 2200, y: 3500 }],
-      bunker: [{ n: 'ENTRÉE BUNKER', x: 900, y: 900 }, { n: 'CENTRE DE COMMANDE', x: 3500, y: 900 }, { n: 'ARMURERIE', x: 2200, y: 3500 }]
+      bunker: [{ n: 'ENTRÉE BUNKER', x: 900, y: 900 }, { n: 'CENTRE DE COMMANDE', x: 3500, y: 900 }, { n: 'ARMURERIE', x: 2200, y: 3500 }],
+      factory: [{ n: 'USINE PRINCIPALE', x: 900, y: 900 }, { n: 'ATELIER MÉCANIQUE', x: 3500, y: 900 }, { n: 'ENTREPÔTS', x: 2200, y: 3500 }]
     };
     for (const site of (specs[th.site] || [])) {
       const x = site.x * MAPK, y = site.y * MAPK;
@@ -2810,14 +2814,15 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     G.zWave = SAVE.mode === 'zombie' && !ONLINE ? 1 : 0; G.zTimer = 0; G.airdropTimer = 35; G.airdropIndex = 0;
     N = M0.ent; R0 = Math.round((MAP / 2 - 50) * M0.zs); PH = PH0.map(v => Math.round(v * M0.zs));
     obs = []; blds = [];
-    const nB = Math.max(40, Math.round(320 * M0.zs * M0.zs));
+    const mapDensity = MAPT && MAPT.th && MAPT.th.env === 'fields' ? .42 : .78;
+    const nB = Math.max(28, Math.round(170 * mapDensity * M0.zs * M0.zs));
     for (let i = 0, tries = 0; i < nB && tries < 6400; tries++) {
       const w = rnd(260, 480), h = rnd(220, 360), x = rnd(60, MAP - w - 60), y = rnd(60, MAP - h - 60);
       if (Math.hypot(x + w / 2 - MAP / 2, y + h / 2 - MAP / 2) > R0 - 40) continue;
       if (blds.some(b => x < b.x + b.w + 90 && x + w + 90 > b.x && y < b.y + b.h + 90 && y + h + 90 > b.y)) continue;
       addBuilding(x, y, w, h); i++;
     }
-    for (let i = 0, tries = 0; i < Math.max(32, Math.round(440 * M0.zs * M0.zs)) && tries < 4000; tries++) {
+    for (let i = 0, tries = 0; i < Math.max(28, Math.round(250 * mapDensity * M0.zs * M0.zs)) && tries < 4000; tries++) {
       const s = rnd(32, 60), x = rnd(60, MAP - s - 60), y = rnd(60, MAP - s - 60);
       if (Math.hypot(x + s / 2 - MAP / 2, y + s / 2 - MAP / 2) > R0 - 40) continue;
       if (blds.some(b => x < b.x + b.w + 30 && x + s + 30 > b.x && y < b.y + b.h + 30 && y + s + 30 > b.y)) continue;
@@ -6495,6 +6500,20 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         rbox(f.x,0,f.y,q*.95,q*2.9,q*.95,a,col('#3c464b'));rbox(f.x,q*2.9,f.y,q*1.12,q*3.15,q*1.12,a,col('#65747b'));
         rbox(f.x-q*.9,q*1.25,f.y,q*.16,q*2.85,q*.16,a,col('#8a9698'));rbox(f.x+q*.9,q*1.25,f.y,q*.16,q*2.85,q*.16,a,col('#8a9698'));
         if(env==='refinery'){rbox(f.x+q*1.8,0,f.y+q*.8,q*.42,q*4.8,q*.42,a,col('#56646a'));rbox(f.x+q*1.8,q*4.8,f.y+q*.8,q*.62,q*5,q*.62,a,col('#a5a18e'));}
+      } else if (env === 'fields') {
+        // Rangées de cultures basses, séparées par de larges couloirs ouverts.
+        for (let k = -3; k <= 3; k++) {
+          const ox = k * q * .72;
+          rbox(f.x + Math.cos(a) * ox, 1.5, f.y + Math.sin(a) * ox, q * .12, 3.2, q * 1.55, a, col(k % 2 ? '#657b39' : '#879447'));
+          for (let j = -1; j <= 1; j++) rbox(f.x + Math.cos(a) * ox - Math.sin(a) * j * q * .55, 5, f.y + Math.sin(a) * ox + Math.cos(a) * j * q * .55, q * .12, 5.5, q * .13, a, col('#a4ad5b'));
+        }
+      } else if (env === 'factory') {
+        // Silos, cheminée et passerelles d'une usine abandonnée.
+        rbox(f.x, 0, f.y, q * .95, q * 3.1, q * .95, a, col('#424d52'));
+        rbox(f.x, q * 3.1, f.y, q * 1.12, q * 3.3, q * 1.12, a, col('#707a7b'));
+        rbox(f.x + q * 1.55, 0, f.y - q * .8, q * .24, q * 5.2, q * .24, a, col('#59656a'));
+        rbox(f.x + q * 1.55, q * 5.2, f.y - q * .8, q * .42, q * 5.4, q * .42, a, col('#9b6b48'));
+        rbox(f.x - q * 1.2, q * 2.1, f.y + q * .6, q * 1.4, q * .12, q * .12, a, col('#b08b53'));
       } else if (env === 'city') {
         rbox(f.x,0,f.y,q*1.25,q*3.8,q*1.1,a,col('#444746'));rbox(f.x,q*1.1,f.y-q*1.12,q*1.27,q*1.25,q*.12,a,col('#73766e'));rbox(f.x-q*.55,q*2.3,f.y-q*1.14,q*.12,q*2.5,q*.12,a,col('#d0b77a',1.2));rbox(f.x+q*.65,q*3.5,f.y,q*.18,q*3.8,q*.18,a,col('#343a3b'));
       } else if (env === 'military') {
