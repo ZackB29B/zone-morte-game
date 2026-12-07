@@ -6698,6 +6698,25 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       // Plancher antidérapant, longerons et plafond partiel.
       rbox(cx,0,cz,258,7,132,hd,floor);rbox(cx,7,cz,252,9,3,hd,edge);
       for(let j=-3;j<=3;j++)rbox(cx+j*68,9,cz,1,10,122,hd,col('#59656a',.75));
+      // Relief antidérapant du plancher : plaques et lignes de fixation.
+      for(let j=-5;j<=5;j++){
+        rbox(cx+j*21,4,cz,2,1.2,116,hd,col('#39464a',.95));
+        for(const side of [-1,1])rbox(cx+j*21,5,cz+side*56,3,2,3,hd,col('#a28f68',1.05));
+      }
+      // Panneaux intérieurs matelassés sur la paroi fermée.
+      for(const along of [-172,-112,-52,8,68,128]){
+        const q=at(along,-123);
+        rbox(q.x,112,q.z,48,54,3,hd,col('#39464a',1.05));
+        rbox(q.x,112,q.z+2,39,43,2,hd,col('#27343a',1.05));
+        rbox(q.x,139,q.z+3,42,3,3,hd,edge);
+        rbox(q.x,85,q.z+3,42,3,3,hd,edge);
+      }
+      // Poignées de maintien et éclairages de cabine.
+      for(const side of [-1,1])for(const along of [-155,-35,85]){
+        const q=at(along,side*103);
+        rbox(q.x,177,q.z,3,28,3,hd,edge);
+        rbox(q.x,163,q.z,19,3,3,hd,col('#d8c99a',1.15));
+      }
       // Arceaux supérieurs et éclairage intérieur, sans fermer le champ de caméra.
       for(const side of [-1,1]){
         const q=at(-116,side*124),q2=at(118,side*124);
@@ -6714,6 +6733,47 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       const sill=at(38,128);rbox(sill.x,3,sill.z,112,8,7,hd,col('#b39a62',1.2));
       // Banquette, harnais, poignées et instruments.
       const bench=at(-92,-83);rbox(bench.x,34,bench.z,88,37,29,hd,seat);rbox(bench.x,70,bench.z-23,88,139,7,hd,metal);
+      // Assises segmentées, coussins et sangles visibles.
+      for(const along of [-125,-65,-5]){
+        const q=at(along,-82);
+        rbox(q.x,57,q.z,48,8,28,hd,col('#46534a',1.08));
+        rbox(q.x,78,q.z-18,48,31,7,hd,col('#3a4541',1.08));
+        rbox(q.x,83,q.z-22,42,3,2,hd,edge);
+        rbox(q.x-13,63,q.z+2,3,4,31,hd,col('#b29a68',1.12));
+        rbox(q.x+13,63,q.z+2,3,4,31,hd,col('#b29a68',1.12));
+      }
+      // Ceintures de maintien repliées sur la banquette.
+      for(const along of [-111,-71,-31]){
+        const q=at(along,-82);
+        rbox(q.x,62,q.z+5,4,3,25,hd+0.38,col('#b39a62',1.15));
+        rbox(q.x+8,61,q.z+7,7,4,7,hd,metal);
+      }
+      // Filet et casiers de transport à l'arrière, hors du passage central.
+      const rack=at(-224,-72);
+      rbox(rack.x,86,rack.z,46,5,48,hd,metal);
+      for(const side of [-1,1]){
+        const q=at(-224,-72+side*22);
+        rbox(q.x,111,q.z,4,49,4,hd,edge);
+        rbox(q.x,61,q.z,4,49,4,hd,edge);
+      }
+      for(let n=0;n<4;n++){
+        const q=at(-244+n*13,-72);
+        rbox(q.x,91,q.z,2,57,2,hd,col('#82908a',.9));
+      }
+      // Tableau de bord secondaire, commandes et écrans rétroéclairés.
+      for(const side of [-1,0,1]){
+        const q=at(205,side*34);
+        rbox(q.x,86,q.z,31,24,7,hd,dark);
+        rbox(q.x,92,q.z-4,23,11,2,hd,col('#477b78',1.3));
+        rbox(q.x,74,q.z-4,8,3,2,hd,col('#c2a15b',1.2));
+      }
+      // Plafonnier de cabine diffus et balisage discret de la porte.
+      rbox(cx-12,203,cz-48,92,3,18,hd,col('#b9c9b0',1.18));
+      rbox(cx-12,203,cz+48,92,3,18,hd,col('#b9c9b0',1.18));
+      for(const along of [-68,142]){
+        const q=at(along,128);
+        rbox(q.x,18,q.z,8,5,5,hd,col('#d5b879',1.2));
+      }
       for(const k of [-48,0,48]){const q=at(-92+k,-112);rbox(q.x,72,q.z,2,120,2,hd,edge);}
       const panel=at(195,-55);rbox(panel.x,48,panel.z,42,82,5,hd,dark);rbox(panel.x,116,panel.z,28,2,2,hd,col('#c2a15b',1.25));
       // Fenêtres latérales teintées et hublots de cockpit.
