@@ -2451,12 +2451,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     return e.lv === 2 ? 188 : e.lv === 1 ? 94 : 0;
   }
   function useStairs(e, fromX = e.x, fromY = e.y) {
-    // Une transition se produit uniquement quand le joueur franchit réellement
-    // une extrémité de la volée. Aucun téléport : cela évite de déclencher
-    // immédiatement la transition inverse au second contrôle de collision.
+    // Détection de franchissement sur le déplacement réel : tolère les diagonales
+    // et la largeur du personnage, sans exiger que tout son centre reste dans l'escalier.
     const near = (st, x=e.x, y=e.y) => st &&
-      x >= st.x - 20 && x <= st.x + st.w + 20 &&
-      y >= st.y - 28 && y <= st.y + st.h + 28;
+      x >= st.x - 34 && x <= st.x + st.w + 34 &&
+      y >= st.y - 42 && y <= st.y + st.h + 42;
     let bi = Number.isInteger(e.bi) && e.bi >= 0 ? e.bi : -1;
     let b = bi >= 0 ? blds[bi] : null;
     if (!b || !(e.lv ? (near(b.st,fromX,fromY) || near(b.st2,fromX,fromY) || near(b.st) || near(b.st2)) : insideB(e,b) || near(b.st,fromX,fromY) || near(b.st))) {
@@ -2466,15 +2465,24 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       b = bi >= 0 ? blds[bi] : null;
     }
     if (!b || !b.st) return;
-    const crossedRight = st => st && fromX < st.x + st.w * .72 && e.x >= st.x + st.w * .72 && near(st) && near(st,fromX,fromY);
-    const crossedLeft = st => st && fromX > st.x + st.w * .28 && e.x <= st.x + st.w * .28 && near(st) && near(st,fromX,fromY);
-    if (e.lv === 0 && crossedRight(b.st)) {
+    const crosses = (st, ratio, direction) => {
+      if (!st || Math.abs(e.x - fromX) < .001) return false;
+      const edge = st.x + st.w * ratio;
+      const passed = direction > 0 ? fromX < edge && e.x >= edge : fromX > edge && e.x <= edge;
+      if (!passed) return false;
+      const t = clamp((edge - fromX) / (e.x - fromX), 0, 1);
+      const yAtCrossing = fromY + (e.y - fromY) * t;
+      const halfWidth = (e.hitL || 24) / 2;
+      return yAtCrossing >= st.y - halfWidth - 14 &&
+        yAtCrossing <= st.y + st.h + halfWidth + 14;
+    };
+    if (e.lv === 0 && crosses(b.st, .68, 1)) {
       e.lv = 1; e.bi = bi;
-    } else if (e.lv === 1 && crossedLeft(b.st)) {
+    } else if (e.lv === 1 && crosses(b.st, .32, -1)) {
       e.lv = 0; e.bi = -1;
-    } else if (e.lv === 1 && crossedRight(b.st2)) {
+    } else if (e.lv === 1 && crosses(b.st2, .68, 1)) {
       e.lv = 2; e.bi = bi;
-    } else if (e.lv === 2 && crossedLeft(b.st2)) {
+    } else if (e.lv === 2 && crosses(b.st2, .32, -1)) {
       e.lv = 1; e.bi = bi;
     }
   }
