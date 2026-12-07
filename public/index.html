@@ -6798,10 +6798,6 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0) + (e.airDrop ? e.airDrop.altitude : 0); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
       const suit = z ? '#52633c' : e.bot ? '#6b4a3b' : e.rem ? '#6a4b8a' : '#4d6a78', skin = z ? '#8aa86a' : '#c9a98a', dark = '#23272a';
       lay('a', () => blob(e.x, e.y, 15, .42));
-      rbox(e.x + Math.cos(ya) * mv * 7, 0, e.y + Math.sin(ya) * mv * 7 - 3, 3.2, 22, 3.2, ya, col(dark));
-      rbox(e.x - Math.cos(ya) * mv * 7, 0, e.y - Math.sin(ya) * mv * 7 + 3, 3.2, 22, 3.2, ya, col(dark));
-      rbox(e.x, 22, e.y, 6, 44, 8.5, ya, col(suit));
-      rbox(e.x, 40, e.y, 7, 44, 9, ya, col('#2a2f31'));
       // Silhouette d'origine conservée : proportions fines, sans gilet ni casque surdimensionnés.
       const ax = -Math.sin(ya), az = Math.cos(ya), fx = Math.cos(ya), fz = Math.sin(ya);
       const gait = Math.sin(w), bob = Math.abs(Math.cos(w)) * .9;
