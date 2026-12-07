@@ -4848,26 +4848,17 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           soldier(a,cx-.75,cz,c);soldier(a,cx+.75,cz,c);
           a.push(obj(cx,3.15,cz,2.2,.09,.09,c));
         }
-        // Hélicoptère de transport détaillé : cabine, cockpit, patins et rotor animé.
-        const hx=Math.sin(t*.55)*5, hz=-13+Math.cos(t*.35)*2;
-        a.push(
-          obj(hx,12,hz,5.8,1.5,2.4,G), obj(hx+2.35,12.05,hz-.15,1.35,1.05,1.8,[.12,.18,.2,1]),
-          obj(hx-1.1,12.05,hz-.12,2.7,1.08,1.95,[.16,.22,.24,1]),
-          obj(hx+3.1,11.8,hz,3.4,.32,.38,M), obj(hx-1.4,11.05,hz+.95,3.7,.16,.18,M),
-          obj(hx+1.6,11.05,hz+.95,2.5,.16,.18,M), obj(hx,13.05,hz,8,.12,.12,M,t*2.8),
-          obj(hx,12.8,hz,.25,2.2,.25,M), obj(hx-2.8,12.55,hz,1.05,.42,.18,[.38,.68,.78,1])
-        );
-        // Trois parachutes en approche et leurs silhouettes sous voile.
-        for(let q=0;q<3;q++){
-          const px=-13+q*13, pz=-2+(q%2)*5, sway=Math.sin(t*1.5+q)*.35;
-          a.push(obj(px+sway,7.8,pz,2.2,.24,1.05,[.72,.76,.72,1],0),
-                 obj(px+sway,6.65,pz,.28,1.35,.28,M),
-                 obj(px+sway,5.75,pz,.62,.48,.42,[.18,.24,.27,1]));
-          for(let cord=0;cord<3;cord++) a.push(obj(px+sway+(cord-1)*.65,7.15,pz,.035,.9,.035,M));
-        }
-        // Zone d'atterrissage du duo, balises tactiques et anneau de sécurité.
-        a.push(obj(-2.1,.2,5,3.1,.12,3.1,[.08,.32,.48,1]),obj(2.1,.2,5,3.1,.12,3.1,[.08,.32,.48,1]));
-        for(let i=0;i<24;i++){const ang=i*Math.PI/12;a.push(obj(Math.cos(ang)*19,.16,-4+Math.sin(ang)*13,1.25,.1,.35,[.7,.55,.2,1],-ang));}
+        // Scène au sol dédiée au mode escouade : véhicule de soutien et point de ralliement.
+        const hx=Math.sin(t*.38)*1.4, hz=-13+Math.cos(t*.28)*.8;
+        a.push(obj(hx,1.35,hz,7.2,2.1,3.2,G),obj(hx+.9,2.65,hz,3.6,.8,2.4,M),
+          obj(hx+4.4,1.9,hz-.15,1.4,1.4,2.2,[.12,.18,.2,1]),
+          obj(hx-2.1,.35,hz+1.9,3.2,.2,.2,M),obj(hx+2.1,.35,hz+1.9,3.2,.2,.2,M),
+          obj(hx,3.2,hz,4.5,.12,.12,M,t*1.4));
+        for(let q=0;q<4;q++){const x=-12+q*8;obj; a.push(obj(x,.9,-10+(q%2)*5,1.4,1.8,1.2,K),obj(x,1.9,-10+(q%2)*5,1.1,.16,1.1,Y));}
+        // Balises au sol et silhouettes alliées qui se rassemblent.
+        for(let i=0;i<20;i++){const ang=i*Math.PI/10;a.push(obj(Math.cos(ang)*19,.12,-4+Math.sin(ang)*13,1.15,.1,.3,[.7,.55,.2,1],-ang));}
+        soldier(a,-2.1,5,B);soldier(a,2.1,5,B);
+        a.push(obj(-2.1,3.35,5,.9,.08,.08,B),obj(2.1,3.35,5,.9,.08,.08,B));
       }
       else if(mode==='duel'){a.push(obj(0,.1,-5,18,.2,18,R));soldier(a,-5,1, B);soldier(a,5,1,R);}
       else if(mode==='train'){for(let i=0;i<5;i++){a.push(obj(-8+i*4,1.5,-8,1.3,3,.2,Y),obj(-8+i*4,3.2,-8,2,.15,.2,M));}soldier(a,0,4,A);}
@@ -4883,7 +4874,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if(['br','squad','ranked','convoy','extraction'].includes(mode))soldier(a,-9+Math.sin(t*.6)*2,-12,G);
       return a;};
     const draw=(items,vp)=>{for(const o of items){const c=Math.cos(o.r),s=Math.sin(o.r),m=[c*o.sx,0,-s*o.sx,0,0,o.sy,0,0,s*o.sz,0,c*o.sz,0,o.x,o.y,o.z,1];gl.uniformMatrix4fv(um,false,new Float32Array(m));gl.uniformMatrix4fv(uv,false,new Float32Array(mul(vp,m)));gl.uniform4fv(uc,o.c);gl.drawArrays(gl.TRIANGLES,0,36);}};
-    const t0=performance.now();function frame(now){if(dead)return;const t=(now-t0)/1000;gl.enable(gl.DEPTH_TEST);gl.clearColor(.018+.008*Math.sin(t*.22),.032+.01*Math.sin(t*.18),.043+.012*Math.sin(t*.2),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const sweep=Math.sin(Math.min(1,t/8)*Math.PI*.5),eye=[Math.sin(t*.24)*3.2+Math.sin(t*.63)*.45,7.2+Math.sin(t*.31)*.8,19-7*sweep],target=[Math.sin(t*.17)*1.4,.9+Math.sin(t*.27)*.35,-3-Math.sin(t*.2)*2],view=look(eye,target),proj=persp(1.02-.035*Math.sin(t*.16),cv.width/cv.height,.1,120);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
+    const t0=performance.now();function frame(now){if(dead)return;const t=(now-t0)/1000,phase=Math.min(1,t/8),ease=phase*phase*(3-2*phase),orbit=Math.sin(t*.42),push=Math.max(0,Math.min(1,(t-2.2)/5.8));gl.enable(gl.DEPTH_TEST);gl.clearColor(.012+.01*Math.sin(t*.19),.025+.012*Math.sin(t*.16),.036+.014*Math.sin(t*.14),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);const eye=[Math.sin(t*.31)*7.5+Math.sin(t*.8)*.7,5.4+Math.sin(t*.55)*1.2-2.2*push,19-10*ease+Math.sin(t*.24)*1.8],target=[Math.sin(t*.22)*2.2+orbit*1.2,1.2+Math.sin(t*.33)*.3,-4-push*4],view=look(eye,target),proj=persp(.96-.09*push+.025*Math.sin(t*.2),cv.width/cv.height,.1,140);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
     return()=>{dead=true;cancelAnimationFrame(raf);removeEventListener('resize',fit);};
   }
   let modeLoadTimer = null, modeLoadDone = null;
@@ -5930,29 +5921,26 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       let raf=0,dead=false,last=0;const resize=()=>{const d=Math.min(devicePixelRatio||1,1.2);canvas.width=Math.max(1,canvas.clientWidth*d);canvas.height=Math.max(1,canvas.clientHeight*d);gl.viewport(0,0,canvas.width,canvas.height);};resize();addEventListener('resize',resize);
       gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(ac);gl.vertexAttribPointer(ac,3,gl.FLOAT,false,24,12);
       const start=performance.now();
-      const frame=now=>{if(dead)return;raf=requestAnimationFrame(frame);if(now-last<24)return;last=now;const t=(now-start)/1000,u=Math.min(1,t/16),e=u*u*(3-2*u),rise=Math.max(0,(u-.34)/.66),cam=[Math.sin(t*.22)*3.6+Math.sin(t*.61)*.7+Math.sin(t*.13)*1.1,3.2+rise*32+Math.sin(t*.48)*.9,-22+e*238],j=Math.max(0,Math.min(1,(t-10.5)/5.5)),target=[Math.sin(t*.19)*2.4,4.5+j*28,cam[2]+32+j*20];
+      const frame=now=>{if(dead)return;raf=requestAnimationFrame(frame);if(now-last<24)return;last=now;const t=(now-start)/1000,u=Math.min(1,t/18),e=u*u*(3-2*u),rise=Math.max(0,(u-.28)/.72),sweep=Math.sin(Math.min(1,t/18)*Math.PI),cam=[Math.sin(t*.31)*7+Math.sin(t*.73)*1.1,2.1+rise*12+Math.sin(t*.52)*.65,-28+e*236+Math.sin(t*.18)*5],j=Math.max(0,Math.min(1,(t-12)/6)),target=[Math.sin(t*.23)*3,2.5+j*7+Math.sin(t*.4)*.5,cam[2]+28+j*10];
         const h=[];const add=(x,y,z,w,d,a)=>{const co=Math.cos(a),si=Math.sin(a);for(const q of [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]])h.push(x+q[0]*co-q[1]*si,y,z+q[0]*si+q[1]*co,.62,.66,.61);};
-        // Hélicoptère de transport 3D et rotor en rotation.
+        // Nouvelle scène au sol : convoi blindé, barricades et escouade en progression.
         const save=v.length;
-        // Silhouette plus lisible de l'hélicoptère dans la cinématique d'ouverture.
-        box(0,28,211,9,3.8,14,[.2,.24,.21]);
-        box(0,29.7,212,6,1.8,8,[.24,.28,.25]);
-        box(3.2,29.1,212,2.4,1.5,6,[.15,.22,.25]);
-        box(0,26,211,10,.35,11,[.09,.12,.1]);
-        box(-5.4,28,211,2.2,1.5,11,[.16,.2,.18]);
-        box(-9,28,211,7,1.1,1.2,[.15,.18,.16]);
-        box(-12.2,29,211,1.2,4.2,1.4,[.15,.18,.16]);
-        box(-12.2,31,211,4,.3,7,[.28,.31,.29]);
-        box(-12.4,29,211,1.1,3.1,.8,[.1,.13,.13]);
-        box(0,26.5,205,12,.35,.4,[.1,.13,.13]);
-        box(0,26.5,217,12,.35,.4,[.1,.13,.13]);
-        box(0,31,211,1.1,3,1.1,[.28,.31,.29]);
-        box(0,32.4,211,1.8,.5,1.8,[.38,.41,.38]);
-        add(0,33,211,29,.48,now*.007);
-        add(0,33.2,211,29,.48,now*.007+1.57);
-        box(-12.8,30,211,1.1,5.5,.9,[.2,.23,.22]);
-        box(-12.8,30,211,5.5,.9,.9,[.2,.23,.22]);
-        const heli=new Float32Array(v.slice(save));v.length=save;const all=new Float32Array(cityData.length+heli.length);all.set(cityData);all.set(heli,cityData.length);gl.bufferData(gl.ARRAY_BUFFER,all,gl.DYNAMIC_DRAW);
+        const pulse=.5+.5*Math.sin(t*3.2);
+        // Véhicule blindé au centre de la rue.
+        box(-2.5,1.7,211,8.5,2.5,12,[.13,.18,.16],-.035);
+        box(-2.5,3.05,211,5.2,1.1,6.2,[.18,.23,.2],-.035);
+        box(-2.5,3.72,211,2.8,.25,3.5,[.08,.12,.11],-.035);
+        for(let wx=-6;wx<=1;wx+=2.5){box(wx,.9,205,1.1,1.6,.65,[.045,.055,.05]);box(wx,.9,217,1.1,1.6,.65,[.045,.055,.05]);}
+        box(2,2.2,211,5,.25,.3,[.22,.28,.24]);
+        // Phares et balises au sol.
+        box(-6.8,1.65,205,.18,.35,.18,[.95,.58,.2]);box(1.7,1.65,205,.18,.35,.18,[.95,.58,.2]);
+        for(let q=0;q<5;q++){const x=-13+q*6.2;box(x,.8,190+(q%2)*5,2.1,1.6,1.2,[.16,.19,.18]);box(x,1.65,190+(q%2)*5,1.8,.12,1.25,[.65,.43,.18]);}
+        // Silhouettes de soldats qui avancent vers le véhicule.
+        const bootSoldier=(x,z,phase)=>{const stride=Math.sin(t*3+phase)*.24;box(x,1.25,z,.72,1.55,.55,[.075,.1,.085]);box(x,2.25,z,.62,.55,.62,[.13,.15,.13]);box(x-.22,.42+stride,z,.22,.82,.27,[.07,.08,.07]);box(x+.22,.42-stride,z,.22,.82,.27,[.07,.08,.07]);box(x+.48,1.35,z-.18,.95,.16,.18,[.06,.075,.065]);};
+        bootSoldier(-7,197,0);bootSoldier(5,201,1.5);bootSoldier(8,218,3);
+        // Fumée basse et projecteurs de zone.
+        for(let q=0;q<7;q++){const x=-15+q*5,z=183+(q%3)*13;box(x,.18,z,2.8,.18,2.8,[.28,.22,.14]);box(x,1.2,z,.16,2.4,.16,[.16,.2,.18]);box(x,2.45,z,.9,.22,.9,[.8,.55,.22]);}
+        const groundScene=new Float32Array(v.slice(save));v.length=save;const all=new Float32Array(cityData.length+groundScene.length);all.set(cityData);all.set(groundScene,cityData.length);gl.bufferData(gl.ARRAY_BUFFER,all,gl.DYNAMIC_DRAW);
         gl.uniformMatrix4fv(um,false,mul(persp(1.02,canvas.width/canvas.height,.1,600),view(cam,target)));gl.clearColor(.025,.04,.05,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.drawArrays(gl.TRIANGLES,0,all.length/6);
       };raf=requestAnimationFrame(frame);
       return ()=>{dead=true;cancelAnimationFrame(raf);removeEventListener('resize',resize);};
