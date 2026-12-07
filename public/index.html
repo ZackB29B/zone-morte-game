@@ -4572,9 +4572,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     }
     for (const b of bullets) {
       if ((b.lv || 0) !== (p.lv || 0)) continue;
-      ctx.strokeStyle = b.col; ctx.lineWidth = .85; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * .0035, b.y - b.vy * .0035); ctx.stroke();
-      ctx.fillStyle = '#e8d9b6'; ctx.beginPath(); ctx.arc(b.x, b.y, .8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = b.col; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - b.vx * .022, b.y - b.vy * .022); ctx.stroke();
     }
 
     for (const e of ents) {
@@ -6899,9 +6898,11 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if (!b.vis && b.own !== p || !inR(b.x, b.y)) continue;
       const bz = Number.isFinite(b.z) ? b.z : 40; YO = Number.isFinite(b.z) ? 0 : (p.lv === 2 ? 188 : p.lv ? LVH : 0);
       const bm = Math.hypot(b.vx, b.vy) || 1, ba = Math.atan2(b.vy,b.vx);
-      // Projectile discret et proportionné : petite ogive, corps fin et traînée très courte.
-      rbox(b.x - b.vx / bm * .35, bz + .62, b.y - b.vy / bm * .35, 1.15, .34, .34, ba, col('#c6b18a',1.35));
-      rbox(b.x + b.vx / bm * .28, bz + .68, b.y + b.vy / bm * .28, .42, .38, .38, ba, col('#eee0bd',1.55));
+      // Projectile 3D restauré comme dans l'ancienne version : noyau visible et traînée courte.
+      const bx = b.x - b.vx / bm * 1.1, by = b.y - b.vy / bm * 1.1;
+      rbox(bx,bz + .9,by,3.8,1.5,1.35,ba,col('#d8c49a',1.55));
+      rbox(b.x,bz + 1.05,b.y,1.35,1.05,1.05,ba,col('#fff0b0',1.9));
+      lay('e', () => { CA = .82; rbox(b.x - b.vx / bm * 10, bz + .75, b.y - b.vy / bm * 10, 10, 1.5, .65, ba, col('#ffbd61', 1.65)); });
     }
     YO = 0;
 
