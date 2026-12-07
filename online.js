@@ -594,15 +594,20 @@ module.exports = function attachOnline(io, opts = {}) {
         me.alive = false; me.downed = false; me.bleedTimer = null;
         io.to(m.room).emit("dead", { i: me.id, b: null, dr: [] });
         checkEnd(m);
-      }, 25000);
+      }, 45000);
       if (me.bleedTimer.unref) me.bleedTimer.unref();
-      io.to(m.room).emit("downed", { i: me.id, seconds: 25 });
+      io.to(m.room).emit("downed", { i: me.id, seconds: 45 });
     });
     socket.on("revive", p => {
       if (!allow() || !p) return;
       const m = cur(); if (!m || m.mode !== "squad") return;
       const reviver = m.players.get(socket.id), target = m.players.get(String(p.t));
       if (!reviver || !target || !reviver.alive || reviver.downed || !target.alive || !target.downed || target === reviver) return;
+      // Une réanimation est réservée aux coéquipiers présents au même étage
+      // et dans le même bâtiment, pas aux adversaires ou aux joueurs à travers un plancher.
+      if (reviver.teamId !== target.teamId) return;
+      if ((reviver.lv || 0) !== (target.lv || 0)) return;
+      if ((reviver.lv || target.lv) && reviver.bi !== target.bi) return;
       if (reviver.x === null || target.x === null || Math.hypot(reviver.x-target.x, reviver.y-target.y) > 105) return;
       if (target.bleedTimer) clearTimeout(target.bleedTimer);
       target.bleedTimer = null; target.downed = false;
