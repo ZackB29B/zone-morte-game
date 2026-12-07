@@ -1088,7 +1088,7 @@ body:not(.zm-playing) #tswap {
 }
 
 /* Écrans de chargement des modes et séquence de largage */
-#modeLoading{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#26343a 0,#0a1116 55%,#020406 100%);color:#e8e4d8;text-align:center;padding:24px}#modeLoading .ml-frame{max-height:92%;overflow:auto}#modeLoading .ml-brief{max-width:620px;margin:18px auto 0;text-align:left;display:grid;gap:10px}#modeLoading .ml-brief p{margin:0;padding:10px 12px;border-left:2px solid #c49b43;background:#ffffff09;color:#d9e0df;font:12px/1.55 monospace}#modeLoading .ml-brief strong{display:block;color:#e5c27b;font-size:10px;letter-spacing:.15em;margin-bottom:3px}#modeLoading .ml-progress i{animation-duration:6s}@media(max-width:600px){#modeLoading{padding:10px}#modeLoading .ml-frame{padding:22px 16px}#modeLoading .ml-brief{gap:6px}#modeLoading .ml-brief p{font-size:11px;padding:8px}}
+#modeLoading{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#26343a 0,#0a1116 55%,#020406 100%);color:#e8e4d8;text-align:center;padding:24px}#modeLoading .ml-frame{max-height:92%;overflow:auto}#modeLoading .ml-brief{max-width:620px;margin:18px auto 0;text-align:left;display:grid;gap:10px}#modeLoading .ml-brief p{margin:0;padding:10px 12px;border-left:2px solid #c49b43;background:#ffffff09;color:#d9e0df;font:12px/1.55 monospace}#modeLoading .ml-brief strong{display:block;color:#e5c27b;font-size:10px;letter-spacing:.15em;margin-bottom:3px}#modeLoading .ml-progress i{animation-duration:2s}@media(max-width:600px){#modeLoading{padding:10px}#modeLoading .ml-frame{padding:22px 16px}#modeLoading .ml-brief{gap:6px}#modeLoading .ml-brief p{font-size:11px;padding:8px}}
 #modeLoading[hidden],#dropIntro[hidden]{display:none!important}
 .ml-frame{width:min(720px,92vw);border:1px solid #a88a4d;padding:clamp(22px,5vw,52px);background:linear-gradient(135deg,#111a1fdf,#05090deF);box-shadow:0 20px 90px #000b;position:relative}
 .ml-frame:before,.ml-frame:after{content:'';position:absolute;width:34px;height:34px;border-color:#c49b43;border-style:solid}.ml-frame:before{left:8px;top:8px;border-width:2px 0 0 2px}.ml-frame:after{right:8px;bottom:8px;border-width:0 2px 2px 0}
@@ -1371,7 +1371,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   </div>
 
 
-  <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">DÉPLOIEMENT DANS 6 SECONDES · TOUCHER POUR PASSER</div></div></div>
+  <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">DÉPLOIEMENT DANS 2 SECONDES · TOUCHER POUR PASSER</div></div></div>
   <div id="dropIntro" hidden aria-live="polite">
     <canvas id="dropScene" aria-hidden="true"></canvas>
     <div id="dropSteerZone" aria-label="Glisser pour diriger la descente" role="presentation"></div>
@@ -4984,7 +4984,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     $('mlWin').textContent=cfg.win||cfg.footer;
     const finish = () => { if (!modeLoadDone) return; clearTimeout(modeLoadTimer); modeLoadTimer=null; panel.hidden=true; const cb=modeLoadDone; modeLoadDone=null; cb(); };
     panel.onclick = finish;
-    modeLoadTimer = setTimeout(finish, 6000);
+    modeLoadTimer = setTimeout(finish, 2000);
   }
   function playModeCinematic(mode, done) {
     const panel = $('brIntro');
