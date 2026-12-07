@@ -4891,12 +4891,25 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     showModeLoading(mode, () => playModeCinematic(mode, done));
   }
   function beginModeInsertion(mode){
-    if(mode==='convoy'){
-      dropPhase=null;$('dropIntro').hidden=true;$('dropPad').hidden=true;
-      document.body.classList.remove('drop-active','drop-plane-active');
-      return;
+    // Départ direct au sol : plus de cabine d'hélicoptère, de saut ni de parachute.
+    dropPhase=null;
+    dropInput.x=dropInput.y=0;dropInput.keys.clear();
+    $('dropIntro').hidden=true;$('dropScene').hidden=true;$('dropPad').hidden=true;
+    $('dropJump').hidden=true;
+    document.body.classList.remove('drop-active','drop-plane-active');
+    if(window.ZM3D&&ZM3D.on){ZM3D.pitch=0;ZM3D.ads=false;}
+    // Annule également les séquences aériennes des bots et des alliés.
+    for(const e of ents){
+      if(!e)continue;
+      e.airDrop=null;
+      e.dropPack=null;
+      if(e.alive&&e.lv===undefined)e.lv=0;
     }
-    beginDropSequence();
+    const p=P();
+    if(p&&p.alive){
+      p.dropPack=null;p.stance=p.stance||'stand';
+      if(window.ZM3D&&ZM3D.on)ZM3D.pitch=0;
+    }
   }
 
   function start() {
