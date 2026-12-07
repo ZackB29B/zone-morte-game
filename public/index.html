@@ -6802,9 +6802,12 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     for (const b of bullets) {
       if (!b.vis && b.own !== p || !inR(b.x, b.y)) continue;
       const bz = Number.isFinite(b.z) ? b.z : 40; YO = Number.isFinite(b.z) ? 0 : (p.lv === 2 ? 188 : p.lv ? LVH : 0);
-      box(b.x - .65, bz + .35, b.y - .65, b.x + .65, bz + 1.65, b.y + .65, col('#ffd77a', 1.5));
-      const bm = Math.hypot(b.vx, b.vy) || 1;
-      lay('e', () => { CA = .65; rbox(b.x - b.vx / bm * 8, bz + .65, b.y - b.vy / bm * 8, 8, bz + 1.25, .35, Math.atan2(b.vy, b.vx), col('#ffcf70', 1.5)); });
+      const bm = Math.hypot(b.vx, b.vy) || 1, ba = Math.atan2(b.vy,b.vx);
+      const bx = b.x - b.vx / bm * 1.1, by = b.y - b.vy / bm * 1.1;
+      // Projectile 3D : noyau clair, manteau métallique et traînée courte.
+      rbox(bx,bz + .9,by,3.8,1.5,1.35,ba,col('#d8c49a',1.55));
+      rbox(b.x,bz + 1.05,b.y,1.35,1.05,1.05,ba,col('#fff0b0',1.9));
+      lay('e', () => { CA = .82; rbox(b.x - b.vx / bm * 10, bz + .75, b.y - b.vy / bm * 10, 10, 1.5, .65, ba, col('#ffbd61', 1.65)); });
     }
     YO = 0;
 
@@ -7079,14 +7082,23 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
         if (!inR(casing.x, casing.y) || (casing.lv || 0) !== (p.lv || 0)) continue;
         const ground = casing.z || 0;
         if (casing.kind === 'casing') {
-          const brass = col('#c99a45', 1.9), rim = col('#f0d27c', 1.8), dark = col('#805a25', 1.25);
-          rbox(casing.x, ground + 1.1, casing.y, 3.8, 1.25, 1.25, casing.spin || 0, brass);
-          rbox(casing.x, ground + 1.45, casing.y, 1.0, .35, 1.35, casing.spin || 0, rim);
-          rbox(casing.x, ground + .65, casing.y, 3.1, .22, 1.3, casing.spin || 0, dark);
+          const brass = col('#c99a45', 1.9), rim = col('#f6df9a', 1.9), dark = col('#805a25', 1.35);
+          const spin = casing.spin || 0;
+          // Douille plus lisible : corps brillant, collerette et ouverture sombre.
+          rbox(casing.x, ground + 1.35, casing.y, 5.2, 1.7, 1.65, spin, brass);
+          rbox(casing.x, ground + 1.65, casing.y, 1.35, .45, 1.72, spin, rim);
+          rbox(casing.x, ground + .82, casing.y, 4.3, .32, 1.7, spin, dark);
+          rbox(casing.x, ground + 2.05, casing.y, .9, .16, .95, spin, col('#33291b',1.25));
+          rbox(casing.x - .8, ground + 1.95, casing.y + .38, 2.8, .12, .18, spin, col('#ffe2a0',1.5));
         } else if (casing.kind === 'mag') {
-          const metal = col('#41494a', 1.7), edge = col('#9ba39c', 1.5);
-          rbox(casing.x, ground + 4.2, casing.y, 3.4, 8.4, 2.8, casing.spin || 0, metal);
-          rbox(casing.x, ground + 8.1, casing.y, 3.8, .7, 3.0, casing.spin || 0, edge);
+          const metal = col('#343c40', 1.7), edge = col('#aeb7b2', 1.6), groove = col('#1b2225',1.35);
+          const spin = casing.spin || 0;
+          // Chargeur détaché avec corps nervuré, lèvres et talon métallique.
+          rbox(casing.x, ground + 5.5, casing.y, 4.8, 11, 3.7, spin, metal);
+          rbox(casing.x, ground + 10.9, casing.y, 5.1, .8, 3.9, spin, edge);
+          rbox(casing.x, ground + 4.8, casing.y - 1.65, .35, 8.2, .22, spin, groove);
+          rbox(casing.x, ground + 4.8, casing.y + 1.65, .35, 8.2, .22, spin, groove);
+          rbox(casing.x, ground + .65, casing.y, 5.2, 1.25, 4.1, spin, edge);
         }
       }
       gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
@@ -7185,8 +7197,18 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       else if (wt === 'rifle') tube(0, 1.7, tip, -30, 1.55, 1.4, col('#aeb8bb', .68));
       else if (wt === 'shotgun') tube(0, 1.45, tip, -24, 1.7, 1.45, col('#aeb8bb', .68));
       else tube(0, 1.55, tip, -34, 1.45, 1.3, col('#aeb8bb', .68));
+      // Détails universels du modèle : rail supérieur, attaches, commandes et reflets.
+      // Les pièces restent stylisées et adaptées à chaque famille d'arme.
+      const railY = wt === 'pistol' ? 3.9 : 4.7;
+      B(-1.35, railY, -Math.max(28, Math.abs(tip) * .55), 1.35, railY + .75, -12, col('#151a1c',1.45));
+      for (let ri = 0; ri < 5; ri++) B(-1.5, railY + .75, -25 + ri * 2.7, 1.5, railY + 1.05, -23.8 + ri * 2.7, col('#8e999b',.85));
+      B(-2.8, 1.8, -20, -2.35, 2.45, -16, col('#c1c8c4',1.15));
+      B(2.35, 1.8, -20, 2.8, 2.45, -16, col('#c1c8c4',1.15));
+      B(-2.2, -5.2, -31, 2.2, -4.7, -27, col('#111719',1.35));
+      // Repères lumineux discrets sur le viseur.
+      B(-.35, 5.1, -24, .35, 5.35, -23.5, col('#d8b86c',1.35));
       // Arêtes douces et reflets discrets pour casser l'aspect "bloc".
-      B(-1.15, 3.65, -22, 1.15, 3.95, -10, col('#aeb8bb', .34));
+      B(-1.15, 3.65, -22, 1.15, 3.95, -10, col('#aeb8bb', .5));
       // Bras et mains visibles en vue subjective : une main tient la poignée,
       // l'autre soutient l'avant de l'arme. Mouvement léger synchronisé à la marche.
       if (!scoped && !(reloadPhase > .04)) {
