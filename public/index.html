@@ -32,8 +32,12 @@
     overflow: hidden;
   }
   #stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--ash); }
-  #c3 { position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; }
-  #c { position:relative; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  /* Empilement explicite : le canvas WebGL ne doit jamais recouvrir les écrans HTML. */
+  #stage { isolation: isolate; }
+  #c3 { position:absolute; z-index:0; left:0; top:0; width:100%; height:100%; pointer-events:none; }
+  #c { position:relative; z-index:1; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  .screen { z-index: 20; }
+  #menu.screen, #auth.screen, #lobby.screen { z-index: 30; }
 
   .hud { position: absolute; pointer-events: none; text-transform: uppercase; letter-spacing: .08em; }
   .label { font-size: 10px; color: var(--steel); letter-spacing: .16em; }
