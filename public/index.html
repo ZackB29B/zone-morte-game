@@ -1307,7 +1307,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
           <div id="settingsPanel" hidden>
             <div><div class="tag">Configuration · WASTELAND</div><h3>Réglages du jeu</h3><p class="note">Les préférences sont enregistrées sur cet appareil et conservées après fermeture du jeu.</p></div>
             <div class="setting-grid">
-              <div class="setting"><label for="settingQuality">Qualité graphique</label><select id="settingQuality"><option value="low">Basse · performances</option><option value="medium">Moyenne · équilibrée</option><option value="high">Haute</option><option value="ultra">Très haute · appareil puissant</option></select><span class="setting-note">Ajuste la résolution de rendu pour privilégier la fluidité ou la netteté.</span></div>
+              <div class="setting"><h4>Météo et heure</h4><label for="settingWeather">Météo de la partie</label><select id="settingWeather"><option value="auto">Automatique · météo variable</option><option value="clear">Ciel dégagé</option><option value="wind">Vent fort</option><option value="rain">Pluie</option><option value="snow">Neige</option><option value="storm">Orage</option></select><label for="settingTimeOfDay">Moment de la journée</label><select id="settingTimeOfDay"><option value="auto">Automatique · éclairage standard</option><option value="morning">Matin · lumière dorée</option><option value="afternoon">Après-midi · ciel lumineux</option><option value="evening">Soir · coucher de soleil</option><option value="night">Nuit · ciel sombre</option></select><span class="setting-note">Ces choix modifient le ciel, la lumière et les effets météo de tes parties sur cet appareil.</span></div><div class="setting"><label for="settingQuality">Qualité graphique</label><select id="settingQuality"><option value="low">Basse · performances</option><option value="medium">Moyenne · équilibrée</option><option value="high">Haute</option><option value="ultra">Très haute · appareil puissant</option></select><span class="setting-note">Ajuste la résolution de rendu pour privilégier la fluidité ou la netteté.</span></div>
               <div class="setting"><label for="settingCamera">Sensibilité horizontale · <b id="settingCameraVal">100 %</b></label><input id="settingCamera" type="range" min="30" max="250" step="5"><label for="settingVertical">Sensibilité verticale · <b id="settingVerticalVal">100 %</b></label><input id="settingVertical" type="range" min="30" max="250" step="5"><label for="settingAim">Sensibilité en visée · <b id="settingAimVal">100 %</b></label><input id="settingAim" type="range" min="40" max="200" step="5"><label for="settingFov">Champ de vision · <b id="settingFovVal">100 %</b></label><input id="settingFov" type="range" min="85" max="120" step="1"></div>
               <div class="setting"><label for="settingMusic">Volume musique · <b id="settingMusicVal">62 %</b></label><input id="settingMusic" type="range" min="0" max="100" step="1"><label for="settingSfx">Volume effets · <b id="settingSfxVal">90 %</b></label><input id="settingSfx" type="range" min="0" max="100" step="1"></div>
               <div class="setting"><h4>Interface et affichage</h4><label class="setting-check"><input id="settingMinimap" type="checkbox"> Afficher la mini-carte</label><label class="setting-check"><input id="settingFeed" type="checkbox"> Afficher le fil des éliminations</label><label class="setting-check"><input id="settingSlots" type="checkbox"> Afficher les emplacements d’armes</label><label class="setting-check"><input id="settingFPS" type="checkbox"> Afficher le compteur FPS en partie</label><label class="setting-check"><input id="settingInvertY" type="checkbox"> Inverser l’axe vertical de la caméra</label><label class="setting-check"><input id="settingTouchStance" type="checkbox"> Afficher les boutons accroupi / ramper sur mobile</label><label for="settingHudOpacity">Opacité du HUD · <b id="settingHudVal">100 %</b></label><input id="settingHudOpacity" type="range" min="35" max="100" step="5"><label for="settingTouchScale">Taille des commandes tactiles · <b id="settingTouchVal">100 %</b></label><input id="settingTouchScale" type="range" min="75" max="135" step="5"><label for="settingTouchOpacity">Opacité des commandes tactiles · <b id="settingTouchOpacityVal">100 %</b></label><input id="settingTouchOpacity" type="range" min="35" max="100" step="5"><label for="settingLookSide">Côté de la caméra tactile</label><select id="settingLookSide"><option value="left">Caméra à gauche</option><option value="right">Caméra à droite</option></select><span class="setting-note">Les réglages d’interface et de commandes sont enregistrés sur cet appareil.</span></div>
@@ -1433,7 +1433,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 (() => {
   const $ = id => document.getElementById(id);
   const SETTINGS_KEY = 'wasteland.settings.v1';
-  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, lookSide:'left', keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenade:'v',grenadeCycle:'b',dropAction:'code:Space',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenade:'v',grenadeCycle:'b',dropAction:'code:Space',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
   try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
   const saveSettings=()=>{try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(_){}};
@@ -1450,6 +1450,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
      const ts=$('tstance'),tp=$('tprone');if(ts)ts.hidden=!SETTINGS.showTouchStance;if(tp)tp.hidden=!SETTINGS.showTouchStance;
     if(AUDIO.player)AUDIO.player.volume=Math.max(0,Math.min(1,Number(SETTINGS.musicVolume)||0));
     if(AUDIO.sfxBus)AUDIO.sfxBus.gain.value=Math.max(0,Math.min(1,Number(SETTINGS.sfxVolume)||0));
+    if(typeof applyTimeOfDaySetting==='function')applyTimeOfDaySetting();
+    if(typeof applyWeatherPreference==='function')applyWeatherPreference();
   }
   const cv = $('c'), mm = $('mm'), mctx = mm.getContext('2d'); let ctx = cv.getContext('2d');
   let W = 800, H = 600, dpr = 1;
@@ -2231,6 +2233,39 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   let MAPT = { th: null, pat: null, decor: [], sites: [], vehicles: [] };
   let activeVehicle = null;
   let WEATHER = { kind: 'clear', label: 'Temps clair', x: 0, y: 0, strength: 0, rain: false, snow: false, storm: false, time: 0, cycleTime: 0, cycleIndex: 0, nextChange: 95, cycleSeed: 0 };
+  let TIME_LIGHT = { brightness: 1, fog: [0.55,0.64,0.66] };
+  const TIME_PROFILES = {
+    morning: { brightness: 1.00, fog: [0.66,0.57,0.48], sky: ['#344d66','#7894a2','#d8a878','#f0d4ad'] },
+    afternoon: { brightness: 1.06, fog: [0.58,0.68,0.70], sky: ['#24445f','#47718b','#8ba8b1','#e0cba5'] },
+    evening: { brightness: .88, fog: [0.43,0.39,0.48], sky: ['#17263d','#60495b','#b87562','#e0a16f'] },
+    night: { brightness: .66, fog: [0.12,0.19,0.29], sky: ['#050d1c','#10263b','#263c50','#526171'] }
+  };
+  function applyTimeOfDaySetting() {
+    const mode = SETTINGS.timeOfDay || 'auto';
+    const profile = TIME_PROFILES[mode] || TIME_PROFILES.afternoon;
+    TIME_LIGHT = profile;
+    const sky = document.getElementById('c3');
+    if (!sky) return;
+    const a = profile.sky;
+    const cloud = 'radial-gradient(ellipse 24% 18% at 16% 43%,rgba(255,226,190,.25) 0%,rgba(255,220,170,.10) 42%,transparent 100%) no-repeat';
+    sky.style.background = cloud + ',radial-gradient(ellipse 10% 4.2% at 24% 22%,rgba(255,255,255,.30),transparent 100%) repeat-x,radial-gradient(ellipse 14% 5.2% at 54% 15%,rgba(255,255,255,.23),transparent 100%) repeat-x,radial-gradient(ellipse 9% 3.8% at 82% 29%,rgba(255,255,255,.19),transparent 100%) repeat-x,linear-gradient(180deg,'+a[0]+' 0%,'+a[1]+' 25%,'+a[2]+' 55%,'+a[3]+' 100%)';
+    sky.style.backgroundSize='100% 100%,483% 100%,483% 100%,483% 100%,100% 100%';
+    sky.style.backgroundRepeat='no-repeat,repeat-x,repeat-x,repeat-x,no-repeat';
+    sky.style.backgroundColor=a[2];
+  }
+  function applyWeatherPreference() {
+    if (!WEATHER || (SETTINGS.weather || 'auto') === 'auto') return;
+    const options = {
+      clear:{kind:'clear',label:'Temps clair',strength:0,rain:false,snow:false,storm:false},
+      wind:{kind:'wind',label:'Vent fort',strength:1,rain:false,snow:false,storm:false},
+      rain:{kind:'rain',label:'Pluie',strength:.65,rain:true,snow:false,storm:false},
+      snow:{kind:'snow',label:'Neige',strength:.8,rain:false,snow:true,storm:false},
+      storm:{kind:'storm',label:'Orage',strength:1.25,rain:true,snow:false,storm:true}
+    };
+    const choice=options[SETTINGS.weather];if(!choice)return;
+    WEATHER={...WEATHER,...choice};
+    if(MAPT.decor)MAPT.decor=MAPT.decor.filter(d=>!d.weatherPuddle);
+  }
   function advanceWeatherCycle(dt) {
     if (!WEATHER) return;
     WEATHER.cycleTime = (WEATHER.cycleTime || 0) + dt;
@@ -2842,6 +2877,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const selectedWeather = weatherSet[Math.min(weatherSet.length - 1, weatherIndex)];
     const windAngle = rnd(0, Math.PI * 2);
     WEATHER = { ...selectedWeather, x: Math.cos(windAngle), y: Math.sin(windAngle), time: 0, cycleTime: 0, cycleIndex: 0, nextChange: 85 + rnd(0, 65), cycleSeed: ((NET.seed || Math.floor(rnd(1, 0x7fffffff))) >>> 0) };
+    applyWeatherPreference();
     if (WEATHER.rain) {
       for (let pi = 0, tries = 0; pi < 42 && tries < 260; tries++) {
         const x = rnd(70, MAP - 70), y = rnd(70, MAP - 70);
@@ -5214,6 +5250,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   let waitingBind=null;
   function bindText(value){return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
   function renderSettings(){
+    $('settingWeather').value=SETTINGS.weather||'auto';$('settingTimeOfDay').value=SETTINGS.timeOfDay||'auto';
     $('settingQuality').value=SETTINGS.quality;
     $('settingCamera').value=Math.round(SETTINGS.cameraSensitivity*100);$('settingCameraVal').textContent=$('settingCamera').value+' %';
     $('settingVertical').value=Math.round(SETTINGS.verticalSensitivity*100);$('settingVerticalVal').textContent=$('settingVertical').value+' %';
@@ -5364,6 +5401,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     try { await api('/api/social/respond', { username: (accept || decline).dataset[accept ? 'socialAccept' : 'socialDecline'], accept: !!accept }); await loadSocial(); }
     catch (err) { $('socialMsg').textContent = err.message; }
   });
+  $('settingWeather').addEventListener('change',e=>{SETTINGS.weather=e.target.value;applySettings();saveSettings();$('settingsMessage').textContent='Météo appliquée à la partie.';});
+  $('settingTimeOfDay').addEventListener('change',e=>{SETTINGS.timeOfDay=e.target.value;applySettings();saveSettings();$('settingsMessage').textContent='Éclairage appliqué à la partie.';});
   $('settingQuality').addEventListener('change',e=>{SETTINGS.quality=e.target.value;saveAndRenderSettings();resize();});
   $('settingCamera').addEventListener('input',e=>{SETTINGS.cameraSensitivity=Number(e.target.value)/100;$('settingCameraVal').textContent=e.target.value+' %';saveSettings();});
   $('settingVertical').addEventListener('input',e=>{SETTINGS.verticalSensitivity=Number(e.target.value)/100;$('settingVerticalVal').textContent=e.target.value+' %';saveSettings();});
@@ -6261,7 +6300,8 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     YO = 0; let ins = false;
     const zOutNow = zone && zone.r < 6000 && Math.hypot(p.x - zone.cx, p.y - zone.cy) > zone.r ? 1 : 0;
     zOut += (zOutNow - zOut) * Math.min(1, dt * 2.2);
-    const FOGC = [FOG[0] + (.45 - FOG[0]) * zOut * .8, FOG[1] + (.16 - FOG[1]) * zOut * .8, FOG[2] + (.6 - FOG[2]) * zOut * .8];
+    const tf = TIME_LIGHT || TIME_PROFILES.afternoon;
+    const FOGC = [FOG[0] * .72 + tf.fog[0] * .28 + (.45 - FOG[0]) * zOut * .8, FOG[1] * .72 + tf.fog[1] * .28 + (.16 - FOG[1]) * zOut * .8, FOG[2] * .72 + tf.fog[2] * .28 + (.6 - FOG[2]) * zOut * .8];
     if (!zfx) { zfx = document.createElement('div'); zfx.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(130,40,190,0) 30%,rgba(140,45,200,.6) 100%)'; cv.parentNode.insertBefore(zfx, cv.nextSibling); }
     zfx.style.opacity = (zOut * (.6 + .25 * Math.sin(now / 240))).toFixed(3);
     // Maillage de terrain 3D : 48 x 48 cellules, adapté au mobile.
@@ -6928,7 +6968,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       rbox(person.x,28,person.z,14,4,10,face,col('#a58a55',1.1));
       YO=0;
     }
-    YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, ins ? .78 : 1);
+    YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, (ins ? .78 : 1) * (TIME_LIGHT ? TIME_LIGHT.brightness : 1));
     gl.uniform1f(uG, 1); gl.uniform1f(uTm, (now / 1000) % 600); gl.uniform3f(uZc, zone ? zone.cx : 0, zone ? zone.cy : 0, zone ? zone.r : 1e9);
     gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
     gl.enable(gl.BLEND); gl.depthMask(false);
