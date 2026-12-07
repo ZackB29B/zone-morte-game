@@ -2004,7 +2004,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     let ok = false;
     try {
       ok = ZM3D.render({
-        p: shooter, ents: replayEnts, obs, blds, bullets: replayBullets, loot, MAP, W, H, dpr, MAPT,
+        p: shooter, ents: replayEnts, obs, blds, bullets: replayBullets, loot, MAP, W, H, dpr, MAPT, time: 0,
         objVis, LOOTC, zone: snapZone || zone, parts: [], chests,
         skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin),
         zOf: e => e.lv === 2 ? 188 : e.lv ? 94 : 0, WP,
@@ -4185,7 +4185,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
     const p = ents[0];
     updateWeaponPickupHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu 2D historique n'est plus un mode de jeu de secours :
     // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
     // de basculer silencieusement WASTELAND en 2D.
@@ -6173,7 +6173,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 
   function renderInner(S) {
     dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
-    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt } = S;
+    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0 } = S;
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
@@ -6609,7 +6609,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
       if (!inR(c.x, c.y) || (c.lv || 0) !== (p.lv || 0)) continue;
       YO = (c.lv === 2 ? 188 : c.lv ? LVH : 0) + (heightAt ? heightAt(c.x,c.y) : 0);
       if (c.airdrop) {
-        const age = Math.max(0, G.time - (c.dropAt || 0)), falling = age < 10;
+        const age = Math.max(0, time - (c.dropAt || 0)), falling = age < 10;
         const altitude = falling ? (1 - age / 10) * 620 : 0, sway = Math.sin(age * 1.8) * (falling ? 9 : 0);
         const lid = c.opening ? Math.min(1, (c.openT || 0) / 1.05) : c.openedLoot ? 1 : 0, cx = c.x + sway, cy = c.y;
         if (falling) {
