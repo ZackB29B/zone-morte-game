@@ -3630,7 +3630,7 @@ button.sec{border-radius:3px}
   }
   function initWorld() {
     dropPhase=null;$('dropIntro').hidden=true;
-    const M0 = ONLINE ? onlineMode() : (MODES[SAVE.mode] || MODES.br || MODE_RULES_FALLBACK.br);
+    let M0 = ONLINE ? onlineMode() : (MODES[SAVE.mode] || MODES.br || MODE_RULES_FALLBACK.br);
     // Garde-fou : un mode inconnu ne doit jamais interrompre la construction du monde.
     if (!M0 || !Number.isFinite(M0.ent) || M0.ent < 1) Object.assign(M0 || (M0 = {}), MODE_RULES_FALLBACK.br);
     if (!Number.isFinite(M0.zs) || M0.zs <= 0) M0.zs = 1;
@@ -7306,7 +7306,7 @@ button.sec{border-radius:3px}
   // Le soleil et le ciel sont pilotés par la scène 3D : un seul jeu de couleurs
   // partagé par le shader, le ciel de fond et l'étalonnage de l'image finale.
   // wLum : 1 = soleil haut, .35 = lumière dorée, .75 = couchant, -1 = nuit.
-  const SKY = { wLum: 1, rain: 0, storm: 0, snow: 0, bright: 1, haze: 0 };
+  const SKY = { wLum: 1, rain: 0, storm: 0, snow: 0, bright: 1, haze: 0, strength: 0 };
   const SKY_KEYS = {
     day:    { sun: [1.00, .97, .90], amb: [.33, .38, .46], cloud: [.86, .90, .93], fog: [.62, .70, .74], bright: 1.06, haze: 0 },
     golden: { sun: [1.00, .70, .42], amb: [.34, .30, .30], cloud: [.98, .78, .58], fog: [.80, .68, .54], bright: 1.02, haze: .35 },
@@ -7400,7 +7400,7 @@ button.sec{border-radius:3px}
     });
     // Bancs de nuages : amas de blocs très allongés, dérive lente poussée par le vent.
     const cloudTop = SKY.storm ? 520 : SKY.rain ? 700 : 900, cloudN = SKY.storm ? 26 : 18;
-    const drift = t * (6 + SKY.rain * 16) * (1 + WEATHER.strength * .9);
+    const drift = t * (6 + SKY.rain * 16) * (1 + SKY.strength * .9);
     lay('a', () => {
       for (let i = 0; i < cloudN; i++) {
         const h1 = fr(i * 3.77), h2 = fr(i * 9.13), h3 = fr(i * 5.51);
@@ -7432,6 +7432,7 @@ button.sec{border-radius:3px}
     SKY_OUT.storm = storm;
     SKY.wLum = k === 'night' ? -1 : k === 'dusk' ? -.3 : k === 'sunset' ? .75 : k === 'golden' ? .35 : 1;
     SKY.rain = rain; SKY.storm = storm; SKY.snow = snow; SKY.bright = SKY_OUT.bright; SKY.haze = SKY_OUT.haze;
+    SKY.strength = (wth && Number.isFinite(wth.strength)) ? wth.strength : 0;
     return SKY_OUT;
   }
   function box(x0, y0, z0, x1, y1, z1, c, m) {
