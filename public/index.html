@@ -1393,9 +1393,109 @@ button.sec{border-radius:3px}
   #apanel b{font-size:25px}
 }
 @media(prefers-reduced-motion:no-preference){
-  #menu .card{animation: bunker-in .55s cubic-bezier(.2,.8,.2,1) both}
+  #menu .card{animation:bunker-in .55s cubic-bezier(.2,.8,.2,1) both}
   @keyframes bunker-in{from{opacity:0;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
 }
+
+/* =========================================================================
+   RELOOKING « WARZONE » — MENU, CONNEXION / INSCRIPTION, LOBBY
+   Même langage visuel : plaques à coins coupés, filet laiton, trame technique,
+   titre display condensé, ambiance de bunker derrière les panneaux.
+   Aucun élément interactif n'est recouvert : tout passe derrière les cartes.
+   ========================================================================= */
+#menu.screen,#auth.screen,#lobby.screen{
+  background:
+    radial-gradient(ellipse 60% 42% at 76% 8%,rgba(224,173,69,.16),transparent 62%),
+    radial-gradient(ellipse 55% 45% at 12% 92%,rgba(46,96,110,.18),transparent 66%),
+    linear-gradient(165deg,#0a1013 0%,#101c21 44%,#060a0c 100%) !important;
+}
+#menu.screen:before,#auth.screen:before,#lobby.screen:before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.022) 3px 4px),
+    repeating-linear-gradient(90deg,transparent 0 95px,rgba(160,190,196,.05) 95px 96px),
+    repeating-linear-gradient(0deg,transparent 0 95px,rgba(160,190,196,.05) 95px 96px),
+    radial-gradient(ellipse at 50% 45%,transparent 22%,rgba(0,0,0,.62) 100%);
+}
+#menu.screen:after,#auth.screen:after,#lobby.screen:after{
+  content:"";position:absolute;left:0;right:0;top:0;height:2px;pointer-events:none;z-index:0;
+  background:linear-gradient(90deg,transparent,rgba(224,173,69,.5),transparent);
+}
+/* Cadre des cartes : coins coupés + liseré laiton en haut. */
+#menu .card,#auth .card,#lobby .lobby{
+  position:relative;z-index:1;
+  clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px);
+}
+#menu .card:before,#auth .card:before{
+  content:"";position:absolute;top:0;left:0;width:132px;height:3px;
+  background:linear-gradient(90deg,var(--brass),rgba(224,173,69,0));box-shadow:0 0 24px rgba(224,173,69,.45)
+}
+/* Titre display : interlignage serré, léger biseau, filet sous le titre. */
+#menu h1,#auth h2,#lobby h2{
+  font-family:var(--display);text-transform:uppercase;letter-spacing:.02em;
+  background:linear-gradient(180deg,#fffdf4 12%,#e8e2ce 58%,#a9a288 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 1px 0 rgba(0,0,0,.45),0 16px 40px rgba(0,0,0,.6);
+}
+#auth h2{font-size:clamp(30px,5vw,42px);line-height:.95;margin:0}
+#auth .tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:1px solid #4b6067}
+#auth .tabs .chip{
+  border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;
+  padding:11px 6px 9px;color:#8fa2a6;font:600 12px var(--mono);letter-spacing:.14em;text-transform:uppercase
+}
+#auth .tabs .chip[aria-pressed="true"]{
+  color:#f6d99a;border-bottom-color:var(--brass);background:linear-gradient(180deg,transparent,rgba(224,173,69,.12))
+}
+#auth label{color:#e6bd6e}
+#auth input{
+  background:linear-gradient(180deg,#0a1215,#0e1a1e);border:1px solid #43565c;border-radius:0;
+  border-bottom-color:#6d858b;transition:border-color .15s,box-shadow .15s,background .15s
+}
+#auth input:focus{outline:none;border-color:var(--brass);box-shadow:0 0 0 1px rgba(224,173,69,.55),0 0 22px rgba(224,173,69,.18);background:#0c171b}
+#auth button[type=submit],#menu button:not(.sec){
+  font-family:var(--display);letter-spacing:.09em;text-transform:uppercase;
+  background:linear-gradient(180deg,#f6d68b,#d3a24b 52%,#a87a2c);
+  border:1px solid #ffe6ae;color:#131a1c;border-radius:0;
+  box-shadow:0 8px 24px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.6),0 0 0 1px rgba(0,0,0,.35);
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+}
+#auth button[type=submit]:hover,#menu button:not(.sec):hover{filter:brightness(1.1) saturate(1.05);transform:translateY(-1px)}
+#auth button.sec,#auth .eye{background:transparent;border:1px solid #4b6067;border-radius:0;color:#c2ced0}
+#auth button.sec:hover{border-color:var(--brass);color:#f3d28b}
+/* Lobby : bandeau de commandement, carte héros et navigation en onglets. */
+#lobby .lhead{
+  border:1px solid #5a6f75;border-radius:0;
+  background:linear-gradient(110deg,rgba(14,24,29,.98),rgba(30,46,52,.9) 62%,rgba(84,58,34,.62));
+  box-shadow:0 16px 44px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.06);
+  clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);
+}
+#lobby .lhead .tag{color:#e8c47e}
+.lobby-hero{
+  border:1px solid #77858a;border-radius:0;
+  background:
+    radial-gradient(ellipse 46% 90% at 84% 50%,rgba(224,173,69,.22),transparent 66%),
+    repeating-linear-gradient(90deg,transparent 0 47px,rgba(255,255,255,.03) 47px 48px),
+    linear-gradient(105deg,#132027 0%,#243a40 54%,#4a3a2b 100%);
+  box-shadow:0 18px 46px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.07);
+  clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,0 100%);
+}
+.lobby-hero:after{color:rgba(217,166,74,.12)}
+.lobby-hero .hero-tag{color:#f0cd8c;letter-spacing:.22em}
+.lobby-hero .hero-mark{
+  border:1px solid rgba(213,173,104,.85);background:rgba(213,173,104,.14);border-radius:0;
+  box-shadow:0 0 28px rgba(213,173,104,.18),inset 0 1px rgba(255,255,255,.12)
+}
+#lobby .lobby-nav{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid #3f545a}
+#lobby .lobby-nav .sec{
+  border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;
+  padding:10px 14px 8px;color:#93a5a8;font:600 11px var(--mono);letter-spacing:.13em;text-transform:uppercase
+}
+#lobby .lobby-nav .sec:hover{color:#f0d49a;border-bottom-color:rgba(224,173,69,.5);background:rgba(224,173,69,.06)}
+@media(max-width:700px){
+  #menu .card,#auth .card,#lobby .lobby{clip-path:none}
+  #auth h2{font-size:30px}
+}
+
 </style>
 
 
@@ -4046,10 +4146,13 @@ button.sec{border-radius:3px}
           const shiftHeld = !!(KEYS.ShiftLeft || KEYS.ShiftRight) || keyMatches(e, SETTINGS.keybinds.sprint);
           const sprinting = moving && shiftHeld && p.stance === 'stand' && !p.exh && p.st > 0;
           if (sprinting) {
-            // La glissade part dans la direction du regard : le corps se retrouve
-            // devant la caméra, dans l'axe du sprint, pendant toute la glissade.
+            // La glissade part dans la direction du regard, comme la caméra.
+            // Les angles du jeu suivent (cos, sin) : on vise donc le point situé
+            // devant le joueur, sinon la glissade part à 90° et recule à l'écran.
+            const aimF = (window.ZM3D && ZM3D.pitch) || 0;
             p.slideT = 0.78; p.slideSpeed = 390; p.slidePrevStance = p.stance;
-            p.slideDir = p.a; p.stance = 'crouch'; p.jumpZ = 0; p.jumpV = 0;
+            p.slideDir = Math.atan2(Math.sin(p.a) + Math.sin(aimF), Math.cos(p.a) + Math.cos(aimF));
+            p.stance = 'crouch'; p.jumpZ = 0; p.jumpV = 0;
             p.slideFlash = .2;
           } else {
             p.jumpZ = 1; p.jumpV = 235; p.jumpCooldown = 0.72;
@@ -4365,6 +4468,10 @@ button.sec{border-radius:3px}
         p.slideT = Math.max(0, p.slideT - dt);
         p.slideSpeed = Math.max(190, (p.slideSpeed || 390) - 245 * dt);
         const sd = p.slideDir || p.a; mx = Math.cos(sd); my = Math.sin(sd); l = 1; sp = p.slideSpeed;
+        // Pendant la glissade, le corps reste dans l'axe du regard : sans cela, la caméra
+        // continue de tourner mais la trajectoire garde l'angle de départ.
+        const wantA = Math.atan2(my, mx);
+        if (Math.hypot(mx, my) > .05) { let da = wantA - (p.slideDir || p.a); da = Math.atan2(Math.sin(da), Math.cos(da)); p.slideDir = (p.slideDir || p.a) + da * Math.min(1, dt * 3.2); }
         if (p.slideT <= 0) { p.slideSpeed = 0; p.stance = p.slidePrevStance || 'stand'; p.slidePrevStance = null; }
       }
       if (T.move && !(p.slideT > 0)) { mx = T.move.dx; my = T.move.dy; const m = Math.hypot(mx, my); l = 1; sp = stance === 'prone' ? 62 : stance === 'crouch' ? 128 : (m > 1.7 ? 300 : 215); if (m > 1) { mx /= m; my /= m; } if (m < .1) { mx = 0; my = 0; } }
@@ -7522,7 +7629,34 @@ button.sec{border-radius:3px}
       rbox(c.x, 0, c.y, 14, 12, 9, 0, col(c.open ? '#4a3a24' : '#7a5a2c'));
       rbox(c.x, 12, c.y, 14, 16, 9, 0, col('#b08a3a'));
     }
-    if (!dropPhase) lay('e', () => { const tm2 = now / 1000; YO = zOf(p) || 0; for (let i = 0; i < 34; i++) { const a2 = fr(i * 3.1) * 6.283, d2 = 70 + fr(i * 7.7) * 430, yy = 8 + ((fr(i * 5.3) * 170 + tm2 * (4 + fr(i) * 6)) % 150); puff(p.x + Math.cos(a2) * d2 + Math.sin(tm2 * .3 + i) * 14, yy, p.y + Math.sin(a2) * d2, 1.2 + fr(i + 2) * 1.6, [1, .93, .78], .2 + .1 * Math.sin(tm2 * 2 + i), 0); } YO = 0; });
+    if (!dropPhase) {
+      // Corps du joueur visible en vue subjective : pendant la glissade, il se trouve
+      // DEVANT la caméra (jambes tendues, buste incliné) et non derrière elle, et le
+      // corps suit la direction de la glissade pour rester dans l'axe du regard.
+      if ((p.slideT || 0) > 0) {
+        const sdir = p.slideDir || p.a, sff = Math.min(1, (p.slideT || 0) / .78), lean = .55 + .45 * sff;
+        YO = zOf(p) + (heightAt ? heightAt(p.x, p.y) : 0);
+        const sk = col((skin && skin.color) || '#4d5a52', .82), glv = col('#2b2d2c'), bts = col('#1a1e20'), vst = col('#3a4a44', 1.05);
+        const fx = Math.cos(sdir), fz = Math.sin(sdir), ax2 = -fz, az2 = fx;
+        // Jambes tendues vers l'avant, genoux hauts, pieds levés.
+        for (const sd of [-1, 1]) {
+          limb3D(p.x + ax2 * sd * 5 - fx * 6, 2, p.y + az2 * sd * 5 - fz * 6, p.x + fx * 30 + ax2 * sd * 5.5, 9 + 4 * lean, p.y + fz * 30 + az2 * sd * 5.5, 3.6, sk, 1.2);
+          ball(p.x + fx * 33 + ax2 * sd * 5.5, 10 + 4 * lean, p.y + fz * 33 + az2 * sd * 5.5, 3.1, bts, .8);
+        }
+        // Buste incliné en arrière puis vers l'avant, torse et ceinture.
+        limb3D(p.x - fx * 2, 6, p.y - fz * 2, p.x + fx * 8, 22 + 6 * lean, p.y + fz * 8, 7.2, vst, 1.15);
+        cyl(p.x - fx * 2, 6, p.y - fz * 2, p.x + fx * 4, 12, p.y + fz * 4, 7.6, 7.2, col('#2a2f31'), 8);
+        // Bras arrière appuyé au sol, bras avant replié sur le genou.
+        limb3D(p.x - fx * 4 - ax2 * 7, 16, p.y - fz * 4 - az2 * 7, p.x - fx * 16 - ax2 * 9, 4, p.y - fz * 16 - az2 * 9, 2.7, sk, 1.15);
+        limb3D(p.x + fx * 6 + ax2 * 7, 18, p.y + fz * 6 + az2 * 7, p.x + fx * 20 + ax2 * 6, 12, p.y + fz * 20 + az2 * 6, 2.6, sk, 1.15);
+        ball(p.x + fx * 20 + ax2 * 6, 12, p.y + fz * 20 + az2 * 6, 2.3, glv, 1);
+        // Tête rentrée dans les épaules, regard vers l'avant.
+        ball(p.x + fx * 9, 25 + 6 * lean, p.y + fz * 9, 5, col('#c9a98a'), 1.05);
+        ball(p.x + fx * 8.4, 27 + 6 * lean, p.y + fz * 8.4, 5.7, col('#2d3330'), .8);
+        // Traînée de poussière sous la glissade.
+        lay('a', () => { for (let i = 0; i < 5; i++) puff(p.x - fx * (10 + i * 9), 2.2, p.y - fz * (10 + i * 9), 5 + i * 2.4, col('#b8ab92', .9), .28 * sff * (1 - i / 6), 0); });
+      }
+      lay('e', () => { const tm2 = now / 1000; YO = zOf(p) || 0; for (let i = 0; i < 34; i++) { const a2 = fr(i * 3.1) * 6.283, d2 = 70 + fr(i * 7.7) * 430, yy = 8 + ((fr(i * 5.3) * 170 + tm2 * (4 + fr(i) * 6)) % 150); puff(p.x + Math.cos(a2) * d2 + Math.sin(tm2 * .3 + i) * 14, yy, p.y + Math.sin(a2) * d2, 1.2 + fr(i + 2) * 1.6, [1, .93, .78], .2 + .1 * Math.sin(tm2 * 2 + i), 0); } YO = 0; });
     for (const e of ents) {
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0) || (e.airDrop && e.airDrop.stage === 'plane')) continue;
       YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0) + (e.airDrop ? e.airDrop.altitude : 0); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
@@ -7834,6 +7968,7 @@ button.sec{border-radius:3px}
       rbox(person.x-Math.cos(face)*8,34,person.z-Math.sin(face)*8,9,52,5,face,col('#303d36'));
       rbox(person.x,28,person.z,14,4,10,face,col('#a58a55',1.1));
       YO=0;
+    }
     }
 
     // MÉTÉO 3D : particules placées dans le monde, autour de la caméra.
