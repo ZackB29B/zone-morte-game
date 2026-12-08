@@ -5482,55 +5482,205 @@ button.sec{border-radius:3px}
         obj(x+.43,1.28+bob,z,.72,.11,.11,M,.02),
         obj(x+.12,1.55+bob,z,.12,.1,.12,c));
     };
+    // Drapeau de base, utilise par le mode Capture du drapeau.
     const flag=(a,x,z,c)=>a.push(obj(x,1.8,z,.1,3.6,.1,M),obj(x+.7,2.85,z,1.4,1,.08,c));
-    const build=(t)=>{const a=[obj(0,-.5,0,80,1,80,K)];
-      // Décor cinématique commun : voie d'accès, marquages, débris et balises qui respirent.
-      a.push(obj(0,.015,8,7,.035,52,[.13,.16,.17,1]),obj(-3.1,.035,8,.12,.025,52,Y),obj(3.1,.035,8,.12,.025,52,Y));
-      for(let i=0;i<9;i++){const z=-24+i*7;a.push(obj(0,.045,z,.18,.025,2.8,[.72,.68,.53,1]));}
-      for(let i=0;i<12;i++){const side=i%2?1:-1,z=-25+((i*13)%48),x=side*(7+(i%3)*2),pulse=.5+.5*Math.sin(t*2+i);a.push(obj(x,.18,z,.7+((i%3)*.25),.28,.65,i%3?M:[.34,.3,.22,1]),obj(x,.55,z,.08,.5,.08,[.58,.48,.27,1]));if(i%3===0)a.push(obj(x,.9,z,.32,.08,.32,[.7,.48,.18,1]));}
-      for(let i=0;i<8;i++)a.push(obj((i-3.5)*8,2+(i%3),-15-(i%2)*3,5,4+(i%3)*1.5,3,i%2?M:[.32,.29,.23,1]));
-      if(mode==='br'){a.push(obj(0,1,-5,2,2,2,M),obj(0,3,-5,8,.12,.12,Y));for(let i=0;i<5;i++)a.push(obj(-8+i*4,5-i*.5,-7,.2,1.5,.2,Y),obj(-8+i*4,6-i*.5,-7,.8,.08,.8,M));}
-      else if(mode==='squad'){
-        // Battle Royale en duo : une équipe alliée au premier plan et 12 duos adverses répartis sur la zone.
-        a.push(obj(0,-.02,-4,54,.12,42,[.16,.2,.18,1]),obj(0,.08,-4,36,.08,26,[.22,.25,.22,1]));
-        // Repères de zone et bâtiments qui donnent l'échelle d'une grande carte.
-        for(let i=0;i<8;i++){const ang=i*Math.PI/4,x=Math.cos(ang)*22,z=-4+Math.sin(ang)*15;a.push(obj(x,.25,z,1.1,.5,1.1,i%2?R:Y));}
-        // Le duo du joueur est mis en évidence près de la caméra.
-        soldier(a,-2.1,5,B);soldier(a,2.1,5,B);
-        a.push(obj(-2.1,3.35,5,.9,.08,.08,B),obj(2.1,3.35,5,.9,.08,.08,B));
-        // Douze autres équipes de deux, chacune avec une couleur d'identification.
-        for(let team=0;team<12;team++){
-          const ang=team*Math.PI*2/12,rad=11+(team%3)*3,c=team%3===0?R:team%3===1?Y:[.65,.3,.18,1],cx=Math.cos(ang)*rad,cz=-5+Math.sin(ang)*rad*.68;
-          soldier(a,cx-.75,cz,c);soldier(a,cx+.75,cz,c);
-          a.push(obj(cx,3.15,cz,2.2,.09,.09,c));
-        }
-        // Scène au sol dédiée au mode escouade : véhicule de soutien et point de ralliement.
-        const hx=Math.sin(t*.38)*1.4, hz=-13+Math.cos(t*.28)*.8;
-        a.push(obj(hx,1.35,hz,7.2,2.1,3.2,G),obj(hx+.9,2.65,hz,3.6,.8,2.4,M),
-          obj(hx+4.4,1.9,hz-.15,1.4,1.4,2.2,[.12,.18,.2,1]),
-          obj(hx-2.1,.35,hz+1.9,3.2,.2,.2,M),obj(hx+2.1,.35,hz+1.9,3.2,.2,.2,M),
-          obj(hx,3.2,hz,4.5,.12,.12,M,t*1.4));
-        for(let q=0;q<4;q++){const x=-12+q*8;a.push(obj(x,.9,-10+(q%2)*5,1.4,1.8,1.2,K),obj(x,1.9,-10+(q%2)*5,1.1,.16,1.1,Y));}
-        // Balises au sol et silhouettes alliées qui se rassemblent.
-        for(let i=0;i<20;i++){const ang=i*Math.PI/10;a.push(obj(Math.cos(ang)*19,.12,-4+Math.sin(ang)*13,1.15,.1,.3,[.7,.55,.2,1],-ang));}
-        soldier(a,-2.1,5,B);soldier(a,2.1,5,B);
-        a.push(obj(-2.1,3.35,5,.9,.08,.08,B),obj(2.1,3.35,5,.9,.08,.08,B));
+    // Soldat de briefing : casque, gilet, arme portee et respiration.
+    const soldierFull=(a,x,z,c)=>{
+      const q=performance.now()*.006+x*.31+z*.13,step=Math.sin(q)*.24,bob=Math.abs(Math.cos(q))*.07;
+      a.push(obj(x,1.02+bob,z,.58,1.28,.42,G),obj(x,1.88+bob,z,.39,.39,.39,M),
+        obj(x-.18-step,.36,z,.17,.68,.18,K,.08+step*.45),obj(x+.18+step,.36,z,.17,.68,.18,K,-.08-step*.45),
+        obj(x-.39,1.22+bob,z,.16,.68,.17,M,-.18-Math.sin(q)*.18),
+        obj(x+.39,1.22+bob,z,.16,.68,.17,M,.18+Math.sin(q)*.18),
+        obj(x,1.39+bob,z+.24,.48,.48,.13,G),
+        // Casque bombe, bord et visiere.
+        obj(x+.02,2.13+bob,z,.44,.15,.44,K),obj(x+.02,2.05+bob,z,.48,.05,.48,M),
+        obj(x+.02,2.02+bob,z-.21,.3,.13,.08,[.1,.16,.18,1]),
+        // Arme portee en travers, canon vers la gauche.
+        obj(x-.42,1.16+bob,z+.2,.78,.1,.1,K),obj(x-.78,1.16+bob,z+.2,.16,.18,.18,M),
+        obj(x-.14,1.02+bob,z+.2,.1,.28,.12,M,-.22),
+        // Insigne d'epaule colore par le mode.
+        obj(x+.3,1.45+bob,z-.05,.12,.1,.12,c));
+    };
+    // Batiment simple : corps + toit + fenetres allumees.
+    const bld=(a,x,z,w,h,d,c,lit)=>{
+      a.push(obj(x,h/2,z,w,h,d,c));
+      a.push(obj(x,h+.2,z,w+.6,.4,d+.6,[.16,.17,.16,1]));
+      const cols=Math.max(1,Math.floor(w/3)),rows=Math.max(1,Math.floor(h/3.2));
+      for(let ix=0;ix<cols;ix++)for(let iy=0;iy<rows;iy++){
+        if((ix*7+iy*3)%4===0)continue;
+        const wx=x-w/2+ (ix+.5)*(w/cols), wy=1.4+iy*(h/rows);
+        a.push(obj(wx,wy,z-d/2-.06,w/cols*.55,.5,.06,lit));
       }
-      else if(mode==='duel'){a.push(obj(0,.1,-5,18,.2,18,R));soldier(a,-5,1, B);soldier(a,5,1,R);}
-      else if(mode==='train'){for(let i=0;i<5;i++){a.push(obj(-8+i*4,1.5,-8,1.3,3,.2,Y),obj(-8+i*4,3.2,-8,2,.15,.2,M));}soldier(a,0,4,A);}
-      else if(mode==='ranked'){a.push(obj(0,1,-7,18,2,5,M),obj(0,3,-7,12,.25,3,Y));for(let i=0;i<3;i++)a.push(obj(-4+i*4,4,-7,1.2,2,1.2,Y));}
-      else if(mode==='zombie'){for(let i=0;i<5;i++){const x=-7+i*3.5;a.push(obj(x,2,-7,2.5,4,2.5,K));soldier(a,x,2,G);}}
-      else if(mode==='gun'){for(let i=0;i<5;i++){const x=-8+i*4;a.push(obj(x,.55,-4,2,1.1,1.5,M),obj(x,1.8,-4,2.6,.15,.18,i===Math.floor(t*1.2)%5?Y:A));}}
-      else if(mode==='confirmed'){soldier(a,-5,0,B);soldier(a,5,0,R);for(let i=0;i<8;i++)a.push(obj(-7+(i%4)*4,.16,-3+Math.floor(i/4)*4,.45,.12,.7,Y));}
-      else if(mode==='domination'){[B,Y,R].forEach((c,i)=>{const x=-7+i*7;a.push(obj(x,.12,-5,4.2,.12,4.2,c),obj(x,2,-5,.18,4,.18,c),obj(x,4,-5,1.7,1.1,.1,c));});soldier(a,0,4,A);}
-      else if(mode==='ctf'){flag(a,-8,-5,B);flag(a,8,-5,R);soldier(a,-3,1,B);soldier(a,3,1,R);a.push(obj(0,.03,0,24,.08,2,M));}
-      else if(mode==='data'){a.push(obj(0,1.6,-5,3,3.2,1.4,M),obj(0,2.4,-4.2,1.3,1.1,.1,[.1,.75,.65,1]));for(let i=0;i<4;i++)a.push(obj(-7+i*4.5,1,-7,1.3,2,1.3,K));}
-      else if(mode==='convoy'){a.push(obj(0,1.1,-5,6,1.6,2.8,G),obj(2.2,2,-5,2,1,2.6,M));for(let i=0;i<4;i++)a.push(obj(-10+i*6,1,-10,1.2,2,1.2,K));}
-      else if(mode==='extraction'){a.push(obj(0,.12,-5,8,.12,8,B),obj(0,2,-5,.2,4,.2,M),obj(0,4,-5,4,.18,.18,Y));for(let i=0;i<4;i++)soldier(a,-5+i*3.3,1,A);}
-      if(['br','squad','ranked','convoy','extraction'].includes(mode))soldier(a,-9+Math.sin(t*.6)*2,-12,G);
+    };
+    const build=(t)=>{const a=[obj(0,-.5,0,120,1,120,K)];
+      // --- Sol de la base : dalle, piste d'acces et marquages -----------------
+      a.push(obj(0,.015,10,9,.035,72,[.13,.16,.17,1]));
+      a.push(obj(-3.6,.035,10,.14,.025,72,Y),obj(3.6,.035,10,.14,.025,72,Y));
+      for(let i=0;i<11;i++){const z=-26+i*7;a.push(obj(0,.045,z,.2,.025,3.2,[.72,.68,.53,1]));}
+      // Zone betonnee autour de l'element central.
+      a.push(obj(0,.02,-6,34,.03,30,[.115,.135,.14,1]));
+      // --- Perimetre : barrieres, projecteurs et fumee ------------------------
+      for(let i=0;i<14;i++){const side=i%2?1:-1,z=-28+((i*11)%54),x=side*(13+(i%3)*2.5);
+        a.push(obj(x,.22,z,.9,.44,.7,(i%3)?M:[.34,.3,.22,1]));
+        a.push(obj(x,.62,z,.09,.5,.09,[.58,.48,.27,1]));
+        if(i%3===0)a.push(obj(x,.98,z,.34,.09,.34,[.7,.48,.18,1]));
+      }
+      for(let i=0;i<4;i++){const x=-24+i*16,z=-34-(i%2)*6;
+        a.push(obj(x,.2,z,.5,4.4,.5,M),obj(x,4.5,z,1.8,.5,1.1,K),obj(x,4.2,z+.6,1.4,.2,.2,[1,.92,.68,1]));
+      }
+      // --- Batiments de fond : donnent l'echelle d'une vraie carte ------------
+      for(let i=0;i<7;i++){
+        const x=-30+i*11, z=-26-(i%3)*7, h=5+(i%4)*2.6;
+        bld(a,x,z,7+(i%3)*1.6,h,6+(i%2)*2,i%2?[.2,.23,.21,1]:[.26,.24,.19,1],(i%2)?[.9,.76,.42,1]:[.5,.68,.72,1]);
+      }
+      // Tour de controle et pylone de communication, reperes de la base.
+      a.push(obj(20,5,-30,3.4,10,3.4,[.22,.25,.24,1]),obj(20,10.4,-30,5,.6,5,K),obj(20,11.2,-30,3.6,.9,3.6,[.16,.24,.26,1]));
+      a.push(obj(20,13.2,-30,.18,4.4,.18,M),obj(20,15.4,-30,1.6,.12,.12,Y));
+      // --- Fumee qui monte : quatre colonnes qui derivent ---------------------
+      for(let i=0;i<4;i++){
+        const bx=-18+i*12, drift=Math.sin(t*.5+i)*1.6;
+        for(let k=0;k<7;k++){
+          const hh=1.4+k*1.35, rr=1.1+k*.42, fade=.30-k*.035;
+          a.push(obj(bx+drift*(k/7)+Math.sin(t*.8+k)*.5,hh,-20+Math.cos(t*.6+k)*.6,rr,rr*.8,rr,[fade*.55,fade*.6,fade*.62,1],t*.2+k*.4));
+        }
+      }
+      // --- Deux vehicules qui roulent sur la piste ----------------------------
+      for(let v=0;v<2;v++){
+        const vx=(v?1:-1)*(4.4), vz=-22+((t*7+v*17)%52), flip=v?Math.PI:0;
+        a.push(obj(vx,1.05,vz,3.2,1.5,6.4,G,flip),obj(vx,1.95,vz-.6,2.9,.9,3.4,[.2,.24,.25,1],flip));
+        a.push(obj(vx,1.7,vz+2.6,2.7,.75,1.5,[.12,.18,.2,1],flip));
+        a.push(obj(vx,1.35,vz+3.3,.7,.22,.2,[1,.94,.7,1],flip),obj(vx,1.35,vz+3.3,-.7,0,0,[0,0,0,1]));
+      }
+      // -----------------------------------------------------------------------
+      // Element central propre a chaque mode.
+      // -----------------------------------------------------------------------
+      if(mode==='br'){
+        // Battle royale : avion de largage qui traverse le ciel, avec sa trainee.
+        const ax=-26+((t*5.5)%58), ay=13.5+Math.sin(t*.7)*.7;
+        a.push(obj(ax,ay,-16,9,.9,.9,M),obj(ax+4.6,ay,-16,2.2,1.6,1.6,M),obj(ax+4.6,ay,-16,.7,.5,2.6,[.1,.15,.18,1]));
+        a.push(obj(ax,ay+.55,-16,3.4,.12,.12,Y),obj(ax,ay+.55,-16,.12,1.4,.12,Y));
+        for(let i=0;i<6;i++)a.push(obj(ax-6-i*2.4,ay-.1-i*.12,-16,1.7,.5,.5,[.32,.36,.38,1-i*.045]));
+        // Aire de saut : croix lumineuse au sol.
+        a.push(obj(0,.06,-6,10,.02,.7,Y),obj(0,.06,-6,.7,.02,10,Y));
+      }
+      else if(mode==='squad'){
+        a.push(obj(0,-.02,-4,60,.12,46,[.16,.2,.18,1]),obj(0,.08,-4,40,.08,28,[.22,.25,.22,1]));
+        for(let i=0;i<10;i++){const ang=i*Math.PI/5,x=Math.cos(ang)*24,z=-4+Math.sin(ang)*17;a.push(obj(x,.25,z,1.2,.5,1.2,i%2?R:Y));}
+        soldierFull(a,-2.1,5,B);soldierFull(a,2.1,5,B);
+        a.push(obj(-2.1,3.4,5,.95,.09,.09,B),obj(2.1,3.4,5,.95,.09,.09,B));
+        for(let team=0;team<10;team++){
+          const ang=team*Math.PI*2/10,rad=12+(team%3)*3.2,c=team%3===0?R:team%3===1?Y:[.65,.3,.18,1],cx=Math.cos(ang)*rad,cz=-5+Math.sin(ang)*rad*.68;
+          soldierFull(a,cx-.75,cz,c);soldierFull(a,cx+.75,cz,c);
+          a.push(obj(cx,3.2,cz,2.3,.09,.09,c));
+        }
+        for(let q=0;q<4;q++){const x=-12+q*8;a.push(obj(x,.9,-12+(q%2)*5,1.4,1.8,1.2,K),obj(x,1.9,-12+(q%2)*5,1.1,.16,1.1,Y));}
+      }
+      else if(mode==='duel'){
+        // Arene fermee : enceinte circulaire, sol marque, deux combattants face a face.
+        a.push(obj(0,.1,-5,20,.2,20,R));
+        a.push(obj(0,.05,-5,15,.05,15,[.1,.12,.13,1]));
+        for(let i=0;i<20;i++){const ang=i*Math.PI/10;a.push(obj(Math.cos(ang)*10,.7,-5+Math.sin(ang)*10,.5,1.4,.5,i%2?M:K,ang));}
+        soldierFull(a,-5,1,B);soldierFull(a,5,1,R);
+        a.push(obj(0,.02,-5,.14,.02,18,[.8,.72,.5,1]));
+      }
+      else if(mode==='train'){
+        // Pas de tir : cibles qui basculent, barrieres basses et stand de tir.
+        for(let i=0;i<6;i++){
+          const x=-9+i*3.6, tilt=Math.sin(t*1.3+i)*.18;
+          a.push(obj(x,.9,-10,1.5,1.8,.16,Y,tilt),obj(x,1.9,-10,1.7,.16,.2,M,tilt));
+          a.push(obj(x,.35,-10,.3,.7,.3,K));
+        }
+        for(let i=0;i<3;i++)a.push(obj(-6+i*6,.55,0,4,.12,.25,[.7,.55,.2,1]));
+        soldierFull(a,0,5,A);
+        a.push(obj(0,2.6,7,5,.14,.14,M));
+      }
+      else if(mode==='ranked'){
+        // Podium de ligue, banniere et faisceaux de projecteurs.
+        a.push(obj(0,.5,-8,20,1,6,M),obj(0,2.2,-8,6,2.4,4,Y),obj(0,4.2,-8,14,.3,3,[.8,.72,.5,1]));
+        for(let i=0;i<3;i++)a.push(obj(-4+i*4,5.2,-8,1.3,2,1.3,Y));
+        for(let i=0;i<4;i++){const ang=i*Math.PI/2;a.push(obj(Math.cos(ang)*9,.15,-8+Math.sin(ang)*7,1.6,.3,1.6,i%2?B:Y));}
+        soldierFull(a,0,3,A);
+      }
+      else if(mode==='zombie'){
+        // Vague de morts-vivants : silhouettes sombres qui avancent vers la camera.
+        for(let i=0;i<9;i++){
+          const x=-9+i*2.3, z=-9+Math.sin(t*.9+i*1.7)*1.6+i%3, sway=Math.sin(t*2.2+i)*.18;
+          a.push(obj(x,1.0,z,.55,1.25,.4,[.13,.16,.14,1],sway),
+            obj(x,1.85,z,.36,.36,.36,[.32,.36,.28,1]),
+            obj(x-.34,1.2,z,.15,.66,.16,[.11,.13,.11,1],-.2-sway),
+            obj(x+.34,1.2,z,.15,.66,.16,[.11,.13,.11,1],.2+sway));
+        }
+        a.push(obj(0,.02,-14,26,.04,12,[.1,.13,.1,1]));
+        soldierFull(a,0,5,G);
+        // Barricades improvisees.
+        for(let i=0;i<4;i++)a.push(obj(-6+i*4,.5,-2,2.6,.9,.4,[.3,.26,.2,1],.06*i));
+      }
+      else if(mode==='gun'){
+        // Arsenal : râteliers d'armes et tableau de progression lumineux.
+        for(let i=0;i<6;i++){
+          const x=-9+i*3.6, on=(i===Math.floor(t*1.4)%6);
+          a.push(obj(x,.5,-6,2.2,1.2,1.4,M),obj(x,1.9,-6,2.6,.16,.18,on?Y:A));
+          a.push(obj(x,1.35,-6,.12,.9,.12,K));
+        }
+        a.push(obj(0,3.6,-11,16,.18,2.2,K),obj(0,3.6,-11,15,.1,.1,Y));
+        soldierFull(a,0,4,A);
+      }
+      else if(mode==='confirmed'){
+        // Plaques a recuperer, reparties au sol, et deux operateurs.
+        soldierFull(a,-5,0,B);soldierFull(a,5,0,R);
+        for(let i=0;i<10;i++){const x=-8+(i%5)*4,z=-4+Math.floor(i/5)*4.5;
+          a.push(obj(x,.16,z,.5,.13,.75,Y,Math.sin(t*1.6+i)*.2));}
+        a.push(obj(0,.04,-2,22,.03,14,[.12,.14,.13,1]));
+      }
+      else if(mode==='domination'){
+        // Trois zones a capturer, avec leurs mâts et leur halo au sol.
+        [B,Y,R].forEach((c,i)=>{
+          const x=-8+i*8, pulse=.35+.25*Math.sin(t*2+i*1.5);
+          a.push(obj(x,.12,-6,4.6,.12,4.6,c),obj(x,2.2,-6,.18,4.4,.18,c),obj(x,4.4,-6,1.9,1.2,.12,c));
+          a.push(obj(x,.2,-6,3.2,.06,3.2,[c[0],c[1],c[2],pulse]));
+        });
+        soldierFull(a,0,4,A);
+      }
+      else if(mode==='ctf'){
+        flag(a,-8,-6,B);flag(a,8,-6,R);
+        soldierFull(a,-3,1,B);soldierFull(a,3,1,R);
+        a.push(obj(0,.03,0,26,.08,2.2,M));
+        // Ligne centrale lumineuse qui pulse.
+        a.push(obj(0,.06,0,26,.02,.12,[.8,.7,.4,.5+.3*Math.sin(t*3)]));
+      }
+      else if(mode==='data'){
+        // Terminal prioritaire, baies serveurs et faisceau de telechargement.
+        a.push(obj(0,1.7,-6,3.2,3.4,1.5,M),obj(0,2.5,-5.2,1.4,1.2,.12,[.1,.75,.65,1]));
+        a.push(obj(0,3.5,-6,3.4,.18,1.7,K));
+        for(let k=0;k<5;k++){const p=((t*.6+k*.2)%1);a.push(obj(0,.4+p*3.4,-5.1,1.1-p*.6,.06,1.1-p*.6,[.2,.85,.75,.7-p*.6]));}
+        for(let i=0;i<4;i++)a.push(obj(-8+i*5.4,1,-9,1.4,2,1.4,K));
+        soldierFull(a,0,3,A);
+      }
+      else if(mode==='convoy'){
+        // Convoi : camion de tete, escorte et vehicule suiveur.
+        const hx=Math.sin(t*.38)*1.2, hz=-12+Math.cos(t*.28)*.7;
+        a.push(obj(hx,1.45,hz,7.4,2.3,3.4,G),obj(hx+.9,2.8,hz,3.8,.9,2.6,M),
+          obj(hx+4.6,2.05,hz-.15,1.5,1.5,2.3,[.12,.18,.2,1]),
+          obj(hx-2.2,.4,hz+2,3.3,.22,.22,M),obj(hx+2.2,.4,hz+2,3.3,.22,.22,M),
+          obj(hx,3.4,hz,4.6,.12,.12,M,t*1.4));
+        a.push(obj(hx-8,1.05,hz+3,3.2,1.5,6.2,[.24,.3,.26,1]),obj(hx-8,1.9,hz+3,2.8,.8,3.2,[.18,.22,.24,1]));
+        for(let i=0;i<4;i++)a.push(obj(-11+i*6,1,-16,1.3,2,1.3,K));
+        soldierFull(a,-3,4,B);soldierFull(a,3,4,B);
+      }
+      else if(mode==='extraction'){
+        // Zone d'evacuation : helipad, helicoptere qui tourne et fumee de balise.
+        a.push(obj(0,.12,-6,9,.12,9,B),obj(0,2.2,-6,.22,4.2,.22,M),obj(0,4.4,-6,4.2,.2,.2,Y));
+        for(let i=0;i<12;i++){const ang=i*Math.PI/6;a.push(obj(Math.cos(ang)*4.4,.18,-6+Math.sin(ang)*4.4,.5,.06,.5,Y,ang));}
+        const hxp=Math.sin(t*.35)*1.6, hyp=5.6+Math.sin(t*.8)*.35;
+        a.push(obj(hxp,hyp,-9,5.4,1.5,2.2,[.2,.26,.24,1]),obj(hxp-3.4,hyp,-9,2.2,.9,.9,[.2,.26,.24,1]));
+        a.push(obj(hxp,hyp+.9,-9,5,.1,.1,M,t*2.6));
+        for(let i=0;i<4;i++)soldierFull(a,-6+i*4,1,A);
+      }
+      // Operateur isole au fond : donne de la profondeur a toutes les scenes.
+      if(['br','squad','ranked','convoy','extraction','domination'].includes(mode))soldierFull(a,-11+Math.sin(t*.6)*2.4,-15,G);
       return a;};
     const draw=(items,vp)=>{for(const o of items){const c=Math.cos(o.r),s=Math.sin(o.r),m=[c*o.sx,0,-s*o.sx,0,0,o.sy,0,0,s*o.sz,0,c*o.sz,0,o.x,o.y,o.z,1];gl.uniformMatrix4fv(um,false,new Float32Array(m));gl.uniformMatrix4fv(uv,false,new Float32Array(mul(vp,m)));gl.uniform4fv(uc,o.c);gl.drawArrays(gl.TRIANGLES,0,36);}};
-    const t0=performance.now();function frame(now){if(dead)return;const t=(now-t0)/1000,phase=Math.min(1,t/8),ease=phase*phase*(3-2*phase),orbit=Math.sin(t*.42),push=Math.max(0,Math.min(1,(t-1.6)/6.2)),reveal=Math.max(0,Math.min(1,(t-4.2)/3.8));gl.enable(gl.DEPTH_TEST);gl.clearColor(.009+.012*Math.sin(t*.19),.019+.018*Math.sin(t*.16),.027+.02*Math.sin(t*.14),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eye,target;
+    const t0=performance.now();function frame(now){if(dead)return;const t=(now-t0)/1000,phase=Math.min(1,t/8),ease=phase*phase*(3-2*phase),orbit=Math.sin(t*.42),push=Math.max(0,Math.min(1,(t-1.6)/6.2)),reveal=Math.max(0,Math.min(1,(t-4.2)/3.8));gl.enable(gl.DEPTH_TEST);gl.clearColor(.014+A[0]*.05+.012*Math.sin(t*.19),.022+A[1]*.05+.018*Math.sin(t*.16),.030+A[2]*.05+.02*Math.sin(t*.14),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eye,target;
       // Chaque mode possède son propre mouvement de caméra, au lieu du même travelling générique.
       if(mode==='duel'){const a=t*.62;eye=[Math.sin(a)*13,3.2+Math.sin(t*.8)*.45,Math.cos(a)*13+2];target=[0,1.35,-1];}
       else if(mode==='ctf'){eye=[-15+Math.min(1,t/7)*24,5+Math.sin(t*.55)*.55,18-10*ease];target=[Math.sin(t*.4)*1.5,1.5,-5];}
@@ -5544,8 +5694,17 @@ button.sec{border-radius:3px}
       else if(mode==='gun'){eye=[-15+ease*30,3.1+Math.sin(t*.65)*.4,15-8*ease];target=[0,1,-4];}
       else if(mode==='ranked'){eye=[Math.sin(t*.35)*13,7-2*push,21-11*ease];target=[0,1.5,-7];}
       else if(mode==='squad'){eye=[Math.sin(t*.3)*15,9-3*push,25-14*ease];target=[0,1.3,-4];}
-      else {eye=[Math.sin(t*.27)*9+Math.sin(t*.73)*.55,4.2+Math.sin(t*.48)*1.35-1.35*push,23-13*ease+Math.sin(t*.21)*2.1];target=[Math.sin(t*.2)*2.8+orbit*1.4,.95+Math.sin(t*.31)*.35,-5-push*5];}
-      const view=look(eye,target),proj=persp(.99-.13*push+.018*Math.sin(t*.2),cv.width/cv.height,.1,150);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
+      else if(mode==='br'){
+        // Survol large qui descend vers l'aire de saut pendant que l'avion passe.
+        eye=[Math.sin(t*.24)*16+Math.sin(t*.61)*.8,11-6*push,26-16*ease];
+        target=[Math.sin(t*.18)*3,.9+Math.sin(t*.3)*.3,-6-push*4];
+      }
+      else {
+        // Plan par defaut : approche lente et orbitale vers l'element central.
+        eye=[Math.sin(t*.27)*11+Math.sin(t*.73)*.7,4.6+Math.sin(t*.48)*1.1-1.4*push,24-14*ease+Math.sin(t*.21)*1.8];
+        target=[Math.sin(t*.2)*2.6+orbit*1.2,.95+Math.sin(t*.31)*.3,-6-push*4];
+      }
+      const view=look(eye,target),proj=persp(1.12-.24*push+.02*Math.sin(t*.2),cv.width/cv.height,.1,180);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
     return()=>{dead=true;cancelAnimationFrame(raf);removeEventListener('resize',fit);};
   }
   let modeLoadTimer = null, modeLoadDone = null;
