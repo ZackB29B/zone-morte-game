@@ -1,0 +1,385 @@
+/* =========================================================================
+   RIVERS // VISUAL V2
+   Couche graphique additive : identité « blocky voxel » (volumes nets,
+   arêtes marquées, palette bunker), profondeur du ciel, HUD plus lisible,
+   menus et cartes plus travaillés. Aucun sélecteur de gameplay, aucune
+   mécanique touchée : uniquement l'habillage visuel.
+   Chargée en dernier pour prendre la main sur les anciennes feuilles.
+   ========================================================================= */
+
+:root{
+  /* Palette de base recalibrée : plus contrastée, moins « grise » */
+  --v2-ink:#070b0d;
+  --v2-ink-2:#0d1518;
+  --v2-panel:#111d22;
+  --v2-panel-2:#16272e;
+  --v2-line:#3c5259;
+  --v2-line-hot:#c79a4a;
+  --v2-brass:#e6b354;
+  --v2-brass-dim:#a8813c;
+  --v2-bone:#f2f1e6;
+  --v2-mute:#9db0b3;
+  --v2-rust:#d8584a;
+  --v2-ice:#7fd2e4;
+  --v2-good:#8ec87b;
+
+  /* Arrêtes voxel : lumière en haut/gauche, ombre en bas/droite */
+  --v2-bevel:
+    inset 1px 1px 0 rgba(255,255,255,.14),
+    inset -1px -1px 0 rgba(0,0,0,.55);
+  --v2-bevel-hot:
+    inset 1px 1px 0 rgba(255,236,180,.28),
+    inset -1px -1px 0 rgba(0,0,0,.6);
+  --v2-shadow:0 10px 28px rgba(0,0,0,.55), 0 2px 0 rgba(0,0,0,.6);
+  --v2-shadow-lg:0 26px 70px rgba(0,0,0,.7), 0 3px 0 rgba(0,0,0,.7);
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. Fond de scène : dégradé chaud/froid + trame technique + grain    */
+/* ------------------------------------------------------------------ */
+body{
+  background:
+    radial-gradient(ellipse 90% 70% at 50% 0%,#14232a 0%,#070b0d 62%,#040708 100%);
+  color:var(--v2-bone);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+#stage:after{
+  content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+  background-image:
+    repeating-linear-gradient(0deg,rgba(255,255,255,.016) 0 1px,transparent 1px 3px);
+  mix-blend-mode:overlay;opacity:.55;
+}
+#c3{ filter:saturate(1.12) contrast(1.06); }
+
+/* ------------------------------------------------------------------ */
+/* 2. HUD : plaques voxel, arrêtes nettes, typo plus ferme             */
+/* ------------------------------------------------------------------ */
+.hud{ text-shadow:0 2px 6px rgba(0,0,0,.85); }
+
+#zone{
+  padding:9px 24px 8px;min-width:190px;
+  background:
+    linear-gradient(180deg,rgba(24,38,43,.96),rgba(9,16,19,.94));
+  border:1px solid var(--v2-line);
+  border-top:3px solid var(--v2-brass);
+  border-radius:2px;
+  box-shadow:var(--v2-shadow),var(--v2-bevel);
+  clip-path:none;
+}
+#zone .label{ color:#a9bcbe;font-size:9px;letter-spacing:.22em; }
+#zone b{ color:#ffe3a1;letter-spacing:.12em; }
+
+#tally{
+  background:linear-gradient(160deg,rgba(20,33,38,.95),rgba(7,13,16,.9));
+  border:1px solid var(--v2-line);
+  border-right:3px solid var(--v2-brass);
+  border-radius:2px;
+  box-shadow:var(--v2-shadow),var(--v2-bevel);
+}
+#tally .big{ color:#ffd98d; }
+
+#feed div{
+  background:rgba(7,13,16,.92);
+  border:1px solid #2c3f45;
+  border-right:3px solid var(--v2-brass);
+  border-radius:2px;
+  padding:5px 10px;
+  box-shadow:0 4px 14px rgba(0,0,0,.5);
+}
+#feed div.me{ border-right-color:var(--v2-brass);color:#ffd98d; }
+
+#status{
+  padding:14px 15px 13px;
+  background:linear-gradient(160deg,rgba(20,33,38,.96),rgba(7,13,16,.9));
+  border:1px solid var(--v2-line);
+  border-left:3px solid var(--v2-brass);
+  border-radius:2px;
+  box-shadow:var(--v2-shadow),var(--v2-bevel);
+  clip-path:none;
+}
+.bar{
+  height:9px;background:#060b0d;border:1px solid #2e434a;
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.05);
+  border-radius:1px;
+}
+.bar>i{ box-shadow:0 0 10px rgba(142,200,123,.45); }
+.bar:not(.ar):not(.st)>i{ background:linear-gradient(90deg,#4f8f4b,#a8d97c); }
+.bar.ar>i{ background:linear-gradient(90deg,#2f7d95,#8ce0e9); }
+.bar.st>i{ background:linear-gradient(90deg,#9b6f2f,#f0cf7d); }
+
+#weapon{ color:#ffd98d;letter-spacing:.05em; }
+#apanel{
+  border:1px solid var(--v2-line);
+  background:linear-gradient(180deg,#1a2b31,#0a1215);
+  box-shadow:var(--v2-bevel);
+  border-radius:2px;
+}
+.slot{
+  background:linear-gradient(180deg,#101b1f,#0a1215);
+  border:1px solid #33474e;border-radius:2px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+  transition:transform .12s ease,border-color .12s ease,background .12s ease;
+}
+.slot.own{ border-color:#7e9297;color:#eef2ea; }
+.slot.on{
+  background:linear-gradient(180deg,#ffd98d,#c08f3a);
+  color:#101618;border-color:#fff0c8;
+  box-shadow:0 0 14px rgba(230,179,84,.45),inset 0 1px 0 rgba(255,255,255,.5);
+  transform:translateY(-1px);
+}
+
+#mmwrap{
+  padding:6px;border:1px solid #5d757c;border-radius:2px;
+  background:linear-gradient(160deg,rgba(16,27,31,.97),rgba(4,9,11,.94));
+  box-shadow:var(--v2-shadow),inset 0 0 0 1px rgba(0,0,0,.8);
+}
+#mm{ image-rendering:pixelated; }
+
+#toast{
+  border:1px solid var(--v2-line-hot);border-radius:2px;
+  background:linear-gradient(180deg,rgba(14,24,28,.97),rgba(6,11,13,.95));
+  box-shadow:var(--v2-shadow),var(--v2-bevel-hot);
+  letter-spacing:.14em;
+}
+#weaponPickupHint{
+  border:1px solid var(--v2-brass);
+  background:linear-gradient(180deg,rgba(18,30,35,.96),rgba(7,13,16,.94));
+  box-shadow:var(--v2-shadow),var(--v2-bevel-hot);
+  border-radius:2px;
+}
+#fpsCounter{
+  border:1px solid #3c5259;border-radius:2px;background:rgba(5,10,12,.9);
+  color:#a8c3c7;box-shadow:var(--v2-bevel);
+}
+
+/* ------------------------------------------------------------------ */
+/* 3. Écran d'accueil : carte en volume, titre sculpté                 */
+/* ------------------------------------------------------------------ */
+#menu.screen{
+  background:
+    radial-gradient(ellipse 70% 55% at 78% 22%,rgba(199,154,74,.20),transparent 60%),
+    radial-gradient(ellipse 60% 60% at 14% 86%,rgba(64,130,146,.18),transparent 62%),
+    linear-gradient(150deg,#0a1114 0%,#132228 46%,#070c0e 100%) !important;
+}
+#menu.screen:before{
+  background:
+    repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.035) 3px 4px),
+    repeating-linear-gradient(90deg,transparent 0 63px,rgba(190,214,210,.05) 63px 64px),
+    radial-gradient(ellipse at 50% 45%,transparent 30%,rgba(0,0,0,.72) 100%);
+  mask-image:none;
+}
+#menu .card{
+  width:min(700px,100%);
+  gap:20px;
+  padding:clamp(24px,4vw,46px);
+  border:1px solid #5c7278;
+  border-radius:3px;
+  background:
+    linear-gradient(160deg,rgba(23,38,44,.96),rgba(7,13,16,.98));
+  box-shadow:var(--v2-shadow-lg),var(--v2-bevel);
+  clip-path:none;
+}
+#menu .card:before{
+  height:4px;width:120px;
+  background:linear-gradient(90deg,var(--v2-brass),rgba(230,179,84,0));
+  box-shadow:0 0 22px rgba(230,179,84,.5);
+}
+#menu .card:after{
+  content:"";position:absolute;right:-40px;top:-40px;width:180px;height:180px;
+  border:1px solid rgba(230,179,84,.18);transform:rotate(45deg);pointer-events:none;
+}
+#menu .tag{ color:#f0c979;letter-spacing:.34em; }
+#menu h1{
+  color:#f6f3e6;
+  text-shadow:
+    0 3px 0 #0d1417,
+    0 6px 0 #060a0c,
+    0 14px 34px rgba(0,0,0,.85);
+  -webkit-text-stroke:0;
+}
+#menu h1 span{ color:var(--v2-brass); }
+#menu .lead{ color:#c8d4d0; }
+#menu dl{
+  border-top:1px solid #43595f;
+  background:rgba(6,12,15,.45);
+  padding:14px 16px;border-radius:2px;
+}
+#menu dt{ color:#f0c979; }
+#menu dd{ color:#b9c7c4; }
+#menu button:not(.sec){
+  border-radius:2px;
+  background:linear-gradient(180deg,#ffd98d,#b8842f);
+  color:#101618;
+  border:1px solid #fff0c8;
+  box-shadow:0 4px 0 #6d4d1c,0 10px 24px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.6);
+}
+#menu button:not(.sec):hover{
+  filter:brightness(1.08);
+  transform:translateY(-2px);
+  box-shadow:0 6px 0 #6d4d1c,0 14px 30px rgba(0,0,0,.65),0 0 26px rgba(230,179,84,.35);
+}
+#menu button:not(.sec):active{ transform:translateY(2px);box-shadow:0 2px 0 #6d4d1c,0 6px 14px rgba(0,0,0,.6); }
+
+/* Connexion / inscription */
+#auth.screen{
+  background:
+    radial-gradient(ellipse 70% 60% at 72% 18%,rgba(199,154,74,.16),transparent 60%),
+    linear-gradient(140deg,#0b1316,#05090b) !important;
+}
+#auth .card,#settingsPanel{
+  border:1px solid #566d73;border-radius:3px;
+  background:linear-gradient(160deg,rgba(24,40,46,.97),rgba(8,14,17,.98));
+  box-shadow:var(--v2-shadow-lg),var(--v2-bevel);
+}
+#auth input{
+  border:1px solid #465a60;border-radius:2px;
+  background:#060d10;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.8);
+}
+#auth input:focus{
+  border-color:var(--v2-brass);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.8),0 0 0 3px rgba(230,179,84,.18);
+}
+#auth .tabs .chip,#auth button.sec{
+  border-radius:2px;
+  box-shadow:var(--v2-bevel);
+}
+
+/* ------------------------------------------------------------------ */
+/* 4. Lobby : cartes en volume, navigation type console                */
+/* ------------------------------------------------------------------ */
+#lobby.screen{
+  background:
+    radial-gradient(ellipse 80% 60% at 50% -10%,rgba(64,130,146,.16),transparent 60%),
+    linear-gradient(160deg,#0a1114,#060a0c) !important;
+}
+#lobby .lhead,
+#lobby .lobby-hero,
+#lobby .cols>section,
+#lobby .social-box,
+#lobby .lobby-nav,
+#lobby .playbar,
+#lobby .modes{
+  border-radius:3px !important;
+  box-shadow:var(--v2-shadow),var(--v2-bevel) !important;
+}
+#lobby .lobby-hero{
+  border:1px solid #5c7278;
+  background:
+    linear-gradient(105deg,rgba(14,26,31,.98),rgba(26,46,52,.9) 58%,rgba(66,52,30,.8)),
+    radial-gradient(ellipse at 82% 50%,rgba(199,154,74,.28),transparent 48%);
+}
+#lobby .lobby-hero .hero-tag{ color:#f0c979; }
+#lobby .lobby-hero h3{
+  text-shadow:0 3px 0 rgba(0,0,0,.55),0 10px 26px rgba(0,0,0,.6);
+}
+#lobby .lobby-nav{
+  border:1px solid #384c53 !important;
+  background:rgba(7,13,16,.92) !important;
+}
+#lobby .lobby-nav button{
+  border-radius:2px !important;
+  background:linear-gradient(180deg,#1e3036,#111c21) !important;
+  box-shadow:var(--v2-bevel);
+}
+#lobby .lobby-nav button:hover{
+  background:linear-gradient(180deg,#2c4349,#16252a) !important;
+  border-color:var(--v2-brass-dim) !important;
+}
+#lobby .lobby-nav button[aria-pressed="true"]{
+  border-color:var(--v2-brass) !important;
+  background:linear-gradient(180deg,#4b3a1e,#1d2c31) !important;
+  color:#ffe0a3 !important;
+  box-shadow:inset 0 0 0 1px rgba(230,179,84,.35),0 0 16px rgba(230,179,84,.2) !important;
+}
+#lobby #play{
+  border-radius:2px !important;
+  background:linear-gradient(180deg,#ffd98d,#b8842f) !important;
+  border:1px solid #fff0c8 !important;
+  box-shadow:0 4px 0 #6d4d1c,0 12px 26px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.55) !important;
+}
+#lobby #play:hover{
+  filter:brightness(1.08);
+  transform:translateY(-2px);
+  box-shadow:0 6px 0 #6d4d1c,0 16px 32px rgba(0,0,0,.65),0 0 26px rgba(230,179,84,.35) !important;
+}
+#lobby .chip,#lobby .cols .opt,#lobby button.sec,#lobby .in,#lobby .music-select{
+  border-radius:2px !important;
+  box-shadow:var(--v2-bevel);
+}
+#lobby .cols .opt{
+  border-left:3px solid var(--v2-brass-dim) !important;
+}
+#lobby .cols .opt[aria-pressed="true"]{
+  border-color:var(--v2-brass) !important;
+  box-shadow:inset 0 0 0 1px rgba(230,179,84,.28),0 0 14px rgba(230,179,84,.18) !important;
+}
+#lobby .operator-stage{
+  border-radius:2px !important;
+  background:
+    radial-gradient(ellipse at 50% 82%,rgba(199,154,74,.22),transparent 60%),
+    linear-gradient(180deg,#1e3137,rgba(8,15,19,.92)) !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* 5. Écran de fin : carte de résultat plus cinématographique          */
+/* ------------------------------------------------------------------ */
+#over .card{
+  border-radius:3px;
+  box-shadow:var(--v2-shadow-lg),var(--v2-bevel);
+}
+
+/* ------------------------------------------------------------------ */
+/* 6. Contrôles tactiles : touches en volume                           */
+/* ------------------------------------------------------------------ */
+.tb{
+  border:1px solid #647c82;border-radius:3px;
+  background:linear-gradient(180deg,rgba(28,44,50,.94),rgba(9,17,20,.94));
+  box-shadow:0 5px 16px rgba(0,0,0,.6),var(--v2-bevel);
+}
+.tb:hover{ background:linear-gradient(180deg,#2e474e,#132329); }
+.tb:active{ transform:translateY(1px);box-shadow:0 2px 8px rgba(0,0,0,.6),var(--v2-bevel); }
+
+/* ------------------------------------------------------------------ */
+/* 7. Cinématique d'ouverture : titre en blocs de pierre               */
+/* ------------------------------------------------------------------ */
+#bootIntro .bt-title{
+  text-shadow:
+    0 4px 0 #0b1114,
+    0 8px 0 #05080a,
+    0 18px 40px rgba(0,0,0,.85);
+}
+#bootIntro .bt-center{
+  border-top:1px solid rgba(230,179,84,.42);
+  border-bottom:1px solid rgba(230,179,84,.42);
+  background:linear-gradient(90deg,transparent,rgba(6,12,15,.78) 16%,rgba(6,12,15,.86) 50%,rgba(6,12,15,.78) 84%,transparent);
+}
+#bootIntro .bt-kicker{ color:#f0c979; }
+#bootIntro .bt-skip{
+  border-radius:2px;
+  background:linear-gradient(180deg,rgba(28,42,48,.94),rgba(9,16,19,.94));
+  border:1px solid rgba(230,179,84,.55);
+  box-shadow:var(--v2-bevel);
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. Divers : barres de défilement et sélection                       */
+/* ------------------------------------------------------------------ */
+::selection{ background:rgba(230,179,84,.35);color:#fff8e8; }
+*::-webkit-scrollbar{ width:10px;height:10px; }
+*::-webkit-scrollbar-track{ background:#070d10; }
+*::-webkit-scrollbar-thumb{
+  background:linear-gradient(180deg,#2c4249,#1a2a30);
+  border:1px solid #3c5259;border-radius:2px;
+}
+*::-webkit-scrollbar-thumb:hover{ background:linear-gradient(180deg,#3d5a62,#22363d); }
+
+@media(max-width:700px){
+  #zone{ padding:7px 14px;min-width:0; }
+  #status{ padding:10px 11px; }
+  #menu .card{ padding:20px 16px; }
+}
+@media(prefers-reduced-motion:reduce){
+  #c3{ filter:none; }
+}
