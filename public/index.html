@@ -611,7 +611,7 @@
   .bri-line{height:3px;background:#ffffff20;margin:28px auto 17px;max-width:500px;overflow:hidden;box-shadow:0 0 0 1px #0006}
   .bri-line i{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--intro-accent),#fff1,var(--intro-accent));transform:scaleX(0);transform-origin:left;box-shadow:0 0 18px var(--intro-accent)}
   .bri-count{font:600 clamp(32px,7vw,56px) var(--display);color:var(--intro-accent);letter-spacing:.12em}
-  .bri-skip{display:none!important;position:absolute;z-index:3;right:18px;bottom:18px;background:#172024;border:1px solid #68787d;color:#e7e1d3;padding:10px 16px;font:11px var(--mono);letter-spacing:.12em}
+  .bri-skip{position:absolute;z-index:3;right:18px;bottom:18px;background:#172024;border:1px solid #68787d;color:#e7e1d3;padding:10px 16px;font:11px var(--mono);letter-spacing:.12em}
   .bri-corner{position:absolute;z-index:2;left:24px;top:24px;color:#b9c9cc;font:10px var(--mono);letter-spacing:.2em;text-align:left;line-height:1.9}
   .bri-corner b{color:var(--intro-accent);font-weight:700}
   .bri-flash{position:absolute;inset:0;background:#e7e1d3;opacity:0;pointer-events:none;animation:brFlash 4.2s both}
@@ -1720,7 +1720,8 @@ button.sec{border-radius:3px}
     <div class="bri-corner">BASTION 9<br><b>COMBAT SYSTEM // ACTIVE</b><br>SECTEUR : 09-ALPHA</div>
     <div class="bri-flash"></div>
     <div class="bri-content"><div class="bri-kicker" id="brIntroKicker">BASTION 9 · PROTOCOLE DE DÉPLOIEMENT</div><div class="bri-title" id="brIntroTitle">BATTLE<br>ROYALE</div><div class="bri-sub" id="brIntroSub">ZONE DE COMBAT DÉTECTÉE · INSERTION IMMINENTE</div><div class="bri-line"><i></i></div><div class="bri-count" id="brIntroCount">04</div><div class="bri-sub" id="brIntroFooter">PRÉPARE-TOI À SURVIVRE</div></div>
-    <!-- Bouton « passer » retiré : la cinématique de lancement se déroule entièrement. -->
+    <!-- Bouton « passer » du briefing : remis à la demande. -->
+    <button class="bri-skip" id="brIntroSkip" type="button">PASSER ›</button>
   </div>
 
 
@@ -6979,6 +6980,8 @@ button.sec{border-radius:3px}
     const bx = x - ux * len * .62, by = y - uy * len * .62, bz = z - uz * len * .62;
     const tx = x + ux * len * .18, ty = y + uy * len * .18, tz = z + uz * len * .18;
     cyl(bx, by, bz, tx, ty, tz, r, r * .92, bodyC, 6);
+    // Collerette de culot : petit anneau clair qui marque l'etui.
+    cyl(bx, by, bz, bx + ux * len * .10, by + uy * len * .10, bz + uz * len * .10, r * 1.12, r * 1.12, tipC || bodyC, 6);
     // Pointe : quatre facettes vers un sommet, normale par facette.
     const apx = x + ux * len * .62, apy = y + uy * len * .62, apz = z + uz * len * .62;
     const c = tipC || bodyC, R = c[0], G = c[1], B = c[2];
@@ -6988,9 +6991,9 @@ button.sec{border-radius:3px}
     const ql = Math.hypot(qx, qy, qz) || 1; qx /= ql; qy /= ql; qz /= ql;
     px = qy * uz - qz * uy; py = qz * ux - qx * uz; pz = qx * uy - qy * ux;
     const ring = [];
-    for (let i = 0; i < 4; i++) { const an = i * TAU / 4, ca = Math.cos(an), sa = Math.sin(an); ring.push([tx + (px * ca + qx * sa) * r * .92, ty + (py * ca + qy * sa) * r * .92, tz + (pz * ca + qz * sa) * r * .92]); }
-    for (let i = 0; i < 4; i++) {
-      const A0 = ring[i], A1 = ring[(i + 1) % 4];
+    for (let i = 0; i < 6; i++) { const an = i * TAU / 6, ca = Math.cos(an), sa = Math.sin(an); ring.push([tx + (px * ca + qx * sa) * r * .92, ty + (py * ca + qy * sa) * r * .92, tz + (pz * ca + qz * sa) * r * .92]); }
+    for (let i = 0; i < 6; i++) {
+      const A0 = ring[i], A1 = ring[(i + 1) % 6];
       const nx = (A0[0] + A1[0]) / 2 - x, ny = (A0[1] + A1[1]) / 2 - y, nz = (A0[2] + A1[2]) / 2 - z;
       const nl = Math.hypot(nx, ny, nz) || 1;
       for (const V of [A0, A1, [apx, apy, apz]]) { if (n + 10 > buf.length) break; buf[n++] = V[0]; buf[n++] = V[1] + YO; buf[n++] = V[2]; buf[n++] = nx / nl; buf[n++] = 1 + ny / nl; buf[n++] = nz / nl; buf[n++] = R; buf[n++] = G; buf[n++] = B; buf[n++] = CA; }
@@ -8146,12 +8149,12 @@ button.sec{border-radius:3px}
         if (casing.kind === 'casing') {
           const brass = col('#c99a45', 1.9), rim = col('#f0d27c', 1.8), dark = col('#805a25', 1.25);
           const spin = casing.spin || 0;
-          // Douille : un simple cylindre couché sur le sol, de la taille de la balle,
-          // avec sa collerette côté culot. Plus de boîte : la douille roule et brille.
+          // Douille : etui cylindrique couche sur le sol, collerette et amorce au culot.
           const cx = Math.cos(spin) * 2.1, cz = Math.sin(spin) * 2.1;
-          cyl(casing.x - cx, ground + 1.05, casing.y - cz, casing.x + cx, ground + 1.05, casing.y + cz, .72, .72, brass, 6);
-          cyl(casing.x - cx, ground + 1.05, casing.y - cz, casing.x - cx * .72, ground + 1.05, casing.y - cz * .72, .92, .92, rim, 6);
-          cyl(casing.x + cx * .92, ground + 1.05, casing.y + cz * .92, casing.x + cx, ground + 1.05, casing.y + cz, .8, .6, dark, 6);
+          cyl(casing.x - cx, ground + 1.05, casing.y - cz, casing.x + cx, ground + 1.05, casing.y + cz, .74, .7, brass, 8);
+          cyl(casing.x + cx * .92, ground + 1.05, casing.y + cz * .92, casing.x + cx, ground + 1.05, casing.y + cz, .95, .95, rim, 8);
+          cyl(casing.x + cx * .99, ground + 1.05, casing.y + cz * .99, casing.x + cx * 1.05, ground + 1.05, casing.y + cz * 1.05, .52, .52, dark, 6);
+          cyl(casing.x - cx, ground + 1.05, casing.y - cz, casing.x - cx * .93, ground + 1.05, casing.y - cz * .93, .55, .55, dark, 6);
         } else if (casing.kind === 'mag') {
           const metal = col('#343b3c', 1.8), edge = col('#9ba39c', 1.5), groove = col('#1b2225', 1.35);
           const spin = casing.spin || 0;
@@ -8174,11 +8177,11 @@ button.sec{border-radius:3px}
     const sk = wskin || { id: 'standard', color: '#b9b8ad' };
     // Matériaux « Warzone » : corps anodisé sombre, garde-main polymère, bois, acier nu,
     // pièces d'usure claires et accents lumineux. Le skin du joueur ne reteinte que le corps.
-    const M = col(sk.id === 'standard' ? '#35393c' : sk.color, sk.id === 'standard' ? 1 : .74), D = col('#191c1e'), Wd = col('#6a4727'), TN = col('#8a7a5a'), GL = col('#26292a'), SKC = col((skin && skin.color) || '#4d5a52', .82), GS = col('#6aa3c0', 1.35), RD = col('#ff3b2f', 2.4), FL = col('#ffe08a', 2);
+    const M = col(sk.id === 'standard' ? '#35393c' : sk.color, sk.id === 'standard' ? 1 : .74), D = col('#191c1e'), Wd = col('#6a4727'), TN = col('#8a7a5a'), GL = col('#26292a'), SKC = col((skin && skin.color) || '#4d5a52', .82), HND = col('#b98f6e', 1.02), FNG = col('#8f6a4f', 1.02), GS = col('#6aa3c0', 1.35), RD = col('#ff3b2f', 2.4), FL = col('#ffe08a', 2);
     // Nouvelles teintes de finition.
     const STEEL = col('#9aa4a6', 1.02), STEEL_D = col('#5c6668', .95), POLY = col('#22262a', .92), TAN_GRIP = col('#8d7654', .96), BRASS_C = col('#c9a24e', 1.25);
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
-    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 8 * (1 - adsV) + sw * (1 - adsV), oy = -8 * (1 - adsV) - ay * adsV + sy * (1 - adsV) + k * 1.1 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4;
+    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 3.4 * (1 - adsV) + sw * .55 * (1 - adsV), oy = 1.6 * (1 - adsV) - ay * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4;
     const B = (a, b2, c, d, e, f, q) => box(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
     // Petits segments superposés : ils donnent aux canons et aux pièces longues
     // un profil adouci, moins cubique, sans changer les dimensions de jeu.
@@ -8212,7 +8215,7 @@ button.sec{border-radius:3px}
     if (kf > 0) {
       const kx = 12 - 22 * kf;
       box(kx, -9, -12, kx + 3, -4, -5, D); box(kx + .4, -7.6, -34, kx + 2.6, -5.4, -12, col('#c9cfd2', 1.2)); box(kx - 1, -22, -9, kx + 5, -8, -3, SKC);
-    } else if (!scoped) {
+    } else if (!scoped && !dp3) {
       B(2, -22, -11, 8, -9, -3, SKC);
       if (wt === 'pistol') {
         const hv = wid === 'pistol_heavy' ? .7 : 0;
@@ -8379,15 +8382,17 @@ button.sec{border-radius:3px}
       // Bras et mains visibles en vue subjective : une main tient la poignée,
       // l'autre soutient l'avant de l'arme. Mouvement léger synchronisé à la marche.
       if (!scoped && !(reloadPhase > .04)) {
-        const armBob = Math.sin(bob) * 1.8 + k * 1.2;
-        B(-31, -42 + armBob, -8, -23, -29 + armBob, 1, SKC);
-        B(-26, -32 + armBob, -8, -16, -23 + armBob, 1, SKC);
-        B(-18, -24 + armBob, -12, -9, -18 + armBob, -4, col('#c7a58a',1));
-        B(-17, -20 + armBob, -14, -10, -17 + armBob, -11, col('#b9957c',1));
-        B(12, -40 + armBob, -7, 27, -25 + armBob, 3, SKC);
-        B(7, -28 + armBob, -8, 17, -19 + armBob, 1, SKC);
-        B(1, -18 + armBob, -12, 9, -8 + armBob, -4, col('#c7a58a',1));
-        B(2, -13 + armBob, -14, 8, -10 + armBob, -11, col('#b9957c',1));
+        const armBob = Math.sin(bob) * 1.5 + k * .9;
+        // Bras gauche : epaule hors champ -> coude -> main sur le garde-main.
+        limb3D(ox - 15, oy - 26 + armBob, oz - 2, ox - 7.5, oy - 10 + armBob, oz - 13, 2.5, SKC, 1.16);
+        limb3D(ox - 7.5, oy - 10 + armBob, oz - 13, ox - 3.2, oy - 2.4 + armBob, oz - 26, 2.2, SKC, 1.1);
+        ball(ox - 3.2, oy - 2.4 + armBob, oz - 26, 2.35, HND, 1.05);
+        limb3D(ox - 3.9, oy - 2.8 + armBob, oz - 26, ox - 4.4, oy - 1.2 + armBob, oz - 31, 1.25, FNG, 1);
+        // Bras droit : epaule -> coude -> main sur la poignee pistolet.
+        limb3D(ox + 15, oy - 26 + armBob, oz - 2, ox + 8, oy - 10 + armBob, oz - 7, 2.6, SKC, 1.16);
+        limb3D(ox + 8, oy - 10 + armBob, oz - 7, ox + 2.6, oy - 4 + armBob, oz - 11.5, 2.3, SKC, 1.1);
+        ball(ox + 2.2, oy - 4.6 + armBob, oz - 12, 2.5, HND, 1.05);
+        limb3D(ox + 2.2, oy - 6.2 + armBob, oz - 12, ox + 2.1, oy - 8.6 + armBob, oz - 12.6, 1.35, FNG, 1);
       }
       if (reloadPhase > .04 && !scoped) {
         const smooth = v => v * v * (3 - 2 * v);
@@ -8400,13 +8405,12 @@ button.sec{border-radius:3px}
           const handY = -28 + lift * 13 + pause * 5 - settle * 18;
           const skinHand = col('#c7a58a', 1), skinLight = col('#d8b69a', 1);
           // La main gauche reste en soutien ; la droite effectue un simple geste dans l'espace.
-          B(-34, -42 + lift * 4, -9, -22, -29 + lift * 7, 1, SKC);
-          B(-27, -31 + lift * 7, -12, -12, -23 + lift * 9, -3, SKC);
-          B(-17, -23 + lift * 9, -15, -7, -17 + lift * 9, -7, skinHand);
-          B(18, -42, -8, 31, -29, 2, SKC);
-          B(handX + 2, handY + 2, -13, handX + 10, handY + 8, -5, SKC);
-          B(handX - 1, handY - 1, -13, handX + 5, handY + 4, -5, skinHand);
-          B(handX - 1, handY + 2, -17, handX + 5, handY + 4, -12, skinLight);
+          limb3D(ox - 15, oy - 26 + lift * 4, oz - 2, ox - 8, oy - 11 + lift * 6, oz - 13, 2.5, SKC, 1.16);
+          limb3D(ox - 8, oy - 11 + lift * 6, oz - 13, ox - 3.6, oy - 3 + lift * 7, oz - 24, 2.2, SKC, 1.1);
+          ball(ox - 3.6, oy - 3 + lift * 7, oz - 24, 2.3, HND, 1.05);
+          limb3D(ox + 15, oy - 26, oz - 2, ox + 8, oy - 11, oz - 6, 2.6, SKC, 1.16);
+          limb3D(ox + 8, oy - 11, oz - 6, ox + handX * .42, oy + handY * .42 - 3, oz - 8, 2.3, SKC, 1.1);
+          ball(ox + handX * .42, oy + handY * .42 - 3, oz - 8, 2.4, HND, 1.05);
         } else {
         const reach = smooth(Math.min(1, reloadPhase / .30));
         const pull = smooth(Math.max(0, Math.min(1, (reloadPhase - .22) / .25)));
@@ -8415,17 +8419,16 @@ button.sec{border-radius:3px}
         const returnGrip = smooth(Math.max(0, Math.min(1, (reloadPhase - .88) / .12)));
         const skinHand = col('#c7a58a', 1), skinLight = col('#d8b69a', 1);
         // Bras gauche qui stabilise l'arme relevée.
-        B(-34, -42 + reach * 5, -9, -22, -29 + reach * 8, 1, SKC);
-        B(-27, -31 + reach * 8, -12, -12, -23 + reach * 10, -3, SKC);
-        B(-17, -23 + reach * 10, -15, -7, -17 + reach * 10, -7, skinHand);
-        B(-16, -20 + reach * 10, -17, -8, -18 + reach * 10, -13, skinLight);
+        limb3D(ox - 15, oy - 26 + reach * 5, oz - 2, ox - 8, oy - 11 + reach * 7, oz - 13, 2.5, SKC, 1.16);
+        limb3D(ox - 8, oy - 11 + reach * 7, oz - 13, ox - 4, oy - 3 + reach * 8, oz - 24, 2.2, SKC, 1.1);
+        ball(ox - 4, oy - 3 + reach * 8, oz - 24, 2.3, HND, 1.05);
+        limb3D(ox - 4.4, oy - 3.4 + reach * 8, oz - 24, ox - 4.8, oy - 1.6 + reach * 8, oz - 29, 1.25, FNG, 1);
         // Bras droit : quitte la poignée, retire le chargeur puis revient l'insérer.
         const hx = 19 - reach * 19 + pull * 8 + hold * 5 - insert * 8 + returnGrip * 12;
         const hy = -28 - reach * 2 - pull * 13 + hold * 2 + insert * 10 + returnGrip * 10;
-        B(18, -42, -8, 31, -29, 2, SKC);
-        B(hx + 2, hy + 2, -13, hx + 10, hy + 8, -5, SKC);
-        B(hx - 1, hy - 1, -13, hx + 5, hy + 4, -5, skinHand);
-        B(hx - 1, hy + 2, -17, hx + 5, hy + 4, -12, skinLight);
+        limb3D(ox + 15, oy - 26, oz - 2, ox + 8, oy - 12, oz - 6, 2.6, SKC, 1.16);
+        limb3D(ox + 8, oy - 12, oz - 6, ox + hx * .5, oy + hy * .5 - 2, oz - 9, 2.3, SKC, 1.1);
+        ball(ox + hx * .5, oy + hy * .5 - 2, oz - 9, 2.4, HND, 1.05);
         // Chargeur détaché, visible devant la caméra et accompagné par la main droite.
         if (reloadPhase > .34 && reloadPhase < .91) {
           const magX = 1 + hold * 10 - insert * 9;
@@ -8453,10 +8456,9 @@ button.sec{border-radius:3px}
       const release = t < .42 ? 0 : Math.min(1, (t - .42) / .2);
       const retract = t > .68 ? (t - .68) / .32 : 0;
       // Le bras lanceur est articulé en deux segments, avec une main qui tient la grenade.
-      B(-31 + pull * 5, -39 + pull * 4, -13, -20 + hx * .38, -29 + hy * .25, -5, SKC);
-      B(-22 + hx * .52, -31 + hy * .45, -12, hx + 3, hy + 3, -5, SKC);
-      B(-22 + hx * .52, -31 + hy * .45, -12, hx + 3, hy + 3, -5, SKC);
-      B(hx - 3, hy - 2, -13, hx + 4, hy + 3, -5, col('#c7a58a', 1));
+      limb3D(ox - 15, oy - 26 + pull * 4, oz - 2, ox - 9 + hx * .2, oy - 12 + hy * .2, oz - 8, 2.5, SKC, 1.16);
+      limb3D(ox - 9 + hx * .2, oy - 12 + hy * .2, oz - 8, ox + hx * .7, oy + hy * .7 - 2, oz - 10, 2.3, SKC, 1.1);
+      ball(ox + hx * .7, oy + hy * .7 - 2, oz - 10, 2.4, HND, 1.05);
       if (release < 1) {
         const gx = hx + (flashThrow ? 9 : 12) * release;
         const gy = hy - 2 - release * (flashThrow ? 3 : 6);
@@ -8493,9 +8495,13 @@ button.sec{border-radius:3px}
         const cx = 8 + ease * 23, cy = -2 + Math.sin(t * Math.PI) * 11 + ease * 4;
         const cz = -24 + ease * 13;
         const brass = col('#d6a64c', 1.65), rim = col('#f0d27c', 1.8), shade = col('#805a25', 1.25);
-        box(cx - 1.05, cy - .55, cz - 1.4, cx + 1.05, cy + .55, cz + 1.4, brass);
-        box(cx - 1.25, cy - .7, cz + 1.0, cx + 1.25, cy + .7, cz + 1.65, rim);
-        box(cx - .75, cy - .9, cz - 1.5, cx + .75, cy - .72, cz + 1.35, shade);
+        // Douille : etui cylindrique, collerette de culot et amorce au centre.
+        const spinC = (casing.spin || 0) + ease * 5.5;
+        const dxu = Math.cos(spinC), dzu = Math.sin(spinC);
+        cyl(cx - dxu * 1.5, cy, cz - dzu * 1.5, cx + dxu * 1.5, cy, cz + dzu * 1.5, .78, .74, brass, 8);
+        cyl(cx + dxu * 1.5, cy, cz + dzu * 1.5, cx + dxu * 1.78, cy, cz + dzu * 1.78, .95, .95, rim, 8);
+        cyl(cx + dxu * 1.78, cy, cz + dzu * 1.78, cx + dxu * 1.9, cy, cz + dzu * 1.9, .5, .5, shade, 6);
+        cyl(cx - dxu * 1.5, cy, cz - dzu * 1.5, cx - dxu * 1.66, cy, cz - dzu * 1.66, .5, .5, shade, 6);
       }
     }
     if (uCam) gl.uniform3f(uCam, 0, 0, 0);
