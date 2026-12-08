@@ -1510,15 +1510,15 @@ button.sec{border-radius:3px}
    viseur sur la carte d'opération et bouton de lancement en pièce maîtresse.
    Aucun élément interactif n'est recouvert.
    ========================================================================= */
-#lobby .lobby{position:relative}
 /* Rails verticaux lumineux de chaque côté du lobby. */
-#lobby .lobby:before,#lobby .lobby:after{
-  content:"";position:absolute;top:0;bottom:0;width:2px;pointer-events:none;z-index:0;
-  background:linear-gradient(180deg,transparent,rgba(224,173,69,.55) 12%,rgba(224,173,69,.12) 55%,transparent 96%);
-  opacity:.7
+#lobby.screen:before{
+  background:
+    linear-gradient(90deg,rgba(224,173,69,.5),rgba(224,173,69,0) 3px) left/3px 100% no-repeat,
+    linear-gradient(270deg,rgba(96,170,190,.42),rgba(96,170,190,0) 3px) right/3px 100% no-repeat,
+    linear-gradient(rgba(7,12,14,.80),rgba(7,12,14,.92)),
+    repeating-linear-gradient(0deg,transparent 0 3px,rgba(255,255,255,.018) 4px),
+    repeating-linear-gradient(90deg,transparent 0 79px,rgba(201,169,105,.035) 80px)
 }
-#lobby .lobby:before{left:-1px}
-#lobby .lobby:after{right:-1px;background:linear-gradient(180deg,transparent,rgba(96,170,190,.45) 18%,rgba(96,170,190,.1) 62%,transparent)}
 
 /* --- Bandeau d'identification -------------------------------------------- */
 #lobby .lhead{position:relative;overflow:hidden;align-items:center;padding:20px 24px}
@@ -1599,40 +1599,52 @@ button.sec{border-radius:3px}
   background:linear-gradient(180deg,transparent,rgba(224,173,69,.14))
 }
 
-/* --- Barre de lancement : le bouton JOUER en pièce maîtresse ------------ */
-#lobby .playbar{position:relative;align-items:center;gap:14px;padding:14px 18px;
-  border:1px solid #5a6f75;
-  background:linear-gradient(100deg,rgba(12,22,27,.96),rgba(26,42,48,.9) 60%,rgba(74,52,32,.6));
-  box-shadow:0 16px 40px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.06);
-  clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)
+/* --- Barre de lancement : bandeau pleine largeur, collant en bas ---------- */
+#lobby .playbar{
+  position:sticky;bottom:0;z-index:9;width:100%;margin-top:2px;margin-bottom:0;
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
+  padding:10px 16px;border:1px solid #5a6f75;border-radius:0;clip-path:none;
+  background:linear-gradient(100deg,rgba(12,22,27,.97),rgba(26,42,48,.95) 60%,rgba(74,52,32,.7));
+  box-shadow:0 -10px 30px rgba(0,0,0,.55),0 14px 34px rgba(0,0,0,.5),inset 0 1px rgba(255,255,255,.06);
+  backdrop-filter:blur(10px)
 }
-#lobby .play-wrap{position:relative;display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+#lobby .playbar:before{
+  content:"";position:absolute;left:0;right:0;top:0;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(224,173,69,.75),transparent)
+}
+/* Le bouton garde sa taille d'origine : il reste le premier element de la bande. */
+#lobby .play-wrap{display:flex;flex-direction:column;gap:3px;flex:0 0 auto;align-items:center}
 #lobby .play-wrap .play-kicker{
-  font:600 8px var(--mono);letter-spacing:.26em;color:#9db2b4;text-transform:uppercase;text-align:center
+  font:600 8px var(--mono);letter-spacing:.24em;color:#9db2b4;text-transform:uppercase
 }
 #lobby #play{
-  position:relative;min-width:min(340px,52vw);padding:15px 44px;
-  font:700 clamp(20px,2.6vw,26px)/1 var(--display);letter-spacing:.14em;
+  min-width:190px;min-height:54px;padding:0 34px;
+  font:700 24px/1 var(--display);letter-spacing:.14em;
   background:linear-gradient(180deg,#ffe9b0,#e0b055 48%,#a97a2b);
-  border:1px solid #ffe6ae;color:#111a1c;
-  box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 30px rgba(224,173,69,.28),inset 0 1px rgba(255,255,255,.65);
-  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+  border:1px solid #ffe6ae;border-radius:6px;color:#141a1c;clip-path:none;
+  box-shadow:0 6px 0 #6a4a1f,0 14px 30px rgba(0,0,0,.55),0 0 26px rgba(224,173,69,.25),inset 0 1px rgba(255,255,255,.6);
   transition:transform .14s ease,filter .14s ease,box-shadow .14s ease
 }
-#lobby #play:before,#lobby #play:after{
-  content:"";position:absolute;top:50%;width:0;height:0;margin-top:-8px;border:8px solid transparent
+#lobby #play:hover{
+  filter:brightness(1.08) saturate(1.05);transform:translateY(-2px);
+  box-shadow:0 8px 0 #6a4a1f,0 18px 38px rgba(0,0,0,.6),0 0 40px rgba(224,173,69,.4),inset 0 1px rgba(255,255,255,.65)
 }
-#lobby #play:before{left:14px;border-left-color:rgba(17,26,28,.55)}
-#lobby #play:after{right:14px;border-right-color:rgba(17,26,28,.55)}
-#lobby #play:hover{filter:brightness(1.08) saturate(1.06);transform:translateY(-2px);box-shadow:0 20px 42px rgba(0,0,0,.6),0 0 46px rgba(224,173,69,.45),inset 0 1px rgba(255,255,255,.7)}
-#lobby #play:active{transform:translateY(0)}
-#lobby .play-sum{color:#cfdcde;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;flex:1 1 auto}
-
+#lobby #play:active{transform:translateY(2px);box-shadow:0 3px 0 #6a4a1f,0 8px 18px rgba(0,0,0,.55)}
+#lobby .playbar .play-sum{color:#e4c27a;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;flex:1 1 150px;min-width:0}
+#lobby .playbar button.sec{
+  border-radius:4px;background:#172429;border:1px solid #43545a;color:#c2ced0;
+  font-size:13px;letter-spacing:.06em;padding:7px 11px;flex:0 0 auto
+}
+#lobby .playbar button.sec:hover{border-color:var(--brass);color:#f3d28b}
+#lobby .playbar label.note{color:#9eadaa;font-size:11px;flex:0 0 auto}
+#lobby .playbar .music-select{flex:0 1 220px;min-width:0}
 @media(max-width:820px){
   #lobby .hero-reticle{display:none}
   #lobby .lobby-hero{min-height:auto}
-  #lobby #play{min-width:100%;padding:14px 20px}
+  #lobby .playbar{padding:9px 10px;gap:8px}
   #lobby .play-wrap{flex:1 1 100%}
+  #lobby #play{width:100%;min-width:0;min-height:48px;font-size:20px}
+  #lobby .playbar .play-sum{flex:1 1 100%;text-align:center}
 }
 @media(prefers-reduced-motion:reduce){
   #lobby .hero-reticle i:nth-child(4),#lobby .lhead-dot{animation:none}
@@ -7210,7 +7222,7 @@ button.sec{border-radius:3px}
     });
     // Bancs de nuages : amas de blocs très allongés, dérive lente poussée par le vent.
     const cloudTop = SKY.storm ? 520 : SKY.rain ? 700 : 900, cloudN = SKY.storm ? 26 : 18;
-    const drift = t * (6 + SKY.rain * 16) * (WEATHER_WX || 1);
+    const drift = t * (6 + SKY.rain * 16) * (1 + WEATHER.strength * .9);
     lay('a', () => {
       for (let i = 0; i < cloudN; i++) {
         const h1 = fr(i * 3.77), h2 = fr(i * 9.13), h3 = fr(i * 5.51);
@@ -8542,7 +8554,7 @@ button.sec{border-radius:3px}
     // Nouvelles teintes de finition.
     const STEEL = col('#9aa4a6', 1.02), STEEL_D = col('#5c6668', .95), POLY = col('#22262a', .92), TAN_GRIP = col('#8d7654', .96), BRASS_C = col('#c9a24e', 1.25);
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
-    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 3.4 * (1 - adsV) + sw * .55 * (1 - adsV), oy = 1.6 * (1 - adsV) - ay * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4;
+    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = -5.2 * (1 - adsV) + sw * .5 * (1 - adsV), oy = -3.4 * (1 - adsV) - ay * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4;
     const B = (a, b2, c, d, e, f, q) => box(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
     // Petits segments superposés : ils donnent aux canons et aux pièces longues
     // un profil adouci, moins cubique, sans changer les dimensions de jeu.
