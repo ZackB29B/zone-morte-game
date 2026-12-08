@@ -6918,7 +6918,7 @@ button.sec{border-radius:3px}
     requestAnimationFrame(loop);
   }
   init();
-  window.__zm = { G, kill, get ents() { return ents; }, get obs() { return obs; }, get blds() { return blds; }, get loot() { return loot; }, get chests() { return chests; }, start, update, grenadeHurt: hurt, grenadeToast: toast, grenadeGetParts: () => parts, grenadeHitObs: hitObs, get zone() { return zone; }, breakDoor, shatterWindow, get bullets() { return bullets; }, get Z() { return Z; } };
+  window.__zm = window.__zmAPI = { G, kill, get ents() { return ents; }, get obs() { return obs; }, get blds() { return blds; }, get loot() { return loot; }, get chests() { return chests; }, start, update, grenadeHurt: hurt, grenadeToast: toast, grenadeGetParts: () => parts, grenadeHitObs: hitObs, get zone() { return zone; }, breakDoor, shatterWindow, get bullets() { return bullets; }, get Z() { return Z; } };
   const tf = document.createElement('button'), ts = document.createElement('button'), ta = document.createElement('button');
   tf.id = 'tf'; tf.textContent = 'TIR'; ts.id = 'tswap'; ta.id = 'tads'; ta.textContent = 'VISER';
   // Les boutons TIR / VISER se placent du même côté que la caméra (le pouce qui regarde tire aussi).
@@ -7984,23 +7984,75 @@ button.sec{border-radius:3px}
         const age = Math.max(0, time - (c.dropAt || 0)), falling = age < 10;
         const altitude = falling ? (1 - age / 10) * 620 : 0, sway = Math.sin(age * 1.8) * (falling ? 9 : 0);
         const lid = c.opening ? Math.min(1, (c.openT || 0) / 1.05) : c.openedLoot ? 1 : 0, cx = c.x + sway, cy = c.y;
-        if (falling) {
-          rbox(cx, altitude + 190, cy, 66, 8, 42, Math.sin(age * 1.8) * .06, col('#d8d1bd',1.25));
-          rbox(cx, altitude + 198, cy, 48, 5, 30, 0, col('#f0e9d8',1.3));
-          rbox(cx - 36, altitude + 106, cy, 1.4, 88, 1.4, 0, col('#e8e0cb'));
-          rbox(cx + 36, altitude + 106, cy, 1.4, 88, 1.4, 0, col('#e8e0cb'));
-          rbox(cx, altitude + 106, cy - 22, 1.4, 88, 1.4, 0, col('#e8e0cb'));
-          rbox(cx, altitude + 106, cy + 22, 1.4, 88, 1.4, 0, col('#e8e0cb'));
-        }
-        const lift = falling ? altitude : 0;
-        const crateTints = { common:['#777f83','#b5bec2'], rare:['#245b91','#55a9ff'], epic:['#693c8c','#bd75ff'], legendary:['#92521d','#ffb347'] };
+        const crateTints = { common:['#6e7679','#b5bec2'], rare:['#245b91','#55a9ff'], epic:['#693c8c','#bd75ff'], legendary:['#92521d','#ffb347'] };
         const tint = crateTints[c.rarity || 'common'] || crateTints.common;
-        rbox(cx, lift + 13, cy, 28, 26, 24, 0, col(tint[0],1.25));
-        rbox(cx, lift + 27, cy, 29, 3, 25, 0, col(tint[1],1.45));
-        rbox(cx - 14, lift + 13, cy, 2, 26, 26, 0, col(tint[1],1.35));
-        rbox(cx + 14, lift + 13, cy, 2, 26, 26, 0, col(tint[1],1.35));
-        rbox(cx, lift + 13, cy - 12, 4, 26, 2, 0, col('#20282b'));
-        if (lid > 0) rbox(cx, lift + 27 + Math.sin(lid * 1.35) * 10, cy - Math.cos(lid * 1.35) * 13, 29, 3, 25, lid * 1.35, col(tint[1],1.5));
+        const bodyC = col(tint[0], 1.18), bandC = col(tint[1], 1.4), darkC = col('#1d2528'), metalC = col('#8e9a9e', 1.05);
+        const lift = falling ? altitude : 0;
+        // ---- Parachute : uniquement pendant la descente -------------------
+        if (falling) {
+          const tilt = Math.sin(age * 1.8) * .06, py = lift + 186;
+          // Dome : sept quartiers pour donner du volume, bord plus clair.
+          for (let i = 0; i < 7; i++) {
+            const k = 1 - Math.abs(i - 3) / 3.6;
+            rbox(cx, py + i * 4.6, cy, 74 - i * 8.4, py + i * 4.6 + 4.8, 46 - i * 5.2, tilt, col(i % 2 ? '#e7e0cd' : '#d2cab4', 1.2 + k * .12));
+          }
+          rbox(cx, py - 3, cy, 60, py + 1.6, 38, tilt, col('#f2ecdc', 1.32));
+          // Suspentes : quatre cordes qui partent du bord du dome vers les coins.
+          for (const [ox2, oy2] of [[-46, -26], [46, -26], [-46, 26], [46, 26]]) {
+            const sx2 = ox2, sy2 = oy2, ex = cx + Math.sign(ox2) * 24, ey = cy + Math.sign(oy2) * 20;
+            const steps = 5;
+            for (let i = 0; i < steps; i++) {
+              const t0 = i / steps, t1 = (i + 1) / steps;
+              const x0 = cx + sx2 * (1 - t0) + Math.sign(ox2) * 24 * t0, z0 = cy + sy2 * (1 - t0) + Math.sign(oy2) * 20 * t0;
+              const y0 = py + 3 + (lift + 30 - py - 3) * t0, y1 = py + 3 + (lift + 30 - py - 3) * t1;
+              rbox((x0 + cx + Math.sign(ox2) * 24 * t1) / 2, y0, (z0 + cy + Math.sign(oy2) * 20 * t1) / 2, .7, y1, .7, 0, col('#ddd6c2', 1.15));
+            }
+          }
+        }
+        // ---- Marque au sol : cercle d'atterrissage et poudre -------------
+        if (!falling) {
+          for (let i = 0; i < 14; i++) {
+            const a2 = i / 14 * TAU;
+            rbox(cx + Math.cos(a2) * 44, 0, cy + Math.sin(a2) * 44, 3.4, .5, 3.4, a2, col(tint[1], .55));
+          }
+        }
+        // ---- La caisse ----------------------------------------------------
+        // Socle de bois (palette) : le dessous ne flotte plus dans le vide.
+        rbox(cx, lift, cy, 34, lift + 3, 30, 0, col('#6d5533', 1.1));
+        rbox(cx, lift + 3, cy, 32, lift + 4, 28, 0, col('#4c3c24', 1.05));
+        // Corps principal : deux caisses empilees, la haute plus etroite.
+        rbox(cx, lift + 4, cy, 30, lift + 24, 26, 0, bodyC);
+        rbox(cx, lift + 24, cy, 27, lift + 40, 23, 0, col(tint[0], 1.28));
+        // Cerclages metalliques verticaux et horizontaux.
+        for (const sgn of [-1, 1]) {
+          rbox(cx + sgn * 22, lift + 4, cy, 2.4, lift + 24, 27, 0, bandC);
+          rbox(cx + sgn * 19, lift + 24, cy, 2.2, lift + 40, 24, 0, bandC);
+        }
+        rbox(cx, lift + 13, cy, 31, lift + 16, 27, 0, bandC);
+        rbox(cx, lift + 33, cy, 28, lift + 35.5, 24, 0, bandC);
+        // Poignees laterales et charnieres du couvercle.
+        for (const sgn of [-1, 1]) {
+          rbox(cx + sgn * 30.5, lift + 9, cy, 1.6, lift + 11, 8, 0, metalC);
+          rbox(cx + sgn * 30.5, lift + 19, cy, 1.6, lift + 21, 8, 0, metalC);
+        }
+        rbox(cx, lift + 24, cy - 26.5, 8, lift + 26, 1.8, 0, metalC);
+        // Poignee de levage au sommet, visible quand le couvercle est ferme.
+        if (lid <= 0) {
+          rbox(cx, lift + 40, cy, 9, lift + 41.6, 2, 0, metalC);
+          rbox(cx - 8, lift + 40, cy, 1.6, lift + 44, 1.6, 0, metalC);
+          rbox(cx + 8, lift + 40, cy, 1.6, lift + 44, 1.6, 0, metalC);
+        }
+        // Couvercle qui bascule vers l'arriere a l'ouverture.
+        const la = lid * 1.32, ly = lift + 40 + Math.sin(la) * 11, lz = cy - Math.cos(la) * 12;
+        rbox(cx, ly, lz, 28, ly + 3.2, 24, la, bandC);
+        if (lid > .02) {
+          // Interieur sombre et lueur de contenu quand la caisse s'ouvre.
+          rbox(cx, lift + 36, cy, 24, lift + 39, 20, 0, darkC);
+          rbox(cx, lift + 37, cy, 20, lift + 38.4, 16, 0, col(tint[1], 1.1 + lid * .8));
+        }
+        // Marquage de faction peint sur la face avant.
+        rbox(cx, lift + 7, cy + 26.4, 11, lift + 20, 26.8, 0, col('#e8e2ce', 1.25));
+        rbox(cx, lift + 9, cy + 26.6, 8, lift + 18, 27, 0, darkC);
         continue;
       }
       rbox(c.x, 0, c.y, 14, 12, 9, 0, col(c.open ? '#4a3a24' : '#7a5a2c'));
