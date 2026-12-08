@@ -2670,13 +2670,9 @@ button.sec{border-radius:3px}
     // immediatement, sinon il reste capture par le pointer lock du jeu.
     if (document.pointerLockElement) { try { document.exitPointerLock(); } catch (_) {} }
     $('stage').style.cursor = 'default';
-    // La killcam est rendue en 3D (WebGL) comme le jeu ; le canvas 2D ne sert
-    // plus que de secours si le contexte 3D n'est pas disponible.
-    const use3D = !!(window.ZM3D && ZM3D.on && typeof ZM3D.render === 'function');
-    killReplay.use3D = use3D;
-    $('kc-canvas').style.display = use3D ? 'none' : 'block';
-    const st3 = $('kc-stage');
-    if (use3D && st3 && cv && cv.parentNode !== st3) st3.insertBefore(cv, st3.firstChild);
+    const replayCanvas = $('c3');
+    $('kc-canvas').style.display = window.ZM3D && ZM3D.on ? 'none' : 'block';
+    if (replayCanvas && window.ZM3D && ZM3D.on) $('killcam').appendChild(replayCanvas);
     $('kc-killer').textContent = 'Éliminateur : ' + killReplay.killer;
     $('kc-victim').textContent = 'Éliminé : ' + killReplay.victim;
   }
@@ -2782,32 +2778,6 @@ button.sec{border-radius:3px}
     const drs = st.m < .5 ? st.A.dr : st.B.dr;
     const saved = obs.map(o => o.door ? [o.open, o.dead] : null);
     for (let i = 0; i < drs.length; i += 2) { const o = obs[drs[i]]; if (o) { o.open = drs[i + 1] === 1; o.dead = drs[i + 1] === 2; } }
-    // ------------------------------------------------------------------
-    // Rendu 3D de la killcam : meme scene WebGL que le jeu, avec une camera
-    // de spectateur placee derriere le tueur qui se resserre sur l'impact.
-    // ------------------------------------------------------------------
-    if (R.use3D && window.ZM3D && ZM3D.on) {
-      const kp = st.k !== undefined ? (st.m < .5 ? st.A : st.B) : null;
-      const ang = k.a || 0, back = 130 + 90 * introE - 40 * endPh;
-      const camX = k.x - Math.cos(ang) * back, camY = k.y - Math.sin(ang) * back;
-      const pitch = -.16 + .1 * endPh;
-      // Etat du monde au meme instant, pour que les personnages soient a leur place.
-      const e3 = ents.map(e => Object.assign({}, e));
-      for (const [id, sv] of st.ents) {
-        const target = e3.find(e => e.id === id) || e3[Number(id)];
-        if (target) { target.x = sv.x; target.y = sv.y; target.hp = sv.hp; target.alive = sv.alive !== false; }
-      }
-      const pk = e3.find(e => e.name === R.killer) || e3[0];
-      if (pk) { pk.a = ang; pk.cur = k.cur; pk.stance = 'stand'; pk.x = k.x; pk.y = k.y; }
-      ZM3D.pitch = pitch;
-      const ok3 = ZM3D.render({
-        p: pk || e3[0], ents: e3, obs, blds, bullets: R.bullets || [], shells: [], loot: [], MAP, W, H, dpr, MAPT, objVis: [],
-        LOOTC, zone: null, zn: null, parts: [], skin, zOf: stairZ, heightAt: terrainHeight,
-        dropPhase: null, SETTINGS, weather: WEATHER, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin),
-        time: G.time, timeLight: TIME_LIGHT
-      });
-      if (ok3) { document.getElementById('kc-time').textContent = 'CAMERA TUEUR · 3D'; return; }
-    }
     const realCtx = ctx; ctx = c;
     try {
       c.setTransform(1, 0, 0, 1, 0, 0);
@@ -3660,7 +3630,7 @@ button.sec{border-radius:3px}
   }
   function initWorld() {
     dropPhase=null;$('dropIntro').hidden=true;
-    const M0 = ONLINE ? onlineMode() : (MODES[SAVE.mode] || MODES.br || MODE_RULES_FALLBACK.br);
+    let M0 = ONLINE ? onlineMode() : (MODES[SAVE.mode] || MODES.br || MODE_RULES_FALLBACK.br);
     // Garde-fou : un mode inconnu ne doit jamais interrompre la construction du monde.
     if (!M0 || !Number.isFinite(M0.ent) || M0.ent < 1) Object.assign(M0 || (M0 = {}), MODE_RULES_FALLBACK.br);
     if (!Number.isFinite(M0.zs) || M0.zs <= 0) M0.zs = 1;
@@ -7336,7 +7306,7 @@ button.sec{border-radius:3px}
   // Le soleil et le ciel sont pilotés par la scène 3D : un seul jeu de couleurs
   // partagé par le shader, le ciel de fond et l'étalonnage de l'image finale.
   // wLum : 1 = soleil haut, .35 = lumière dorée, .75 = couchant, -1 = nuit.
-  const SKY = { wLum: 1, rain: 0, storm: 0, snow: 0, bright: 1, haze: 0 };
+  const SKY = { wLum: 1, rain: 0, storm: 0, snow: 0, bright: 1, haze: 0, strength: 0 };
   const SKY_KEYS = {
     day:    { sun: [1.00, .97, .90], amb: [.33, .38, .46], cloud: [.86, .90, .93], fog: [.62, .70, .74], bright: 1.06, haze: 0 },
     golden: { sun: [1.00, .70, .42], amb: [.34, .30, .30], cloud: [.98, .78, .58], fog: [.80, .68, .54], bright: 1.02, haze: .35 },
@@ -7430,7 +7400,7 @@ button.sec{border-radius:3px}
     });
     // Bancs de nuages : amas de blocs très allongés, dérive lente poussée par le vent.
     const cloudTop = SKY.storm ? 520 : SKY.rain ? 700 : 900, cloudN = SKY.storm ? 26 : 18;
-    const drift = t * (6 + SKY.rain * 16) * (1 + WEATHER.strength * .9);
+    const drift = t * (6 + SKY.rain * 16) * (1 + SKY.strength * .9);
     lay('a', () => {
       for (let i = 0; i < cloudN; i++) {
         const h1 = fr(i * 3.77), h2 = fr(i * 9.13), h3 = fr(i * 5.51);
@@ -7462,6 +7432,7 @@ button.sec{border-radius:3px}
     SKY_OUT.storm = storm;
     SKY.wLum = k === 'night' ? -1 : k === 'dusk' ? -.3 : k === 'sunset' ? .75 : k === 'golden' ? .35 : 1;
     SKY.rain = rain; SKY.storm = storm; SKY.snow = snow; SKY.bright = SKY_OUT.bright; SKY.haze = SKY_OUT.haze;
+    SKY.strength = (wth && Number.isFinite(wth.strength)) ? wth.strength : 0;
     return SKY_OUT;
   }
   function box(x0, y0, z0, x1, y1, z1, c, m) {
@@ -8829,12 +8800,7 @@ button.sec{border-radius:3px}
     // arme à l'écran (espace caméra, pas de brouillard) — modèle selon l'arme
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(uK, 0); gl.uniform1f(uT, 0); gl.uniform1f(uB, 1);
     const wproj = persp(1.1, W / H, .5, 300), kf = p.kflash > 0 ? 1 - p.kflash / .18 : 0;
-    // Balancier de l'arme : variables propres au rendu 3D. `bob` n'existe pas ici
-    // (il appartient au rendu 2D), ce qui rendait ox/oy NaN et faisait disparaitre
-    // l'arme et les bras a chaque image.
-    const wBob = (now || 0) / 1000 * 6.2 * Math.min(1, Math.hypot(p.vx || 0, p.vy || 0) / 180 + .12);
-    const gi = gInfo(wid, wt), ay = gi[0], tip = gi[1], k = kick || 0,
-      sw = Math.sin(wBob) * 1.2 * (1 - adsV * .8), sy = Math.abs(Math.cos(wBob)) * -1.2 * (1 - adsV * .8);
+    const gi = gInfo(wid, wt), ay = gi[0], tip = gi[1], k = kick, sw = Math.sin(bob) * 1.2, sy = Math.abs(Math.cos(bob)) * -1.2;
     const sk = wskin || { id: 'standard', color: '#b9b8ad' };
     // Matériaux « Warzone » : corps anodisé sombre, garde-main polymère, bois, acier nu,
     // pièces d'usure claires et accents lumineux. Le skin du joueur ne reteinte que le corps.
@@ -8843,8 +8809,6 @@ button.sec{border-radius:3px}
     const STEEL = col('#9aa4a6', 1.02), STEEL_D = col('#5c6668', .95), POLY = col('#22262a', .92), TAN_GRIP = col('#8d7654', .96), BRASS_C = col('#c9a24e', 1.25);
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
     const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = -5.2 * (1 - adsV) + sw * .5 * (1 - adsV), oy = -3.4 * (1 - adsV) - ay * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4;
-    // Securite : aucune coordonnee non finie ne doit atteindre la projection.
-    if (!Number.isFinite(ox) || !Number.isFinite(oy) || !Number.isFinite(oz)) { ox = -5.2; oy = -3.4; oz = 0; }
     const B = (a, b2, c, d, e, f, q) => box(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
     // Petits segments superposés : ils donnent aux canons et aux pièces longues
     // un profil adouci, moins cubique, sans changer les dimensions de jeu.
