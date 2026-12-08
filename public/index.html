@@ -4843,8 +4843,17 @@ button:not(.sec):not(.tb):not(.chip):not(.opt):not(.music-track):not(.pass-tab):
     }
     for (const b of bullets) {
       if ((b.lv || 0) !== (p.lv || 0)) continue;
-      ctx.fillStyle = b.col; ctx.beginPath(); ctx.arc(b.x, b.y, 2.2, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff0bd'; ctx.beginPath(); ctx.arc(b.x, b.y, .9, 0, Math.PI * 2); ctx.fill();
+      // Petite silhouette allongée et métallique, plutôt qu'un point lumineux.
+      const ba = Math.atan2(b.vy || 0, b.vx || 1);
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(ba);
+      ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.fillRect(-3.2, 1.0, 6.8, 1.5);
+      const grad = ctx.createLinearGradient(0, -1.6, 0, 1.6);
+      grad.addColorStop(0, '#fff0b0'); grad.addColorStop(.28, '#d8b36a');
+      grad.addColorStop(.7, '#8e6738'); grad.addColorStop(1, '#4b3928');
+      ctx.fillStyle = grad; ctx.beginPath(); ctx.moveTo(-3.5,-1.05); ctx.lineTo(1.9,-1.05);
+      ctx.lineTo(3.8,0); ctx.lineTo(1.9,1.05); ctx.lineTo(-3.5,1.05); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#f6df9a'; ctx.fillRect(-2.8,-.35,4.2,.45);
+      ctx.restore();
     }
 
     for (const e of ents) {
@@ -7219,9 +7228,17 @@ button:not(.sec):not(.tb):not(.chip):not(.opt):not(.music-track):not(.pass-tab):
     }
     for (const b of bullets) {
       if (!b.vis && b.own !== p || !inR(b.x, b.y)) continue;
-      const bz = Number.isFinite(b.z) ? b.z : 40; YO = Number.isFinite(b.z) ? 0 : (p.lv === 2 ? 188 : p.lv ? LVH : 0);
-      // Projectile affiché comme un point rond face caméra, sans corps allongé ni traînée.
-      lay('e', () => puff(b.x, bz + .9, b.y, 2.15, col('#fff0bd', 2.0), .98, 0));
+      const bz = Number.isFinite(b.z) ? b.z : 40;
+      YO = Number.isFinite(b.z) ? 0 : (p.lv === 2 ? 188 : p.lv ? LVH : 0);
+      // Projectile 3D fuselé : culot sombre, chemise en laiton et pointe effilée.
+      const ba = Math.atan2(b.vy || 0, b.vx || 1);
+      const bx = Math.cos(ba), by = Math.sin(ba);
+      lay('e', () => {
+        rbox(b.x - bx*.15, bz + .65, b.y - by*.15, 5.2, 1.35, 1.35, ba, col('#76532f',1.25));
+        rbox(b.x + bx*.15, bz + .9, b.y + by*.15, 3.9, 1.0, 1.0, ba, col('#d0a45b',1.35));
+        rbox(b.x + bx*2.15, bz + 1.02, b.y + by*2.15, 1.45, .72, .72, ba, col('#ead39a',1.5));
+        rbox(b.x - bx*2.15, bz + .75, b.y - by*2.15, .75, 1.25, 1.25, ba, col('#3d3024',1.1));
+      });
     }
     YO = 0;
 
