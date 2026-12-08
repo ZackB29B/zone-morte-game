@@ -1654,19 +1654,19 @@ button.sec{border-radius:3px}
 
 <script src="/native-config.js"></script>
 <script src="/socket.io/socket.io.js"></script>
-<script src="/js/modes/br.js?v=1"></script>
-<script src="/js/modes/squad.js?v=1"></script>
-<script src="/js/modes/duel.js?v=1"></script>
-<script src="/js/modes/train.js?v=1"></script>
-<script src="/js/modes/ranked.js?v=1"></script>
-<script src="/js/modes/zombie.js?v=1"></script>
-<script src="/js/modes/gun.js?v=1"></script>
-<script src="/js/modes/confirmed.js?v=1"></script>
-<script src="/js/modes/domination.js?v=1"></script>
-<script src="/js/modes/ctf.js?v=1"></script>
-<script src="/js/modes/data.js?v=1"></script>
-<script src="/js/modes/convoy.js?v=1"></script>
-<script src="/js/modes/extraction.js?v=1"></script>
+<script src="/js/modes/br.js?v=2"></script>
+<script src="/js/modes/squad.js?v=2"></script>
+<script src="/js/modes/duel.js?v=2"></script>
+<script src="/js/modes/train.js?v=2"></script>
+<script src="/js/modes/ranked.js?v=2"></script>
+<script src="/js/modes/zombie.js?v=2"></script>
+<script src="/js/modes/gun.js?v=2"></script>
+<script src="/js/modes/confirmed.js?v=2"></script>
+<script src="/js/modes/domination.js?v=2"></script>
+<script src="/js/modes/ctf.js?v=2"></script>
+<script src="/js/modes/data.js?v=2"></script>
+<script src="/js/modes/convoy.js?v=2"></script>
+<script src="/js/modes/extraction.js?v=2"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -1739,7 +1739,21 @@ button.sec{border-radius:3px}
   const firstOwnedOfType = (p, type) => ownedWeaponIds(p).find(k => WP[k].type === type);
   const NAMES = ['Valk','Dren','Orsk','Maren','Thane','Kael','Brix','Ysolde','Garr','Neth','Ruk','Sable','Voss','Iven','Torv','Hale','Zorn','Lyra','Cade','Mord','Pike','Rhen','Skol','Tarn'];
 
-  const MODES = window.RIVERS_MODE_RULES || {};
+  // Les fichiers public/js/modes/*.js remplissent WASTELAND_MODE_RULES / WASTELAND_MODE_INTROS.
+  // On accepte aussi les anciens noms RIVERS_* et un repli intégré si un script de mode
+  // n'a pas été chargé : sans cela MODES[SAVE.mode] était undefined et initWorld()
+  // plantait sur M0.ent.
+  const MODE_RULES_FALLBACK = {
+    br: { n: 'Battle royale', ent: 25, zs: 1, desc: '25 combattants, grande zone qui se referme.' },
+    squad: { n: 'Escouade rapide', ent: 26, zs: 1, desc: 'Battle royale en 13 équipes de 2 joueurs · 26 combattants.' },
+    duel: { n: 'Duel', ent: 2, zs: .35, desc: 'Toi contre un seul ennemi, petite zone.' },
+    train: { n: 'Entraînement', ent: 6, zs: 1, noZone: true, desc: '6 bots, sans zone, pour apprendre la carte.' },
+    ranked: { n: 'Classé', ent: 16, zs: 1, desc: 'Parties compétitives : +25 points en victoire, −15 en défaite. Compte requis.' },
+    zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
+    gun: { n: 'Gun Game', ent: 11, zs: .72, noZone: true, desc: 'Chaque élimination débloque automatiquement la prochaine arme.' },
+    confirmed: { n: 'Élimination confirmée', ent: 9, zs: .72, noZone: true, desc: 'Récupère les plaques des adversaires éliminés. 6 plaques pour gagner.' }
+  };
+  const MODES = Object.assign({}, MODE_RULES_FALLBACK, window.WASTELAND_MODE_RULES || window.RIVERS_MODE_RULES || {});
   const DIFF = [
     { n: 'Recrue',     desc: 'Tirent très mal et réagissent lentement. Armés de pistolets.', err: .32, turn: 2.2, dmg: .35, spd: 125, view: 380, spread: 2.2, hp: 70,  cd: 1.8, cone: 1.0,  hear: 140, ar: 0,   react: 1.6,  wk: [1, 0, 0] },
     { n: '2nd classe', desc: 'Visent mal, peu de dégâts. Pistolets et quelques fusils.', err: .2,  turn: 3,   dmg: .5,  spd: 138, view: 430, spread: 1.7, hp: 85,  cd: 1.5, cone: 1.15, hear: 190, ar: 0,   react: 1.35, wk: [3, 2, 0] },
@@ -3087,7 +3101,12 @@ button.sec{border-radius:3px}
     Z.stage = 'wait'; Z.t = ZWAIT[Math.min(Z.p, ZWAIT.length - 1)]; Z.dur = ZDUR[Math.min(Z.p, ZDUR.length - 1)] * 1.5;
   }
 
-  function onlineMode() { const n = NET.players.length, base = MODES[NET.mode] || MODES.br; return Object.assign({}, base, { n: 'En ligne', ent: n, zs: NET.mode === 'br' || !NET.mode ? (n <= 2 ? .35 : n <= 6 ? .65 : 1) : base.zs }); }
+  function onlineMode() {
+    const n = Math.max(1, Array.isArray(NET.players) ? NET.players.length : 1);
+    const base = MODES[NET.mode] || MODES.br || MODE_RULES_FALLBACK.br;
+    const zs = Number.isFinite(base.zs) && base.zs > 0 ? base.zs : 1;
+    return Object.assign({}, base, { n: 'En ligne', ent: n, zs: NET.mode === 'br' || !NET.mode ? (n <= 2 ? .35 : n <= 6 ? .65 : 1) : zs });
+  }
   function init() {
     killSnaps = []; killReplay = null; lastKillCapture = 0; lastElimShot = null; killActionHistory = []; $('killcam').hidden = true;
     if (!ONLINE) return initWorld();
@@ -3096,7 +3115,10 @@ button.sec{border-radius:3px}
   }
   function initWorld() {
     dropPhase=null;$('dropIntro').hidden=true;
-    const M0 = ONLINE ? onlineMode() : (MODES[SAVE.mode] || MODES.br);
+    const M0 = ONLINE ? onlineMode() : (MODES[SAVE.mode] || MODES.br || MODE_RULES_FALLBACK.br);
+    // Garde-fou : un mode inconnu ne doit jamais interrompre la construction du monde.
+    if (!M0 || !Number.isFinite(M0.ent) || M0.ent < 1) Object.assign(M0 || (M0 = {}), MODE_RULES_FALLBACK.br);
+    if (!Number.isFinite(M0.zs) || M0.zs <= 0) M0.zs = 1;
     G.zWave = SAVE.mode === 'zombie' && !ONLINE ? 1 : 0; G.zTimer = 0; G.airdropTimer = 35; G.airdropIndex = 0;
     N = M0.ent; R0 = Math.round((MAP / 2 - 50) * M0.zs); PH = PH0.map(v => Math.round(v * M0.zs));
     obs = []; blds = [];
@@ -5198,7 +5220,7 @@ button.sec{border-radius:3px}
     }
     playEndCinematic(G.win);
     $('otitle').textContent = G.win ? 'Victoire' : 'Éliminé';
-    $('otag').textContent = (G.win ? 'Dernier survivant' : 'Rapport de mission') + ' · ' + (ONLINE ? 'En ligne · ' + NET.players.length + ' joueurs' : MODES[SAVE.mode].n + ' · ' + DIFF[SAVE.diff].n) + (MAPT.th ? ' · ' + MAPT.th.n : '');
+    $('otag').textContent = (G.win ? 'Dernier survivant' : 'Rapport de mission') + ' · ' + (ONLINE ? 'En ligne · ' + NET.players.length + ' joueurs' : (MODES[SAVE.mode] || MODE_RULES_FALLBACK.br).n + ' · ' + DIFF[SAVE.diff].n) + (MAPT.th ? ' · ' + MAPT.th.n : '');
     $('again').textContent = ONLINE ? 'Retour au salon' : 'Rejouer';
     $('oplace').textContent = '#' + G.place;
     $('okills').textContent = ents[0].kills;
@@ -5223,7 +5245,7 @@ button.sec{border-radius:3px}
       o.connect(g); g.connect(brIntroAudio.destination); o.start(now); o.stop(now + duration + .02);
     } catch (_) {}
   }
-  const MODE_INTROS = window.RIVERS_MODE_INTROS || {};
+  const MODE_INTROS = Object.assign({ br: { kicker: 'BASTION 9 · PROTOCOLE DE DÉPLOIEMENT', title: 'BATTLE<br>ROYALE', sub: 'ZONE DE COMBAT DÉTECTÉE · INSERTION IMMINENTE', footer: 'PRÉPARE-TOI À SURVIVRE', color: '#d4a537', tone: 110 } }, window.WASTELAND_MODE_INTROS || window.RIVERS_MODE_INTROS || {});
 
   let brSceneStop = null;
   function startBriScene(cv, accent, mode) {
