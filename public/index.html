@@ -4325,9 +4325,10 @@ button.sec{border-radius:3px}
             // La glissade part dans la direction du regard, comme la caméra.
             // Les angles du jeu suivent (cos, sin) : on vise donc le point situé
             // devant le joueur, sinon la glissade part à 90° et recule à l'écran.
-            const aimF = (window.ZM3D && ZM3D.pitch) || 0;
+            // La glissade suit l'axe du regard (p.a), a plat : l'inclinaison
+            // verticale ne doit pas la faire deriver sur le cote.
             p.slideT = 0.78; p.slideSpeed = 390; p.slidePrevStance = p.stance;
-            p.slideDir = Math.atan2(Math.sin(p.a) + Math.sin(aimF), Math.cos(p.a) + Math.cos(aimF));
+            p.slideDir = p.a;
             p.stance = 'crouch'; p.jumpZ = 0; p.jumpV = 0;
             p.slideFlash = .2;
           } else {
@@ -4662,7 +4663,8 @@ button.sec{border-radius:3px}
         p.x=v.x;p.y=v.y;p.a=v.a;p.lv=0;p.bi=-1;p.sprint=false;p.noisy=Math.abs(v.speed)>35;
         unstick(p);
       } else {
-      if (window.ZM3D && ZM3D.on) { const fw = -my, rt = mx, ca = Math.cos(p.a), sa = Math.sin(p.a); mx = fw * ca - rt * sa; my = fw * sa + rt * ca; }
+      // La glissade fournit deja un vecteur MONDE : le convertir a nouveau le ferait tourner deux fois.
+      if (window.ZM3D && ZM3D.on && !(p.slideT > 0)) { const fw = -my, rt = mx, ca = Math.cos(p.a), sa = Math.sin(p.a); mx = fw * ca - rt * sa; my = fw * sa + rt * ca; }
       const wantSprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0);
       if (p.exh && p.st > 25) p.exh = false;
       if (wantSprint && !p.exh && p.st > 0) { p.st = Math.max(0, p.st - 28 * dt); p.stD = .8; if (p.st <= 0) { p.exh = true; toast('Essoufflé'); } }
@@ -7680,7 +7682,30 @@ button.sec{border-radius:3px}
       }
     });
     for (const o of obs) {
-      if (o.dead || o.rail || !inR(o.x, o.y)) continue;
+      if (o.dead || !inR(o.x, o.y)) continue;
+      // --- Rambardes : garde-corps visible des deux cotes de l'escalier ----
+      // Chaque rail est une bande fine posee a hauteur d'etage : on y monte un
+      // garde-corps (main courante, poteaux, barreaudage) au lieu de le sauter.
+      if (o.rail) {
+        if (o.lv > 0 && !(p.lv === o.lv && p.bi === o.bi)) continue;
+        YO = o.lv === 2 ? 188 : o.lv === 1 ? LVH : 0;
+        const hz2 = o.w > o.h, railH = 34, rThick = 2.6;
+        const rx0 = o.x, ry0 = o.y, rw = Math.max(o.w, 2.6), rh = Math.max(o.h, 2.6);
+        const railC = col('#8a8f8c', 1.06), postC = col('#4a5254', 1.02), glassC = col('#8fa3a8', .55);
+        // Main courante et lisse basse.
+        box(rx0, railH, ry0, rx0 + rw, railH + 2.4, ry0 + rh, railC);
+        box(rx0, railH * .42, ry0, rx0 + rw, railH * .42 + 1.8, ry0 + rh, postC);
+        // Panneau translucide entre les deux lisses.
+        box(rx0, railH * .42, ry0, rx0 + rw, railH, ry0 + rh, glassC);
+        // Poteaux reguliers le long du rail.
+        const span = hz2 ? rw : rh, cnt = Math.max(2, Math.round(span / 34));
+        for (let i = 0; i <= cnt; i++) {
+          const t2 = i / cnt;
+          const px2 = hz2 ? rx0 + rw * t2 : rx0, py2 = hz2 ? ry0 : ry0 + rh * t2;
+          box(px2 - rThick / 2, 0, py2 - rThick / 2, px2 + rThick / 2, railH + 2.4, py2 + rThick / 2, postC);
+        }
+        continue;
+      }
       if (o.bi != null && o.bi >= 0 && blds[o.bi] && nearB[o.bi] !== 1) continue;
       if (o.lv > 0) { if (!(p.lv === o.lv && p.bi === o.bi)) continue; YO = o.lv === 2 ? 188 : LVH; } else YO = 0;
       const hz = o.w > o.h, len = Math.max(o.w, o.h);
