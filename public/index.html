@@ -6487,6 +6487,14 @@ button:not(.sec):not(.tb):not(.chip):not(.opt):not(.music-track):not(.pass-tab):
     F(0, -1, P(-hx, y0, -hz), P(-hx, y1, -hz), P(hx, y1, -hz), P(hx, y0, -hz));
     for (const V of [P(-hx, y1, -hz), P(-hx, y1, hz), P(hx, y1, hz), P(-hx, y1, -hz), P(hx, y1, hz), P(hx, y1, -hz)]) { buf[n++] = V[0]; buf[n++] = V[1]; buf[n++] = V[2]; buf[n++] = 0; buf[n++] = 1; buf[n++] = 0; buf[n++] = r; buf[n++] = g; buf[n++] = bl; buf[n++] = CA; }
   }
+  // Maillage ellipsoïdal lisse : volumes arrondis pour les silhouettes organiques.
+  function ellipsoid(cx, cy, cz, rx, ry, rz, yaw, c, rings=8, sides=12) {
+    if (n + rings * sides * 6 * 10 > buf.length) return;
+    cy += YO; const co=Math.cos(yaw||0), si=Math.sin(yaw||0), color=c;
+    const point=(u,v)=>{const x=rx*Math.cos(v)*Math.cos(u), z=rz*Math.cos(v)*Math.sin(u), y=ry*Math.sin(v);return [cx+x*co-z*si,cy+y,cz+x*si+z*co];};
+    const emit=(A,B,C)=>{const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,L=Math.hypot(nx,ny,nz)||1;nx/=L;ny/=L;nz/=L;for(const P of [A,B,C]){buf[n++]=P[0];buf[n++]=P[1];buf[n++]=P[2];buf[n++]=nx*3;buf[n++]=ny*3;buf[n++]=nz*3;buf[n++]=color[0];buf[n++]=color[1];buf[n++]=color[2];buf[n++]=CA;}};
+    for(let r=0;r<rings;r++){const v0=-Math.PI/2+Math.PI*r/rings,v1=-Math.PI/2+Math.PI*(r+1)/rings;for(let j=0;j<sides;j++){const u0=j*2*Math.PI/sides,u1=(j+1)*2*Math.PI/sides,A=point(u0,v0),B=point(u1,v0),C=point(u1,v1),D=point(u0,v1);emit(A,B,C);emit(A,C,D);}}
+  }
   const flush = () => { gl.bufferData(gl.ARRAY_BUFFER, buf.subarray(0, n), gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, n / 10); n = 0; };
   const persp = (f, a, nr, fa) => { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + nr) / (nr - fa), -1, 0, 0, 2 * fa * nr / (nr - fa), 0]; };
   const mul = (a, b) => { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
@@ -7323,43 +7331,36 @@ button:not(.sec):not(.tb):not(.chip):not(.opt):not(.music-track):not(.pass-tab):
         rbox(q.x,184,q.z,7,7,5,hd,metal);
         rbox(q.x,84,q.z,7,7,5,hd,metal);
       }
-      // Soldat 3D détaillé et animé : casque, gilet, sac, bras et jambes articulés.
+      // Soldat 3D avec volumes ellipsoïdaux : silhouette, équipement et membres arrondis.
       const bobWalk=Math.abs(Math.sin(now/115))*walk*3,armSwing=Math.sin(now/115)*walk*13;
-      rbox(person.x,0,person.z,12,5,12,face,dark);
-      rbox(person.x,15+bobWalk,person.z,12,29,12,face,olive);
-      rbox(person.x,35+bobWalk,person.z,19,43,13,face,olive);
-      rbox(person.x,44+bobWalk,person.z,20,19,14,face,dark);
-      rbox(person.x,52+bobWalk,person.z,17,12,14,face,col('#69745d'));
-      rbox(person.x,64+bobWalk,person.z,13,13,13,face,skinTone);
-      rbox(person.x,72+bobWalk,person.z,15,7,15,face,dark);
-      rbox(person.x-Math.cos(face)*11,36,person.z-Math.sin(face)*11,10,40,9,face,col('#303d36'));
-      rbox(person.x-Math.cos(face)*14,68,person.z-Math.sin(face)*14,15,4,14,face,col('#a58a55',1.1));
+      const suit=olive, vest=col('#303d36'), helmet=dark, trim=col('#69745d'), skin=skinTone;
+      ellipsoid(person.x,17+bobWalk,person.z,8.5,17,7.2,face,suit);
+      ellipsoid(person.x,37+bobWalk,person.z,12.5,13,8.5,face,vest);
+      ellipsoid(person.x,42+bobWalk,person.z,11.8,8,8.2,face,trim);
+      ellipsoid(person.x-Math.cos(face)*10,35,person.z-Math.sin(face)*10,6.5,17,4.2,face,col('#26332e'));
+      ellipsoid(person.x,58+bobWalk,person.z,7.4,8.2,7.1,face,skin);
+      ellipsoid(person.x,66+bobWalk,person.z,8.5,5.3,8.2,face,helmet);
+      ellipsoid(person.x,62+bobWalk,person.z,8.7,3,8.4,face,col('#202725'));
+      ellipsoid(person.x-Math.cos(face)*14,48,person.z-Math.sin(face)*14,7.2,2.4,6.6,face,col('#a58a55',1.1));
       for(const sd of [-1,1]){
-        const armX=person.x+Math.cos(face+sd*1.5708)*13,armZ=person.z+Math.sin(face+sd*1.5708)*13;
-        rbox(armX,35+bobWalk+armSwing*sd*.18,armZ,7,32,8,face,olive);
-        rbox(armX+Math.cos(face)*4,18+bobWalk+armSwing*sd*.3,armZ+Math.sin(face)*4,7,9,7,face,dark);
-        // Cycle de marche articulé : cuisse, genou, tibia et botte suivent
-        // chacun leur phase opposée pour éviter l'effet de jambes rigides.
-        const phase = sd === 1 ? 0 : Math.PI;
-        const stride = Math.sin(now / 115 + phase) * walk;
-        const kneeBend = Math.max(0, Math.cos(now / 115 + phase)) * walk;
-        const hipX = person.x + Math.cos(face + sd * 1.5708) * 6;
-        const hipZ = person.z + Math.sin(face + sd * 1.5708) * 6;
-        const thighX = hipX + Math.cos(face) * stride * 5;
-        const thighZ = hipZ + Math.sin(face) * stride * 5;
-        const kneeX = hipX + Math.cos(face) * stride * 11;
-        const kneeZ = hipZ + Math.sin(face) * stride * 11;
-        const footX = kneeX + Math.cos(face) * (stride * 5 + kneeBend * 3);
-        const footZ = kneeZ + Math.sin(face) * (stride * 5 + kneeBend * 3);
-        const legY = bobWalk + Math.abs(stride) * 1.5;
-        rbox(thighX,12+legY,thighZ,8,15,9,face + stride * .045,olive);
-        rbox(kneeX,5+legY+kneeBend*2,kneeZ,7,9,8,face + stride * .07,dark);
-        rbox(footX,2+legY+kneeBend*2,footZ,9,5,13,face + stride * .025,dark);
-        rbox(footX+Math.cos(face)*2,1+legY+kneeBend*2,footZ+Math.sin(face)*2,9,2,13,face + stride * .025,col('#202624'));
+        const side=face+sd*1.5708, armX=person.x+Math.cos(side)*12, armZ=person.z+Math.sin(side)*12;
+        ellipsoid(armX+Math.cos(face)*2,39+bobWalk+armSwing*sd*.18,armZ+Math.sin(face)*2,5.2,13,5.3,face,suit);
+        ellipsoid(armX+Math.cos(face)*5,25+bobWalk+armSwing*sd*.3,armZ+Math.sin(face)*5,4.3,5.2,4.2,face,dark);
+        ellipsoid(armX+Math.cos(face)*7,19+bobWalk+armSwing*sd*.3,armZ+Math.sin(face)*7,3.8,3.8,3.8,face,col('#30332e'));
+        const phase=sd===1?0:Math.PI,stride=Math.sin(now/115+phase)*walk,kneeBend=Math.max(0,Math.cos(now/115+phase))*walk;
+        const hipX=person.x+Math.cos(side)*5,hipZ=person.z+Math.sin(side)*5;
+        const thighX=hipX+Math.cos(face)*stride*5,thighZ=hipZ+Math.sin(face)*stride*5;
+        const kneeX=hipX+Math.cos(face)*stride*11,kneeZ=hipZ+Math.sin(face)*stride*11;
+        const footX=kneeX+Math.cos(face)*(stride*5+kneeBend*3),footZ=kneeZ+Math.sin(face)*(stride*5+kneeBend*3),legY=bobWalk+Math.abs(stride)*1.5;
+        ellipsoid(thighX,13+legY,thighZ,5.2,9,5.5,face+stride*.045,suit);
+        ellipsoid(kneeX,6+legY+kneeBend*2,kneeZ,4.5,5.2,4.6,face+stride*.07,dark);
+        ellipsoid(footX,2.8+legY+kneeBend*2,footZ,5.3,3.2,7.2,face+stride*.025,dark);
+        ellipsoid(footX+Math.cos(face)*2,1.4+legY+kneeBend*2,footZ+Math.sin(face)*2,5.1,1.5,7.1,face+stride*.025,col('#202624'));
       }
-      // Sac et détails de l'équipement.
-      rbox(person.x-Math.cos(face)*8,34,person.z-Math.sin(face)*8,9,52,5,face,col('#303d36'));
-      rbox(person.x,28,person.z,14,4,10,face,col('#a58a55',1.1));
+      // Sac souple, bretelles et pochettes en volumes arrondis.
+      ellipsoid(person.x-Math.cos(face)*8,34,person.z-Math.sin(face)*8,7.2,16,4.6,face,col('#303d36'));
+      for(const sd of [-1,1]) ellipsoid(person.x+Math.cos(face+sd*1.5708)*8,34,person.z+Math.sin(face+sd*1.5708)*8,2.2,7,2.5,face,col('#a58a55',1.05));
+      ellipsoid(person.x,28,person.z,6.5,2,5,face,col('#a58a55',1.1));
       YO=0;
     }
     YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, (ins ? .78 : 1) * renderTimeLight.brightness);
@@ -7550,6 +7551,15 @@ button:not(.sec):not(.tb):not(.chip):not(.opt):not(.music-track):not(.pass-tab):
       else if (wt === 'rifle') tube(0, 1.7, tip, -30, 1.55, 1.4, col('#aeb8bb', .68));
       else if (wt === 'shotgun') tube(0, 1.45, tip, -24, 1.7, 1.45, col('#aeb8bb', .68));
       else tube(0, 1.55, tip, -34, 1.45, 1.3, col('#aeb8bb', .68));
+      // Carcasse, poignée et garde-main adoucis par des volumes arrondis superposés.
+      if (wt === 'pistol') {
+        ellipsoid(ox,oy+1.1,oz-20,2.45,2.25,10,0,col('#41484a',1.05),7,12);
+        ellipsoid(ox,oy-10.2,oz-12,2.1,6.5,4.8,0,col('#292f30',1.1),7,12);
+      } else {
+        ellipsoid(ox,oy+.15,oz-28,2.75,3.05,12,0,col('#3c4243',1.05),7,12);
+        ellipsoid(ox,oy-8.5,oz-12,2.15,5.6,5.4,0,col('#252a2b',1.1),7,12);
+        ellipsoid(ox,oy-4.8,oz-39,2.15,2.2,7.5,0,col('#303738',1.05),7,12);
+      }
       // Détails universels du modèle : rail supérieur, attaches, commandes et reflets.
       // Les pièces restent stylisées et adaptées à chaque famille d'arme.
       const railY = wt === 'pistol' ? 3.9 : 4.7;
@@ -7621,6 +7631,8 @@ button:not(.sec):not(.tb):not(.chip):not(.opt):not(.music-track):not(.pass-tab):
       // l'autre soutient l'avant de l'arme. Mouvement léger synchronisé à la marche.
       if (!scoped && !(reloadPhase > .04)) {
         const armBob = Math.sin(bob) * 1.8 + k * 1.2;
+        ellipsoid(-27,-35+armBob,-4,5.2,7.5,5.2,0,SKC,7,12);
+        ellipsoid(20,-34+armBob,-3,5.2,7.5,5.2,0,SKC,7,12);
         B(-31, -42 + armBob, -8, -23, -29 + armBob, 1, SKC);
         B(-26, -32 + armBob, -8, -16, -23 + armBob, 1, SKC);
         B(-18, -24 + armBob, -12, -9, -18 + armBob, -4, col('#c7a58a',1));
