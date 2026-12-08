@@ -47,6 +47,18 @@
   /* Empilement explicite : le canvas WebGL ne doit jamais recouvrir les écrans HTML. */
   #stage { isolation: isolate; }
   #c3 { position:absolute; z-index:0; left:0; top:0; width:100%; height:100%; pointer-events:none; }
+  /* Habillage cinéma : vignettage doux, bandes de contraste et grain fixe au-dessus de la 3D.
+     Purement décoratif (pointer-events:none) et retiré des menus pour ne pas gêner la lecture. */
+  #cineFrame { position:absolute; inset:0; z-index:2; pointer-events:none; opacity:0; transition:opacity .5s ease; }
+  #cineFrame.on { opacity:1; }
+  #cineFrame .cf-vig { position:absolute; inset:0;
+    background:
+      radial-gradient(ellipse 78% 78% at 50% 48%,transparent 42%,rgba(0,0,0,.30) 78%,rgba(0,0,0,.62) 100%),
+      linear-gradient(180deg,rgba(0,0,0,.20),transparent 16%,transparent 84%,rgba(0,0,0,.24)); }
+  #cineFrame .cf-grain { position:absolute; inset:-40%; opacity:.05; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.85'/></svg>");
+    background-size:180px 180px; }
+  #cineFrame .cf-bleed { position:absolute; inset:0; box-shadow:inset 0 0 140px 30px rgba(4,10,14,.42); }
   #c { position:relative; z-index:1; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
   .screen { z-index: 20; }
   #menu.screen, #auth.screen, #lobby.screen { z-index: 30; }
@@ -1387,6 +1399,7 @@ button.sec{border-radius:3px}
 </style>
 
 
+<link rel="stylesheet" href="/css/visual-v2.css?v=1">
 <style id="RIVERS-weapon-reticles">
 /* Repères de visée minimalistes, à fort contraste et sans masquer la cible. */
 #weaponReticle, .weapon-reticle, #aimReticle { filter: drop-shadow(0 1px 2px #000); }
@@ -1395,7 +1408,7 @@ button.sec{border-radius:3px}
 </head>
 <body>
 <div id="bootIntro" aria-live="polite">
-  <img class="bt-art" src="/RIVERS-title-art.svg?v=1" alt="" aria-hidden="true"><canvas id="bootScene" hidden></canvas><canvas id="bootScene3D" aria-hidden="true"></canvas><div class="bt-vig"></div><div class="bt-bars"></div><div class="bt-crosshair" aria-hidden="true"></div>
+  <img class="bt-art" src="/wasteland-title-art.svg?v=1" alt="" aria-hidden="true"><canvas id="bootScene" hidden></canvas><canvas id="bootScene3D" aria-hidden="true"></canvas><div class="bt-vig"></div><div class="bt-bars"></div><div class="bt-crosshair" aria-hidden="true"></div>
   <div class="bt-topline"><span>BASTION 9 <b>// COMMANDEMENT</b></span><span class="bt-status" id="btStatus">LIAISON SÉCURISÉE</span></div>
   <div class="bt-center">
     <div class="bt-kicker">DOSSIER OPÉRATIONNEL · SECTEUR 09</div>
@@ -1412,6 +1425,7 @@ button.sec{border-radius:3px}
 <div id="stage">
     <div id="weaponPickupHint" aria-live="polite"><b></b><small>ARME AU SOL · E POUR RAMASSER</small></div>
   <canvas id="c3"></canvas>
+  <div id="cineFrame" aria-hidden="true"><div class="cf-vig"></div><div class="cf-grain"></div><div class="cf-bleed"></div></div>
   <canvas id="c"></canvas>
   <div id="fpsCounter" hidden aria-live="off">0 FPS</div>
 
@@ -1670,6 +1684,9 @@ button.sec{border-radius:3px}
 <script>
 (() => {
   const $ = id => document.getElementById(id);
+  // Le réglage `id` renvoie null au lieu de planter tout le script : une section
+  // absente du HTML ne doit jamais casser le jeu.
+  const $id = id => document.getElementById(id);
   const SETTINGS_KEY = 'RIVERS.settings.v1';
   const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenade:'v',grenadeCycle:'b',dropAction:'code:Space',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
@@ -2646,10 +2663,26 @@ button.sec{border-radius:3px}
       const U = (rx, ry, rw, rh) => { if (rw > 1 && rh > 1) obs.push({ x: rx, y: ry, w: rw, h: rh, lv: 1, bi }); };
       U(x, y, w, WT); U(x, y + h - WT, w, WT); U(x, y, WT, h); U(x + w - WT, y, WT, h);
       const RL = (rx, ry, rw, rh, lv) => obs.push({ x: rx, y: ry, w: rw, h: rh, lv, bi, rail: true });
-      RL(sx, sy - 4, SL, 4, 0); RL(sx, sy + SW, SL, 4, 0); RL(sx, sy - 4, SL, 4, 1); RL(sx, sy + SW, SL, 4, 1);
-      RL(sx + SL, sy - 4, 4, SW + 8, 0); RL(sx - 4, sy - 4, 4, SW + 8, 1);
-      RL(sx, sy2 - 4, SL, 4, 1); RL(sx, sy2 + SW, SL, 4, 1);
-      RL(sx, sy2 - 4, SL, 4, 2); RL(sx, sy2 + SW, SL, 4, 2);
+      // Rambardes : elles bloquent réellement sur les deux côtés de chaque volée,
+      // mais on laisse 18 px d'ouverture en haut et en bas de l'escalier pour
+      // pouvoir y entrer et en sortir sans rester coincé.
+      const RG = 18;
+      RL(sx, sy - 4, RG, 4, 0); RL(sx + RG, sy - 4, SL - 2 * RG, 4, 0);
+      RL(sx + SL - RG, sy - 4, RG, 4, 0);
+      RL(sx, sy + SW, RG, 4, 0); RL(sx + RG, sy + SW, SL - 2 * RG, 4, 0);
+      RL(sx + SL - RG, sy + SW, RG, 4, 0);
+      RL(sx, sy - 4, RG, 4, 1); RL(sx + RG, sy - 4, SL - 2 * RG, 4, 1);
+      RL(sx + SL - RG, sy - 4, RG, 4, 1);
+      RL(sx, sy + SW, RG, 4, 1); RL(sx + RG, sy + SW, SL - 2 * RG, 4, 1);
+      RL(sx + SL - RG, sy + SW, RG, 4, 1);
+      RL(sx, sy2 - 4, RG, 4, 1); RL(sx + RG, sy2 - 4, SL - 2 * RG, 4, 1);
+      RL(sx + SL - RG, sy2 - 4, RG, 4, 1);
+      RL(sx, sy2 + SW, RG, 4, 1); RL(sx + RG, sy2 + SW, SL - 2 * RG, 4, 1);
+      RL(sx + SL - RG, sy2 + SW, RG, 4, 1);
+      RL(sx, sy2 - 4, RG, 4, 2); RL(sx + RG, sy2 - 4, SL - 2 * RG, 4, 2);
+      RL(sx + SL - RG, sy2 - 4, RG, 4, 2);
+      RL(sx, sy2 + SW, RG, 4, 2); RL(sx + RG, sy2 + SW, SL - 2 * RG, 4, 2);
+      RL(sx + SL - RG, sy2 + SW, RG, 4, 2);
       
       const U2 = (rx, ry, rw, rh) => { if (rw > 1 && rh > 1) obs.push({ x: rx, y: ry, w: rw, h: rh, lv: 2, bi, height: 16 }); };
       U2(x, y, w, 10); U2(x, y + h - 10, w, 10); U2(x, y, 10, h); U2(x + w - 10, y, 10, h);
@@ -2725,26 +2758,56 @@ button.sec{border-radius:3px}
       b = bi >= 0 ? blds[bi] : null;
     }
     if (!b || !b.st) return;
+    // Franchissement d'une marche : on autorise une petite bande morte autour de la
+    // marche (et non un simple point) pour que les diagonales, le sprint et les
+    // changements de direction ne fassent plus « rater » la montée.
     const crosses = (st, ratio, direction) => {
-      if (!st || Math.abs(e.x - fromX) < .001) return false;
+      if (!st) return false;
+      if (Math.abs(e.x - fromX) < .001 && Math.abs(e.y - fromY) < .001) return false;
       const edge = st.x + st.w * ratio;
-      const passed = direction > 0 ? fromX < edge && e.x >= edge : fromX > edge && e.x <= edge;
+      const passed = direction > 0 ? fromX < edge + 2 && e.x >= edge - 2 : fromX > edge - 2 && e.x <= edge + 2;
       if (!passed) return false;
-      const t = clamp((edge - fromX) / (e.x - fromX), 0, 1);
+      const dxTotal = e.x - fromX;
+      const t = Math.abs(dxTotal) < .001 ? 0 : clamp((edge - fromX) / dxTotal, 0, 1);
       const yAtCrossing = fromY + (e.y - fromY) * t;
       const halfWidth = (e.hitL || 24) / 2;
-      return yAtCrossing >= st.y - halfWidth - 14 &&
-        yAtCrossing <= st.y + st.h + halfWidth + 14;
+      return yAtCrossing >= st.y - halfWidth - 22 &&
+        yAtCrossing <= st.y + st.h + halfWidth + 22;
     };
+    // Position stable dans la volée : mémorisée pour ne pas redescendre aussitôt.
     if (e.lv === 0 && crosses(b.st, .68, 1)) {
-      e.lv = 1; e.bi = bi;
+      e.lv = 1; e.bi = bi; e.stairHold = 0;
     } else if (e.lv === 1 && crosses(b.st, .32, -1)) {
-      e.lv = 0; e.bi = -1;
+      e.lv = 0; e.bi = -1; e.stairHold = 0;
     } else if (e.lv === 1 && crosses(b.st2, .68, 1)) {
-      e.lv = 2; e.bi = bi;
+      e.lv = 2; e.bi = bi; e.stairHold = 0;
     } else if (e.lv === 2 && crosses(b.st2, .32, -1)) {
-      e.lv = 1; e.bi = bi;
+      e.lv = 1; e.bi = bi; e.stairHold = 0;
     }
+  }
+  // Sécurité anti-blocage : si une entité se retrouve dans un mur (à cause d'une
+  // téléportation, d'un parachutage ou d'un franchissement d'escalier), on la repousse
+  // vers l'extérieur au lieu de la laisser coincée sur place.
+  function unstick(e) {
+    if (!e || !Number.isFinite(e.x) || !Number.isFinite(e.y)) return false;
+    const halfX = (e.hitW || 20) / 2, halfY = (e.hitL || 24) / 2;
+    let moved = false;
+    for (let pass = 0; pass < 3; pass++) {
+      let blocked = false;
+      for (const o of obs) {
+        if (o.dead || o.open || o.rail || o.door || (o.lv || 0) !== (e.lv || 0)) continue;
+        const overlapX = Math.min(e.x + halfX, o.x + o.w) - Math.max(e.x - halfX, o.x);
+        const overlapY = Math.min(e.y + halfY, o.y + o.h) - Math.max(e.y - halfY, o.y);
+        if (overlapX <= 0 || overlapY <= 0) continue;
+        blocked = true;
+        if (overlapX < overlapY) e.x += (e.x < o.x + o.w / 2 ? -1 : 1) * (overlapX + .5);
+        else e.y += (e.y < o.y + o.h / 2 ? -1 : 1) * (overlapY + .5);
+        moved = true;
+      }
+      if (!blocked) break;
+    }
+    e.x = clamp(e.x, halfX, MAP - halfX); e.y = clamp(e.y, halfY, MAP - halfY);
+    return moved;
   }
   function playGlassSound(big) {
     if (!audioReady() || !AUDIO.sfx || !AUDIO.sfxBus) return;
@@ -3303,8 +3366,10 @@ button.sec{border-radius:3px}
       const overlapY=Math.min(e.y+halfY,o.y+o.h)-Math.max(e.y-halfY,o.y);
       if(overlapX>0&&overlapY>0) {
         if (o.door) { openDoor(o, e, !!e.sprint); continue; }
-        if(overlapX<overlapY)e.x+=(e.x<o.x+o.w/2?-1:1)*overlapX;
-        else e.y+=(e.y<o.y+o.h/2?-1:1)*overlapY;
+        // On repousse du strict nécessaire (+ une marge d'un demi-pixel) : le joueur
+        // glisse le long des murs au lieu de s'y coller ou d'être éjecté.
+        if(overlapX<overlapY)e.x+=(e.x<o.x+o.w/2?-1:1)*(overlapX+.5);
+        else e.y+=(e.y<o.y+o.h/2?-1:1)*(overlapY+.5);
       }
     }
     for (const v of (MAPT.vehicles || [])) {
@@ -3978,10 +4043,14 @@ button.sec{border-radius:3px}
         const p = P();
         if (p && p.alive && !p.downed && (p.jumpZ || 0) <= 0.5 && p.stance !== 'prone' && !e.repeat) {
           const moving = !!(MV.up || MV.down || MV.left || MV.right || (T.move && Math.hypot(T.move.dx,T.move.dy) > .25));
-          const sprinting = moving && (KEYS.ShiftLeft || KEYS.ShiftRight) && p.stance === 'stand' && !p.exh && p.st > 0;
+          const shiftHeld = !!(KEYS.ShiftLeft || KEYS.ShiftRight) || keyMatches(e, SETTINGS.keybinds.sprint);
+          const sprinting = moving && shiftHeld && p.stance === 'stand' && !p.exh && p.st > 0;
           if (sprinting) {
+            // La glissade part dans la direction du regard : le corps se retrouve
+            // devant la caméra, dans l'axe du sprint, pendant toute la glissade.
             p.slideT = 0.78; p.slideSpeed = 390; p.slidePrevStance = p.stance;
             p.slideDir = p.a; p.stance = 'crouch'; p.jumpZ = 0; p.jumpV = 0;
+            p.slideFlash = .2;
           } else {
             p.jumpZ = 1; p.jumpV = 235; p.jumpCooldown = 0.72;
           }
@@ -3995,6 +4064,15 @@ button.sec{border-radius:3px}
     if (keyMatches(e,SETTINGS.keybinds.knife)) knife();
     if (keyMatches(e,SETTINGS.keybinds.interact) && !e.repeat) { if (!toggleVehicle()) { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); } }
     if (keyMatches(e,SETTINGS.keybinds.drop)) { e.preventDefault(); dropWeapon(P()); }
+    // Grenades : lancer (V par défaut) et changement de type (B par défaut).
+    if (keyMatches(e,SETTINGS.keybinds.grenade) && !e.repeat) {
+      e.preventDefault();
+      window.dispatchEvent(new CustomEvent('zone-morte-grenade', { detail: { x: W / 2, y: H / 2 } }));
+    }
+    if (keyMatches(e,SETTINGS.keybinds.grenadeCycle) && !e.repeat) {
+      e.preventDefault();
+      window.dispatchEvent(new CustomEvent('zone-morte-grenade-cycle'));
+    }
     for(let slot=1;slot<=6;slot++)if(keyMatches(e,SETTINGS.keybinds['weapon'+slot])){const k=ownedWeaponIds(P())[slot-1];if(k)switchTo(P(),k);break;}
   });
   addEventListener('keyup', e => {
@@ -4295,8 +4373,11 @@ button.sec{border-radius:3px}
         if(Math.abs(v.speed)>5)v.a+=steer*(v.speed>=0?1:-1)*1.65*dt*Math.min(1,Math.abs(v.speed)/95)*handling;
         const pad=v.kind==='truck'?88:68,nx=clamp(v.x+Math.cos(v.a)*v.speed*dt,55,MAP-55),ny=clamp(v.y+Math.sin(v.a)*v.speed*dt,55,MAP-55);
         const blocked=inObs(nx,ny,pad,0)||blds.some(b=>nx>b.x-pad&&nx<b.x+b.w+pad&&ny>b.y-pad&&ny<b.y+b.h+pad);
-        if(!blocked){v.x=nx;v.y=ny;}else v.speed=0;p.x=v.x;p.y=v.y;p.a=v.a;p.sprint=false;p.noisy=Math.abs(v.speed)>35;
-        const vb=$('tvehicle');if(vb){vb.textContent='SORTIR';vb.classList.add('driving');}
+        if(!blocked){v.x=nx;v.y=ny;}else v.speed=0;
+        // Le joueur ne doit jamais rester coincé dans le véhicule : on l'aligne sur lui
+        // et on le désincruste s'il se retrouve dans un mur après un choc.
+        p.x=v.x;p.y=v.y;p.a=v.a;p.lv=0;p.bi=-1;p.sprint=false;p.noisy=Math.abs(v.speed)>35;
+        unstick(p);
       } else {
       if (window.ZM3D && ZM3D.on) { const fw = -my, rt = mx, ca = Math.cos(p.a), sa = Math.sin(p.a); mx = fw * ca - rt * sa; my = fw * sa + rt * ca; }
       const wantSprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0);
@@ -4306,7 +4387,7 @@ button.sec{border-radius:3px}
       p.sprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0); p.noisy = p.sprint || (stance === 'stand' && (mx !== 0 || my !== 0));
       const stairFromX = p.x, stairFromY = p.y;
       const grade = terrainGrade(p.x, p.y); sp *= 1 - Math.min(.34, grade * 1.8); p.x += mx / l * sp * dt; p.y += my / l * sp * dt;
-      useStairs(p, stairFromX, stairFromY); collide(p); p.sprint = false;
+      useStairs(p, stairFromX, stairFromY); collide(p); unstick(p); p.sprint = false;
       }
       if (is3() && touchMode && !p.downed && T.fire) fire(p);
       if (!p.downed && T.aim) { const m = Math.hypot(T.aim.dx, T.aim.dy); if (m > .15) { if (window.ZM3D && ZM3D.on) p.a += T.aim.dx * 3.2 * dt; else p.a = Math.atan2(T.aim.dy, T.aim.dx); } if (window.ZM3D && ZM3D.on ? T.aim.dy < -.4 : m > .4) fire(p); }
@@ -4548,6 +4629,22 @@ button.sec{border-radius:3px}
     const p = ents[0];
     updateWeaponPickupHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // Habillage « Warzone » du calque 2D : halo lumineux du soleil, teinte atmosphérique
+    // et léger grain coloré. Purement décoratif : dessiné avant tout élément de jeu.
+    if (window.ZM3D && ZM3D.on) {
+      const skyG = ctx.createLinearGradient(0, 0, 0, H);
+      skyG.addColorStop(0, 'rgba(38,64,88,.30)');
+      skyG.addColorStop(.42, 'rgba(120,150,160,.10)');
+      skyG.addColorStop(.62, 'rgba(226,196,142,.10)');
+      skyG.addColorStop(1, 'rgba(24,30,28,.22)');
+      ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, H);
+      // Halo solaire diffus, positionné en haut à droite comme une lumière d'après-midi.
+      const sun = ctx.createRadialGradient(W * .74, H * .18, 0, W * .74, H * .18, Math.max(W, H) * .62);
+      sun.addColorStop(0, 'rgba(255,214,150,.16)');
+      sun.addColorStop(.35, 'rgba(255,186,120,.07)');
+      sun.addColorStop(1, 'rgba(255,186,120,0)');
+      ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
+    }
     const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu 2D historique n'est plus un mode de jeu de secours :
     // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
@@ -6295,6 +6392,7 @@ button.sec{border-radius:3px}
     try {
       // Les panneaux d'arme, munitions et commandes tactiles sont réservés au gameplay.
       document.body.classList.toggle('zm-playing', G.state === 'play');
+      { const cf = $('cineFrame'); if (cf) cf.classList.toggle('on', G.state === 'play' && !!(window.ZM3D && ZM3D.on)); }
       const rawDt = (now - last) / 1000;
       const dt = Math.min(0.05, Math.max(0.001, rawDt));
       last = now;
@@ -6349,6 +6447,9 @@ button.sec{border-radius:3px}
   ta.style.cssText = bs + 'width:66px;height:66px;border-radius:50%;bottom:calc(14% + 100px);font-size:13px;';
   ts.style.cssText = bs + 'font-size:12px;padding:6px 10px;border-radius:6px;left:50%;top:10px;transform:translateX(-50%);';
   sw(); $('stage').appendChild(tf); $('stage').appendChild(ta); $('stage').appendChild(ts);
+  // Les boutons tactiles n'héritent plus des styles complets du HUD : ils flottent
+  // au-dessus du canvas sans capter les clics destinés au jeu.
+  for (const b of [tf, ta, ts]) { b.style.position = 'absolute'; b.style.zIndex = '7'; }
   tf.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); T.fire = true; });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) tf.addEventListener(ev, () => { T.fire = false; });
   const adsUi = () => { const on = !!(window.ZM3D && ZM3D.ads); ta.style.background = on ? '#c49b43' : '#1b2428cc'; ta.style.color = on ? '#1b2428' : '#f3d17a'; };
@@ -6466,20 +6567,33 @@ button.sec{border-radius:3px}
   const gl = cv && (cv.getContext('webgl', { alpha: true, antialias: true }) || cv.getContext('experimental-webgl'));
   if (!gl) { window.ZM3D = { on: false }; return; }
   // Ciel unique et stable : aucun calque géant répété, pour éviter les bandes/plaques bleues.
-  cv.style.backgroundColor = '#7896a7';
-  cv.style.backgroundImage = 'linear-gradient(180deg,#24445f 0%,#47718b 28%,#8ba8b1 58%,#c8c3ad 82%,#e0cba5 100%)';
+  // Ciel « Warzone » : haute atmosphère bleu acier, brume poussiéreuse à l'horizon,
+  // soleil rasant chaud et halo latéral pour donner de la profondeur à la ligne d'horizon.
+  cv.style.backgroundColor = '#7d95a2';
+  cv.style.backgroundImage =
+    'radial-gradient(ellipse 60% 34% at 74% 18%,rgba(255,206,140,.34),transparent 70%),' +
+    'radial-gradient(ellipse 120% 26% at 50% 72%,rgba(214,196,160,.42),transparent 76%),' +
+    'radial-gradient(ellipse 90% 40% at 20% 30%,rgba(120,164,190,.30),transparent 72%),' +
+    'linear-gradient(180deg,#1d3550 0%,#39627c 24%,#7d9aa6 52%,#c2bda6 76%,#e6cfa6 100%)';
   cv.style.backgroundSize = '100% 100%';
   cv.style.backgroundPosition = 'center center';
   cv.style.backgroundRepeat = 'no-repeat';
   if (window.__applyRIVERSTimeOfDay) window.__applyRIVERSTimeOfDay();
 
-  const VS = 'attribute vec3 a,n;attribute vec4 c;uniform mat4 m;varying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh;' +
+  // VERTEX (v2 « Warzone ») : normales, éclairage directionnel, réflexion, brume.
+  // La caméra est passée en uniforme (uCam) : le shader en déduit un liseré de silhouette
+  // et une profondeur signée, ce qui donne du volume sans coût de géométrie.
+  const VS = 'attribute vec3 a,n;attribute vec4 c;uniform mat4 m;uniform vec3 uCam;varying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh,vf,vr;' +
     'void main(){vec4 q=m*vec4(a,1.);gl_Position=q;vp=a;vc=c.rgb;va=c.a;vd=q.w;float L=length(n);vm=L-1.;vec3 u=n/L;vn=abs(u.y);' +
-    'vl=.5+.5*max(dot(u,normalize(vec3(.45,.8,.35))),0.)+.1*abs(u.x);vs=max(dot(u,normalize(vec3(.55,.78,.06))),0.);vh=.5+.5*u.y;}';
-  const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh;uniform vec3 fog,zc;uniform float fk,tx,br,ga,tm;' +
+    'vl=.5+.5*max(dot(u,normalize(vec3(.45,.8,.35))),0.)+.1*abs(u.x);vs=max(dot(u,normalize(vec3(.55,.78,.06))),0.);vh=.5+.5*u.y;' +
+    'vec3 eye=a-uCam;float dl=length(eye);eye/=max(dl,.001);vf=0.;vr=clamp(dl/900.,0.,1.);}';
+  const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh,vf,vr;uniform vec3 fog,zc;uniform float fk,tx,br,ga,tm;' +
     'float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
     'float vz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}' +
-    'void main(){vec3 lit=(mix(vec3(.4,.43,.5),vec3(.56,.54,.5),vh)+vec3(1.,.86,.62)*vs*.72)*.86;vec3 k=vc*lit;float al=va*ga;if(vm>5.5){' +
+    // Éclairage de type « blockout militaire » : ambiante froide + soleil rasant chaud,
+    // rim-light de silhouette (vf) et fondu atmosphérique (vr) donnent du relief aux volumes.
+    'void main(){vec3 lit=(mix(vec3(.34,.39,.47),vec3(.62,.58,.52),vh)+vec3(1.,.84,.58)*vs*.85)*.92;' +
+    'lit+=vec3(.34,.52,.68)*vf*.55;lit+=vec3(.05,.06,.08)*(1.-vr);vec3 k=vc*lit;float al=va*ga;if(vm>5.5){' +
     'if(vm<6.5){float d=length(vp.xz-zc.xy)-zc.z;float cl=vz(vp.xz*.011+vec2(tm*.05,-tm*.035))*.65+vz(vp.xz*.034-vec2(tm*.07,tm*.03))*.45;al*=smoothstep(-30.,90.,d)*clamp(cl*1.25,0.,1.)*(1.-smoothstep(600.,1300.,vd));k=vec3(.52,.16,.78)*(.75+.5*cl);}' +
     'else if(vm<7.5){float sc=.5+.5*sin(vp.y*.05-tm*2.4+(vp.x+vp.z)*.012);float rb=step(.9,fract((vp.x*.8+vp.z*.9)*.028+tm*.05));al=min(1.,al*(.45+.55*sc)*.62+.16*rb*va);k=mix(vec3(.36,.07,.66),vec3(.78,.36,.95),sc*.8+rb*.5);}' +
     'else{k=vc;}' +
@@ -6495,19 +6609,30 @@ button.sec{border-radius:3px}
     '}' +
     'else{k*=.9+.14*h(floor(vp.xz*1.3)+floor(vp.y*.4));}' +
     'k*=mix(.72+.28*smoothstep(0.,55.,vp.y),1.,vn);}' +
-    'k*=br;float lm=dot(k,vec3(.3,.59,.11));k=mix(vec3(lm),k,.8)*vec3(1.06,1.,.9);k=k/(1.+max(k-.8,0.)*.45);k+=(h(gl_FragCoord.xy)-.5)/200.;k=clamp(k,0.,1.);' +
+    'k*=br;float lm=dot(k,vec3(.3,.59,.11));k=mix(vec3(lm),k,.82)*vec3(1.08,1.,.86);' +
+    'k=k/(1.+max(k-.8,0.)*.45);' +
+    // Courbe filmique : noirs légèrement relevés en bleu, hautes lumières chaudes.
+    'k=clamp(k,0.,1.);k=pow(k,vec3(.96,.98,1.03));k+=vec3(-.006,.002,.012)*(1.-k);' +
+    'k+=(h(gl_FragCoord.xy)-.5)/200.;k=clamp(k,0.,1.);' +
     'float fg=clamp(1.-exp(-vd*vd*fk),0.,1.);if(vm>5.5)fg=0.;k=mix(k,fog,fg);gl_FragColor=vec4(k,al);}';
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const mkProg = (v, f) => { try { const p2 = gl.createProgram(); gl.attachShader(p2, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p2, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p2); return gl.getProgramParameter(p2, gl.LINK_STATUS) ? p2 : null; } catch (e) { return null; } };
-  const VS_OLD = VS.replace('varying float vl,vd,vn,vm,va,vs,vh;', 'varying float vl,vd,vn,vm,va;').replace('vs=max(dot(u,normalize(vec3(.55,.78,.06))),0.);vh=.5+.5*u.y;', '');
-  const FS_OLD = FS.replace('varying float vl,vd,vn,vm,va,vs,vh;', 'varying float vl,vd,vn,vm,va;').replace('vec3 lit=(mix(vec3(.4,.43,.5),vec3(.56,.54,.5),vh)+vec3(1.,.86,.62)*vs*.72)*.86;vec3 k=vc*lit;', 'vec3 k=vc*vl;').replace('k=mix(vec3(lm),k,.8)*vec3(1.06,1.,.9);k=k/(1.+max(k-.8,0.)*.45);k+=(h(gl_FragCoord.xy)-.5)/200.;k=clamp(k,0.,1.);', 'k=mix(vec3(lm),k,.7)*vec3(1.1,1.,.86);');
+  // Variante de secours : si un GPU refuse la version enrichie (rim-light), on retombe
+  // sur l'éclairage simple d'origine plutôt que de perdre le rendu 3D.
+  const VS_OLD = VS
+    .replace('varying float vl,vd,vn,vm,va,vs,vh,vf,vr;', 'varying float vl,vd,vn,vm,va;')
+    .replace('vf=0.;vr=clamp(dl/900.,0.,1.);', 'vf=0.;vr=0.;');
+  const FS_OLD = FS
+    .replace('varying float vl,vd,vn,vm,va,vs,vh,vf,vr;', 'varying float vl,vd,vn,vm,va;')
+    .replace('lit+=vec3(.05,.06,.08)*(1.-vr);', '')
+    .replace('k=clamp(k,0.,1.);k=pow(k,vec3(.96,.98,1.03));k+=vec3(-.006,.002,.012)*(1.-k);', 'k=clamp(k,0.,1.);');
   const pr = mkProg(VS, FS) || mkProg(VS_OLD, FS_OLD);
   if (!pr) { window.ZM3D = { on: false }; return; }
   gl.useProgram(pr);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
   ['a', 'n', 'c'].forEach((nm, i) => { const l = gl.getAttribLocation(pr, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, i === 2 ? 4 : 3, gl.FLOAT, false, 40, i * 12); });
   const U = nm => gl.getUniformLocation(pr, nm);
-  const uM = U('m'), uF = U('fog'), uK = U('fk'), uT = U('tx'), uB = U('br'), uG = U('ga'), uTm = U('tm'), uZc = U('zc');
+  const uM = U('m'), uF = U('fog'), uK = U('fk'), uT = U('tx'), uB = U('br'), uG = U('ga'), uTm = U('tm'), uZc = U('zc'), uCam = U('uCam');
 
   let buf = new Float32Array(10 * 36 * 9000), n = 0;
   const cc = {};
@@ -6546,8 +6671,15 @@ button.sec{border-radius:3px}
   const SCOPED = { sniper: 1, sniper_heavy: 1, dmr_scout: 1, sniper_dragunov: 1 };
   const GI = { pistol: [4.6, -34], smg: [5.2, -46], rifle: [5.6, -70], shotgun: [3.9, -66], sniper: [6.4, -90], pistol_heavy: [5.2, -36], pistol_silenced: [4.6, -54], rifle_aug: [5.6, -58], rifle_lmg: [6.4, -84], smg_vector: [6.6, -48], dmr_scout: [6.4, -76], sniper_dragunov: [6.4, -82], rifle_scar: [6, -72] };
   const gInfo = (id, t) => GI[id] || GI[t] || GI.pistol;
+  // Palette « Warzone » : béton désaturé et poussiéreux, métal bleuté, accents chauds rares.
   const FOG = [.72, .67, .55];
-  const WALL = col('#6a625a'), DOOR = col('#7a5530'), CRATE = col('#5a4a33'), ROOF = col('#34393b'), FLOOR = col('#585c58'), SLAB = col('#4a4d4b'), FRAME = col('#2e2a26'), PLINTH = col('#3a3733'), GLASS = col('#6f93a3', 1.25), WARM = col('#ffc870', 1.35), SILL = col('#8a857b'), RIM = col('#454c4f'), LIGHT = col('#fff2c0', 2.4), STEP = col('#6d5a43'), HANDLE = col('#d6b34a', 1.4), AC = col('#767c80');
+  const WALL = col('#6d6862'), DOOR = col('#6f5230'), CRATE = col('#5c4b34'), ROOF = col('#33383a'), FLOOR = col('#55585a'), SLAB = col('#474b4c'), FRAME = col('#2b2926'), PLINTH = col('#37342f'), GLASS = col('#7497a6', 1.3), WARM = col('#ffc870', 1.4), SILL = col('#8b867c'), RIM = col('#454c4f'), LIGHT = col('#fff2c0', 2.4), STEP = col('#6d5a43'), HANDLE = col('#d6b34a', 1.4), AC = col('#767c80');
+  // Netteté de l'image 3D selon la qualité choisie dans les réglages (1 = netteté native).
+  // La densité de pixels de l'écran est déjà gérée par le réglage qualité global (dpr).
+  function renderScale() {
+    const q = (SETTINGS && SETTINGS.quality) || 'high';
+    return q === 'low' ? .8 : q === 'medium' ? .92 : q === 'ultra' ? 1 : 1;
+  }
   let zfx = null;
   let adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
 
@@ -6650,7 +6782,10 @@ button.sec{border-radius:3px}
     const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null } = S;
     const renderTimeLight = timeLight || { brightness: 1, fog: [0.55, 0.64, 0.66] };
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
-    const pw = Math.round(W * dpr), ph = Math.round(H * dpr);
+    // Échelle de rendu liée au réglage « Qualité graphique » : on baisse la résolution
+    // interne (puis on l'étire) pour gagner des FPS, ou on la monte pour plus de netteté.
+    const RS = renderScale();
+    const pw = Math.max(1, Math.round(W * dpr * RS)), ph = Math.max(1, Math.round(H * dpr * RS));
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
     const now = performance.now(), dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now;
     adsV += ((api.ads ? 1 : 0) - adsV) * Math.min(1, dt * 12);
@@ -7207,8 +7342,21 @@ button.sec{border-radius:3px}
       // Une balle est un petit projectile ponctuel : aucun rayon, trait ou traînée lumineuse.
       // Le cœur reste visible à courte et moyenne distance sans devenir une barre verticale.
       lay('e', () => {
-        puff(b.x, bz + .55, b.y, .48, col('#e7c77b', 1.15), .92, 0);
-        puff(b.x, bz + .58, b.y, .19, col('#fff4d5', 1.5), .9, 0);
+        // Traînée lumineuse : une queue dégradée derrière la balle, orientée par sa
+        // vitesse, puis un cœur blanc chaud. Rendu purement visuel (aucune incidence
+        // sur les collisions ni sur les dégâts).
+        const tvx = b.vx || 0, tvy = b.vy || 0, tvl = Math.hypot(tvx, tvy) || 1;
+        const ux = tvx / tvl, uy = tvy / tvl;
+        const trail = 7.5;
+        for (let ti = 1; ti <= 4; ti++) {
+          const f = ti / 5, px = b.x - ux * trail * f, py = b.y - uy * trail * f;
+          puff(px, bz + .55 + f * .06, py, .34 * (1 - f * .55), col('#f0b862', 1.0 + (1 - f) * .35), .62 * (1 - f * .5), 0);
+        }
+        // Gerbe latérale chaude autour du projectile.
+        puff(b.x, bz + .5, b.y, .55, col('#e7c77b', 1.12), .9, 0);
+        puff(b.x, bz + .55, b.y, .34, col('#ffe9b8', 1.4), .88, 0);
+        // Cœur incandescent.
+        puff(b.x, bz + .58, b.y, .17, col('#fff8e6', 1.9), .95, 0);
       });
     }
     YO = 0;
@@ -7373,19 +7521,41 @@ button.sec{border-radius:3px}
       }
       // Soldat 3D détaillé et animé : casque, gilet, sac, bras et jambes articulés.
       const bobWalk=Math.abs(Math.sin(now/115))*walk*3,armSwing=Math.sin(now/115)*walk*13;
-      rbox(person.x,0,person.z,12,5,12,face,dark);
+      // Silhouette « opérateur » : bottes, treillis, gilet balistique, casque, masque et
+      // sangles. Les volumes restent cubiques (style voxel assumé) mais sont hiérarchisés
+      // pour lire une vraie silhouette de combattant à distance.
+      const boot = col('#1b2224'), sole = col('#0e1416'), webbing = col('#4a5148', .95);
+      const vestC = col('#3b4741'), plateC = col('#4d5a50'), helmet = col('#39443c'), helmetRim = col('#28302a');
+      const visor = col('#2b3a3c', 1.25), skinC = skinTone, glove = col('#20282a');
+      // Chaussures + jambes (volume unique au repos, animé en marche).
+      rbox(person.x,0,person.z,12,5,12,face,sole);
       rbox(person.x,15+bobWalk,person.z,12,29,12,face,olive);
-      rbox(person.x,35+bobWalk,person.z,19,43,13,face,olive);
+      // Gilet balistique par-dessus le treillis, avec plaque frontale et dorsale.
+      rbox(person.x,35+bobWalk,person.z,19,43,13,face,vestC);
+      rbox(person.x+Math.cos(face)*5,34+bobWalk,person.z+Math.sin(face)*5,13,12,5,face,plateC);
+      rbox(person.x-Math.cos(face)*6,34+bobWalk,person.z-Math.sin(face)*6,13,12,5,face,plateC);
+      // Sangles d'épaule et ceinture tactique.
       rbox(person.x,44+bobWalk,person.z,20,19,14,face,dark);
-      rbox(person.x,52+bobWalk,person.z,17,12,14,face,col('#69745d'));
-      rbox(person.x,64+bobWalk,person.z,13,13,13,face,skinTone);
-      rbox(person.x,72+bobWalk,person.z,15,7,15,face,dark);
+      rbox(person.x,29+bobWalk,person.z,15,3,15,face,webbing);
+      rbox(person.x+Math.cos(face)*6,36+bobWalk,person.z+Math.sin(face)*6,3,9,2.5,face,webbing);
+      rbox(person.x-Math.cos(face)*6,36+bobWalk,person.z-Math.sin(face)*6,3,9,2.5,face,webbing);
+      // Cou, tête et casque : bombe, bord, visière et lampe frontale.
+      rbox(person.x,52+bobWalk,person.z,17,12,14,face,col('#5d6858'));
+      rbox(person.x,64+bobWalk,person.z,13,13,13,face,skinC);
+      rbox(person.x,72+bobWalk,person.z,15,7,15,face,helmet);
+      rbox(person.x,76+bobWalk,person.z,15,3,15,face,helmetRim);
+      rbox(person.x+Math.cos(face)*7.4,66+bobWalk,person.z+Math.sin(face)*7.4,10,5,2.6,face,visor);
+      rbox(person.x+Math.cos(face)*8.2,73+bobWalk,person.z+Math.sin(face)*8.2,4,2.6,2.6,face,col('#e8d7a0',1.6));
+      // Sac à dos, sangle ventrale et rouleau de couchage.
       rbox(person.x-Math.cos(face)*11,36,person.z-Math.sin(face)*11,10,40,9,face,col('#303d36'));
       rbox(person.x-Math.cos(face)*14,68,person.z-Math.sin(face)*14,15,4,14,face,col('#a58a55',1.1));
+      rbox(person.x-Math.cos(face)*12,30,person.z-Math.sin(face)*12,13,3,11,face,webbing);
       for(const sd of [-1,1]){
         const armX=person.x+Math.cos(face+sd*1.5708)*13,armZ=person.z+Math.sin(face+sd*1.5708)*13;
+        // Épaulette blindée puis bras et gant.
+        rbox(armX,46+bobWalk,armZ,9,7,10,face,plateC);
         rbox(armX,35+bobWalk+armSwing*sd*.18,armZ,7,32,8,face,olive);
-        rbox(armX+Math.cos(face)*4,18+bobWalk+armSwing*sd*.3,armZ+Math.sin(face)*4,7,9,7,face,dark);
+        rbox(armX+Math.cos(face)*4,18+bobWalk+armSwing*sd*.3,armZ+Math.sin(face)*4,7,9,7,face,glove);
         // Cycle de marche articulé : cuisse, genou, tibia et botte suivent
         // chacun leur phase opposée pour éviter l'effet de jambes rigides.
         const phase = sd === 1 ? 0 : Math.PI;
@@ -7505,6 +7675,7 @@ button.sec{border-radius:3px}
 
     YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, (ins ? .78 : 1) * renderTimeLight.brightness);
     gl.uniform1f(uG, 1); gl.uniform1f(uTm, (now / 1000) % 600); gl.uniform3f(uZc, zone ? zone.cx : 0, zone ? zone.cy : 0, zone ? zone.r : 1e9);
+    if (uCam) gl.uniform3f(uCam, ex, eyy, ez);
     gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
     gl.enable(gl.BLEND); gl.depthMask(false);
     drawLay('a', gl.ONE_MINUS_SRC_ALPHA); drawLay('e', gl.ONE);
@@ -7603,7 +7774,11 @@ button.sec{border-radius:3px}
     const wproj = persp(1.1, W / H, .5, 300), kf = p.kflash > 0 ? 1 - p.kflash / .18 : 0;
     const gi = gInfo(wid, wt), ay = gi[0], tip = gi[1], k = kick, sw = Math.sin(bob) * 1.2, sy = Math.abs(Math.cos(bob)) * -1.2;
     const sk = wskin || { id: 'standard', color: '#b9b8ad' };
-    const M = col(sk.id === 'standard' ? '#383c3f' : sk.color, sk.id === 'standard' ? 1 : .72), D = col('#1f2224'), Wd = col('#6a4727'), TN = col('#8a7a5a'), GL = col('#2b2d2c'), SKC = col((skin && skin.color) || '#4d5a52', .8), GS = col('#6aa3c0', 1.3), RD = col('#ff3b2f', 2.4), FL = col('#ffe08a', 2);
+    // Matériaux « Warzone » : corps anodisé sombre, garde-main polymère, bois, acier nu,
+    // pièces d'usure claires et accents lumineux. Le skin du joueur ne reteinte que le corps.
+    const M = col(sk.id === 'standard' ? '#35393c' : sk.color, sk.id === 'standard' ? 1 : .74), D = col('#191c1e'), Wd = col('#6a4727'), TN = col('#8a7a5a'), GL = col('#26292a'), SKC = col((skin && skin.color) || '#4d5a52', .82), GS = col('#6aa3c0', 1.35), RD = col('#ff3b2f', 2.4), FL = col('#ffe08a', 2);
+    // Nouvelles teintes de finition.
+    const STEEL = col('#9aa4a6', 1.02), STEEL_D = col('#5c6668', .95), POLY = col('#22262a', .92), TAN_GRIP = col('#8d7654', .96), BRASS_C = col('#c9a24e', 1.25);
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
     const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 8 * (1 - adsV) + sw * (1 - adsV), oy = -8 * (1 - adsV) - ay * adsV + sy * (1 - adsV) + k * 1.1 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4;
     const B = (a, b2, c, d, e, f, q) => box(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
@@ -7738,6 +7913,36 @@ button.sec{border-radius:3px}
       B(-2.55, .1, -27, -2.25, 2.25, -18, sightEdge);
       B(2.25, .1, -27, 2.55, 2.25, -18, sightEdge);
       B(-1.15, -4.8, -24, 1.15, -4.35, -20, sightDark);
+      // ---- Finition « Warzone » : usure, visserie et pièces métalliques --------------
+      // Liseré d'acier sur le dessus du boîtier (arête de lumière).
+      B(-2.62, 3.42, -28, 2.62, 3.62, -8.5, STEEL_D);
+      // Vis de fixation latérales, deux par côté, légèrement en relief.
+      for (const sx of [-1, 1]) for (const zz of [-24, -13]) {
+        B(sx * 2.5 - .38, .55, zz - .38, sx * 2.5 + .38, 1.3, zz + .38, BRASS_C);
+      }
+      // Plaque d'identification et marquage de série sur le flanc gauche.
+      B(-2.72, 1.9, -19.5, -2.62, 3.0, -14.5, col('#c8ccc4', .9));
+      B(-2.76, 2.35, -18.6, -2.7, 2.62, -15.4, col('#20262a', 1.2));
+      // Léger reflet chromé sur le guide de chargeur.
+      B(-1.35, -3.35, -17.5, 1.35, -3.05, -15, STEEL);
+      // Poignée pistolet texturée : deux bandes de grip en polymère.
+      B(-2.05, -13.4, -14.6, 2.05, -12.6, -9.2, POLY);
+      B(-2.05, -10.2, -14.2, 2.05, -9.4, -9.2, POLY);
+      // Bague d'attache sangle sous la crosse.
+      B(-1.1, -18.6, -16.2, 1.1, -17.9, -14.6, STEEL_D);
+      // Embout de canon et couronne de bouche (détail qui « lit » de près).
+      B(-1.15, .35, tip - .55, 1.15, 2.35, tip + .55, STEEL_D);
+      B(-.72, .72, tip + .55, .72, 1.98, tip + .95, col('#101314', 1.4));
+      // Bande thermique sur le canon des armes automatiques.
+      if (wt === 'rifle' || wt === 'smg') {
+        for (let ti = 0; ti < 3; ti++) {
+          const zz = tip + 7 + ti * 3.2;
+          B(-1.3, .55, zz, 1.3, 2.15, zz + 1.3, POLY);
+        }
+      }
+      // Chargeur visible en polymère noir, avec fenêtre de cartouches.
+      B(-1.15, -8.4, -22.2, 1.15, -3.2, -20.4, col('#1a1e21', 1.05));
+      B(-.9, -7.4, -22.3, .9, -5.2, -20.3, col('#8e8a6a', .85));
       // Arêtes douces et reflets discrets pour casser l'aspect "bloc".
       B(-1.15, 3.65, -22, 1.15, 3.95, -10, col('#aeb8bb', .5));
       // Bras et mains visibles en vue subjective : une main tient la poignée,
@@ -7862,6 +8067,7 @@ button.sec{border-radius:3px}
         box(cx - .75, cy - .9, cz - 1.5, cx + .75, cy - .72, cz + 1.35, shade);
       }
     }
+    if (uCam) gl.uniform3f(uCam, 0, 0, 0);
     gl.uniformMatrix4fv(uM, false, wproj); flush();
     return true;
   }
