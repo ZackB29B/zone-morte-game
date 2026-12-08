@@ -250,6 +250,31 @@
 
   document.getElementById('grenadeCycle').addEventListener('click', cycle);
   document.getElementById('grenadeThrow').addEventListener('click', () => throwGrenade());
+
+  // --- Touches : G change de grenade, C lance la grenade -------------------
+  // Le module n'ecoutait que les boutons du HUD ; sans ces ecouteurs, le
+  // clavier ne faisait rien du tout.
+  const keyToken = e => (e.key && e.key.length === 1 ? e.key.toLowerCase() : 'code:' + e.code);
+  const binds = () => {
+    const kb = (api.SETTINGS && api.SETTINGS.keybinds) || {};
+    return { throw: kb.grenade || 'c', cycle: kb.grenadeCycle || 'g' };
+  };
+  // Les libelles du HUD suivent les touches reellement configurees.
+  function setHudKeys() {
+    const b = binds();
+    const label = k => (k.indexOf('code:') === 0 ? k.slice(5) : k).toUpperCase();
+    const c = document.getElementById('grenadeCycle'), t = document.getElementById('grenadeThrow');
+    if (c) c.textContent = label(b.cycle) + ' · CHANGER';
+    if (t) t.textContent = label(b.throw) + ' · LANCER';
+  }
+  window.addEventListener('keydown', e => {
+    if (e.repeat || e.ctrlKey || e.altKey || e.metaKey) return;
+    if (!api.G || api.G.state !== 'play' || api.G.over) return;
+    const b = binds(), tok = keyToken(e);
+    if (tok === b.cycle) { e.preventDefault(); cycle(); }
+    else if (tok === b.throw) { e.preventDefault(); throwGrenade(); }
+  });
+  window.addEventListener('zone-morte-grenade-bind', setHudKeys);
   window.addEventListener('zone-morte-grenade-cycle', cycle);
 
   window.addEventListener('zone-morte-grenade', e => {
@@ -257,6 +282,7 @@
   });
 
   setHud();
+  setHudKeys();
 
   function getObstacles() {
     return Array.isArray(api.obs) ? api.obs : [];
