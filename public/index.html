@@ -1504,6 +1504,139 @@ button.sec{border-radius:3px}
 <style id="RIVERS-weapon-reticles">
 /* Repères de visée minimalistes, à fort contraste et sans masquer la cible. */
 #weaponReticle, .weapon-reticle, #aimReticle { filter: drop-shadow(0 1px 2px #000); }
+
+/* =========================================================================
+   LOBBY « COMMANDEMENT » — refonte : rails lumineux, plaque d'identification,
+   viseur sur la carte d'opération et bouton de lancement en pièce maîtresse.
+   Aucun élément interactif n'est recouvert.
+   ========================================================================= */
+#lobby .lobby{position:relative}
+/* Rails verticaux lumineux de chaque côté du lobby. */
+#lobby .lobby:before,#lobby .lobby:after{
+  content:"";position:absolute;top:0;bottom:0;width:2px;pointer-events:none;z-index:0;
+  background:linear-gradient(180deg,transparent,rgba(224,173,69,.55) 12%,rgba(224,173,69,.12) 55%,transparent 96%);
+  opacity:.7
+}
+#lobby .lobby:before{left:-1px}
+#lobby .lobby:after{right:-1px;background:linear-gradient(180deg,transparent,rgba(96,170,190,.45) 18%,rgba(96,170,190,.1) 62%,transparent)}
+
+/* --- Bandeau d'identification -------------------------------------------- */
+#lobby .lhead{position:relative;overflow:hidden;align-items:center;padding:20px 24px}
+#lobby .lhead:before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:5px;
+  background:linear-gradient(180deg,var(--brass),rgba(224,173,69,.15));box-shadow:0 0 22px rgba(224,173,69,.55)
+}
+#lobby .lhead:after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(115deg,transparent 0 26px,rgba(255,255,255,.025) 26px 27px)
+}
+#lobby .lhead-id{position:relative;z-index:1;padding-left:6px}
+#lobby .lhead h2{margin:2px 0 6px;font-size:clamp(38px,6.2vw,60px);line-height:.9;letter-spacing:.03em}
+#lobby .lhead-sub{
+  display:flex;align-items:center;gap:8px;color:#9db2b4;
+  font:600 9px var(--mono);letter-spacing:.22em;text-transform:uppercase
+}
+#lobby .lhead-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--brass);
+  box-shadow:0 0 10px var(--brass);animation:lobbyPulse 1.9s ease-in-out infinite
+}
+@keyframes lobbyPulse{0%,100%{opacity:.45;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+#lobby .lstats{position:relative;z-index:1;gap:12px}
+#lobby .lstats>div,#lobby .lstats>*{
+  position:relative;padding:8px 14px 7px;min-width:88px;text-align:left;
+  border:1px solid rgba(120,145,150,.34);
+  background:linear-gradient(180deg,rgba(10,20,24,.7),rgba(18,32,37,.55));
+  clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)
+}
+#lobby .lstats b{font-size:24px;background:linear-gradient(180deg,#fffdf4,#d9cdaf);-webkit-background-clip:text;background-clip:text;color:transparent}
+#lobby .lstats .label{color:#93a9ac}
+
+/* --- Carte d'opération --------------------------------------------------- */
+#lobby .lobby-hero{
+  position:relative;overflow:hidden;min-height:190px;
+  background:
+    radial-gradient(ellipse 44% 96% at 86% 52%,rgba(224,173,69,.24),transparent 64%),
+    radial-gradient(ellipse 40% 70% at 6% 8%,rgba(96,170,190,.16),transparent 62%),
+    repeating-linear-gradient(90deg,transparent 0 47px,rgba(255,255,255,.028) 47px 48px),
+    repeating-linear-gradient(0deg,transparent 0 47px,rgba(255,255,255,.028) 47px 48px),
+    linear-gradient(105deg,#101d24 0%,#22383e 54%,#4a3a2b 100%)
+}
+#lobby .lobby-hero:before{
+  content:"SURVIVANT";position:absolute;right:6%;bottom:6px;z-index:0;
+  color:rgba(228,194,122,.1);font:900 clamp(34px,7vw,72px) var(--display);
+  letter-spacing:.12em;transform:skew(-8deg)
+}
+#lobby .lobby-hero:after{color:rgba(217,166,74,.1);right:13%}
+#lobby .hero-copy{position:relative;z-index:2;max-width:640px}
+#lobby .hero-copy h3{font-size:clamp(26px,4.2vw,40px);line-height:1.02;margin:0 0 8px}
+#lobby .hero-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
+#lobby .hero-chips span{
+  border:1px solid rgba(213,173,104,.5);background:rgba(213,173,104,.1);
+  color:#f2d59a;font:600 9px var(--mono);letter-spacing:.16em;padding:5px 9px;
+  clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)
+}
+/* Viseur decoratif, purement graphique. */
+#lobby .hero-reticle{position:absolute;right:15%;top:50%;transform:translate(50%,-50%);width:min(210px,26vw);height:min(210px,26vw);z-index:1;opacity:.5;pointer-events:none}
+#lobby .hero-reticle i{position:absolute;background:rgba(240,205,140,.55)}
+#lobby .hero-reticle i:nth-child(1){left:50%;top:0;bottom:0;width:1px;margin-left:-.5px}
+#lobby .hero-reticle i:nth-child(2){top:50%;left:0;right:0;height:1px;margin-top:-.5px}
+#lobby .hero-reticle i:nth-child(3){left:50%;top:50%;width:46%;height:46%;transform:translate(-50%,-50%);border:1px solid rgba(240,205,140,.4);background:none;border-radius:50%}
+#lobby .hero-reticle i:nth-child(4){left:50%;top:50%;width:70%;height:70%;transform:translate(-50%,-50%);border:1px dashed rgba(240,205,140,.22);background:none;border-radius:50%;animation:heroSpin 26s linear infinite}
+#lobby .hero-reticle b{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#f2d59a;box-shadow:0 0 12px #f2d59a}
+@keyframes heroSpin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+#lobby .hero-mark{
+  position:relative;z-index:2;align-self:flex-start;
+  border:1px solid rgba(213,173,104,.85);background:rgba(213,173,104,.14);
+  padding:11px 15px;color:#f5d89d;font:600 12px var(--mono);letter-spacing:.12em;white-space:nowrap;
+  box-shadow:0 0 28px rgba(213,173,104,.18),inset 0 1px rgba(255,255,255,.12)
+}
+
+/* --- Navigation en onglets ---------------------------------------------- */
+#lobby .lobby-nav{position:relative;border-bottom:1px solid #3f545a;background:rgba(6,12,15,.35)}
+#lobby .lobby-nav .sec{padding:11px 15px 9px}
+#lobby .lobby-nav .sec[aria-pressed="true"]{
+  color:#f6d99a;border-bottom-color:var(--brass);
+  background:linear-gradient(180deg,transparent,rgba(224,173,69,.14))
+}
+
+/* --- Barre de lancement : le bouton JOUER en pièce maîtresse ------------ */
+#lobby .playbar{position:relative;align-items:center;gap:14px;padding:14px 18px;
+  border:1px solid #5a6f75;
+  background:linear-gradient(100deg,rgba(12,22,27,.96),rgba(26,42,48,.9) 60%,rgba(74,52,32,.6));
+  box-shadow:0 16px 40px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.06);
+  clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)
+}
+#lobby .play-wrap{position:relative;display:flex;flex-direction:column;gap:4px;flex:0 0 auto}
+#lobby .play-wrap .play-kicker{
+  font:600 8px var(--mono);letter-spacing:.26em;color:#9db2b4;text-transform:uppercase;text-align:center
+}
+#lobby #play{
+  position:relative;min-width:min(340px,52vw);padding:15px 44px;
+  font:700 clamp(20px,2.6vw,26px)/1 var(--display);letter-spacing:.14em;
+  background:linear-gradient(180deg,#ffe9b0,#e0b055 48%,#a97a2b);
+  border:1px solid #ffe6ae;color:#111a1c;
+  box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 30px rgba(224,173,69,.28),inset 0 1px rgba(255,255,255,.65);
+  clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px);
+  transition:transform .14s ease,filter .14s ease,box-shadow .14s ease
+}
+#lobby #play:before,#lobby #play:after{
+  content:"";position:absolute;top:50%;width:0;height:0;margin-top:-8px;border:8px solid transparent
+}
+#lobby #play:before{left:14px;border-left-color:rgba(17,26,28,.55)}
+#lobby #play:after{right:14px;border-right-color:rgba(17,26,28,.55)}
+#lobby #play:hover{filter:brightness(1.08) saturate(1.06);transform:translateY(-2px);box-shadow:0 20px 42px rgba(0,0,0,.6),0 0 46px rgba(224,173,69,.45),inset 0 1px rgba(255,255,255,.7)}
+#lobby #play:active{transform:translateY(0)}
+#lobby .play-sum{color:#cfdcde;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;flex:1 1 auto}
+
+@media(max-width:820px){
+  #lobby .hero-reticle{display:none}
+  #lobby .lobby-hero{min-height:auto}
+  #lobby #play{min-width:100%;padding:14px 20px}
+  #lobby .play-wrap{flex:1 1 100%}
+}
+@media(prefers-reduced-motion:reduce){
+  #lobby .hero-reticle i:nth-child(4),#lobby .lhead-dot{animation:none}
+}
 </style>
 
 </head>
@@ -1603,12 +1736,19 @@ button.sec{border-radius:3px}
   <div class="screen" id="lobby" hidden>
     <div class="lobby">
       <div class="lhead">
-        <div><div class="tag">Salon · Bastion 9</div><h2>RIVERS</h2></div>
+        <div class="lhead-id">
+          <div class="tag">Salon · Bastion 9</div>
+          <h2>RIVERS</h2>
+          <div class="lhead-sub"><span class="lhead-dot"></span>CANAL OPÉRATIONNEL · SECTEUR 09-ALPHA</div>
+        </div>
         <div class="lstats" id="lstats"></div>
         <div id="auser" hidden><span>Connecté : <b id="aname"></b></span><button type="button" class="sec" id="alogout">Se déconnecter</button></div>
       </div>
       <div class="lobby-hero">
-        <div><div class="hero-tag">BASTION 9 · CENTRE DE COMMANDEMENT</div><h3>Prêt à survivre ?</h3><p>Prépare ton équipement, retrouve ton escouade et lance une opération. Chaque partie te fait progresser dans les passes et débloquer de nouvelles récompenses.</p></div>
+        <div class="hero-reticle" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+        <div class="hero-copy"><div class="hero-tag">BASTION 9 · CENTRE DE COMMANDEMENT</div><h3>Prêt à survivre ?</h3><p>Prépare ton équipement, retrouve ton escouade et lance une opération. Chaque partie te fait progresser dans les passes et débloquer de nouvelles récompenses.</p>
+          <div class="hero-chips"><span>INSERTION AÉRIENNE</span><span>ZONE CONTRACTILE</span><span>25 COMBATTANTS</span></div>
+        </div>
         <div class="hero-mark">☣ ZONE DE COMBAT</div>
       </div>
       <nav class="lobby-nav" aria-label="Navigation du lobby">
@@ -1709,7 +1849,7 @@ button.sec{border-radius:3px}
 
       </div>
       <div class="progress-zone" id="progressZone"></div>
-      <div class="modes playbar"><button id="play" type="button">JOUER</button><span class="play-sum" id="playSum"></span><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><button id="sfxToggle" class="sec" type="button" aria-pressed="true">Effets sonores : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Deutschland — Rammstein (instrumental)</option><option value="1">Praying — Hacksaw Ridge</option><option value="2">Deutschland — Rammstein (WW2 EDIT)</option></select><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
+      <div class="modes playbar"><div class="play-wrap"><button id="play" type="button">JOUER</button><span class="play-kicker">DÉPLOIEMENT IMMÉDIAT</span></div><span class="play-sum" id="playSum"></span><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><button id="sfxToggle" class="sec" type="button" aria-pressed="true">Effets sonores : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Deutschland — Rammstein (instrumental)</option><option value="1">Praying — Hacksaw Ridge</option><option value="2">Deutschland — Rammstein (WW2 EDIT)</option></select><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
     </div>
   </div>
 
