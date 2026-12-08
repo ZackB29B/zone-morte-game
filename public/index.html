@@ -1637,6 +1637,28 @@ button.sec{border-radius:3px}
 @media(prefers-reduced-motion:reduce){
   #lobby .hero-reticle i:nth-child(4),#lobby .lhead-dot{animation:none}
 }
+
+/* --- Habillage de la cinematique de mode : vignette, bandes et flash ------- */
+#brIntro .bri-grain{
+  position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.16;mix-blend-mode:overlay;
+  background-image:radial-gradient(rgba(255,255,255,.5) 1px,transparent 1px);
+  background-size:3px 3px;animation:briGrain .6s steps(2) infinite
+}
+@keyframes briGrain{0%{transform:translate(0,0)}50%{transform:translate(-1px,1px)}100%{transform:translate(1px,0)}}
+#brIntro .bri-scan{
+  position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.35;
+  background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(0,0,0,.16) 2px 3px)
+}
+#brIntro .bri-corner{
+  z-index:4;border-left:2px solid color-mix(in srgb,var(--intro-accent) 60%,transparent);
+  padding-left:9px;line-height:1.55
+}
+#brIntro .bri-count{
+  text-shadow:0 0 40px color-mix(in srgb,var(--intro-accent) 60%,transparent),0 6px 0 #0008
+}
+@media(prefers-reduced-motion:reduce){
+  #brIntro .bri-grain{animation:none}
+}
 </style>
 
 </head>
@@ -1855,7 +1877,7 @@ button.sec{border-radius:3px}
 
 
   <div id="brIntro" hidden aria-live="assertive">
-    <canvas id="briScene"></canvas><div class="bri-bars"></div>
+    <canvas id="briScene"></canvas><div class="bri-grain"></div><div class="bri-scan"></div><div class="bri-bars"></div>
     <div class="bri-grid"></div><div class="bri-vignette"></div>
     <div class="bri-corner">BASTION 9<br><b>COMBAT SYSTEM // ACTIVE</b><br>SECTEUR : 09-ALPHA</div>
     <div class="bri-flash"></div>
@@ -5612,7 +5634,7 @@ button.sec{border-radius:3px}
     const obj=(x,y,z,sx,sy,sz,c,r=0)=>({x,y,z,sx,sy,sz,c,r});
     // Silhouettes de cinématique articulées : marche, balancement des bras et recul du torse.
     const soldier=(a,x,z,c)=>{
-      const q=performance.now()*.006+x*.31+z*.13,step=Math.sin(q)*.24,bob=Math.abs(Math.cos(q))*.07;
+      const q=performance.now()*(mode==='zombie'?.0032:mode==='duel'?.0055:.0062)+x*.31+z*.13,step=Math.sin(q)*.24,bob=Math.abs(Math.cos(q))*.07;
       a.push(obj(x,1.02+bob,z,.58,1.28,.42,G),obj(x,1.88+bob,z,.39,.39,.39,M),
         obj(x-.18-step,.36,z,.17,.68,.18,K,.08+step*.45),obj(x+.18+step,.36,z,.17,.68,.18,K,-.08-step*.45),
         obj(x-.39,1.22+bob,z,.16,.68,.17,M,-.18-Math.sin(q)*.18),
@@ -5626,7 +5648,7 @@ button.sec{border-radius:3px}
     const flag=(a,x,z,c)=>a.push(obj(x,1.8,z,.1,3.6,.1,M),obj(x+.7,2.85,z,1.4,1,.08,c));
     // Soldat de briefing : casque, gilet, arme portee et respiration.
     const soldierFull=(a,x,z,c)=>{
-      const q=performance.now()*.006+x*.31+z*.13,step=Math.sin(q)*.24,bob=Math.abs(Math.cos(q))*.07;
+      const q=performance.now()*(mode==='zombie'?.0032:mode==='duel'?.0055:.0062)+x*.31+z*.13,step=Math.sin(q)*.24,bob=Math.abs(Math.cos(q))*.07;
       a.push(obj(x,1.02+bob,z,.58,1.28,.42,G),obj(x,1.88+bob,z,.39,.39,.39,M),
         obj(x-.18-step,.36,z,.17,.68,.18,K,.08+step*.45),obj(x+.18+step,.36,z,.17,.68,.18,K,-.08-step*.45),
         obj(x-.39,1.22+bob,z,.16,.68,.17,M,-.18-Math.sin(q)*.18),
@@ -5822,28 +5844,68 @@ button.sec{border-radius:3px}
     const draw=(items,vp)=>{for(const o of items){const c=Math.cos(o.r),s=Math.sin(o.r),m=[c*o.sx,0,-s*o.sx,0,0,o.sy,0,0,s*o.sz,0,c*o.sz,0,o.x,o.y,o.z,1];gl.uniformMatrix4fv(um,false,new Float32Array(m));gl.uniformMatrix4fv(uv,false,new Float32Array(mul(vp,m)));gl.uniform4fv(uc,o.c);gl.drawArrays(gl.TRIANGLES,0,36);}};
     const t0=performance.now();function frame(now){if(dead)return;const t=(now-t0)/1000,phase=Math.min(1,t/8),ease=phase*phase*(3-2*phase),orbit=Math.sin(t*.42),push=Math.max(0,Math.min(1,(t-1.6)/6.2)),reveal=Math.max(0,Math.min(1,(t-4.2)/3.8));gl.enable(gl.DEPTH_TEST);gl.clearColor(.014+A[0]*.05+.012*Math.sin(t*.19),.022+A[1]*.05+.018*Math.sin(t*.16),.030+A[2]*.05+.02*Math.sin(t*.14),1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);let eye,target;
       // Chaque mode possède son propre mouvement de caméra, au lieu du même travelling générique.
-      if(mode==='duel'){const a=t*.62;eye=[Math.sin(a)*13,3.2+Math.sin(t*.8)*.45,Math.cos(a)*13+2];target=[0,1.35,-1];}
-      else if(mode==='ctf'){eye=[-15+Math.min(1,t/7)*24,5+Math.sin(t*.55)*.55,18-10*ease];target=[Math.sin(t*.4)*1.5,1.5,-5];}
-      else if(mode==='convoy'){eye=[-13+push*17,4.4+Math.sin(t*.7)*.55,19-12*ease];target=[Math.sin(t*.38)*1.4,1.5,-13+Math.cos(t*.28)*.8];}
-      else if(mode==='zombie'){eye=[Math.sin(t*.34)*7,2.4+Math.sin(t*.8)*.35,20-9*ease];target=[0,1.6,-7];}
-      else if(mode==='train'){eye=[-13+ease*22,7-2*push,17-10*ease];target=[0,1.1,-7];}
-      else if(mode==='domination'){eye=[Math.sin(t*.28)*8,13-7*push,19-12*ease];target=[0,.8,-5];}
-      else if(mode==='confirmed'){eye=[-12+push*23,2.8+Math.sin(t*.9)*.35,16-10*ease];target=[0,1.2,-1];}
-      else if(mode==='extraction'){eye=[Math.sin(t*.22)*11,8-3*push,22-12*ease];target=[0,1.4,-5];}
-      else if(mode==='data'){eye=[Math.sin(t*.4)*10,5+Math.sin(t*.7)*.5,20-11*ease];target=[0,2,-5];}
-      else if(mode==='gun'){eye=[-15+ease*30,3.1+Math.sin(t*.65)*.4,15-8*ease];target=[0,1,-4];}
-      else if(mode==='ranked'){eye=[Math.sin(t*.35)*13,7-2*push,21-11*ease];target=[0,1.5,-7];}
-      else if(mode==='squad'){eye=[Math.sin(t*.3)*15,9-3*push,25-14*ease];target=[0,1.3,-4];}
+      // Chaque mode possede son propre plan : axe, hauteur, distance et vitesse different.
+      // sw = balancement lateral, lift = montee, push = avancee finale vers le sujet.
+      const sw=Math.sin(t*.55), sw2=Math.sin(t*.31+1.2), lift=Math.sin(t*.42);
+      if(mode==='duel'){
+        // Camera basse qui tourne autour de l'arene en gardant les deux duellistes dans l'axe.
+        const a=t*.5;eye=[Math.sin(a)*12.5,2.1+Math.sin(t*.9)*.3,Math.cos(a)*12.5-3];target=[0,1.3,-5];
+      }
+      else if(mode==='ctf'){
+        // Traversee de la ligne centrale : on part du drapeau bleu pour finir sur le rouge.
+        eye=[-13+Math.min(1,t/7)*26,3.4+Math.sin(t*.6)*.4,10-6*ease];target=[-4+Math.min(1,t/7)*8,1.6,-6];
+      }
+      else if(mode==='convoy'){
+        // Camera au ras du sol, a hauteur de phare, qui suit le camion.
+        eye=[-8+push*10,1.15+Math.sin(t*.9)*.12,14-8*ease];target=[Math.sin(t*.38)*1.2,1.6,-12+Math.cos(t*.28)*.7];
+      }
+      else if(mode==='zombie'){
+        // Camera qui recule devant la vague : les silhouettes avancent vers elle.
+        eye=[sw*4.5,1.55+Math.sin(t*1.1)*.16,14-2.5*ease];target=[0,1.5,-9];
+      }
+      else if(mode==='train'){
+        // Vue depuis le pas de tir, qui glisse lateralement le long des cibles.
+        eye=[-14+ease*26,2.3-lift*.4,4.5-1.5*ease];target=[-6+ease*12,.9,-10];
+      }
+      else if(mode==='domination'){
+        // Survol haut puis descente verticale sur les trois zones.
+        eye=[sw2*6,16-9*push,17-9*ease];target=[0,.6,-6];
+      }
+      else if(mode==='confirmed'){
+        // Camera epaule qui suit un operateur vers les plaques.
+        eye=[-9+push*16,2.4+Math.sin(t*.8)*.25,12-7*ease];target=[-2+push*3,1.15,-3];
+      }
+      else if(mode==='extraction'){
+        // Camera aerienne qui descend vers l'helipad pendant que l'helicoptere tourne.
+        eye=[sw2*8,12-6*push,20-13*ease];target=[0,2.6,-8];
+      }
+      else if(mode==='data'){
+        // Approche frontale du terminal, avec une legere rotation d'epaule.
+        eye=[sw2*5,2.6+Math.sin(t*.8)*.3,16-11*ease];target=[0,1.9,-6];
+      }
+      else if(mode==='gun'){
+        // Râteliers : panoramique lateral de gauche a droite.
+        eye=[-18+ease*34,2.4+Math.sin(t*.7)*.3,9-4*ease];target=[-4+ease*8,1.3,-6];
+      }
+      else if(mode==='ranked'){
+        // Camera qui monte le long du podium puis se pose dessus.
+        eye=[sw*10,3+5*push,18-10*ease];target=[0,2.2+2*push,-8];
+      }
+      else if(mode==='squad'){
+        // Plan large d'escouade : on part haut pour descendre au niveau des duos.
+        eye=[sw*12,13-8*push,26-15*ease];target=[0,1.3,-4];
+      }
       else if(mode==='br'){
         // Survol large qui descend vers l'aire de saut pendant que l'avion passe.
-        eye=[Math.sin(t*.24)*16+Math.sin(t*.61)*.8,11-6*push,26-16*ease];
-        target=[Math.sin(t*.18)*3,.9+Math.sin(t*.3)*.3,-6-push*4];
+        eye=[sw*15,12-7*push,26-16*ease];target=[0,.9+Math.sin(t*.3)*.3,-6-push*4];
       }
       else {
         // Plan par defaut : approche lente et orbitale vers l'element central.
-        eye=[Math.sin(t*.27)*11+Math.sin(t*.73)*.7,4.6+Math.sin(t*.48)*1.1-1.4*push,24-14*ease+Math.sin(t*.21)*1.8];
+        eye=[Math.sin(t*.27)*11,4.6+Math.sin(t*.48)*1.1-1.4*push,24-14*ease+Math.sin(t*.21)*1.8];
         target=[Math.sin(t*.2)*2.6+orbit*1.2,.95+Math.sin(t*.31)*.3,-6-push*4];
       }
+      // Secousse legere de camera, comme une prise de vue a l'epaule.
+      eye[0]+=Math.sin(t*13.1)*.06; eye[1]+=Math.sin(t*17.3)*.045;
       const view=look(eye,target),proj=persp(1.12-.24*push+.02*Math.sin(t*.2),cv.width/cv.height,.1,180);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
     return()=>{dead=true;cancelAnimationFrame(raf);removeEventListener('resize',fit);};
   }
