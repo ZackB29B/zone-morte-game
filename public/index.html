@@ -6587,13 +6587,14 @@ button.sec{border-radius:3px}
     'void main(){vec4 q=m*vec4(a,1.);gl_Position=q;vp=a;vc=c.rgb;va=c.a;vd=q.w;float L=length(n);vm=L-1.;vec3 u=n/L;vn=abs(u.y);' +
     'vl=.5+.5*max(dot(u,normalize(vec3(.45,.8,.35))),0.)+.1*abs(u.x);vs=max(dot(u,normalize(vec3(.55,.78,.06))),0.);vh=.5+.5*u.y;' +
     'vec3 eye=a-uCam;float dl=length(eye);eye/=max(dl,.001);vf=0.;vr=clamp(dl/900.,0.,1.);}';
-  const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh,vf,vr;uniform vec3 fog,zc;uniform float fk,tx,br,ga,tm;' +
+  const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh,vf,vr;uniform vec3 fog,zc,su,am;uniform float fk,tx,br,ga,tm;' +
     'float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
     'float vz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}' +
-    // Éclairage de type « blockout militaire » : ambiante froide + soleil rasant chaud,
-    // rim-light de silhouette (vf) et fondu atmosphérique (vr) donnent du relief aux volumes.
-    'void main(){vec3 lit=(mix(vec3(.34,.39,.47),vec3(.62,.58,.52),vh)+vec3(1.,.84,.58)*vs*.85)*.92;' +
-    'lit+=vec3(.34,.52,.68)*vf*.55;lit+=vec3(.05,.06,.08)*(1.-vr);vec3 k=vc*lit;float al=va*ga;if(vm>5.5){' +
+    // Éclairage physique simplifié : ambiante colorée du ciel (am), soleil directionnel
+    // coloré (su) avec une lumière d'appoint rasante, rim-light de silhouette (vf)
+    // et fondu atmosphérique (vr) qui donnent du relief aux volumes.
+    'void main(){vec3 lit=am*(.62+.38*vh)+su*max(vs,0.)*.95+su*.22*vl;' +
+    'lit+=vec3(.34,.52,.68)*vf*.42*(.35+length(am)*2.);vec3 k=vc*lit;float al=va*ga;if(vm>5.5){' +
     'if(vm<6.5){float d=length(vp.xz-zc.xy)-zc.z;float cl=vz(vp.xz*.011+vec2(tm*.05,-tm*.035))*.65+vz(vp.xz*.034-vec2(tm*.07,tm*.03))*.45;al*=smoothstep(-30.,90.,d)*clamp(cl*1.25,0.,1.)*(1.-smoothstep(600.,1300.,vd));k=vec3(.52,.16,.78)*(.75+.5*cl);}' +
     'else if(vm<7.5){float sc=.5+.5*sin(vp.y*.05-tm*2.4+(vp.x+vp.z)*.012);float rb=step(.9,fract((vp.x*.8+vp.z*.9)*.028+tm*.05));al=min(1.,al*(.45+.55*sc)*.62+.16*rb*va);k=mix(vec3(.36,.07,.66),vec3(.78,.36,.95),sc*.8+rb*.5);}' +
     'else{k=vc;}' +
@@ -6620,11 +6621,11 @@ button.sec{border-radius:3px}
   // Variante de secours : si un GPU refuse la version enrichie (rim-light), on retombe
   // sur l'éclairage simple d'origine plutôt que de perdre le rendu 3D.
   const VS_OLD = VS
-    .replace('varying float vl,vd,vn,vm,va,vs,vh,vf,vr;', 'varying float vl,vd,vn,vm,va;')
+    .replace('varying float vl,vd,vn,vm,va,vs,vh,vf,vr;', 'varying float vl,vd,vn,vm,va,vs,vh;')
     .replace('vf=0.;vr=clamp(dl/900.,0.,1.);', 'vf=0.;vr=0.;');
   const FS_OLD = FS
-    .replace('varying float vl,vd,vn,vm,va,vs,vh,vf,vr;', 'varying float vl,vd,vn,vm,va;')
-    .replace('lit+=vec3(.05,.06,.08)*(1.-vr);', '')
+    .replace('varying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh,vf,vr;', 'varying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh;')
+    .replace('lit+=vec3(.34,.52,.68)*vf*.42*(.35+length(am)*2.);', '')
     .replace('k=clamp(k,0.,1.);k=pow(k,vec3(.96,.98,1.03));k+=vec3(-.006,.002,.012)*(1.-k);', 'k=clamp(k,0.,1.);');
   const pr = mkProg(VS, FS) || mkProg(VS_OLD, FS_OLD);
   if (!pr) { window.ZM3D = { on: false }; return; }
@@ -6632,12 +6633,147 @@ button.sec{border-radius:3px}
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
   ['a', 'n', 'c'].forEach((nm, i) => { const l = gl.getAttribLocation(pr, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, i === 2 ? 4 : 3, gl.FLOAT, false, 40, i * 12); });
   const U = nm => gl.getUniformLocation(pr, nm);
-  const uM = U('m'), uF = U('fog'), uK = U('fk'), uT = U('tx'), uB = U('br'), uG = U('ga'), uTm = U('tm'), uZc = U('zc'), uCam = U('uCam');
+  const uM = U('m'), uF = U('fog'), uK = U('fk'), uT = U('tx'), uB = U('br'), uG = U('ga'), uTm = U('tm'), uZc = U('zc'), uCam = U('uCam'), uSu = U('su'), uAm = U('am');
+  // Éclairage courant, appliqué à chaque passe qui dessine le monde.
+  const LAMPSUN = { sun: [1, .97, .9], amb: [.33, .38, .46] };
+  function applyLight() { if (uSu) gl.uniform3fv(uSu, LAMPSUN.sun); if (uAm) gl.uniform3fv(uAm, LAMPSUN.amb); }
 
   let buf = new Float32Array(10 * 36 * 9000), n = 0;
   const cc = {};
   const col = (h, k) => { k = k || 1; const key = h + k; if (cc[key]) return cc[key]; const v = parseInt((h || '#808080').slice(1), 16); return cc[key] = [((v >> 16) & 255) / 255 * k, ((v >> 8) & 255) / 255 * k, (v & 255) / 255 * k]; };
   const LVH = 94; let YO = 0, CA = 1, CRX = 0, CRZ = 1, CX = 0, CY = 0;
+  // ---- CYCLE DE LUMIÈRE (heure du jour × météo) ----------------------------
+  // Le soleil et le ciel sont pilotés par la scène 3D : un seul jeu de couleurs
+  // partagé par le shader, le ciel de fond et l'étalonnage de l'image finale.
+  // wLum : 1 = soleil haut, .35 = lumière dorée, .75 = couchant, -1 = nuit.
+  const SKY = { wLum: 1, rain: 0, storm: 0, snow: 0, bright: 1, haze: 0 };
+  const SKY_KEYS = {
+    day:    { sun: [1.00, .97, .90], amb: [.33, .38, .46], cloud: [.86, .90, .93], fog: [.62, .70, .74], bright: 1.06, haze: 0 },
+    golden: { sun: [1.00, .70, .42], amb: [.34, .30, .30], cloud: [.98, .78, .58], fog: [.80, .68, .54], bright: 1.02, haze: .35 },
+    sunset: { sun: [1.00, .46, .22], amb: [.24, .20, .26], cloud: [.86, .48, .40], fog: [.62, .44, .42], bright: .92, haze: .55 },
+    dusk:   { sun: [.62, .42, .46], amb: [.14, .15, .22], cloud: [.34, .31, .44], fog: [.30, .30, .40], bright: .70, haze: .30 },
+    night:  { sun: [.40, .50, .72], amb: [.06, .09, .16], cloud: [.11, .14, .22], fog: [.10, .13, .21], bright: .56, haze: .10 }
+  };
+  const SKY_OUT = { sun: [1, .97, .9], amb: [.33, .38, .46], cloud: [.86, .9, .93], fog: [.62, .7, .74], bright: 1, haze: 0, storm: 0 };
+  function skyCopy(src, o) { for (const k in o) { const v = src[k]; o[k] = Array.isArray(v) ? v.slice() : v; } return o; }
+  function skyLerp(a, b, t, o) { for (const k in o) { if (!(k in a) || !(k in b)) continue; const A = a[k], B = b[k]; o[k] = Array.isArray(A) ? A.map((v, i) => v + (B[i] - v) * t) : A + (B - A) * t; } return o; }
+  const SKY_OVERCAST = { sun: [.58, .62, .68], amb: [.30, .34, .40], cloud: [.52, .56, .60], fog: [.56, .58, .60], bright: .88, haze: .7 };  const SKY_SNOWY = { sun: [.92, .95, 1], amb: [.44, .48, .55], cloud: [.92, .95, .98], fog: [.84, .88, .92], bright: 1.02, haze: .8 };
+  // Peint le ciel de fond du canvas 3D : dégradé du ciel, halo du soleil à sa hauteur
+  // réelle et voile nuageux. Un seul dégradé, recalculé seulement quand l'ambiance change.
+  let skyPainted = '', skyEl = null;
+  function paintSky(L, intensity, ins) {
+    if (!cv) return;
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    const hsl = (c, k) => 'rgb(' + c.map(v => Math.max(0, Math.min(255, Math.round(v * 255 * k)))).join(',') + ')';
+    const lum = SKY.wLum, day = Math.max(0, Math.min(1, (lum + .2) / 1.1));
+    const horizon = mix(L.cloud, L.fog, .45);
+    const zenith = mix([L.amb[2] * .55, L.amb[2] * .62, L.amb[2] * .82], L.cloud, .25);
+    const sunY = 50 - lum * 34, sunK = Math.max(0, Math.min(1, .5 + lum * .5));
+    const stormy = SKY.storm, rainy = SKY.rain;
+    const grad = 'radial-gradient(ellipse 62% 40% at 72% ' + sunY.toFixed(1) + '%,' + hsl(L.sun, .92 * sunK + .18) + 'cc,transparent 70%),' +
+      'radial-gradient(ellipse 120% 34% at 50% 74%,' + hsl(horizon, .95) + 'cc,transparent 78%),' +
+      'radial-gradient(ellipse 90% 44% at 22% 32%,' + hsl(mix(L.amb, L.cloud, .5), .9) + '99,transparent 74%),' +
+      'linear-gradient(180deg,' + hsl(zenith, .82) + ' 0%,' + hsl(mix(zenith, horizon, .55), .92) + ' 42%,' + hsl(horizon, 1) + ' 72%,' + hsl(L.fog, .96) + ' 100%)';
+    const key = grad + '|' + intensity.toFixed(2);
+    if (key === skyPainted) return;
+    skyPainted = key;
+    cv.style.backgroundImage = grad;
+    cv.style.backgroundSize = '100% 100%';
+    cv.style.backgroundRepeat = 'no-repeat';
+    cv.style.backgroundPosition = 'center center';
+    cv.style.backgroundColor = hsl(L.fog, .95);
+    // Voile nuageux et grain d'orage : un calque posé derrière le canvas 3D.
+    if (!skyEl) {
+      skyEl = document.createElement('div');
+      skyEl.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none;background-size:100% 100%,100% 100%;mix-blend-mode:normal;transition:opacity .6s';
+      cv.parentNode.insertBefore(skyEl, cv);
+    }
+    const cloudA = (stormy ? .62 : rainy ? .46 : .16) * Math.max(.25, intensity);
+    const cloudCol = hsl(L.cloud, stormy ? .72 : .98);
+    const cloudCol2 = hsl(mix(L.cloud, L.fog, .6), .9);
+    skyEl.style.backgroundImage =
+      'radial-gradient(ellipse 30% 12% at 26% 26%,' + cloudCol + ',transparent 70%),' +
+      'radial-gradient(ellipse 38% 15% at 62% 17%,' + cloudCol2 + ',transparent 72%),' +
+      'radial-gradient(ellipse 26% 11% at 84% 33%,' + cloudCol + ',transparent 70%),' +
+      'radial-gradient(ellipse 46% 16% at 44% 46%,' + cloudCol2 + ',transparent 76%)';
+    skyEl.style.opacity = cloudA.toFixed(3);
+    skyEl.style.filter = stormy ? 'blur(2px) saturate(.7)' : 'blur(1px)';
+  }
+  // Colorisation légère de l'image : ombres plus froides, hautes lumières chaudes.
+  // Elle est ajoutée après le dessin du monde et avant le HUD, sans toucher aux couleurs
+  // d'interface. Le coût est celui d'un filtre CSS composé par le GPU.
+  let gradeEl = null;
+  function paintGrade(L) {
+    if (!cv) return;
+    const warm = SKY.wLum > .2, night = SKY.wLum < -.15, rain = SKY.rain > 0;
+    const contrast = night ? 1.03 : 1.07, sat = rain ? .94 : 1.06, sepia = warm ? .10 : .02;
+    const hue = warm ? 6 : night ? 8 : 0;
+    cv.style.filter = 'contrast(' + contrast + ') saturate(' + sat + ') sepia(' + sepia + ')' + (hue ? ' hue-rotate(' + hue + 'deg)' : '') + ' brightness(' + (night ? 1.06 : 1.01) + ')';
+    if (!gradeEl) {
+      gradeEl = document.createElement('div');
+      gradeEl.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:overlay';
+      cv.parentNode.insertBefore(gradeEl, cv.nextSibling);
+    }
+    // Voile coloré : or chaud au couchant, bleu nuit la nuit, gris froid sous la pluie.
+    gradeEl.style.background = night
+      ? 'linear-gradient(180deg,rgba(30,48,90,.42),rgba(10,16,30,.30))'
+      : rain ? 'linear-gradient(180deg,rgba(70,88,102,.28),rgba(40,52,62,.20))'
+      : 'linear-gradient(180deg,rgba(255,196,120,.16),rgba(80,120,160,.12))';
+    gradeEl.style.opacity = night ? .9 : rain ? .8 : .7;
+  }
+  // ---- CIEL VOLUMÉTRIQUE : soleil, halo et bancs de nuages en 3D -------------
+  // Rien n'est dessiné en 2D : le soleil est un disque placé à sa hauteur réelle,
+  // les nuages sont des blocs posés très haut qui dérivent avec le vent et sont
+  // masqués par le relief (depth-test). Sous la pluie, ils s'assombrissent et
+  // s'abaissent ; la nuit, le soleil devient une lune pâle.
+  function drawSkyVolume(ex, eyy, ez, yaw, L, t) {
+    const lum = SKY.wLum, sunEl = Math.max(-.15, Math.min(1.2, lum * .92)), sunAz = yaw + 1.05;
+    const dist = 6000;
+    const sx = ex + Math.cos(sunAz) * dist * Math.cos(sunEl), sy = eyy + Math.sin(sunEl) * dist, sz = ez + Math.sin(sunAz) * dist * Math.cos(sunEl);
+    const sunCol = SKY.wLum < -.15 ? [.78, .84, 1] : L.sun;
+    // Halo : trois disques face caméra, de plus en plus larges et transparents.
+    lay('e', () => {
+      const r = SKY.wLum < -.15 ? 120 : 260;
+      puff(sx, sy, sz, r * 2.6, sunCol, .10, 0);
+      puff(sx, sy, sz, r * 1.25, sunCol, .18, 0);
+      puff(sx, sy, sz, r * .55, sunCol, .95, 0);
+    });
+    // Bancs de nuages : amas de blocs très allongés, dérive lente poussée par le vent.
+    const cloudTop = SKY.storm ? 520 : SKY.rain ? 700 : 900, cloudN = SKY.storm ? 26 : 18;
+    const drift = t * (6 + SKY.rain * 16) * (WEATHER_WX || 1);
+    lay('a', () => {
+      for (let i = 0; i < cloudN; i++) {
+        const h1 = fr(i * 3.77), h2 = fr(i * 9.13), h3 = fr(i * 5.51);
+        const spread = 5200, ox = ((h1 * spread + drift * (0.4 + h2)) % spread) - spread / 2;
+        const oz = ((h2 * spread - drift * .25) % spread + spread) % spread - spread / 2;
+        const cx0 = ex + ox, cz0 = ez + oz, cy0 = eyy + cloudTop + h3 * 420;
+        const w = 520 + h1 * 900, d = 340 + h2 * 620, hgt = 60 + h3 * 90;
+        const shade = SKY.storm ? .52 : SKY.rain ? .72 : 1;
+        const cc = [L.cloud[0] * shade, L.cloud[1] * shade, L.cloud[2] * shade];
+        // Le dessous du nuage est plus sombre, le dessus prend la lumière du soleil.
+        const under = [cc[0] * .62, cc[1] * .64, cc[2] * .7], top = [cc[0] * 1.05 + L.sun[0] * .12, cc[1] * 1.05 + L.sun[1] * .12, cc[2] * 1.05 + L.sun[2] * .12];
+        CA = .9;
+        rbox(cx0, cy0, cz0, w / 2, cy0 + hgt, d / 2, yaw * .3 + h1 * 2, top);
+        rbox(cx0 + w * .18, cy0 - hgt * .35, cz0 + d * .1, w * .38, cy0 + hgt * .55, d * .42, yaw * .3 + h1 * 2, under);
+        rbox(cx0 - w * .22, cy0 + hgt * .15, cz0 - d * .14, w * .3, cy0 + hgt * .8, d * .3, yaw * .3 + h1 * 2, cc);
+      }
+      CA = 1;
+    });
+  }
+  // Heure du jour (SETTINGS.timeOfDay) puis météo : la pluie et l'orage éteignent le soleil.
+  function computeSkyLight(timeLight, wth, isIns) {
+    const b = (timeLight && timeLight.brightness) || 1;
+    const k = b < .62 ? 'night' : b < .82 ? 'dusk' : b < .95 ? 'sunset' : b < 1.03 ? 'golden' : 'day';
+    skyCopy(SKY_KEYS[k], SKY_OUT);
+    const rain = wth && wth.rain ? (wth.storm ? 1 : .72) : 0, storm = wth && wth.storm ? 1 : 0, snow = wth && wth.snow ? 1 : 0;
+    if (rain) skyLerp(SKY_OUT, SKY_OVERCAST, rain * .85, SKY_OUT);
+    if (snow) skyLerp(SKY_OUT, SKY_SNOWY, .6, SKY_OUT);
+    SKY_OUT.bright = (isIns ? .78 : 1) * SKY_OUT.bright * b;
+    SKY_OUT.storm = storm;
+    SKY.wLum = k === 'night' ? -1 : k === 'dusk' ? -.3 : k === 'sunset' ? .75 : k === 'golden' ? .35 : 1;
+    SKY.rain = rain; SKY.storm = storm; SKY.snow = snow; SKY.bright = SKY_OUT.bright; SKY.haze = SKY_OUT.haze;
+    return SKY_OUT;
+  }
   function box(x0, y0, z0, x1, y1, z1, c, m) {
     if (n + 360 > buf.length) return;
     y0 += YO; y1 += YO;
@@ -6693,6 +6829,107 @@ button.sec{border-radius:3px}
   }
   function vtx(x, y, z, m, c, a) { if (n + 10 > buf.length) return; buf[n++] = x; buf[n++] = y + YO; buf[n++] = z; buf[n++] = 0; buf[n++] = 1 + m; buf[n++] = 0; buf[n++] = c[0]; buf[n++] = c[1]; buf[n++] = c[2]; buf[n++] = a; }
   function quad(m, c, A, B, C, D) { for (const V of [A, B, C, A, C, D]) vtx(V[0], V[1], V[2], m, c, V[3]); }
+  // ---- VOLUMES ARRONDIS ------------------------------------------------------
+  // Cylindre orienté : A est le centre de la base, B le centre du sommet. Les faces
+  // sont de vrais polygones (8 segments) dont la normale est calculée par facette,
+  // donc l'éclairage du shader arrondit naturellement le volume.
+  const TAU = Math.PI * 2, SEG = 8;
+  function cyl(ax, ay, az, bx, by, bz, r0, r1, c, seg) {
+    const K = seg || SEG, dx = bx - ax, dy = by - ay, dz = bz - az, L = Math.hypot(dx, dy, dz);
+    if (L < 1e-4) return;
+    const ux = dx / L, uy = dy / L, uz = dz / L;
+    // Base orthonormée perpendiculaire à l'axe.
+    let px = 0, py = 1, pz = 0;
+    if (Math.abs(uy) > .92) { px = 1; py = 0; }
+    let qx = uy * pz - uz * py, qy = uz * px - ux * pz, qz = ux * py - uy * px;
+    const ql = Math.hypot(qx, qy, qz) || 1; qx /= ql; qy /= ql; qz /= ql;
+    px = qy * uz - qz * uy; py = qz * ux - qx * uz; pz = qx * uy - qy * ux;
+    const P = (t, ang, rr) => {
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      return [ax + dx * t + (px * ca + qx * sa) * rr, ay + dy * t + (py * ca + qy * sa) * rr, az + dz * t + (pz * ca + qz * sa) * rr];
+    };
+    const R = c[0], G = c[1], B = c[2], A = CA, sh = 1 + (seg === 99 ? 0 : 0);
+    const put = (V, nx, ny, nz) => { if (n + 10 > buf.length) return; buf[n++] = V[0]; buf[n++] = V[1] + YO; buf[n++] = V[2]; buf[n++] = nx; buf[n++] = 1 + ny; buf[n++] = nz; buf[n++] = R; buf[n++] = G; buf[n++] = B; buf[n++] = A; };
+    for (let i = 0; i < K; i++) {
+      const a0 = i / K * TAU, a1 = (i + 1) / K * TAU, am = (a0 + a1) / 2;
+      const c0 = Math.cos(a0), s0 = Math.sin(a0), c1 = Math.cos(a1), s1 = Math.sin(a1), cm = Math.cos(am), sm = Math.sin(am);
+      const A0 = P(0, a0, r0), A1 = P(0, a1, r0), B0 = P(1, a0, r1), B1 = P(1, a1, r1);
+      // Normale de facette = direction radiale moyenne.
+      const nx = (px * cm + qx * sm) * (r0 + r1), ny = (py * cm + qy * sm) * (r0 + r1), nz = (pz * cm + qz * sm) * (r0 + r1);
+      const nl = Math.hypot(nx, ny, nz) || 1, MX = nx / nl, MY = ny / nl, MZ = nz / nl;
+      put(A0, MX, MY, MZ); put(B0, MX, MY, MZ); put(B1, MX, MY, MZ);
+      put(A0, MX, MY, MZ); put(B1, MX, MY, MZ); put(A1, MX, MY, MZ);
+      if (r1 > .001) { put(P(1, a0, r1 * .02), ux, uy, uz); put(B0, ux, uy, uz); put(B1, ux, uy, uz); }
+      if (r0 > .001) { put(P(0, a0, r0 * .02), -ux, -uy, -uz); put(A1, -ux, -uy, -uz); put(A0, -ux, -uy, -uz); }
+    }
+  }
+  // Cylindre vertical : raccourci lisible pour les membres, les barillets et les douilles.
+  const vcyl = (x, y0, z, r, y1, c, seg) => cyl(x, y0, z, x, y1, z, r, r, c, seg);
+  // Balle : petit cylindre (étui) surmonté d'une pointe pyramidale (ogive).
+  function bullet3D(x, y, z, ux, uy, uz, len, r, bodyC, tipC) {
+    const L = Math.hypot(ux, uy, uz) || 1; ux /= L; uy /= L; uz /= L;
+    const bx = x - ux * len * .62, by = y - uy * len * .62, bz = z - uz * len * .62;
+    const tx = x + ux * len * .18, ty = y + uy * len * .18, tz = z + uz * len * .18;
+    cyl(bx, by, bz, tx, ty, tz, r, r * .92, bodyC, 6);
+    // Pointe : quatre facettes vers un sommet, normale par facette.
+    const apx = x + ux * len * .62, apy = y + uy * len * .62, apz = z + uz * len * .62;
+    const c = tipC || bodyC, R = c[0], G = c[1], B = c[2];
+    let px = 0, py = 1, pz = 0;
+    if (Math.abs(uy) > .92) { px = 1; py = 0; }
+    let qx = uy * pz - uz * py, qy = uz * px - ux * pz, qz = ux * py - uy * px;
+    const ql = Math.hypot(qx, qy, qz) || 1; qx /= ql; qy /= ql; qz /= ql;
+    px = qy * uz - qz * uy; py = qz * ux - qx * uz; pz = qx * uy - qy * ux;
+    const ring = [];
+    for (let i = 0; i < 4; i++) { const an = i * TAU / 4, ca = Math.cos(an), sa = Math.sin(an); ring.push([tx + (px * ca + qx * sa) * r * .92, ty + (py * ca + qy * sa) * r * .92, tz + (pz * ca + qz * sa) * r * .92]); }
+    for (let i = 0; i < 4; i++) {
+      const A0 = ring[i], A1 = ring[(i + 1) % 4];
+      const nx = (A0[0] + A1[0]) / 2 - x, ny = (A0[1] + A1[1]) / 2 - y, nz = (A0[2] + A1[2]) / 2 - z;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      for (const V of [A0, A1, [apx, apy, apz]]) { if (n + 10 > buf.length) break; buf[n++] = V[0]; buf[n++] = V[1] + YO; buf[n++] = V[2]; buf[n++] = nx / nl; buf[n++] = 1 + ny / nl; buf[n++] = nz / nl; buf[n++] = R; buf[n++] = G; buf[n++] = B; buf[n++] = CA; }
+    }
+  }
+  // Coque arrondie : suite d'anneaux de cylindre empilés, pour les membres et les têtes.
+  function limb(x, y0, z, r, y1, c, bulge) {
+    const n = 3, B0 = bulge == null ? 1 : bulge;
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1) / n;
+      const ra = r * (1 + (B0 - 1) * Math.sin(t0 * Math.PI)), rb = r * (1 + (B0 - 1) * Math.sin(t1 * Math.PI));
+      cyl(x, y0 + (y1 - y0) * t0, z, x, y0 + (y1 - y0) * t1, z, ra, rb, c, 8);
+    }
+  }
+  // Coque arrondie orientée (membres penchés, canons, crosses) : même principe le long de A→B.
+  function limb3D(ax, ay, az, bx, by, bz, r, c, bulge) {
+    const n = 3, B0 = bulge == null ? 1 : bulge;
+    for (let i = 0; i < n; i++) {
+      const t0 = i / n, t1 = (i + 1) / n;
+      const ra = r * (1 + (B0 - 1) * Math.sin(t0 * Math.PI)), rb = r * (1 + (B0 - 1) * Math.sin(t1 * Math.PI));
+      cyl(ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0, ax + (bx - ax) * t1, ay + (by - ay) * t1, az + (bz - az) * t1, ra, rb, c, 8);
+    }
+  }
+  // Sphère grossière (icosaèdre aplati) pour les têtes, casques et articulations.
+  function ball(x, y, z, r, c, squash) {
+    const sy = squash == null ? 1 : squash, lat = [[-.7, .72], [-.28, .96], [.28, .96], [.7, .72]];
+    const ring = (la, rr) => { const o = []; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; o.push([x + Math.cos(a) * rr * r, y + la * r * sy, z + Math.sin(a) * rr * r]); } return o; };
+    const rings = lat.map(([la, rr]) => ring(la, rr));
+    const R = c[0], G = c[1], B = c[2];
+    const put = (V, nx, ny, nz) => { if (n + 10 > buf.length) return; buf[n++] = V[0]; buf[n++] = V[1] + YO; buf[n++] = V[2]; buf[n++] = nx; buf[n++] = 1 + ny; buf[n++] = nz; buf[n++] = R; buf[n++] = G; buf[n++] = B; buf[n++] = CA; };
+    const N = V => { const dx = V[0] - x, dy = V[1] - y, dz = V[2] - z, l = Math.hypot(dx, dy, dz) || 1; return [dx / l, dy / l, dz / l]; };
+    for (let k = 0; k < rings.length - 1; k++) {
+      for (let i = 0; i < 8; i++) {
+        const A0 = rings[k][i], A1 = rings[k][(i + 1) % 8], B0 = rings[k + 1][i], B1 = rings[k + 1][(i + 1) % 8];
+        const nn = N([(A0[0] + A1[0] + B0[0] + B1[0]) / 4, (A0[1] + A1[1] + B0[1] + B1[1]) / 4, (A0[2] + A1[2] + B0[2] + B1[2]) / 4]);
+        put(A0, nn[0], nn[1], nn[2]); put(B0, nn[0], nn[1], nn[2]); put(B1, nn[0], nn[1], nn[2]);
+        put(A0, nn[0], nn[1], nn[2]); put(B1, nn[0], nn[1], nn[2]); put(A1, nn[0], nn[1], nn[2]);
+      }
+    }
+    const top = [x, y + r * sy * 1.02, z], bot = [x, y - r * sy * 1.02, z];
+    for (let i = 0; i < 8; i++) {
+      const nn = N([(rings[0][i][0] + rings[0][(i + 1) % 8][0]) / 2, y + r * sy * .4, (rings[0][i][2] + rings[0][(i + 1) % 8][2]) / 2]);
+      put(top, nn[0], 1, nn[2]); put(rings[0][i], nn[0], nn[1], nn[2]); put(rings[0][(i + 1) % 8], nn[0], nn[1], nn[2]);
+      const nn2 = N([(rings[3][i][0] + rings[3][(i + 1) % 8][0]) / 2, y - r * sy * .4, (rings[3][i][2] + rings[3][(i + 1) % 8][2]) / 2]);
+      put(bot, nn2[0], -1, nn2[2]); put(rings[3][(i + 1) % 8], nn2[0], nn2[1], nn2[2]); put(rings[3][i], nn2[0], nn2[1], nn2[2]);
+    }
+  }
   // Sprite rond face caméra (octogone : centre opaque, bord transparent -> halo doux)
   function puff(x, y, z, r, c, a, m) {
     for (let i = 0; i < 8; i++) {
@@ -6848,6 +7085,13 @@ button.sec{border-radius:3px}
     zOut += (zOutNow - zOut) * Math.min(1, dt * 2.2);
     const tf = renderTimeLight;
     const FOGC = [FOG[0] * .72 + tf.fog[0] * .28 + (.45 - FOG[0]) * zOut * .8, FOG[1] * .72 + tf.fog[1] * .28 + (.16 - FOG[1]) * zOut * .8, FOG[2] * .72 + tf.fog[2] * .28 + (.6 - FOG[2]) * zOut * .8];
+    // Lumière du moment : soleil, ambiante et ciel suivent l'heure et la météo.
+    const skyNow = computeSkyLight(renderTimeLight, weather, ins);
+    LAMPSUN.sun = skyNow.sun; LAMPSUN.amb = skyNow.amb;
+    // La brume prend la couleur du ciel (plus chaude au couchant, plus grise sous la pluie).
+    FOGC[0] = FOGC[0] * .35 + skyNow.fog[0] * .65; FOGC[1] = FOGC[1] * .35 + skyNow.fog[1] * .65; FOGC[2] = FOGC[2] * .35 + skyNow.fog[2] * .65;
+    if (dropPhase) { FOGC[0] = FOGC[0] * .6 + skyNow.cloud[0] * .4; FOGC[1] = FOGC[1] * .6 + skyNow.cloud[1] * .4; FOGC[2] = FOGC[2] * .6 + skyNow.cloud[2] * .4; }
+    paintSky(skyNow, dropPhase ? .35 : (dropFar ? .5 : 1), ins); paintGrade(skyNow);
     if (!zfx) { zfx = document.createElement('div'); zfx.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(130,40,190,0) 30%,rgba(140,45,200,.6) 100%)'; cv.parentNode.insertBefore(zfx, cv.nextSibling); }
     zfx.style.opacity = (zOut * (.6 + .25 * Math.sin(now / 240))).toFixed(3);
     // Maillage de terrain 3D : 48 x 48 cellules, adapté au mobile.
@@ -7288,20 +7532,27 @@ button.sec{border-radius:3px}
       const ax = -Math.sin(ya), az = Math.cos(ya), fx = Math.cos(ya), fz = Math.sin(ya);
       const gait = Math.sin(w), bob = Math.abs(Math.cos(w)) * .9;
       const legSwing = gait * (z ? 2.2 : 3.1), armSwing = -gait * (z ? 1.2 : 2.2);
-      rbox(e.x + fx * mv * 7 + ax * legSwing, 0, e.y + fz * mv * 7 + az * legSwing - 3, 3.2, 22, 3.2, ya, col(dark));
-      rbox(e.x - fx * mv * 7 - ax * legSwing, 0, e.y - fz * mv * 7 - az * legSwing + 3, 3.2, 22, 3.2, ya, col(dark));
-      rbox(e.x, 22 + bob, e.y, 6, 44 + bob, 8.5, ya, col(suit));
-      rbox(e.x, 40 + bob, e.y, 7, 44 + bob, 9, ya, col('#2a2f31'));
-      if (z) {
-        for (const sd of [-1, 1]) rbox(e.x + fx * (9 + armSwing) + ax * sd * 8, 26 + bob, e.y + fz * (9 + armSwing) + az * sd * 8, 8, 31 + bob, 2.4, ya, col(skin));
-      } else {
-        for (const sd of [-1, 1]) {
-          rbox(e.x + fx * (6 + armSwing) + ax * sd * 8, 28 + bob, e.y + fz * (6 + armSwing) + az * sd * 8, 6, 38 + bob, 2.4, ya, col(suit));
-          rbox(e.x + fx * 11, 31 + bob, e.y + fz * 11, 9, 35 + bob, 1.8, ya, col('#15181a'));
+      // Corps arrondi : membres, torse et tête sont des volumes cylindriques / sphériques
+      // (plus de blocs), ce qui donne la silhouette « opérateur » sans changer les hitbox.
+      const cSuit = col(suit), cDark = col(dark), cSkin = col(skin);
+      for (const sd of [-1, 1]) {
+        const hx0 = e.x + fx * mv * 7 + ax * legSwing * sd, hz0 = e.y + fz * mv * 7 + az * legSwing * sd - 3 * sd;
+        limb3D(hx0, 1, hz0, hx0 + fx * 2.2 * sd, 22, hz0 + fz * 2.2 * sd, 3.4, cDark, 1.25);
+        ball(hx0 + fx * 2.2 * sd, 1.8, hz0 + fz * 2.2 * sd, 2.6, cDark, .55);
+      }
+      limb(e.x, 20 + bob, e.y, 7.4, 44 + bob, cSuit, 1.22);
+      cyl(e.x, 41 + bob, e.y, e.x, 46 + bob, e.y, 7.6, 6.2, cDark, 8);
+      for (const sd of [-1, 1]) {
+        if (z) {
+          limb3D(e.x + fx * (9 + armSwing) + ax * sd * 8, 31 + bob, e.y + fz * (9 + armSwing) + az * sd * 8, e.x + ax * sd * 9, 24 + bob, e.y + az * sd * 9, 2.8, cSkin, 1.2);
+        } else {
+          const sx0 = e.x + ax * sd * 8, sz0 = e.y + az * sd * 8;
+          limb3D(sx0, 38 + bob, sz0, e.x + fx * (6 + armSwing) + ax * sd * 8, 28 + bob, e.y + fz * (6 + armSwing) + az * sd * 8, 2.6, cSuit, 1.2);
+          limb3D(e.x + fx * 6 + ax * sd * 7, 32 + bob, e.y + fz * 6 + az * sd * 7, e.x + fx * 15 + ax * sd * 3, 33 + bob, e.y + fz * 15 + az * sd * 3, 2.2, col('#15181a'), 1.1);
         }
       }
-      rbox(e.x + fx * (z ? 3 : 0), 44 + bob, e.y + fz * (z ? 3 : 0), 5, 54 + bob, 5, ya, col(skin));
-      if (!z) rbox(e.x, 51 + bob, e.y, 6, 56 + bob, 6, ya, col('#2d3330'));
+      ball(e.x + fx * (z ? 3 : 0), 49 + bob, e.y + fz * (z ? 3 : 0), 5.2, cSkin, 1.12);
+      if (!z) { ball(e.x + fx * -.5, 53 + bob, e.y + fz * -.5, 6.2, col('#2d3330'), .82); }
       if(e.airDrop && e.airDrop.stage==='parachute'){
         const canopyY=132,ca=e.airDrop.heading,fx=Math.cos(ca),fz=Math.sin(ca),rx=-fz,rz=fx;
         for(let panel=0;panel<7;panel++){
@@ -7347,6 +7598,10 @@ button.sec{border-radius:3px}
         // sur les collisions ni sur les dégâts).
         const tvx = b.vx || 0, tvy = b.vy || 0, tvl = Math.hypot(tvx, tvy) || 1;
         const ux = tvx / tvl, uy = tvy / tvl;
+        // Projectile : petit cylindre (étui) surmonté d'une pointe pyramidale.
+        // Sa longueur suit le calibre, sa taille reste discrète à l'écran.
+        const bl = (b.grenade || b.explosiveRadius) ? 3.4 : 2.6;
+        bullet3D(b.x, bz + .55, b.y, ux, 0, uy, bl, .42, col('#d8c07a', 1.35), col('#fff2cc', 1.7));
         const trail = 7.5;
         for (let ti = 1; ti <= 4; ti++) {
           const f = ti / 5, px = b.x - ux * trail * f, py = b.y - uy * trail * f;
@@ -7673,13 +7928,18 @@ button.sec{border-radius:3px}
       }
     }
 
-    YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, (ins ? .78 : 1) * renderTimeLight.brightness);
+    YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, skyNow.bright);
     gl.uniform1f(uG, 1); gl.uniform1f(uTm, (now / 1000) % 600); gl.uniform3f(uZc, zone ? zone.cx : 0, zone ? zone.cy : 0, zone ? zone.r : 1e9);
+    applyLight();
     if (uCam) gl.uniform3f(uCam, ex, eyy, ez);
     gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
     gl.enable(gl.BLEND); gl.depthMask(false);
     drawLay('a', gl.ONE_MINUS_SRC_ALPHA); drawLay('e', gl.ONE);
     gl.depthMask(true); gl.disable(gl.BLEND);
+
+    // Soleil et nuages en volume, dessinés dans le monde (pas en 2D) : ils suivent la caméra
+    // et restent derrière le relief grâce au test de profondeur déjà actif.
+    drawSkyVolume(ex, eyy, ez, a, skyNow, now / 1000);
 
     // Descente : parachutiste vu de derrière, voile qui se déploie, hélicoptère qui s'éloigne.
     if (dp3) {
@@ -7750,10 +8010,12 @@ button.sec{border-radius:3px}
         if (casing.kind === 'casing') {
           const brass = col('#c99a45', 1.9), rim = col('#f0d27c', 1.8), dark = col('#805a25', 1.25);
           const spin = casing.spin || 0;
-          // Douille couchée : toutes les hauteurs sont exprimées dans le même repère vertical.
-          rbox(casing.x, ground + .25, casing.y, 2.15, ground + 1.85, .72, spin, brass);
-          rbox(casing.x + Math.cos(spin) * 1.75, ground + .3, casing.y + Math.sin(spin) * 1.75, .42, ground + 1.75, .78, spin, rim);
-          rbox(casing.x - Math.cos(spin) * 1.8, ground + .2, casing.y - Math.sin(spin) * 1.8, .36, ground + 1.9, .74, spin, dark);
+          // Douille : un simple cylindre couché sur le sol, de la taille de la balle,
+          // avec sa collerette côté culot. Plus de boîte : la douille roule et brille.
+          const cx = Math.cos(spin) * 2.1, cz = Math.sin(spin) * 2.1;
+          cyl(casing.x - cx, ground + 1.05, casing.y - cz, casing.x + cx, ground + 1.05, casing.y + cz, .72, .72, brass, 6);
+          cyl(casing.x - cx, ground + 1.05, casing.y - cz, casing.x - cx * .72, ground + 1.05, casing.y - cz * .72, .92, .92, rim, 6);
+          cyl(casing.x + cx * .92, ground + 1.05, casing.y + cz * .92, casing.x + cx, ground + 1.05, casing.y + cz, .8, .6, dark, 6);
         } else if (casing.kind === 'mag') {
           const metal = col('#343b3c', 1.8), edge = col('#9ba39c', 1.5), groove = col('#1b2225', 1.35);
           const spin = casing.spin || 0;
@@ -7866,6 +8128,39 @@ button.sec{border-radius:3px}
       else if (wt === 'rifle') tube(0, 1.7, tip, -30, 1.55, 1.4, col('#aeb8bb', .68));
       else if (wt === 'shotgun') tube(0, 1.45, tip, -24, 1.7, 1.45, col('#aeb8bb', .68));
       else tube(0, 1.55, tip, -34, 1.45, 1.3, col('#aeb8bb', .68));
+      // ---- ARRONDI GÉNÉRAL DU MODÈLE -------------------------------------------
+      // Les arêtes vives sont adoucies par des volumes cylindriques posés par-dessus :
+      // canon, garde-main, poignée pistolet, crosse, chargeur, barillet, poignées et
+      // organes de visée. Le modèle reste le même, mais il se lit comme un objet
+      // manufacturé et non comme un empilement de boîtes.
+      {
+        const steel = col('#8e989b', .95), steelHi = col('#c2cccd', 1.1), poly = col('#23282b', .95), wood = col('#6a4727', 1.02);
+        const V3 = (x, y, z1, z2, r0, r1, q, seg) => cyl(ox + x, oy + y, oz + z1, ox + x, oy + y, oz + z2, r0, r1, q, seg || 8);
+        // Canon : cylindre effilé jusqu'à la bouche, avec une couronne plus claire.
+        V3(0, wt === 'pistol' ? 1.6 : 1.75, tip, (wt === 'pistol' ? -18 : wt === 'shotgun' ? -24 : wt === 'rifle' ? -30 : -34), wt === 'shotgun' ? 1.55 : 1.1, wt === 'shotgun' ? 1.4 : .92, steel);
+        V3(0, wt === 'pistol' ? 1.6 : 1.75, tip, tip + 1.4, wt === 'shotgun' ? 1.65 : 1.2, wt === 'shotgun' ? 1.65 : 1.2, steelHi);
+        // Garde-main / pompe : fût cylindrique sous le canon.
+        if (wt === 'rifle' || wt === 'smg' || wt === 'shotgun') {
+          V3(0, 1.2, wt === 'shotgun' ? -34 + pump : -14, wt === 'shotgun' ? -46 + pump : -30, wt === 'shotgun' ? 2.1 : 1.9, wt === 'shotgun' ? 2.1 : 1.75, wt === 'shotgun' ? poly : (wt === 'rifle' ? wood : poly));
+        }
+        // Poignée pistolet : cylindre incliné vers l'arrière.
+        cyl(ox, oy - 4, oz - 11, ox, oy - 15, oz - 15, 2.2, 2.5, poly, 8);
+        // Crosse : fût arrondi derrière le boîtier, terminé par un sabot.
+        if (wt !== 'pistol') {
+          cyl(ox, oy - .5, oz - 4, ox, oy - 3.5, oz + 14, 2.4, 3.1, wt === 'rifle' ? wood : poly, 8);
+          cyl(ox, oy - 3.5, oz + 14, ox, oy - 4.2, oz + 17, 3.2, 3.4, col('#1a1e20'), 8);
+        }
+        // Chargeur : cylindre aplati sous le boîtier, il suit la descente de rechargement.
+        const magZ = wt === 'pistol' ? -11 : wt === 'shotgun' ? -9 : -15;
+        cyl(ox, oy - 3.5 - mg * .35, oz + magZ, ox, oy - 13 - mg, oz + magZ + 2.2, 1.7, 1.9, poly, 6);
+        // Barillet / fenêtre d'éjection et poignées latérales.
+        for (const sd of [-1, 1]) cyl(ox + sd * 2.6, oy - 1.5, oz - 20, ox + sd * 2.6, oy - 1.5, oz - 13, 1.1, 1.1, steel, 6);
+        // Organes de visée : petite sphère sur le guidon, œilleton rond à l'arrière.
+        ball(ox, oy + 4.6, oz + tip + 1.2, .75, steelHi, 1);
+        if (wt !== 'pistol') ball(ox, oy + 4.9, oz - 10, .85, steelHi, 1);
+        // Masses et attaches : arêtes arrondies au lieu de coins nets.
+        ball(ox + 6.4, oy - 16.5, oz - 9, 3.4, SKC, 1.1);
+      }
       // Détails universels du modèle : rail supérieur, attaches, commandes et reflets.
       // Les pièces restent stylisées et adaptées à chaque famille d'arme.
       const railY = wt === 'pistol' ? 3.9 : 4.7;
@@ -8069,6 +8364,21 @@ button.sec{border-radius:3px}
     }
     if (uCam) gl.uniform3f(uCam, 0, 0, 0);
     gl.uniformMatrix4fv(uM, false, wproj); flush();
+    // Étalonnage final : flash d'orage sur toute l'image (sauf en insertion aérienne).
+    if (SKY.storm && !dropPhase) {
+      const cyc = (now / 1000) % 13.5;
+      const flash = cyc < .14 ? 1 - cyc / .14 : cyc > 1.05 && cyc < 1.18 ? (1 - (cyc - 1.05) / .13) * .55 : 0;
+      if (flash > .01) {
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.uniform1f(uT, 0); gl.uniform1f(uK, 0); gl.uniform1f(uB, 1); gl.uniform3fv(uF, [1, 1, 1]); gl.uniform1f(uG, 1);
+        applyLight();
+        lay('e', () => { puff(0, 0, -60, 260, [.72, .82, 1], .55 * flash, 0); });
+        gl.uniformMatrix4fv(uM, false, wproj); drawLay('e', gl.ONE);
+        gl.disable(gl.BLEND);
+        gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1);
+      }
+    }
     return true;
   }
   let lastRenderError = '';
