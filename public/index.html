@@ -611,7 +611,7 @@
   .bri-line{height:3px;background:#ffffff20;margin:28px auto 17px;max-width:500px;overflow:hidden;box-shadow:0 0 0 1px #0006}
   .bri-line i{display:block;width:100%;height:100%;background:linear-gradient(90deg,var(--intro-accent),#fff1,var(--intro-accent));transform:scaleX(0);transform-origin:left;box-shadow:0 0 18px var(--intro-accent)}
   .bri-count{font:600 clamp(32px,7vw,56px) var(--display);color:var(--intro-accent);letter-spacing:.12em}
-  .bri-skip{position:absolute;z-index:3;right:18px;bottom:18px;background:#172024;border:1px solid #68787d;color:#e7e1d3;padding:10px 16px;font:11px var(--mono);letter-spacing:.12em}
+  .bri-skip{display:none!important;position:absolute;z-index:3;right:18px;bottom:18px;background:#172024;border:1px solid #68787d;color:#e7e1d3;padding:10px 16px;font:11px var(--mono);letter-spacing:.12em}
   .bri-corner{position:absolute;z-index:2;left:24px;top:24px;color:#b9c9cc;font:10px var(--mono);letter-spacing:.2em;text-align:left;line-height:1.9}
   .bri-corner b{color:var(--intro-accent);font-weight:700}
   .bri-flash{position:absolute;inset:0;background:#e7e1d3;opacity:0;pointer-events:none;animation:brFlash 4.2s both}
@@ -668,7 +668,8 @@
   #bootIntro .bt-bar{width:min(420px,70vw);height:2px;background:#ffffff20;margin:clamp(16px,3vh,30px) auto 14px;overflow:hidden;animation:briFade .6s 2.6s both}
   #bootIntro .bt-bar i{display:block;height:100%;background:linear-gradient(90deg,transparent,#9e8957,#e9e2ca);box-shadow:0 0 12px #d4a53788;transform:scaleX(0);transform-origin:left;animation:brLoad 2.6s ease-out 2.7s forwards}
   #bootIntro .bt-press{font:600 10px var(--mono);letter-spacing:.28em;color:#e0c88e;opacity:0;animation:briFade .8s 4.8s both,btBlink 2s 5.8s infinite}
-  #bootIntro .bt-skip{position:relative;z-index:5;margin:18px auto 0;padding:11px 18px;border:1px solid #d4a53788;border-radius:3px;background:#111a1dcc;color:#e6d3a2;font:700 10px var(--mono);letter-spacing:.18em;cursor:pointer;opacity:0;animation:briFade .6s 1.2s forwards;transition:background .2s,border-color .2s}#bootIntro .bt-skip:hover,#bootIntro .bt-skip:focus-visible{background:#5b4824;border-color:#f0c65c;outline:2px solid #f0c65c;outline-offset:3px}
+  /* La cinématique de lancement ne propose plus de bouton : elle se joue jusqu'au bout. */
+  #bootIntro .bt-skip{display:none!important}
   #bootIntro .bt-topline,#bootIntro .bt-bottomline{position:absolute;z-index:3;left:clamp(16px,3vw,42px);right:clamp(16px,3vw,42px);display:flex;justify-content:space-between;gap:14px;color:#c1c9c4;font:9px var(--mono);letter-spacing:.16em;text-transform:uppercase;pointer-events:none}
   #bootIntro .bt-topline{top:clamp(18px,4vh,42px);animation:briFade 1s .25s both}
   #bootIntro .bt-bottomline{bottom:clamp(18px,4vh,42px);color:#899694;animation:briFade 1s 1.5s both}
@@ -1516,7 +1517,7 @@ button.sec{border-radius:3px}
     <div class="bt-tag">SURVIVAL · SURVIVRE · DOMINER</div>
     <p class="bt-brief">La caméra traverse les rues du secteur, prend de l’altitude et rejoint l’hélicoptère d’insertion.<br>Unité en approche · zone hostile.</p>
     <div class="bt-bar"><i></i></div>
-    <div class="bt-press" id="btPress">CINÉMATIQUE EN COURS · PASSAGE AUTOMATIQUE À L’ACCUEIL</div><button type="button" class="bt-skip" id="btSkip">PASSER LA CINÉMATIQUE</button>
+    <div class="bt-press" id="btPress">CINÉMATIQUE EN COURS · PASSAGE AUTOMATIQUE À L’ACCUEIL</div>
   </div>
   <div class="bt-bottomline"><span>INSERTION AÉRIENNE · CANAL 04</span><span>PROTOCOLE D’INSERTION // EN ATTENTE</span></div>
 </div>
@@ -1719,7 +1720,7 @@ button.sec{border-radius:3px}
     <div class="bri-corner">BASTION 9<br><b>COMBAT SYSTEM // ACTIVE</b><br>SECTEUR : 09-ALPHA</div>
     <div class="bri-flash"></div>
     <div class="bri-content"><div class="bri-kicker" id="brIntroKicker">BASTION 9 · PROTOCOLE DE DÉPLOIEMENT</div><div class="bri-title" id="brIntroTitle">BATTLE<br>ROYALE</div><div class="bri-sub" id="brIntroSub">ZONE DE COMBAT DÉTECTÉE · INSERTION IMMINENTE</div><div class="bri-line"><i></i></div><div class="bri-count" id="brIntroCount">04</div><div class="bri-sub" id="brIntroFooter">PRÉPARE-TOI À SURVIVRE</div></div>
-    <button class="bri-skip" id="brIntroSkip" type="button">PASSER ›</button>
+    <!-- Bouton « passer » retiré : la cinématique de lancement se déroule entièrement. -->
   </div>
 
 
