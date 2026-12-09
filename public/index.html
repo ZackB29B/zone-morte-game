@@ -2133,9 +2133,11 @@ button.sec{border-radius:3px}
   // absente du HTML ne doit jamais casser le jeu.
   const $id = id => document.getElementById(id);
   const SETTINGS_KEY = 'RIVERS.settings.v1';
-  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenade:'v',grenadeCycle:'b',dropAction:'code:Space',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',dropAction:'code:Space',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
   try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
+  // Migration : l'ancien raccourci B devient G pour changer de grenade.
+  if (SETTINGS.keybinds.grenadeCycle === 'b') SETTINGS.keybinds.grenadeCycle = 'g';
   const saveSettings=()=>{try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(_){}};
   const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
   const keyMatches=(e,k)=>keyToken(e)===k;
@@ -4549,11 +4551,7 @@ button.sec{border-radius:3px}
     if (keyMatches(e,SETTINGS.keybinds.knife)) knife();
     if (keyMatches(e,SETTINGS.keybinds.interact) && !e.repeat) { if (!toggleVehicle()) { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); } }
     if (keyMatches(e,SETTINGS.keybinds.drop)) { e.preventDefault(); dropWeapon(P()); }
-    // Grenades : lancer (V par défaut) et changement de type (B par défaut).
-    if (keyMatches(e,SETTINGS.keybinds.grenade) && !e.repeat) {
-      e.preventDefault();
-      window.dispatchEvent(new CustomEvent('zone-morte-grenade', { detail: { x: W / 2, y: H / 2 } }));
-    }
+    // Grenades : G permet de changer de type ; le lancer se fait avec le clic molette.
     if (keyMatches(e,SETTINGS.keybinds.grenadeCycle) && !e.repeat) {
       e.preventDefault();
       window.dispatchEvent(new CustomEvent('zone-morte-grenade-cycle'));
@@ -4600,8 +4598,12 @@ button.sec{border-radius:3px}
       try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     } else {
       M.x = x; M.y = y;
-      if (e.button === 2 && is3()) { e.preventDefault(); ZM3D.ads = true; }
-      else if (e.button === 2) { e.preventDefault(); M.down = false; window.dispatchEvent(new CustomEvent('zone-morte-grenade', { detail: { x, y } })); }
+      if (e.button === 1) {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('zone-morte-grenade', { detail: { x, y } }));
+      }
+      else if (e.button === 2 && is3()) { e.preventDefault(); ZM3D.ads = true; }
+      else if (e.button === 2) { e.preventDefault(); M.down = false; }
       else if (e.button === 0) M.down = true;
     }
   });
@@ -6428,7 +6430,7 @@ button.sec{border-radius:3px}
   });
 
   let LOBBY_TAB = SAVE.online ? 'online' : 'offline';
-  const BIND_LABELS={stance:'Accroupir / s’allonger',up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',grenade:'Lancer une grenade',grenadeCycle:'Changer de grenade',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6',dropAction:'Sauter / ouvrir le parachute'};
+  const BIND_LABELS={stance:'Accroupir / s’allonger',up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',grenadeCycle:'Changer de grenade',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6',dropAction:'Sauter / ouvrir le parachute'};
   let waitingBind=null;
   function bindText(value){return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
   function renderSettings(){
@@ -8842,9 +8844,9 @@ button.sec{border-radius:3px}
     // Nouvelles teintes de finition.
     const STEEL = col('#9aa4a6', 1.02), STEEL_D = col('#5c6668', .95), POLY = col('#22262a', .92), TAN_GRIP = col('#8d7654', .96), BRASS_C = col('#c9a24e', 1.25);
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
-    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = -11.5 * (1 - adsV) + sw * .5 * (1 - adsV), oy = -3.4 * (1 - adsV) - ay * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4;
+    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 11.5 * (1 - adsV) + sw * .5 * (1 - adsV), oy = -3.4 * (1 - adsV) - ay * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4;
     // Securite : aucune coordonnee non finie ne doit atteindre la projection.
-    if (!Number.isFinite(ox) || !Number.isFinite(oy) || !Number.isFinite(oz)) { ox = -5.2; oy = -3.4; oz = 0; }
+    if (!Number.isFinite(ox) || !Number.isFinite(oy) || !Number.isFinite(oz)) { ox = 5.2; oy = -3.4; oz = 0; }
     const B = (a, b2, c, d, e, f, q) => box(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
     // Petits segments superposés : ils donnent aux canons et aux pièces longues
     // un profil adouci, moins cubique, sans changer les dimensions de jeu.
@@ -9193,7 +9195,7 @@ button.sec{border-radius:3px}
 })();
 
 </script>
-<script src="/grenades.js?v=8"></script>
+<script src="/grenades.js?v=9"></script>
 <script src="/wiiu.js?v=1"></script>
 </body>
 </html>
