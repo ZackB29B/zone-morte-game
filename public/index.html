@@ -1825,6 +1825,55 @@ button.sec{border-radius:3px}
 }
 </style>
 
+<style id="WASTELAND-CINEMATIC-REWORK">
+/* Nouvelle direction artistique des cinématiques de modes : bande-annonce 3D plein écran. */
+#brIntro{background:#03070a!important;isolation:isolate}
+#brIntro #briScene{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;z-index:0!important;filter:contrast(1.22) saturate(1.16) brightness(.88);transform-origin:50% 52%;animation:wlScenePush 8.6s cubic-bezier(.15,.55,.25,1) both!important}
+#brIntro .bri-vignette{z-index:1!important;background:radial-gradient(ellipse at 54% 43%,transparent 18%,#02060935 57%,#010305ed 100%),linear-gradient(90deg,#020609d9 0%,#02060955 38%,transparent 72%),linear-gradient(0deg,#020609e8 0%,transparent 48%,#02060955 100%)!important}
+#brIntro .bri-grid{z-index:1;opacity:.075!important;mask-image:linear-gradient(0deg,#000,transparent 72%)}
+#brIntro .bri-grain{z-index:3;opacity:.09!important;mix-blend-mode:soft-light}
+#brIntro .bri-scan{z-index:3;opacity:.12!important}
+#brIntro .bri-bars:before,#brIntro .bri-bars:after{height:5.2vh!important;background:linear-gradient(180deg,#000,transparent)!important;animation:wlBars .85s cubic-bezier(.2,.8,.2,1) both!important}
+#brIntro .bri-bars:after{transform:rotate(180deg)}
+#brIntro .bri-corner{z-index:5!important;left:clamp(16px,4vw,58px)!important;top:clamp(16px,4vh,42px)!important;padding:9px 13px!important;border-left:2px solid var(--intro-accent);background:linear-gradient(90deg,#03080bc9,transparent);font-size:clamp(8px,.72vw,10px)!important;letter-spacing:.22em!important;text-shadow:0 2px 8px #000}
+#brIntro .bri-content{position:absolute!important;z-index:4!important;left:clamp(18px,7vw,112px)!important;right:auto!important;bottom:clamp(54px,10vh,112px)!important;top:auto!important;width:min(76vw,1050px)!important;max-width:none!important;margin:0!important;padding:clamp(12px,2.4vw,30px)!important;text-align:left!important;border:0!important;border-left:3px solid var(--intro-accent)!important;border-radius:0!important;background:linear-gradient(90deg,#03080bdc 0%,#03080b8c 58%,transparent 100%)!important;box-shadow:none!important;backdrop-filter:blur(2px)!important;animation:wlPanelIn .9s cubic-bezier(.16,.84,.24,1) both!important}
+#brIntro .bri-content:before,#brIntro .bri-content:after{display:none!important}
+#brIntro .bri-kicker{display:inline-flex!important;align-items:center;gap:10px;font-size:clamp(8px,.78vw,11px)!important;letter-spacing:.32em!important;color:var(--intro-accent)!important}
+#brIntro .bri-kicker:before{content:"";display:inline-block;width:25px;height:2px;background:var(--intro-accent);box-shadow:0 0 12px var(--intro-accent)}
+#brIntro .bri-title{max-width:100%!important;margin:16px 0 12px!important;font-size:clamp(48px,8.8vw,116px)!important;line-height:.88!important;letter-spacing:.025em!important;text-align:left!important;background:linear-gradient(180deg,#fff 5%,#e7e8e3 48%,var(--intro-accent) 100%)!important;-webkit-background-clip:text!important;background-clip:text!important;color:transparent!important;filter:drop-shadow(0 5px 0 #000b) drop-shadow(0 0 30px color-mix(in srgb,var(--intro-accent) 42%,transparent))!important;animation:wlTitleIn 1.15s cubic-bezier(.16,.8,.25,1) .12s both!important}
+#brIntro .bri-sub{max-width:720px!important;font-size:clamp(8px,.85vw,12px)!important;letter-spacing:.2em!important;line-height:1.75!important;color:#d4dedc!important;text-shadow:0 2px 8px #000}
+#brIntro .bri-line{width:min(42vw,540px)!important;height:2px!important;margin:20px 0 10px!important;background:#ffffff30!important;box-shadow:none!important}
+#brIntro .bri-line i{background:linear-gradient(90deg,var(--intro-accent),#fff,var(--intro-accent))!important;box-shadow:0 0 18px var(--intro-accent)!important}
+#brIntro .bri-count{position:absolute!important;z-index:5!important;top:clamp(22px,6vh,66px)!important;right:clamp(20px,7vw,104px)!important;display:grid!important;place-items:center!important;width:clamp(76px,10vw,138px)!important;height:clamp(76px,10vw,138px)!important;border:1px solid color-mix(in srgb,var(--intro-accent) 65%,#fff)!important;border-radius:50%!important;background:radial-gradient(circle,#061017a8,#02060936 70%)!important;color:#fff!important;font-size:clamp(30px,5vw,58px)!important;letter-spacing:0!important;text-shadow:0 0 24px var(--intro-accent)!important;box-shadow:0 0 35px color-mix(in srgb,var(--intro-accent) 22%,transparent),inset 0 0 22px #fff1!important;animation:wlCountIn .8s .45s both!important}
+#brIntro .bri-count:before{content:"DÉPART DANS";position:absolute;top:-23px;white-space:nowrap;color:var(--intro-accent);font:600 9px var(--mono);letter-spacing:.22em}
+#brIntro .bri-count:after{content:"SECONDES";position:absolute;bottom:-22px;white-space:nowrap;color:#c5d0ce;font:9px var(--mono);letter-spacing:.18em}
+#brIntro .bri-skip{z-index:7!important;right:clamp(14px,3vw,42px)!important;bottom:clamp(14px,3vh,32px)!important;border:1px solid #ffffff55!important;background:#02080bc9!important;color:#f3f4ed!important;padding:11px 18px!important;letter-spacing:.2em!important;backdrop-filter:blur(8px);transition:background .2s,border-color .2s}
+#brIntro .bri-skip:hover{background:color-mix(in srgb,var(--intro-accent) 24%,#02080b)!important;border-color:var(--intro-accent)!important}
+#brIntro[data-mode=br]{--intro-accent:#d9ad54}
+#brIntro[data-mode=duel]{--intro-accent:#e45c56}
+#brIntro[data-mode=ctf],#brIntro[data-mode=confirmed]{--intro-accent:#55c7d6}
+#brIntro[data-mode=zombie]{--intro-accent:#9bb66b}
+#brIntro[data-mode=ranked]{--intro-accent:#e9c66e}
+#brIntro[data-mode=extraction],#brIntro[data-mode=convoy]{--intro-accent:#e5a65b}
+@keyframes wlScenePush{from{transform:scale(1.09);filter:contrast(1.05) saturate(.88) brightness(.65)}to{transform:scale(1.01);filter:contrast(1.22) saturate(1.16) brightness(.88)}}
+@keyframes wlPanelIn{from{opacity:0;transform:translateX(-34px);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes wlTitleIn{from{opacity:0;transform:translateY(25px);letter-spacing:.16em;filter:blur(10px)}to{opacity:1;transform:none;letter-spacing:.025em}}
+@keyframes wlCountIn{from{opacity:0;transform:scale(.7) rotate(-18deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes wlBars{from{height:20vh;opacity:0}to{height:5.2vh;opacity:1}}
+@media(max-width:700px){
+ #brIntro .bri-content{left:12px!important;right:12px!important;bottom:62px!important;width:auto!important;padding:10px 12px!important}
+ #brIntro .bri-title{font-size:clamp(39px,12vw,76px)!important;margin:12px 0 9px!important}
+ #brIntro .bri-sub{font-size:8px!important;letter-spacing:.12em!important;max-width:82vw!important}
+ #brIntro .bri-line{width:55vw!important;margin:13px 0 6px!important}
+ #brIntro .bri-count{top:68px!important;right:18px!important;width:62px!important;height:62px!important;font-size:25px!important}
+ #brIntro .bri-count:before{font-size:7px;top:-18px}
+ #brIntro .bri-count:after{font-size:7px;bottom:-17px}
+ #brIntro .bri-corner{max-width:55vw;font-size:7px!important}
+ #brIntro .bri-skip{right:12px!important;bottom:10px!important;padding:8px 11px!important;font-size:9px!important}
+}
+@media(max-height:520px){#brIntro .bri-content{bottom:42px!important}#brIntro .bri-title{font-size:clamp(34px,10vh,68px)!important;margin:8px 0!important}#brIntro .bri-count{top:48px!important;width:58px!important;height:58px!important}#brIntro .bri-bars:before,#brIntro .bri-bars:after{height:4vh!important}}
+@media(prefers-reduced-motion:reduce){#brIntro #briScene,#brIntro .bri-content,#brIntro .bri-title,#brIntro .bri-count{animation:none!important}}
+</style>
 </head>
 <body>
 <div id="bootIntro" aria-live="polite">
@@ -2625,6 +2674,7 @@ button.sec{border-radius:3px}
   let killSnaps = [], killReplay = null, kcFx = null, lastKillCapture = 0, lastElimShot = null;
   const KC_DURATION = 5000, KC_CAPTURE_EVERY = 33, KC_HISTORY = 5000, KC_SLOW_TAIL = 850, KC_SLOW_REAL = 1600;
   let killActionHistory = [];
+  let killCauseHint = null;
   function recordKillAction(type, actor, data = {}) {
     if (!actor) return;
     killActionHistory.push({ t: performance.now(), type, actor, ...data });
@@ -2632,7 +2682,7 @@ button.sec{border-radius:3px}
     while (killActionHistory.length && killActionHistory[0].t < cutoff) killActionHistory.shift();
   }
   function takeSnap(now) {
-    const s = { t: now, ents: new Map(), bl: [], dr: [], gw: blds.map(b => ({ ...(b.brokenWindows || {}) })), pitch: window.ZM3D && ZM3D.on ? ZM3D.pitch || 0 : 0, pt: [], zn: zone ? { cx: zone.cx, cy: zone.cy, r: zone.r } : null };
+    const s = { t: now, ents: new Map(), bl: [], gr: (window.ZoneMorteGrenades && window.ZoneMorteGrenades.grenades || []).filter(g => !g.dead).map(g => ({ id:g.id, type:g.type, x:g.x, y:g.y, z:g.z, vx:g.vx, vy:g.vy, vz:g.vz, t:g.t, fuse:g.fuse, lv:g.lv||0, bi:g.bi, owner:g.owner })), dr: [], gw: blds.map(b => ({ ...(b.brokenWindows || {}) })), pitch: window.ZM3D && ZM3D.on ? ZM3D.pitch || 0 : 0, pt: [], zn: zone ? { cx: zone.cx, cy: zone.cy, r: zone.r } : null };
     for (const e of ents) {
       if (!e) continue;
       s.ents.set(e, { x: e.x, y: e.y, a: e.a || 0, alive: !!e.alive, cur: e.cur, flash: (e.flash || 0) > 0, hp: e.hp, mhp: e.mhp, ar: e.ar || 0, lv: e.lv || 0, bi: e.bi, bot: !!e.bot, zombie: !!e.zombie, rem: !!e.rem, name: e.name, r: e.r || 14, pitch: e === ents[0] && window.ZM3D ? ZM3D.pitch || 0 : e.pitch || 0 });
@@ -2653,7 +2703,7 @@ button.sec{border-radius:3px}
     killSnaps.push(takeSnap(now));
     const snaps = killSnaps.filter(s => s.ents.has(killer));
     if (snaps.length < 3) return;
-    killReplay = { snaps, started: now, killer: killer.name || 'Joueur', victim: victim.name || 'Joueur', kRef: killer, vRef: victim, cam: null,
+    killReplay = { snaps, started: now, killer: killer.name || 'Joueur', victim: victim.name || 'Joueur', kRef: killer, vRef: victim, cam: null, cause: victim._deathCause === 'grenade' ? 'grenade' : (killCauseHint && killCauseHint.actor === killer && now-killCauseHint.t < 2200) ? 'grenade' : 'bullet', grenadeOwner: killer,
       shot: killActionHistory.filter(a => a.actor === killer).length, hits: [], lastT: now, shake: 0, totalDamage: 0 };
     $('kc-killer').textContent = 'ATTAQUANT · ' + (killer.name || 'Joueur');
     $('kc-victim').textContent = 'RECONSTITUTION DE L’ÉLIMINATION';
@@ -2728,18 +2778,30 @@ button.sec{border-radius:3px}
       ...b, vis: true, x: b.x + b.vx * delta, y: b.y + b.vy * delta,
       z: Number.isFinite(b.z) ? b.z + (b.vz || 0) * delta - 45 * delta * delta : 40
     }));
+    const ga = st.A.gr || [], gb = st.B.gr || [];
+    const replayGrenades = ga.map(a => {
+      const b = gb.find(q => q.id != null && q.id === a.id) || gb.find(q => q.owner === a.owner && q.type === a.type) || a;
+      return { ...a, x:kcLerp(a.x,b.x,st.m), y:kcLerp(a.y,b.y,st.m), z:kcLerp(a.z||0,b.z||0,st.m), t:kcLerp(a.t||0,b.t||0,st.m), lv:a.lv||0 };
+    });
+    const trackedGrenade = replayGrenades.find(g => g.owner === R.grenadeOwner) || R.lastGrenadePos;
+    if (trackedGrenade) R.lastGrenadePos = { ...trackedGrenade };
+    const replayP = R.cause === 'grenade' && trackedGrenade
+      ? Object.assign({}, shooter, { x:trackedGrenade.x, y:trackedGrenade.y, a:Math.atan2(trackedGrenade.vy||0,trackedGrenade.vx||1), lv:trackedGrenade.lv||0, bi:trackedGrenade.bi })
+      : shooter;
+    if (window.ZoneMorteGrenades && typeof ZoneMorteGrenades.setReplayGrenades === 'function') ZoneMorteGrenades.setReplayGrenades(replayGrenades);
     ZM3D.pitch = kcLerp(st.A.pitch || 0, st.B.pitch || st.A.pitch || 0, st.m);
     const snapZone = st.m < .5 ? st.A.zn : st.B.zn;
     let ok = false;
     try {
       ok = ZM3D.render({
-        p: shooter, ents: replayEnts, obs, blds, bullets: replayBullets, loot, MAP, W, H, dpr, MAPT, time: 0, timeLight: TIME_LIGHT,
+        p: replayP, ents: replayEnts, obs, blds, bullets: replayBullets, loot, MAP, W, H, dpr, MAPT, time: 0, timeLight: TIME_LIGHT,
         objVis, LOOTC, zone: snapZone || zone, parts: [], chests,
         skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin),
         zOf: e => e.lv === 2 ? 188 : e.lv ? 94 : 0, WP,
         wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin), heightAt: terrainHeight
       });
     } finally {
+      if (window.ZoneMorteGrenades && typeof ZoneMorteGrenades.setReplayGrenades === 'function') ZoneMorteGrenades.setReplayGrenades(null);
       obs.forEach((o, i) => { if (savedDoors[i]) { o.open = savedDoors[i][0]; o.dead = savedDoors[i][1]; } });
       blds.forEach((b, i) => { b.brokenWindows = savedGlass[i]; });
     }
@@ -2759,8 +2821,8 @@ button.sec{border-radius:3px}
     const v = kcEnt(st, R.vRef);
     if (renderKillcam3D(R, st, k, v, el)) {
       const dist = v ? Math.round(Math.hypot(k.x-v.x,k.y-v.y)/28) : 0;
-      $('kc-time').textContent = (el < 1350 ? 'RECONSTITUTION · ' : el < KC_DURATION-KC_SLOW_REAL ? 'SUIVI ATTAQUANT · ' : 'RALENTI IMPACT · ') + dist + ' M · ' + R.hits.length + ' IMPACT(S) · ' + String(Math.ceil((KC_DURATION-el)/1000)).padStart(2,'0') + 's';
-      $('kc-victim').textContent = 'IMPACTS · ' + R.hits.length + '  |  DÉGÂTS · ' + Math.round(R.totalDamage) + '  |  ARME · ' + (WP[k.cur] ? WP[k.cur].n : String(k.cur||'')).toUpperCase();
+      $('kc-time').textContent = (R.cause === 'grenade' ? (el < KC_DURATION-KC_SLOW_REAL ? 'SUIVI GRENADE · ' : 'RALENTI EXPLOSION · ') : (el < 1350 ? 'RECONSTITUTION · ' : el < KC_DURATION-KC_SLOW_REAL ? 'SUIVI ATTAQUANT · ' : 'RALENTI IMPACT · ')) + dist + ' M · ' + R.hits.length + ' IMPACT(S) · ' + String(Math.ceil((KC_DURATION-el)/1000)).padStart(2,'0') + 's';
+      $('kc-victim').textContent = R.cause === 'grenade' ? 'ÉLIMINATION PAR GRENADE · TRAJECTOIRE RECONSTITUÉE' : 'IMPACTS · ' + R.hits.length + '  |  DÉGÂTS · ' + Math.round(R.totalDamage) + '  |  ARME · ' + (WP[k.cur] ? WP[k.cur].n : String(k.cur||'')).toUpperCase();
       return;
     }
     const cvsFallback = $('kc-canvas'); if (cvsFallback.style.display !== 'block') cvsFallback.style.display = 'block';
@@ -3928,10 +3990,13 @@ button.sec{border-radius:3px}
   }
 
   function netHit(e, d, k, weapon) { if (NET.sock && NET.ok && e.alive) NET.sock.emit('hit', { t: e.nid, d: Math.round(d * 10) / 10, k: k ? 1 : 0, w: weapon || null }); }
-  function hurt(e, d, by, weapon) {
-    if (ONLINE && e.rem) { if (by === ents[0]) netHit(e, d, 0, weapon); return; }    hurtLocal(e, d, by);
+  function hurt(e, d, by, weapon, cause) {
+    if (cause) e._deathCause = cause;
+    else if (weapon) e._deathCause = 'bullet';
+    if (ONLINE && e.rem) { if (by === ents[0]) netHit(e, d, 0, weapon); return; }    hurtLocal(e, d, by, cause);
   }
-  function hurtLocal(e, d, by) {
+  function hurtLocal(e, d, by, cause) {
+    if (cause) e._deathCause = cause;
     if (!e.alive || e.downed || (e.shieldUntil && Date.now() < e.shieldUntil)) return;
     // Les plaques absorbent tous les dégâts en premier. Seul l'excédent
     // après destruction de la dernière plaque atteint les PV.
@@ -4031,11 +4096,11 @@ button.sec{border-radius:3px}
     }
     if (ONLINE && e === ents[0] && NET.sock) NET.sock.emit('dead', { b: by && by.nid ? by.nid : null, dr: dl.map(q => ({ x: q.x, y: q.y, k: q.k, lv: Number(q.lv) || 0, bi: q.bi === undefined ? -1 : q.bi, id: q.id })) });
     for (let i = 0; i < 14; i++) parts.push({ x: e.x, y: e.y, vx: rnd(-160, 160), vy: rnd(-160, 160), life: rnd(.3, .7), col: e.bot ? '#b5473d' : '#6fc3d9' });
-    if (e === ents[0]) { G.place = alive + 1; beginKillcam(by, e); endGame(false); }
+    if (e === ents[0]) { G.place = alive + 1; beginKillcam(by, e); e._deathCause = null; endGame(false); }
     else if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
-      if (!ONLINE && by && by.gunStage >= GUN_GAME_ORDER.length) { beginKillcam(by, e); endGame(by === ents[0]); }
-      else if (!ONLINE && alive === 1 && ents[0].alive) { beginKillcam(by, e); endGame(true); }
-    } else if (alive === 1 && ents[0].alive && !(!ONLINE && SAVE.mode === 'confirmed')) { beginKillcam(by, e); endGame(true); }
+      if (!ONLINE && by && by.gunStage >= GUN_GAME_ORDER.length) { beginKillcam(by, e); e._deathCause = null; endGame(by === ents[0]); }
+      else if (!ONLINE && alive === 1 && ents[0].alive) { beginKillcam(by, e); e._deathCause = null; endGame(true); }
+    } else if (alive === 1 && ents[0].alive && !(!ONLINE && SAVE.mode === 'confirmed')) { beginKillcam(by, e); e._deathCause = null; endGame(true); }
   }
   function endGame(win) {
     if (G.over) return; G.over = true; G.win = win; G.endT = killReplay ? (KC_DURATION / 1000 + .35) : (win ? .8 : 1.2); if (win) G.place = 1;
@@ -5192,6 +5257,13 @@ button.sec{border-radius:3px}
         };
         ctx.strokeStyle='rgba(0,0,0,.95)';ctx.lineWidth=4.2;scopeSegments();ctx.stroke();
         ctx.strokeStyle='rgba(231,244,232,.98)';ctx.lineWidth=1.35;scopeSegments();ctx.stroke();
+        // Centre optique plus net : cercle fin, point central et repères de chute stylisés.
+        ctx.strokeStyle='rgba(231,244,232,.9)';ctx.lineWidth=1.15;ctx.beginPath();ctx.arc(cx0,cy0,RR*.105,0,Math.PI*2);ctx.stroke();
+        const centerGlow=ctx.createRadialGradient(cx0,cy0,0,cx0,cy0,RR*.026);
+        centerGlow.addColorStop(0,'rgba(255,92,76,.98)');centerGlow.addColorStop(1,'rgba(255,92,76,.08)');
+        ctx.fillStyle=centerGlow;ctx.beginPath();ctx.arc(cx0,cy0,RR*.026,0,Math.PI*2);ctx.fill();
+        ctx.fillStyle='rgba(231,244,232,.88)';
+        for(let q=1;q<=4;q++){const yy=cy0+RR*(.16+q*.095);ctx.fillRect(cx0-1,yy,2,Math.max(2,RR*.012));}
         // Repères de télémétrie courts et réguliers sur les quatre axes.
         ctx.strokeStyle='rgba(231,244,232,.82)';ctx.lineWidth=1;
         for(let q=1;q<=5;q++){
@@ -7750,8 +7822,13 @@ button.sec{border-radius:3px}
     const dp3 = dropPhase && dropPhase.stage !== 'plane' ? dropPhase : null, tps = !!(dp3 && S.dropTps);
     const sj = dp3 && dp3.stage === 'fall' ? Math.min(1, dp3.jumpT / 1.7) : 1, sm = sj * sj * (3 - 2 * sj);
     const a = dropPhase && dropPhase.stage === 'plane' ? (dropPhase.heading + Math.PI / 2) : p.a + (dp3 && dp3.stage === 'fall' ? (1 - sm) * (tps ? -.95 : 1.15) : 0), ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase ? Math.max(0, dropPhase.altitude || 0) : 0;
-    const stanceEyeTarget = p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46;
-    p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 9) : 46;
+    // Glissade : on abaisse réellement la caméra, sans changer la posture
+    // logique du joueur. La remontée est interpolée à la fin de la glissade.
+    const sliding = Math.max(0, Math.min(1, (p.slideT || 0) / .78));
+    const slideEase = sliding * sliding * (3 - 2 * sliding);
+    const normalEyeTarget = p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46;
+    const stanceEyeTarget = normalEyeTarget + (23 - normalEyeTarget) * slideEase;
+    p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 12) : 46;
     const groundY = heightAt ? heightAt(p.x,p.y) : 0; const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + groundY + dropHeight + (p.jumpZ || 0); CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
     const fov = ((1.3 + (fovFor(wid, wt) - 1.3) * adsV) + (dp3 && dp3.stage === 'fall' ? Math.min(.28, Math.max(0, dp3.vz) / 1200) : 0)) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale));
     // En insertion aérienne, garde toujours une partie du terrain dans le champ :
@@ -9140,6 +9217,31 @@ button.sec{border-radius:3px}
         B(-1.78, 5.25, -45.2, 1.78, 7.0, -44.8, sightGlass);
         B(-.22, 6.02, -45.45, .22, 6.3, -45.1, sightDot);
       }
+      // Optiques 3D renforcées : tubes, bagues métalliques, lentilles et montage.
+      // Géométrie purement esthétique, sans modifier la précision ni les commandes.
+      if (wt === 'rifle' || wt === 'smg') {
+        const opticZ = -22, opticY = railY + .55;
+        cyl(ox, oy + opticY, oz + opticZ + 2.4, ox, oy + opticY, oz + opticZ - 2.4, 2.25, 2.05, sightDark, 12);
+        cyl(ox, oy + opticY, oz + opticZ + 2.55, ox, oy + opticY, oz + opticZ + 2.05, 2.42, 2.42, sightEdge, 12);
+        cyl(ox, oy + opticY, oz + opticZ - 2.05, ox, oy + opticY, oz + opticZ - 2.55, 2.32, 2.32, sightEdge, 12);
+        cyl(ox, oy + opticY, oz + opticZ + 2.58, ox, oy + opticY, oz + opticZ + 2.7, 1.72, 1.72, sightGlass, 12);
+        B(-1.7, railY - .1, opticZ - 1.1, 1.7, railY + .25, opticZ + 1.1, sightDark);
+        // Deux petites commandes latérales et un marquage lumineux discret.
+        ball(ox - 2.35, oy + opticY, oz + opticZ, .48, sightGlow, 1);
+        ball(ox + 2.35, oy + opticY, oz + opticZ, .48, sightGlow, 1);
+      } else if (SCOPED[wid]) {
+        const scopeY = 6.15;
+        // Lunette tubulaire avec bagues avant/arrière et lentilles teintées.
+        cyl(ox, oy + scopeY, oz - 16, ox, oy + scopeY, oz - 43, 2.55, 2.2, sightDark, 12);
+        cyl(ox, oy + scopeY, oz - 16.2, ox, oy + scopeY, oz - 17.1, 3.05, 3.05, sightEdge, 12);
+        cyl(ox, oy + scopeY, oz - 42, ox, oy + scopeY, oz - 43.1, 3.05, 3.05, sightEdge, 12);
+        cyl(ox, oy + scopeY, oz - 43.15, ox, oy + scopeY, oz - 43.3, 2.35, 2.35, sightGlass, 12);
+        for (let band = 0; band < 3; band++) {
+          const bz = -21 - band * 7;
+          cyl(ox, oy + scopeY, oz + bz, ox, oy + scopeY, oz + bz - .55, 2.72, 2.72, sightEdge, 10);
+        }
+        B(-3.2, 4.1, -30, 3.2, 4.55, -26, sightDark);
+      }
       // Détails latéraux et arêtes métalliques pour mieux différencier les modèles.
       B(-2.55, .1, -27, -2.25, 2.25, -18, sightEdge);
       B(2.25, .1, -27, 2.55, 2.25, -18, sightEdge);
@@ -9343,7 +9445,7 @@ button.sec{border-radius:3px}
 })();
 
 </script>
-<script src="/grenades.js?v=10"></script>
+<script src="/grenades.js?v=11"></script>
 <script src="/wiiu.js?v=1"></script>
 </body>
 </html>

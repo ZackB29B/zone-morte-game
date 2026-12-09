@@ -40,6 +40,8 @@
 
   let selected = 0;
   let grenades = [];
+  let replayGrenades = null;
+  let nextGrenadeId = 1;
   let fires = [];
   let clouds = [];
   let blasts = [];
@@ -203,6 +205,7 @@
     const launchX = player.x + Math.cos(player.a || 0) * launchOffset;
     const launchY = player.y + Math.sin(player.a || 0) * launchOffset;
     grenades.push({
+      id: nextGrenadeId++,
       type: key,
       x: launchX,
       y: launchY,
@@ -240,7 +243,7 @@
     const tx = target.x + (target.vx || 0) * lead, ty = target.y + (target.vy || 0) * lead;
     const angle = Math.atan2(ty - bot.y, tx - bot.x) + (Math.random() - .5) * (rank >= 4 ? .10 : .24);
     bag[type]--;
-    grenades.push({ type, x: bot.x, y: bot.y, z: 8, vz: -CFG.throwLift * (rank >= 4 ? 1.08 : 1),
+    grenades.push({ id: nextGrenadeId++, type, x: bot.x, y: bot.y, z: 8, vz: -CFG.throwLift * (rank >= 4 ? 1.08 : 1),
       vx: Math.cos(angle) * CFG.throwSpeed * (rank >= 3 ? 1.04 : .94),
       vy: Math.sin(angle) * CFG.throwSpeed * (rank >= 3 ? 1.04 : .94),
       t: 0, fuse: CFG.fuse, owner: bot, lv: bot.lv || 0, bi: bot.bi, grounded: false, dead: false });
@@ -407,7 +410,7 @@
       const amount = damage * (1 - d / radius);
 
       if (amount > 0) {
-        api.grenadeHurt(e, amount, g.owner);
+        api.grenadeHurt(e, amount, g.owner, null, 'grenade');
       }
     }
   }
@@ -588,7 +591,7 @@
           if (e.lv && e.bi !== f.bi) continue;
 
           if (Math.hypot(e.x - f.x, e.y - f.y) < f.r) {
-            api.grenadeHurt(e, CFG.fireDamage, f.owner);
+            api.grenadeHurt(e, CFG.fireDamage, f.owner, null, 'grenade');
           }
         }
       }
@@ -812,6 +815,7 @@
     const dist = Math.hypot(dx, dy) || 1, angle = Math.atan2(dy, dx);
     owner._grenadeStock[type]--;
     grenades.push({
+      id: nextGrenadeId++,
       type, x: owner.x, y: owner.y, z: 8, vz: -CFG.throwLift,
       vx: Math.cos(angle) * CFG.throwSpeed * Math.min(1, dist / 210),
       vy: Math.sin(angle) * CFG.throwSpeed * Math.min(1, dist / 210),
@@ -821,7 +825,8 @@
     return true;
   }
   window.ZoneMorteGrenades = {
-    get grenades() { return grenades; },
+    get grenades() { return replayGrenades || grenades; },
+    setReplayGrenades(list) { replayGrenades = Array.isArray(list) ? list : null; },
     get fires() { return fires; },
     get clouds() { return clouds; },
     spawnBlastEffect,
