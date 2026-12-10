@@ -2682,13 +2682,13 @@ button.sec{border-radius:3px}
     while (killActionHistory.length && killActionHistory[0].t < cutoff) killActionHistory.shift();
   }
   function takeSnap(now) {
-    const s = { t: now, ents: new Map(), bl: [], gr: (window.ZoneMorteGrenades && window.ZoneMorteGrenades.grenades || []).filter(g => !g.dead).map(g => ({ id:g.id, type:g.type, x:g.x, y:g.y, z:g.z, vx:g.vx, vy:g.vy, vz:g.vz, t:g.t, fuse:g.fuse, lv:g.lv||0, bi:g.bi, owner:g.owner })), dr: [], gw: blds.map(b => ({ ...(b.brokenWindows || {}) })), pitch: window.ZM3D && ZM3D.on ? ZM3D.pitch || 0 : 0, pt: [], zn: zone ? { cx: zone.cx, cy: zone.cy, r: zone.r } : null };
-    for (const e of ents) {
+    const s = { t: now, ents: new Map(), bl: [], gr: (window.ZoneMorteGrenades && window.ZoneMorteGrenades.grenades || []).filter(g => !g.dead).map(g => ({ id:g.id, type:g.type, x:g.x, y:g.y, z:g.z, vx:g.vx, vy:g.vy, vz:g.vz, t:g.t, fuse:g.fuse, lv:g.lv||0, bi:g.bi, owner:g.owner })), dr: [], gw: (blds || []).map(b => ({ ...(b.brokenWindows || {}) })), pitch: window.ZM3D && ZM3D.on ? ZM3D.pitch || 0 : 0, pt: [], zn: zone ? { cx: zone.cx, cy: zone.cy, r: zone.r } : null };
+    for (const e of (ents || [])) {
       if (!e) continue;
       s.ents.set(e, { x: e.x, y: e.y, a: e.a || 0, alive: !!e.alive, cur: e.cur, flash: (e.flash || 0) > 0, hp: e.hp, mhp: e.mhp, ar: e.ar || 0, lv: e.lv || 0, bi: e.bi, bot: !!e.bot, zombie: !!e.zombie, rem: !!e.rem, name: e.name, r: e.r || 14, pitch: e === ents[0] && window.ZM3D ? ZM3D.pitch || 0 : e.pitch || 0 });
     }
-    for (const b of bullets) s.bl.push({ x: b.x, y: b.y, z: b.z, vz: b.vz, vx: b.vx, vy: b.vy, col: b.col, lv: b.lv || 0, own: b.own });
-    for (let i = 0; i < obs.length; i++) { const o = obs[i]; if (o.door) s.dr.push(i, o.dead ? 2 : o.open ? 1 : 0); }
+    for (const b of (bullets || [])) s.bl.push({ x: b.x, y: b.y, z: b.z, vz: b.vz, vx: b.vx, vy: b.vy, col: b.col, lv: b.lv || 0, own: b.own });
+    for (let i = 0; i < (obs || []).length; i++) { const o = obs[i]; if (o && o.door) s.dr.push(i, o.dead ? 2 : o.open ? 1 : 0); }
     return s;
   }
   function recordKillFrame(now) {
@@ -5078,7 +5078,7 @@ button.sec{border-radius:3px}
   function updateWeaponPickupHint(p) {
     const el = document.getElementById('weaponPickupHint'); if (!el || !p) return;
     let best = null, bestD = 86 * 86;
-    for (const l of loot) { if (!lootVis(l, p) || !WP[l.k] || (l.lv || 0) !== (p.lv || 0)) continue; const d=(l.x-p.x)**2+(l.y-p.y)**2; if(d<bestD){bestD=d;best=l;} }
+    for (const l of (loot || [])) { if (!lootVis(l, p) || !WP[l.k] || (l.lv || 0) !== (p.lv || 0)) continue; const d=(l.x-p.x)**2+(l.y-p.y)**2; if(d<bestD){bestD=d;best=l;} }
     if(best){const w=WP[best.k], rarity=best.rarity?({common:'COMMUNE',rare:'RARE',epic:'ÉPIQUE',legendary:'LÉGENDAIRE'}[best.rarity]||''):'';el.querySelector('b').textContent=w.n;el.querySelector('small').textContent=(rarity?rarity+' · ':'')+'ARME AU SOL · E POUR RAMASSER';el.classList.add('show');}else el.classList.remove('show');
   }
 
@@ -5195,6 +5195,73 @@ button.sec{border-radius:3px}
         g.stroke(); g.restore();
       }
     }
+    g.restore();
+  }
+  // PLUIE (rendu 3D) : calque 2D par-dessus la scène. Trois plans de traînées claires et fines,
+  // ancrées au monde (elles bougent quand on tourne la caméra), éclaboussures au sol,
+  // léger voile d'humidité, et fondu quand le joueur est à l'intérieur d'un bâtiment.
+  const rainFx = { vis: 0, last: 0, yaw: null, pitch: 0, offX: 0, offY: 0, seeds: null };
+  function drawRain3D(g) {
+    const t = performance.now() / 1000;
+    const dt = Math.min(.05, Math.max(.001, t - (rainFx.last || t))); rainFx.last = t;
+    const p = ents && ents[0]; if (!p) return;
+    const inside = !!(window.ZM3D && ZM3D.inside);
+    rainFx.vis += ((inside ? 0 : 1) - rainFx.vis) * Math.min(1, dt * 3.5);
+    const yaw = p.a || 0, pitch = Math.max(-1.2, Math.min(1.2, (window.ZM3D && ZM3D.pitch) || 0));
+    const M = W + 80, V = H + 140;
+    if (rainFx.yaw !== null) {
+      let dy = yaw - rainFx.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      rainFx.offX = (rainFx.offX - dy * W / 1.3) % M;
+      rainFx.offY = (rainFx.offY + (Math.tan(pitch) - Math.tan(rainFx.pitch)) / .76 * H / 2) % V;
+    }
+    rainFx.yaw = yaw; rainFx.pitch = pitch;
+    const vis = rainFx.vis;
+    if (vis < .02 || (window.ZM3D && (ZM3D.scopeA || 0) > .6)) return;
+    if (!rainFx.seeds) {
+      const fr = v => { const q = Math.sin(v) * 43758.5453; return q - Math.floor(q); };
+      rainFx.seeds = []; for (let i = 0; i < 1400; i++) rainFx.seeds.push([fr(i * 12.9898 + 1.3), fr(i * 78.233 + 4.7), .75 + fr(i * 39.346 + 9.1) * .5]);
+    }
+    const storm = !!WEATHER.storm, compact = W < 760 || H < 460;
+    const dens = (compact ? .6 : 1) * (storm ? 1.45 : 1) * ({ low: .55, medium: .8 }[SETTINGS.quality] || 1);
+    const area = W * H, sp = storm ? 1.22 : 1;
+    const slant = (storm ? .24 : .12) * ((WEATHER.x || 0) < 0 ? -1 : 1);
+    const layers = [
+      { n: area / 5200, len: 15, spd: 560, w: .6, a: .22, c: '#b6cfdc' },
+      { n: area / 7400, len: 28, spd: 800, w: 1.0, a: .34, c: '#d3e6ef' },
+      { n: area / 22000, len: 50, spd: 1120, w: 1.7, a: .48, c: '#f1f9fc' }
+    ];
+    g.save(); g.lineCap = 'round';
+    for (let li = 0; li < layers.length; li++) {
+      const L = layers[li], cnt = Math.min(rainFx.seeds.length, Math.round(L.n * dens));
+      g.strokeStyle = L.c; g.lineWidth = L.w; g.globalAlpha = Math.min(1, L.a * (storm ? 1.2 : 1)) * vis;
+      g.beginPath();
+      for (let i = 0; i < cnt; i++) {
+        const sd = rainFx.seeds[(i * 3 + li * 467) % rainFx.seeds.length];
+        const y = (((sd[1] * V + t * L.spd * sd[2] * sp + rainFx.offY) % V) + V) % V - 70;
+        const x = ((((sd[0] * M + y * slant) + rainFx.offX) % M) + M) % M - 40;
+        g.moveTo(x, y); g.lineTo(x - slant * L.len, y - L.len * sd[2]);
+      }
+      g.stroke();
+    }
+    // Éclaboussures au sol : sous l'horizon, plus larges vers le bas de l'écran.
+    const hz = H / 2 + Math.tan(pitch) / .76 * H / 2;
+    const spl = Math.round((compact ? 14 : 30) * (storm ? 1.4 : 1));
+    g.strokeStyle = '#e6f4f9'; g.lineWidth = 1;
+    for (let i = 0; i < spl; i++) {
+      const sd = rainFx.seeds[(i * 7 + 211) % rainFx.seeds.length];
+      const ph = (t * (1.2 + sd[2] * .9) + sd[0] * 7) % 1;
+      const depth = .1 + sd[1] * .62, y = hz + depth * H * .75;
+      if (y < H * .52 || y > H - 4) continue;
+      const x = ((sd[0] * 977 + i * 131 + rainFx.offX) % M + M) % M - 40;
+      const r = (1.5 + ph * (3 + depth * 7)) * (.6 + depth);
+      g.globalAlpha = (1 - ph) * .34 * vis;
+      g.beginPath(); g.ellipse(x, y, r * 1.8, r * .45, 0, 0, Math.PI * 2); g.stroke();
+      if (ph < .25) { g.globalAlpha = (1 - ph / .25) * .3 * vis; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, y - 5 * (1 - ph)); g.moveTo(x, y); g.lineTo(x - 2.5, y - 4 * (1 - ph)); g.stroke(); }
+    }
+    // Voile d'humidité clair à l'horizon (pas d'assombrissement).
+    const mist = g.createLinearGradient(0, Math.max(0, hz - H * .12), 0, Math.min(H, hz + H * .35));
+    mist.addColorStop(0, 'rgba(170,200,214,0)'); mist.addColorStop(1, storm ? 'rgba(150,182,198,.10)' : 'rgba(160,190,205,.06)');
+    g.globalAlpha = vis; g.fillStyle = mist; g.fillRect(0, 0, W, H);
     g.restore();
   }
   function draw() {
@@ -5599,6 +5666,7 @@ button.sec{border-radius:3px}
     }
 
     if (!(window.ZM3D && ZM3D.on)) drawWeatherOverlay(ctx); // secours uniquement pour le rendu 2D
+    else if (WEATHER && WEATHER.rain && G.state === 'play') drawRain3D(ctx);
 
     // ambiance
     const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.max(W, H) * .75);
@@ -5619,10 +5687,10 @@ button.sec{border-radius:3px}
     mctx.clearRect(0, 0, S, S);
     mctx.fillStyle = '#101416'; mctx.fillRect(0, 0, S, S);
     mctx.fillStyle = '#242a2e';
-    for (const b of blds) { mctx.fillStyle = b.st ? '#4a5963' : '#242a2e'; mctx.fillRect(b.x * k, b.y * k, Math.max(2, b.w * k), Math.max(2, b.h * k)); }
+    for (const b of (blds || [])) { mctx.fillStyle = b.st ? '#4a5963' : '#242a2e'; mctx.fillRect(b.x * k, b.y * k, Math.max(2, b.w * k), Math.max(2, b.h * k)); }
     mctx.strokeStyle = '#a35bd6'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(zone.cx * k, zone.cy * k, Math.max(zone.r * k, .5), 0, 6.283); mctx.stroke();
     // Marqueurs orange des caisses : losange plein après atterrissage, cercle pulsant pendant la descente.
-    for (const drop of loot) {
+    for (const drop of (loot || [])) {
       if (!drop.airdrop) continue;
       const landed = G.time - (drop.dropAt || 0) >= 10;
       const dx = drop.x * k, dy = drop.y * k;
@@ -7153,7 +7221,7 @@ button.sec{border-radius:3px}
     $('play').focus();
   }
 
-  let last = performance.now(), fpsLast = last, fpsFrames = 0, loopDiagnostic = '';
+  let last = performance.now(), fpsLast = last, fpsFrames = 0, loopDiagnostic = '', loopDiagnosticT = 0;
   function showLoopDiagnostic() {
     const fpsNode = $('fpsCounter');
     if (!fpsNode) return;
@@ -7162,6 +7230,7 @@ button.sec{border-radius:3px}
   }
   function loop(now) {
     fpsFrames++;
+    if (loopDiagnostic && now - loopDiagnosticT > 4000) { loopDiagnostic = ''; showLoopDiagnostic(); }
     if (now - fpsLast >= 500) {
       const fpsNode = $('fpsCounter');
       if (fpsNode) fpsNode.textContent = Math.round(fpsFrames * 1000 / (now - fpsLast)) + ' FPS' + (loopDiagnostic ? ' · ' + loopDiagnostic : '');
@@ -7181,14 +7250,14 @@ button.sec{border-radius:3px}
           else if(ONLINE&&NET.cd>0){NET.cd-=dt;$('ncount').hidden=false;$('ncount').textContent='Départ dans '+Math.max(1,Math.ceil(NET.cd));netStep(dt);}
           else{if(!$('ncount').hidden)$('ncount').hidden=true;update(dt);}
         } catch (updateErr) {
-          loopDiagnostic = "ERREUR UPDATE: " + String(updateErr && updateErr.message || updateErr).slice(0, 110);
+          loopDiagnostic = "ERREUR UPDATE: " + String(updateErr && updateErr.message || updateErr).slice(0, 110); loopDiagnosticT = now;
           console.error("Erreur isolée dans update/netStep:", updateErr);
           showLoopDiagnostic();
         }
       }
       if (G.state === 'play') {
         try { updateProjectiles(dt); }
-        catch (projectileErr) { loopDiagnostic = 'ERREUR BALLES: ' + String(projectileErr && projectileErr.message || projectileErr).slice(0, 90); console.error('Erreur projectiles:', projectileErr); showLoopDiagnostic(); }
+        catch (projectileErr) { loopDiagnostic = 'ERREUR BALLES: ' + String(projectileErr && projectileErr.message || projectileErr).slice(0, 90); loopDiagnosticT = now; console.error('Erreur projectiles:', projectileErr); showLoopDiagnostic(); }
       }
       try {
         draw();
@@ -7196,8 +7265,8 @@ button.sec{border-radius:3px}
         drawKillcam(now);
         finishKillcam();
       } catch (drawErr) {
-        loopDiagnostic = "ERREUR RENDU: " + String(drawErr && drawErr.message || drawErr).slice(0, 110);
-        console.error("Erreur isolée dans draw:", drawErr);
+        loopDiagnostic = "ERREUR RENDU: " + String(drawErr && drawErr.message || drawErr).slice(0, 110); loopDiagnosticT = now;
+        console.error("Erreur isolée dans draw:", drawErr, drawErr && drawErr.stack);
         showLoopDiagnostic();
       }
       try {
@@ -7836,6 +7905,19 @@ button.sec{border-radius:3px}
     const aerialPitch = dropPhase ? (dropPhase.stage === 'plane' ? -.72 : dropPhase.stage === 'parachute' ? -.78 : -.62) : 0;
     const pit = dropPhase ? Math.max(-1.15, Math.min(-.35, api.pitch || aerialPitch)) : (api.pitch || 0), cp = Math.cos(pit), sp2 = Math.sin(pit);
     let ex = p.x, ez = p.y, eyy = ey;
+    // Glissade : la caméra est attachée à la tête du personnage qui glisse (yeux du corps dessiné),
+    // avec transition lissée. Tête, casque et torse sont masqués plus bas pour ne pas boucher la vue.
+    {
+      const slideTarget = (!dropPhase && (p.slideT || 0) > 0) ? 1 : 0;
+      p._slideCam = Number.isFinite(p._slideCam) ? p._slideCam + (slideTarget - p._slideCam) * Math.min(1, dt * 10) : slideTarget;
+      if (p._slideCam > .002) {
+        const sdirC = p.slideDir != null ? p.slideDir : p.a, k = p._slideCam;
+        const leanC = .55 + .45 * Math.min(1, (p.slideT || 0) / .78);
+        // Mêmes cotes que les yeux du corps dessiné (avance 13, hauteur 25.8 + 6·lean).
+        const eyeY = 25.8 + 6 * leanC + zOf(p) + groundY + (p.jumpZ || 0);
+        ex = p.x + Math.cos(sdirC) * 13 * k; ez = p.y + Math.sin(sdirC) * 13 * k; eyy = ey + (eyeY - ey) * k;
+      }
+    }
     if(dropPhase&&dropPhase.stage==='plane'){
       // Vue subjective attachée au soldat : la caméra suit ses pas jusqu'à la porte.
       const hd=dropPhase.heading,fx=Math.cos(hd),fz=Math.sin(hd),rx=-fz,rz=fx;
@@ -8275,9 +8357,9 @@ button.sec{border-radius:3px}
     YO = p.lv === 2 ? 188 : p.lv ? LVH : 0;
     const ZG = window.ZoneMorteGrenades;
     if (ZG) {
-      for (const f of ZG.fires) { if (!inR(f.x, f.y) || (f.lv || 0) !== (p.lv || 0)) continue; YO = (p.lv === 2 ? 188 : p.lv ? LVH : 0) + (heightAt ? heightAt(f.x,f.y) : 0); const fl = f.life / (f.max || 1); for (let i = 0; i < 9; i++) { const aa = i * .7 + now / 400, rr = f.r * (.15 + (i % 4) * .22), hh = 6 + 16 * Math.abs(Math.sin(now / 130 + i * 2)) * fl, fx=f.x+Math.cos(aa)*rr, fy=f.y+Math.sin(aa)*rr; rbox(fx, 0, fy, 5, hh, 5, aa, col(i % 2 ? '#ff7a2a' : '#ffc14a', 1.6)); } }
-      for (const c of ZG.clouds) { if (!inR(c.x, c.y)) continue; YO = (p.lv === 2 ? 188 : p.lv ? LVH : 0) + (heightAt ? heightAt(c.x,c.y) : 0); const fl = Math.min(1, c.life / 2), rr = (c.r || 20) * .55; for (let i = 0; i < 7; i++) { const aa = i * 2.4 + now / 3000; rbox(c.x + Math.cos(aa) * rr * .8, 0, c.y + Math.sin(aa) * rr * .8, rr * (.6 + .1 * (i % 3)) * fl, 70 + (i % 3) * 22, rr * .6 * fl, aa, col(c.type === 'smoke' ? '#8d9293' : '#d9d9c8', 1.1)); } }
-      for (const q of ZG.grenades) {
+      for (const f of (ZG.fires || [])) { if (!inR(f.x, f.y) || (f.lv || 0) !== (p.lv || 0)) continue; YO = (p.lv === 2 ? 188 : p.lv ? LVH : 0) + (heightAt ? heightAt(f.x,f.y) : 0); const fl = f.life / (f.max || 1); for (let i = 0; i < 9; i++) { const aa = i * .7 + now / 400, rr = f.r * (.15 + (i % 4) * .22), hh = 6 + 16 * Math.abs(Math.sin(now / 130 + i * 2)) * fl, fx=f.x+Math.cos(aa)*rr, fy=f.y+Math.sin(aa)*rr; rbox(fx, 0, fy, 5, hh, 5, aa, col(i % 2 ? '#ff7a2a' : '#ffc14a', 1.6)); } }
+      for (const c of (ZG.clouds || [])) { if (!inR(c.x, c.y)) continue; YO = (p.lv === 2 ? 188 : p.lv ? LVH : 0) + (heightAt ? heightAt(c.x,c.y) : 0); const fl = Math.min(1, c.life / 2), rr = (c.r || 20) * .55; for (let i = 0; i < 7; i++) { const aa = i * 2.4 + now / 3000; rbox(c.x + Math.cos(aa) * rr * .8, 0, c.y + Math.sin(aa) * rr * .8, rr * (.6 + .1 * (i % 3)) * fl, 70 + (i % 3) * 22, rr * .6 * fl, aa, col(c.type === 'smoke' ? '#8d9293' : '#d9d9c8', 1.1)); } }
+      for (const q of (ZG.grenades || [])) {
         if (!inR(q.x, q.y)) continue;
         YO = (p.lv === 2 ? 188 : p.lv ? LVH : 0) + (heightAt ? heightAt(q.x,q.y) : 0);
         const hh = Math.max(1.2, q.z || 0), spin = q.t * 7.5;
@@ -8403,22 +8485,23 @@ button.sec{border-radius:3px}
           ball(p.x + fx * 33 + ax2 * sd * 5.5, 10 + 4 * lean, p.y + fz * 33 + az2 * sd * 5.5, 3.1, bts, .8);
         }
         // Buste incliné en arrière puis vers l'avant, torse et ceinture.
-        limb3D(p.x - fx * 2, 6, p.y - fz * 2, p.x + fx * 8, 22 + 6 * lean, p.y + fz * 8, 7.2, vst, 1.15);
+        const camInHead = true; // caméra = yeux du personnage : tête, casque et torse jamais dessinés
+        if (!camInHead) limb3D(p.x - fx * 2, 6, p.y - fz * 2, p.x + fx * 8, 22 + 6 * lean, p.y + fz * 8, 7.2, vst, 1.15);
         cyl(p.x - fx * 2, 6, p.y - fz * 2, p.x + fx * 4, 12, p.y + fz * 4, 7.6, 7.2, col('#2a2f31'), 8);
         // Bras arrière appuyé au sol, bras avant replié sur le genou.
         limb3D(p.x - fx * 4 - ax2 * 7, 16, p.y - fz * 4 - az2 * 7, p.x - fx * 16 - ax2 * 9, 4, p.y - fz * 16 - az2 * 9, 2.7, sk, 1.15);
         limb3D(p.x + fx * 6 + ax2 * 7, 18, p.y + fz * 6 + az2 * 7, p.x + fx * 20 + ax2 * 6, 12, p.y + fz * 20 + az2 * 6, 2.6, sk, 1.15);
         ball(p.x + fx * 20 + ax2 * 6, 12, p.y + fz * 20 + az2 * 6, 2.3, glv, 1);
         // Tête rentrée dans les épaules, regard vers l'avant.
-        ball(p.x + fx * 9, 25 + 6 * lean, p.y + fz * 9, 5, col('#c9a98a'), 1.05);
-        ball(p.x + fx * 8.4, 27 + 6 * lean, p.y + fz * 8.4, 5.7, col('#2d3330'), .8);
-        for (const sd of [-1, 1]) {   // visage : yeux, sourcils
+        if (!camInHead) ball(p.x + fx * 9, 25 + 6 * lean, p.y + fz * 9, 5, col('#c9a98a'), 1.05);
+        if (!camInHead) ball(p.x + fx * 8.4, 27 + 6 * lean, p.y + fz * 8.4, 5.7, col('#2d3330'), .8);
+        if (!camInHead) for (const sd of [-1, 1]) {   // visage : yeux, sourcils
           const ex = p.x + fx * 13 + ax2 * sd * 2.1, ez = p.y + fz * 13 + az2 * sd * 2.1, ey = 25.8 + 6 * lean;
           ball(ex, ey, ez, 1.2, col('#f2efe8'), 1); ball(ex + fx * .8, ey, ez + fz * .8, .65, col('#2a1e14'), 1);
           limb3D(ex - ax2 * sd * 1.2, ey + 2.2, ez - az2 * sd * 1.2, ex + ax2 * sd * 1.4, ey + 2, ez + az2 * sd * 1.4, .5, col('#3a2a1c'), 1);
         }
-        ball(p.x + fx * 14.2, 24.6 + 6 * lean, p.y + fz * 14.2, 1, col('#c9a98a'), 1);
-        limb3D(p.x + fx * 13.6 + ax2 * 1.5, 22.5 + 6 * lean, p.y + fz * 13.6 + az2 * 1.5, p.x + fx * 13.6 - ax2 * 1.5, 22.5 + 6 * lean, p.y + fz * 13.6 - az2 * 1.5, .4, col('#7a3b34'), 1);
+        if (!camInHead) { ball(p.x + fx * 14.2, 24.6 + 6 * lean, p.y + fz * 14.2, 1, col('#c9a98a'), 1);
+        limb3D(p.x + fx * 13.6 + ax2 * 1.5, 22.5 + 6 * lean, p.y + fz * 13.6 + az2 * 1.5, p.x + fx * 13.6 - ax2 * 1.5, 22.5 + 6 * lean, p.y + fz * 13.6 - az2 * 1.5, .4, col('#7a3b34'), 1); }
         // Traînée de poussière sous la glissade.
         lay('a', () => { for (let i = 0; i < 5; i++) puff(p.x - fx * (10 + i * 9), 2.2, p.y - fz * (10 + i * 9), 5 + i * 2.4, col('#b8ab92', .9), .28 * sff * (1 - i / 6), 0); });
       }
@@ -8791,6 +8874,7 @@ button.sec{border-radius:3px}
     }
     }
 
+    api.inside = ins;
     // MÉTÉO 3D : champ de particules ancré aux coordonnées du monde.
     // Les cellules ont une position stable sur la carte : la caméra ne les entraîne plus.
     if (weather && weather.kind && weather.kind !== 'clear') {
@@ -8811,24 +8895,9 @@ button.sec{border-radius:3px}
         const baseX = (ix + .18 + h2 * .64) * step;
         const baseZ = (iz + .18 + h3 * .64) * step;
 
-        if (weather.rain && h1 > .52) {
-          const drift = wt * (10 + h3 * 16);
-          const px = wrapMap(baseX + wx * drift);
-          const pz = wrapMap(baseZ + wz * drift);
-          if (Math.hypot(px - ex, pz - ez) < range) {
-            const fallSpeed = 155 + h3 * 115 + (stormy ? 90 : 0);
-            const phase = (wt * fallSpeed + h2 * 180) % 185;
-            const py = groundAt(px, pz) + 185 - phase;
-            const len = 6 + h3 * 8 + (stormy ? 4 : 0), thick = .09 + h3 * .09;
-            rbox(px, py - len, pz, thick, py, thick, Math.atan2(wz, wx),
-              col(stormy ? '#a9c5d6' : '#c0d8e2', .58 + h3 * .34));
-            if (h2 > .88) {
-              const impactPhase = (wt * (1.3 + h1 * 1.7) + h3) % 1;
-              const rr = .45 + impactPhase * 1.7, gy = groundAt(px, pz) + .18;
-              rbox(px, gy, pz, rr * 1.7, .12, .12, impactPhase * Math.PI,
-                col('#9dbbc7', .48 * (1 - impactPhase)));
-            }
-          }
+        if (weather.rain) {
+          // La pluie est dessinée par drawRain3D() (calque 2D) : les anciennes boîtes 3D opaques
+          // étaient assombries par l'éclairage et apparaissaient comme des traits noirs.
         } else if (weather.snow && h1 > .48) {
           const drift = wt * (3 + h3 * 7);
           const px = wrapMap(baseX + wx * drift);
@@ -8881,12 +8950,12 @@ button.sec{border-radius:3px}
             const rz = 2.5 + hash3(seed + 8) * 6.5;
             const ripple = .5 + .5 * Math.sin(wt * 1.8 + h * 20);
             rbox(px, gy + .16, pz, rx, .045, rz, hash3(seed + 9) * Math.PI,
-              col('#527b89', .38 + ripple * .13));
+              col('#8db3c1', .78 + ripple * .24));
             // Reflet léger sur chaque flaque, animé par la pluie.
             if (h < .13) {
               const shine = .35 + ripple * .3;
               rbox(px - rx * .18, gy + .22, pz - rz * .12, rx * .34, .018, rz * .13,
-                hash3(seed + 10) * Math.PI, col('#c5e0e8', shine));
+                hash3(seed + 10) * Math.PI, col('#eaf7fb', .95 + shine * .6));
             }
           }
         }
