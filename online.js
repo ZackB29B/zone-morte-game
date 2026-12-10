@@ -276,7 +276,7 @@ module.exports = function attachOnline(io, opts = {}) {
     for (const s of list) {
       s.data.match = id; s.join(m.room);
       m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null),
-      ammo: { pistol: { mag: 12, reserve: 72 } }, bodyInjuries: { head:0, torso:0, armL:0, armR:0, legL:0, legR:0 }, gunStage: 0, reloadUntil: Object.create(null),
+      ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
       lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
     }
     matches.set(id, m);
@@ -616,8 +616,8 @@ module.exports = function attachOnline(io, opts = {}) {
         credit.count--;
         if (!credit.count) delete me.shotCredits[p.w];
       }
-      // La zone touchée est choisie côté serveur : le client ne peut pas
-      // annoncer une zone avantageuse ou éviter les blessures.
+      // La zone touchée est choisie côté serveur pour empêcher le client
+      // de choisir une partie du corps à son avantage.
       const zones = [
         ["head", 12], ["torso", 40], ["armL", 12], ["armR", 12],
         ["legL", 12], ["legR", 12]
@@ -627,9 +627,14 @@ module.exports = function attachOnline(io, opts = {}) {
         roll -= weight;
         if (roll < 0) { part = zone; break; }
       }
-      tg.bodyInjuries = tg.bodyInjuries || { head:0, torso:0, armL:0, armR:0, legL:0, legR:0 };
+      tg.bodyInjuries = tg.bodyInjuries || {
+        head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0
+      };
       tg.bodyInjuries[part] = Math.min(4, (tg.bodyInjuries[part] || 0) + 1);
-      io.to(tg.id).emit("hit", { f: me.id, d, k: knife ? 1 : 0, p: part, injuryLevel: tg.bodyInjuries[part] });
+      io.to(tg.id).emit("hit", {
+        f: me.id, d, k: knife ? 1 : 0, p: part,
+        injuryLevel: tg.bodyInjuries[part]
+      });
     });
     socket.on("down", () => {
       if (!allow()) return;
