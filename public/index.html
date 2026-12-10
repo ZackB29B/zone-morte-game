@@ -1359,6 +1359,15 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   }
 
 
+
+  #bodyInjuryHud{position:absolute;z-index:7;right:16px;top:118px;width:220px;padding:9px 10px;background:rgba(8,13,16,.88);border:1px solid #59666b;box-shadow:0 5px 18px #0008;pointer-events:none;text-transform:uppercase;letter-spacing:.06em;font:9px var(--mono);opacity:.92}
+  #bodyInjuryHud .bi-title{display:block;color:#d4a537;font:600 16px var(--display);letter-spacing:.12em;border-bottom:1px solid #ffffff25;padding-bottom:4px;margin-bottom:5px}
+  #bodyInjuryHud .bi-lines>div{display:flex;justify-content:space-between;gap:8px;padding:3px 0;color:#e7e1d3}
+  #bodyInjuryHud .bi-lines b{color:#e46b58;text-align:right}
+  #bodyInjuryHud .bi-lines i{display:block;color:#aab5b8;font:8px var(--mono);font-style:normal;margin-top:2px}
+  #bodyInjuryHud .bi-ok{color:#6fbf73!important}
+  @media(max-width:640px){#bodyInjuryHud{top:108px;right:8px;width:174px;padding:6px 7px;font-size:8px}#bodyInjuryHud .bi-title{font-size:14px}}
+
 </style>
 <style>.map-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.map-card{min-width:0;overflow:hidden;border:1px solid #46565b;background:#101719;border-radius:6px}.map-art{height:92px;overflow:hidden;background:#182126}.map-art svg{width:100%;height:100%;display:block;transform:scale(1.04);filter:saturate(.88);transition:transform .35s ease,filter .35s ease}.map-card-name{padding:7px 7px 2px;font:700 15px var(--display);color:#e7e1d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-card-tag{padding:0 7px 7px;font-size:8px;letter-spacing:.1em;color:#9eaaab}@media(max-width:650px){.map-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.map-art{height:86px}}
 /* HUD refresh: lisibilité et profondeur visuelle, sans modifier les commandes de combat. */
@@ -2218,6 +2227,7 @@ button.sec{border-radius:3px}
 <script src="/js/modes/data.js?v=2"></script>
 <script src="/js/modes/convoy.js?v=2"></script>
 <script src="/js/modes/extraction.js?v=2"></script>
+<script src="/corp.js?v=1"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -3981,7 +3991,8 @@ button.sec{border-radius:3px}
     for (const f of [.35, .7, 1]) if (inObs(e.x + (mx0 - e.x) * f, e.y + (my0 - e.y) * f, 0, e.lv)) { mx0 = e.x; my0 = e.y; break; }
     for (let i = 0; i < w.pel; i++) {
       const parachuteAimPenalty = e === P() && ((dropPhase && ['fall','parachute'].includes(dropPhase.stage)) || activeVehicle) ? (dropPhase && dropPhase.stage === 'parachute' ? 2.15 : 1.65) : 1;
-      const spreadScale = (e.d ? e.d.spread : 1) * parachuteAimPenalty;
+      const injurySpread = window.WASTELAND_BODY ? window.WASTELAND_BODY.stability(e) * window.WASTELAND_BODY.focus(e) : 1;
+      const spreadScale = (e.d ? e.d.spread : 1) * parachuteAimPenalty * injurySpread;
       const a = e.a + (Math.random() - .5) * 2 * w.spread * spreadScale;
       // Dispersion 3D pour toutes les armes : chaque balle reçoit un angle
       // horizontal ET une élévation aléatoires. Les pompes gardent le cône le plus large.
@@ -4098,6 +4109,11 @@ button.sec{border-radius:3px}
     }
     if (e !== ents[0] && isPlayerDamageSource(by)) showDamageReport(inflictedDamage, hitPart || 'torso');
     if (d <= 0) return;
+    // Blessures localisées : chaque impact laisse une séquelle propre à la zone touchée.
+    if (window.WASTELAND_BODY && weapon) {
+      window.WASTELAND_BODY.apply(e, hitPart || 'torso');
+      d *= window.WASTELAND_BODY.damage(e);
+    }
     // Garde la trace de l'aide du joueur : si un bot termine ensuite cette cible,
     // il peut reconnaître le joueur comme un allié potentiel.
     if (e.bot && by === ents[0]) e._playerAssistDamage = (e._playerAssistDamage || 0) + d;
@@ -5115,7 +5131,7 @@ button.sec{border-radius:3px}
       else { sp = Math.min(sp, 215); if (p.stD > 0) p.stD -= dt; else p.st = Math.min(100, p.st + 20 * dt); }
       p.sprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0); p.noisy = p.sprint || (stance === 'stand' && (mx !== 0 || my !== 0));
       const stairFromX = p.x, stairFromY = p.y;
-      const grade = terrainGrade(p.x, p.y); sp *= 1 - Math.min(.34, grade * 1.8); p.x += mx / l * sp * dt; p.y += my / l * sp * dt;
+      const grade = terrainGrade(p.x, p.y); sp *= 1 - Math.min(.34, grade * 1.8); if (window.WASTELAND_BODY) sp *= window.WASTELAND_BODY.speed(p); p.x += mx / l * sp * dt; p.y += my / l * sp * dt;
       useStairs(p, stairFromX, stairFromY); collide(p); unstick(p); p.sprint = false;
       }
       if (is3() && touchMode && !p.downed && T.fire) fire(p);
@@ -7547,7 +7563,7 @@ button.sec{border-radius:3px}
       try {
         if ((G.hudT -= dt) <= 0) { 
           G.hudT = .08; 
-          hud(); 
+          hud(); if (window.WASTELAND_BODY) window.WASTELAND_BODY.render(ents[0]); 
         }
       } catch (hudErr) {
         // ignore hud errors
