@@ -66,6 +66,27 @@
   .hud { position: absolute; pointer-events: none; text-transform: uppercase; letter-spacing: .08em; }
   .label { font-size: 10px; color: var(--steel); letter-spacing: .16em; }
 
+  #damageReport{position:absolute;z-index:6;left:14px;top:14px;width:252px;padding:9px 10px 8px;background:linear-gradient(145deg,rgba(8,13,16,.94),rgba(22,29,33,.88));border:1px solid rgba(190,205,207,.34);box-shadow:0 6px 24px #0009,inset 0 1px #ffffff12;pointer-events:none;text-transform:uppercase;letter-spacing:.07em;opacity:0;transform:translateY(-5px);transition:opacity .18s,transform .18s}
+  #damageReport.show{opacity:1;transform:translateY(0)}
+  #damageReport .dr-head{display:flex;justify-content:space-between;align-items:center;color:#e46b58;font:600 11px var(--display);letter-spacing:.13em;border-bottom:1px solid #ffffff24;padding-bottom:7px}
+  #damageReport .dr-head span:last-child{color:#aab5b8;font:9px var(--mono);letter-spacing:.08em}
+  #damageReport .dr-body{display:flex;align-items:center;gap:13px;padding:8px 4px 7px;min-height:120px}
+  #damageReport svg{width:104px;height:116px;overflow:visible;flex:none;background:radial-gradient(ellipse at 50% 55%,rgba(75,111,103,.18),transparent 68%)}
+  #damageReport svg .part{fill:#40514f;stroke:#8b9b99;stroke-width:1.25;transition:fill .12s,filter .12s}
+  #damageReport svg .part.active{fill:#d94b40;stroke:#ffb1a5;filter:drop-shadow(0 0 4px #f34b3c)}
+  #damageReport svg .dr-outline{fill:none;stroke:#71817f;stroke-width:.7;opacity:.38}
+  #damageReport svg .dr-trajectory{stroke:#d9a85d;stroke-width:1.15;stroke-dasharray:2.5 2;opacity:.95}
+  #damageReport svg .dr-impact{stroke:#fff2d6;stroke-width:1.5;stroke-linecap:round;filter:drop-shadow(0 0 2px #ffc66b)}
+  #damageReport .dr-stats{flex:1;min-width:0;line-height:1.45}
+  #damageReport .dr-total{font:600 27px var(--display);color:#f2eee4;line-height:1.05}
+  #damageReport .dr-total small{display:block;font:9px var(--mono);color:#9ba8ad;letter-spacing:.1em;margin-top:3px}
+  #damageReport .dr-last{font:10px var(--mono);color:#e8e3d8;margin-top:8px}
+  #damageReport .dr-last b{display:block;font:600 18px var(--display);color:#ff7668}
+  #damageReport .dr-last span{display:block;color:#aab5b8;font-size:9px;margin-top:2px}
+  #damageReport .dr-strip{display:flex;align-items:center;gap:6px;padding:5px 7px;margin-top:4px;background:rgba(95,109,113,.25);border-left:3px solid #59c99a;color:#dce2df;font:9px var(--mono);letter-spacing:.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #damageReport .dr-strip.zone{border-left-color:#d6a53c}
+  #damageReport .dr-strip b{font-weight:700;color:#fff}
+  @media(max-width:640px){#damageReport{left:8px;top:8px;width:205px;padding:7px 8px}#damageReport .dr-body{min-height:100px;gap:9px}#damageReport svg{width:82px;height:100px}#damageReport .dr-total{font-size:23px}}
   #status { left: 16px; bottom: 16px; width: min(300px, calc(100% - 32px)); display: grid; gap: 10px; }
   .bar { height: 8px; background: var(--iron); border: 1px solid var(--steel); }
   .bar > i { display: block; height: 100%; width: 100%; background: var(--good); transition: width .12s linear; }
@@ -1897,6 +1918,28 @@ button.sec{border-radius:3px}
   <div id="cineFrame" aria-hidden="true"><div class="cf-vig"></div><div class="cf-grain"></div><div class="cf-bleed"></div></div>
   <canvas id="c"></canvas>
   <div id="fpsCounter" hidden aria-live="off">0 FPS</div>
+  <div id="damageReport" aria-live="polite">
+    <div class="dr-head"><span>RAPPORT DE COMBAT</span><span id="drCount">0 IMPACT</span></div>
+    <div class="dr-body">
+      <svg viewBox="0 0 100 116" role="img" aria-label="Schéma du combattant et zone touchée">
+        <path class="dr-outline" d="M50 3V112M13 58H87"/>
+        <circle class="part" data-part="head" cx="50" cy="14" r="8"/>
+        <path class="part" data-part="torso" d="M39 27 Q50 23 61 27 L65 58 Q50 64 35 58Z"/>
+        <path class="part" data-part="armL" d="M39 29 L30 32 L20 59 L26 62 L40 43Z"/>
+        <path class="part" data-part="armR" d="M61 29 L70 32 L80 59 L74 62 L60 43Z"/>
+        <path class="part" data-part="legL" d="M36 59 L49 61 L46 88 L43 111 L33 111 L34 85Z"/>
+        <path class="part" data-part="legR" d="M51 61 L64 59 L66 85 L67 111 L57 111 L54 88Z"/>
+        <path id="drTrajectory" class="dr-trajectory" d="M4 8L50 14"/>
+        <path id="drImpact" class="dr-impact" d="M45 14L55 14M50 9L50 19"/>
+      </svg>
+      <div class="dr-stats">
+        <div class="dr-total"><span id="drTotal">0</span><small>DÉGÂTS CUMULÉS</small></div>
+        <div class="dr-last"><b id="drLast">—</b><span id="drZone">EN ATTENTE D’IMPACT</span></div>
+      </div>
+    </div>
+    <div class="dr-strip" id="drDamageLine">● IMPACT · EN ATTENTE</div>
+    <div class="dr-strip zone" id="drZoneLine">◆ ZONE TOUCHÉE · —</div>
+  </div>
 
   <div class="hud" id="zone"><div class="label" id="zlabel">Contraction dans</div><b id="ztime">0:35</b></div>
 
@@ -4003,17 +4046,47 @@ button.sec{border-radius:3px}
     G.hitT = killed ? .5 : .28;
   }
   function netHit(e, d, k, weapon) { if (NET.sock && NET.ok && e.alive) NET.sock.emit('hit', { t: e.nid, d: Math.round(d * 10) / 10, k: k ? 1 : 0, w: weapon || null }); }
-  function hurt(e, d, by, weapon, cause) {
+  const DAMAGE_PART_LABELS = {head:'TÊTE',torso:'TORSE',armL:'BRAS GAUCHE',armR:'BRAS DROIT',legL:'JAMBE GAUCHE',legR:'JAMBE DROITE',body:'CORPS'};
+  const DAMAGE_REPORT = { total:0, count:0 };
+  function showDamageReport(amount, part) {
+    if (!(amount > 0) || !isFinite(amount)) return;
+    DAMAGE_REPORT.total += amount; DAMAGE_REPORT.count++;
+    const root = $('damageReport'); if (!root) return;
+    root.classList.add('show');
+    const zoneLabel = DAMAGE_PART_LABELS[part] || 'CORPS';
+    $('drTotal').textContent = Math.round(DAMAGE_REPORT.total);
+    $('drLast').textContent = '-' + Math.round(amount) + ' PV';
+    $('drZone').textContent = zoneLabel;
+    $('drCount').textContent = DAMAGE_REPORT.count + (DAMAGE_REPORT.count > 1 ? ' IMPACTS' : ' IMPACT');
+    $('drDamageLine').innerHTML = '● DÉGÂTS INFLIGÉS · <b>-' + Math.round(amount) + ' PV</b>';
+    $('drZoneLine').innerHTML = '◆ ZONE TOUCHÉE · <b>' + zoneLabel + '</b>';
+    const hitPoints = {head:[50,14],torso:[50,43],armL:[25,47],armR:[75,47],legL:[40,88],legR:[61,88],body:[50,43]};
+    const point = hitPoints[part] || hitPoints.torso;
+    $('drTrajectory').setAttribute('d', 'M4 8L' + point[0] + ' ' + point[1]);
+    $('drImpact').setAttribute('d', 'M' + (point[0]-5) + ' ' + point[1] + 'L' + (point[0]+5) + ' ' + point[1] + 'M' + point[0] + ' ' + (point[1]-5) + 'L' + point[0] + ' ' + (point[1]+5));
+    root.querySelectorAll('[data-part]').forEach(n => n.classList.toggle('active', n.dataset.part === (part || 'torso')));
+  }
+  function classifyHitPart(e, x, y, z, floorZ) {
+    const h = z - floorZ;
+    if (h >= 46) return 'head';
+    if (h < 20) return (Math.cos(e.a||0)*(x-e.x)+Math.sin(e.a||0)*(y-e.y)) < 0 ? 'legL' : 'legR';
+    if (h >= 20 && h < 34) {
+      const side = -Math.sin(e.a||0)*(x-e.x)+Math.cos(e.a||0)*(y-e.y);
+      if (Math.abs(side) > 5) return side < 0 ? 'armL' : 'armR';
+    }
+    return 'torso';
+  }
+  function hurt(e, d, by, weapon, cause, hitPart) {
     if (cause) e._deathCause = cause;
     else if (weapon) e._deathCause = 'bullet';
-    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); } return; }    hurtLocal(e, d, by, cause);
+    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, 'torso'); } return; }    hurtLocal(e, d, by, cause, hitPart);
   }
-  function hurtLocal(e, d, by, cause) {
+  function hurtLocal(e, d, by, cause, hitPart) {
     if (cause) e._deathCause = cause;
     if (!e.alive || e.downed || (e.shieldUntil && Date.now() < e.shieldUntil)) return;
     if (d > 0 && e !== ents[0] && isPlayerDamageSource(by)) showHitMarker(false);
-    // Les plaques absorbent tous les dégâts en premier. Seul l'excédent
-    // après destruction de la dernière plaque atteint les PV.
+    // Les plaques absorbent tous les dégâts en premier.
+    const inflictedDamage = d;
     if (e.ar > 0) {
       const absorbed = Math.min(e.ar, d);
       e.ar = Math.max(0, e.ar - absorbed);
@@ -4023,6 +4096,7 @@ button.sec{border-radius:3px}
         if (e.ar <= 0) toast("PLAQUE D'ARMURE DÉTRUITE · les PV sont maintenant exposés");
       }
     }
+    if (e !== ents[0] && isPlayerDamageSource(by)) showDamageReport(inflictedDamage, hitPart || 'torso');
     if (d <= 0) return;
     // Garde la trace de l'aide du joueur : si un bot termine ensuite cette cible,
     // il peut reconnaître le joueur comme un allié potentiel.
@@ -4926,7 +5000,7 @@ button.sec{border-radius:3px}
                 if (!b.vis) {
                   lastElimShot = { owner: b.own, sx: Number.isFinite(b.sx) ? b.sx : b.x - b.vx * .15, sy: Number.isFinite(b.sy) ? b.sy : b.y - b.vy * .15, ex: b.x, ey: b.y };
                   if (b.explosiveRadius) explodeRocketAt(b,b.x,b.y);
-                  else hurt(e, b.dmg, b.own, b.weapon);
+                  else hurt(e, b.dmg, b.own, b.weapon, null, classifyHitPart(e, b.x, b.y, bulletZ, targetZ));
                   if (e.alive) lastElimShot = null;
                 }
                 dead = true;
@@ -9096,11 +9170,43 @@ button.sec{border-radius:3px}
         const baseX = (ix + .18 + h2 * .64) * step;
         const baseZ = (iz + .18 + h3 * .64) * step;
 
-        if (weather.rain) {
-          // La pluie est dessinée par drawRain3D() (calque 2D) : les anciennes boîtes 3D opaques
-          // étaient assombries par l'éclairage et apparaissaient comme des traits noirs.
-        } else if (weather.snow) {
-          // Flocons rendus par drawSnow3D() (calque 2D à profondeur de champ).
+        if (weather.rain || weather.snow) {
+          // Particules météo réellement placées dans le monde 3D.
+          // Leur position dépend des coordonnées de la carte et du temps,
+          // pas de la position en pixels de l'écran.
+          const cellId = ix * 73856093 + iz * 19349663;
+          const phase = (wt * (weather.rain ? (stormy ? 1.65 : 1.25) : (stormy ? .24 : .17))
+                        + hash3(cellId + 271.7)) % 1;
+          const driftX = wx * wt * (weather.rain ? 7 : 3);
+          const driftZ = wz * wt * (weather.rain ? 7 : 3);
+          const px = wrapMap(baseX + driftX);
+          const pz = wrapMap(baseZ + driftZ);
+          if (Math.hypot(px - ex, pz - ez) < range) {
+            const gy = groundAt(px, pz);
+            const altitude = weather.rain ? 92 : 76;
+            const fall = weather.rain ? phase : phase;
+            const py = gy + 3 + (1 - fall) * altitude + h2 * 18;
+            if (weather.rain) {
+              const length = 4.2 + h3 * (stormy ? 5.2 : 3.2);
+              const rainTint = stormy ? '#c8e0ec' : '#d9edf5';
+              // Fine goutte allongée, inclinée selon le vent, avec transparence.
+              rbox(px, py, pz, .22 + h3 * .12, length, .22 + h3 * .12,
+                Math.atan2(wz + .12, wx + .12), col(rainTint, stormy ? .72 : .58));
+              // Impact au niveau du sol : petite éclaboussure ancrée au terrain.
+              if (phase > .94) {
+                const splash = .7 + h1 * 1.5;
+                rbox(px, gy + .12, pz, splash * 2.2, .08, splash,
+                  h2 * Math.PI, col('#b9dce8', .62));
+              }
+            } else {
+              const flake = .65 + h3 * 1.15;
+              const spin = wt * (1.2 + h2 * 2.4) + h1 * 6.28;
+              const snowTint = h1 > .72 ? '#ffffff' : h1 > .35 ? '#edf7fc' : '#dcecf5';
+              // Flocon volumétrique : trois petits bras croisés dans l'espace.
+              rbox(px, py, pz, flake * 1.8, .34, .48, spin, col(snowTint, .96));
+              rbox(px, py + .08, pz, .42, .34, flake * 1.8, -spin * .72, col('#f8fcff', .92));
+            }
+          }
         } else if (weather.kind === 'wind' && h1 > .72) {
           const drift = (wt * (14 + h3 * 24)) % MAP;
           const px = wrapMap(baseX + wx * drift), pz = wrapMap(baseZ + wz * drift);
