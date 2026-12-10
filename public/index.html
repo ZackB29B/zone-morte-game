@@ -87,7 +87,7 @@
   #damageReport .dr-strip.zone{border-left-color:#d6a53c}
   #damageReport .dr-strip b{font-weight:700;color:#fff}
   @media(max-width:640px){#damageReport{left:8px;top:8px;width:205px;padding:7px 8px}#damageReport .dr-body{min-height:100px;gap:9px}#damageReport svg{width:82px;height:100px}#damageReport .dr-total{font-size:23px}}
-  #status { left: 16px; bottom: 16px; width: min(300px, calc(100% - 32px)); display: grid; gap: 10px; }
+  #status { left: 342px; right:auto; bottom: 16px; width: min(300px, calc(100% - 358px)); display: grid; gap: 10px; }
   .bar { height: 8px; background: var(--iron); border: 1px solid var(--steel); }
   .bar > i { display: block; height: 100%; width: 100%; background: var(--good); transition: width .12s linear; }
   .bar.ar > i { background: var(--ice); width: 0; }
@@ -1370,12 +1370,12 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
 
 
   /* WASTELAND — HUD anatomique : intégrité indépendante de chaque membre */
-  #bodyIntegrityHud{position:absolute;z-index:8;right:14px;top:118px;width:254px;padding:11px 12px 10px;background:linear-gradient(145deg,rgba(5,11,14,.96),rgba(17,26,29,.92));border:1px solid rgba(139,164,157,.42);box-shadow:0 10px 30px #0009,inset 0 1px #ffffff12;pointer-events:none;color:#e8e7dc;font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em;backdrop-filter:blur(8px)}
+  #bodyIntegrityHud{position:absolute;z-index:8;left:16px;right:auto;top:auto;bottom:16px;transform:none;width:310px;padding:11px 12px 10px;background:linear-gradient(145deg,rgba(5,11,14,.96),rgba(17,26,29,.92));border:1px solid rgba(139,164,157,.42);border-right:2px solid var(--brass);box-shadow:0 10px 30px #0009,inset 0 1px #ffffff12;pointer-events:none;color:#e8e7dc;font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em;backdrop-filter:blur(8px)}
   #bodyIntegrityHud .bh-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff24;padding-bottom:7px;margin-bottom:8px}
   #bodyIntegrityHud .bh-head b{font:600 16px var(--display);letter-spacing:.14em;color:#e2c47a}
   #bodyIntegrityHud .bh-head span{font-size:8px;color:#91a19e;letter-spacing:.1em}
-  #bodyIntegrityHud .bh-main{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center}
-  #bodyIntegrityHud svg{width:104px;height:176px;overflow:visible;filter:drop-shadow(0 0 8px #0008)}
+  #bodyIntegrityHud .bh-main{display:grid;grid-template-columns:82px minmax(0,1fr) 58px;gap:10px;align-items:center}
+  #bodyIntegrityHud .bh-main>svg{width:82px;height:156px;overflow:visible;filter:drop-shadow(0 0 8px #0008)}
   #bodyIntegrityHud svg .bone{fill:#66736e;stroke:#c0c9bd;stroke-width:1.5;transition:fill .18s,opacity .18s,filter .18s}
   #bodyIntegrityHud svg .bone.damaged{fill:#c58d42;stroke:#ffe0a0;filter:drop-shadow(0 0 4px #d99a43)}
   #bodyIntegrityHud svg .bone.critical{fill:#b9473e;stroke:#ffaaa0;filter:drop-shadow(0 0 6px #f04438)}
@@ -1390,11 +1390,20 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   #bodyIntegrityHud .bh-part.critical .bh-fill{background:linear-gradient(90deg,#9e302e,#f06a55)}
   #bodyIntegrityHud .bh-part.lost .bh-fill{width:0!important}
   #bodyIntegrityHud .bh-part.lost .bh-label b{color:#f06a55}
+  #bodyIntegrityHud .bh-stamina{align-self:stretch;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border-left:1px solid #ffffff20;padding-left:8px}
+  #bodyIntegrityHud .bh-stamina-label{font-size:7px;letter-spacing:.12em;color:#9fb3b4;writing-mode:vertical-rl;transform:rotate(180deg)}
+  #bodyIntegrityHud .bh-stamina-ring{width:48px;height:48px;position:relative;filter:drop-shadow(0 0 7px #d5aa4a33)}
+  #bodyIntegrityHud .bh-stamina-ring svg{width:48px;height:48px;transform:rotate(-90deg)}
+  #bodyIntegrityHud .bh-stamina-track{fill:none;stroke:#ffffff18;stroke-width:4}
+  #bodyIntegrityHud .bh-stamina-fill{fill:none;stroke:#e2b956;stroke-width:4;stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-dasharray .12s,stroke .12s}
+  #bodyIntegrityHud .bh-stamina-value{position:absolute;inset:0;display:grid;place-items:center;font:600 14px var(--display);color:#f4dfaa}
+  #bodyIntegrityHud .bh-stamina-state{font-size:6px;color:#c5a65f;letter-spacing:.08em;text-align:center;max-width:52px}
   #bodyIntegrityHud .bh-foot{margin-top:8px;padding-top:7px;border-top:1px solid #ffffff20;display:flex;justify-content:space-between;font-size:8px;color:#9eaaa5}
   #bodyIntegrityHud .bh-foot strong{color:#e4c47b;font-size:9px}
   #bodyIntegrityHud.pulse{animation:bhPulse .35s ease-out}
   @keyframes bhPulse{0%{box-shadow:0 0 0 1px #e6b45b,0 0 22px #e6b45b66}100%{}}
-  @media(max-width:640px){#bodyIntegrityHud{top:116px;right:7px;width:198px;padding:7px 8px}#bodyIntegrityHud .bh-main{grid-template-columns:72px 1fr;gap:8px}#bodyIntegrityHud svg{width:72px;height:144px}#bodyIntegrityHud .bh-list{gap:5px}#bodyIntegrityHud .bh-label{font-size:7px}#bodyIntegrityHud .bh-head b{font-size:13px}}
+  #status .legacy-health,#status .legacy-stamina{display:none!important}
+  @media(max-width:640px){#bodyIntegrityHud{left:8px;right:auto;top:auto;bottom:8px;transform:none;width:min(244px,calc(100% - 16px));padding:7px 8px}#bodyIntegrityHud .bh-main{grid-template-columns:64px minmax(0,1fr) 48px;gap:7px}#bodyIntegrityHud .bh-main>svg{width:64px;height:132px}#bodyIntegrityHud .bh-list{gap:5px}#bodyIntegrityHud .bh-label{font-size:7px}#bodyIntegrityHud .bh-head b{font-size:13px}#bodyIntegrityHud .bh-stamina{padding-left:5px}#bodyIntegrityHud .bh-stamina-ring,#bodyIntegrityHud .bh-stamina-ring svg{width:40px;height:40px}#status{left:260px;right:8px;bottom:8px;width:auto;gap:6px}#weapon,#ammo{font-size:22px}#slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 </style>
 <style>.map-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.map-card{min-width:0;overflow:hidden;border:1px solid #46565b;background:#101719;border-radius:6px}.map-art{height:92px;overflow:hidden;background:#182126}.map-art svg{width:100%;height:100%;display:block;transform:scale(1.04);filter:saturate(.88);transition:transform .35s ease,filter .35s ease}.map-card-name{padding:7px 7px 2px;font:700 15px var(--display);color:#e7e1d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-card-tag{padding:0 7px 7px;font-size:8px;letter-spacing:.1em;color:#9eaaab}@media(max-width:650px){.map-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.map-art{height:86px}}
@@ -1989,12 +1998,12 @@ button.sec{border-radius:3px}
   </div>
 
   <div class="hud" id="status">
-    <div class="row"><span class="label">Intégrité</span><b id="hpn">100</b></div>
-    <div class="bar" id="hpbar"><i id="hp"></i></div>
+    <div class="row legacy-health"><span class="label">Intégrité anatomique</span><b id="hpn">100</b></div>
+    <div class="bar legacy-health" id="hpbar"><i id="hp"></i></div>
     <div class="row"><span class="label">Blindage</span><b id="arn">0</b></div>
     <div class="bar ar"><i id="ar"></i></div>
-    <div class="row"><span class="label">Endurance</span><b id="stn">100</b></div>
-    <div class="bar st"><i id="st"></i></div>
+    <div class="row legacy-stamina"><span class="label">Endurance</span><b id="stn">100</b></div>
+    <div class="bar st legacy-stamina"><i id="st"></i></div>
     <div id="weapon">Pistolet</div>
     <div id="apanel"><div><span class="al">Balles</span><b id="bul">12</b></div><div><span class="al">Chargeurs</span><b id="mags">2</b></div><div><span class="al">Réserve</span><b id="res">24</b></div></div>
     <div id="reload"></div>    <div id="slots" aria-label="Emplacements d’armes"><span class="slot">1<br>Vide</span><span class="slot">2<br>Vide</span><span class="slot">3<br>Vide</span><span class="slot">4<br>Vide</span><span class="slot">5<br>Vide</span><span class="slot">6<br>Vide</span></div>
@@ -2283,9 +2292,17 @@ button.sec{border-radius:3px}
         <path class="bone" data-bone="legL" d="M34 73 L49 76 L46 119 L42 169 L29 169 L31 119Z"/>
         <path class="bone" data-bone="legR" d="M51 76 L66 73 L69 119 L71 169 L58 169 L54 119Z"/>
         <path d="M50 2V176" stroke="#d5d9c9" stroke-opacity=".12" stroke-dasharray="2 4" fill="none"/>
-      </svg><div class="bh-list"></div></div>
+      </svg><div class="bh-list"></div><div class="bh-stamina"><span class="bh-stamina-label">ENDURANCE</span><div class="bh-stamina-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="bh-stamina-track" cx="20" cy="20" r="16" pathLength="100"/><circle class="bh-stamina-fill" cx="20" cy="20" r="16" pathLength="100"/></svg><span class="bh-stamina-value">100</span></div><span class="bh-stamina-state">PLEINE</span></div></div>
       <div class="bh-foot"><span>ÉTAT GÉNÉRAL</span><strong class="bh-summary">OPÉRATIONNEL</strong></div>`;document.getElementById('stage')?.appendChild(box);if(!box.isConnected)document.body.appendChild(box);}
     const hp=state(e),list=box.querySelector('.bh-list');
+    const stamina=Math.max(0,Math.min(100,Number.isFinite(+e.st)?+e.st:100));
+    const staminaFill=box.querySelector('.bh-stamina-fill');
+    const staminaValue=box.querySelector('.bh-stamina-value');
+    const staminaState=box.querySelector('.bh-stamina-state');
+    if(staminaFill)staminaFill.style.strokeDasharray=stamina+' 100';
+    if(staminaValue)staminaValue.textContent=Math.ceil(stamina);
+    if(staminaFill)staminaFill.style.stroke=stamina<=20?'#e45d50':stamina<=45?'#dca74c':'#e2b956';
+    if(staminaState)staminaState.textContent=stamina<=0?'ÉPUISÉ':stamina<=20?'CRITIQUE':stamina<=45?'FAIBLE':'PLEINE';
     list.innerHTML=Object.keys(PARTS).map(k=>{const v=Math.max(0,Math.min(100,hp[k]));const cls=v<=0?'lost':v<=25?'critical':v<=55?'warn':'';return `<div class="bh-part ${cls}"><div class="bh-label"><span>${PARTS[k].name}</span><b>${v<=0?'PERDU':Math.ceil(v)+' PV'}</b></div><div class="bh-track"><div class="bh-fill" style="width:${v}%"></div></div></div>`;}).join('');
     box.querySelectorAll('[data-bone]').forEach(n=>{const v=hp[n.dataset.bone];n.classList.toggle('lost',v<=0);n.classList.toggle('critical',v>0&&v<=25);n.classList.toggle('damaged',v>25&&v<65);});
     const summary=Object.values(hp).filter(v=>v>0).length;box.querySelector('.bh-summary').textContent=summary===6?'OPÉRATIONNEL':summary+' / 6 ZONES VALIDES';
@@ -5567,7 +5584,7 @@ button.sec{border-radius:3px}
         g.moveTo(hx + d0, hy + d0); g.lineTo(hx + d0 + l, hy + d0 + l);
         g.moveTo(hx - d0 - l, hy + d0 + l); g.lineTo(hx - d0, hy + d0);
         g.moveTo(hx + d0, hy - d0); g.lineTo(hx + d0 + l, hy - d0 - l);
-      }, kill ? 2.5 : 2, kill ? '#ff4a3d' : '#ffffff', Math.min(1, a * 1.6));
+      }, kill ? 2.5 : 2, kill ? '#ff4a3d' : '#ffc55e', Math.min(1, a * 1.6));
     }
     g.restore();
   }
@@ -5728,7 +5745,7 @@ button.sec{border-radius:3px}
         }
         ctx.fillStyle='rgba(0,0,0,.9)';ctx.beginPath();ctx.arc(cx0,cy0,5.2,0,6.283);ctx.fill();
         ctx.fillStyle='rgba(255,91,72,1)';ctx.beginPath();ctx.arc(cx0,cy0,2.6,0,6.283);ctx.fill();
-        ctx.strokeStyle='rgba(255,232,206,.95)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx0,cy0,6.5,0,6.283);ctx.stroke();
+        ctx.strokeStyle='rgba(255,197,94,.72)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(cx0,cy0,6.5,0,6.283);ctx.stroke();
         // Micro-rayures décoratives sur le bord de la lentille.
         ctx.strokeStyle = 'rgba(207,221,218,.22)'; ctx.lineWidth = 1;
         for (let j=0;j<7;j++){const a=-2.7+j*.19;ctx.beginPath();ctx.moveTo(cx0+Math.cos(a)*RR*.91,cy0+Math.sin(a)*RR*.91);ctx.lineTo(cx0+Math.cos(a)*RR*.95,cy0+Math.sin(a)*RR*.95);ctx.stroke();}
@@ -9632,8 +9649,7 @@ button.sec{border-radius:3px}
         // Barillet / fenêtre d'éjection et poignées latérales.
         for (const sd of [-1, 1]) cyl(ox + sd * 2.6, oy - 1.5, oz - 20, ox + sd * 2.6, oy - 1.5, oz - 13, 1.1, 1.1, steel, 6);
         // Organes de visée : petite sphère sur le guidon, œilleton rond à l'arrière.
-        ball(ox, oy + 4.6, oz + tip + 1.2, .75, steelHi, 1);
-        if (wt !== 'pistol') ball(ox, oy + 4.9, oz - 10, .85, steelHi, 1);
+        // Les petits points métalliques blancs du guidon sont retirés pour dégager la vue.
         // Masses et attaches : arêtes arrondies au lieu de coins nets.
         ball(ox + 6.4, oy - 16.5, oz - 9, 3.4, SKC, 1.1);
       }
@@ -9656,7 +9672,7 @@ button.sec{border-radius:3px}
         B(1.25, sy0 - 1.45, sz0 - 1.9, 1.55, sy0 + 1.45, sz0 + 1.9, sightDark);
         B(-1.25, sy0 + 1.15, sz0 - 1.9, 1.25, sy0 + 1.45, sz0 + 1.9, sightEdge);
         B(-1.25, sy0 - 1.45, sz0 - 1.9, 1.25, sy0 - 1.15, sz0 + 1.9, sightEdge);
-        B(-.82, sy0 - .82, sz0 - 2.02, .82, sy0 + .82, sz0 - 1.82, sightGlass);
+        // Fenêtre laissée totalement ouverte : aucune plaque opaque devant la cible.
         B(-.13, sy0 - .13, sz0 - 2.18, .13, sy0 + .13, sz0 - 2.0, sightDot);
       } else if (wt === 'pistol') {
         // Repères de pistolet miniaturisés : deux points fins et un guidon discret.
@@ -9687,7 +9703,7 @@ button.sec{border-radius:3px}
         cyl(ox, oy + opticY, oz + opticZ + 2.4, ox, oy + opticY, oz + opticZ - 2.4, 2.25, 2.05, sightDark, 12);
         cyl(ox, oy + opticY, oz + opticZ + 2.55, ox, oy + opticY, oz + opticZ + 2.05, 2.42, 2.42, sightEdge, 12);
         cyl(ox, oy + opticY, oz + opticZ - 2.05, ox, oy + opticY, oz + opticZ - 2.55, 2.32, 2.32, sightEdge, 12);
-        cyl(ox, oy + opticY, oz + opticZ + 2.58, ox, oy + opticY, oz + opticZ + 2.7, 1.72, 1.72, sightGlass, 12);
+        // Lentille avant supprimée : le champ reste réellement transparent en visée.
         B(-1.7, railY - .1, opticZ - 1.1, 1.7, railY + .25, opticZ + 1.1, sightDark);
         // Deux petites commandes latérales et un marquage lumineux discret.
         ball(ox - 2.35, oy + opticY, oz + opticZ, .48, sightGlow, 1);
@@ -9698,7 +9714,7 @@ button.sec{border-radius:3px}
         cyl(ox, oy + scopeY, oz - 16, ox, oy + scopeY, oz - 43, 2.55, 2.2, sightDark, 12);
         cyl(ox, oy + scopeY, oz - 16.2, ox, oy + scopeY, oz - 17.1, 3.05, 3.05, sightEdge, 12);
         cyl(ox, oy + scopeY, oz - 42, ox, oy + scopeY, oz - 43.1, 3.05, 3.05, sightEdge, 12);
-        cyl(ox, oy + scopeY, oz - 43.15, ox, oy + scopeY, oz - 43.3, 2.35, 2.35, sightGlass, 12);
+        // Pas de disque opaque à l'avant de la lunette.
         for (let band = 0; band < 3; band++) {
           const bz = -21 - band * 7;
           cyl(ox, oy + scopeY, oz + bz, ox, oy + scopeY, oz + bz - .55, 2.72, 2.72, sightEdge, 10);
