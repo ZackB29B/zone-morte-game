@@ -6,17 +6,20 @@ ZONE MORTE + SUPABASE · PASSE 38
 
 FICHIERS
 - server.js : serveur Express/Socket.IO et connexion Supabase côté serveur
+- server/online.js : fonctionnalités multijoueur (module serveur)
 - public/index.html : jeu
-- public/grenades.js : script des grenades
-- online.js : fonctionnalités multijoueur
-- supabase-setup.sql : schéma Supabase idempotent à exécuter dans SQL Editor
-- migrate-users.js : migration sécurisée des comptes depuis data/users.json
+- public/js/ : scripts du jeu (grenades, compat Wii U, modes dans js/modes/)
+- public/css/ : styles complémentaires
+- public/audio/ : sons et musiques
+- tools/supabase-setup.sql : schéma Supabase idempotent à exécuter dans SQL Editor
+- tools/migrate-users.js : migration sécurisée des comptes depuis data/users.json
+- docs/STRUCTURE.md : arborescence détaillée du projet
 - .env.example : exemple sans clé secrète
 
 1) SUPABASE
 - Ouvre ton projet Supabase.
 - Va dans SQL Editor > New query.
-- Copie le contenu de supabase-setup.sql, puis clique Run.
+- Copie le contenu de tools/supabase-setup.sql, puis clique Run.
 - Dans Project Settings > API, récupère Project URL et la clé service_role/secret.
 
 2) RENDER
@@ -36,7 +39,7 @@ les joueurs devront se reconnecter, mais leurs comptes et progression restent st
 STOCKAGE LOCAL DE SECOURS
 Sans variables Supabase, le serveur utilise encore data/users.json en local.
 Sur Render, ce stockage local n'est pas garanti sans disque persistant.
-Pour migrer un ancien fichier data/users.json vers Supabase, après avoir exécuté supabase-setup.sql et configuré les deux variables ci-dessus :
+Pour migrer un ancien fichier data/users.json vers Supabase, après avoir exécuté tools/supabase-setup.sql et configuré les deux variables ci-dessus :
 - npm run migrate:users -- --dry-run (vérifie le fichier sans rien envoyer)
 - npm run migrate:users (importe les comptes valides par lots)
 - Pour un autre emplacement : npm run migrate:users -- ./chemin/users.json

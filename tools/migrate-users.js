@@ -3,7 +3,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const sourceFile = path.resolve(process.argv[2] || process.env.USERS_FILE || path.join(__dirname, "data", "users.json"));
+const sourceFile = path.resolve(process.argv[2] || process.env.USERS_FILE || path.join(__dirname, "..", "data", "users.json"));
 const supabaseUrl = String(process.env.SUPABASE_URL || "").replace(/\/$/, "");
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 const dryRun = process.argv.includes("--dry-run");
