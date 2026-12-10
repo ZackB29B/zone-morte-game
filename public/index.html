@@ -2227,7 +2227,43 @@ button.sec{border-radius:3px}
 <script src="/js/modes/data.js?v=2"></script>
 <script src="/js/modes/convoy.js?v=2"></script>
 <script src="/js/modes/extraction.js?v=2"></script>
-<script src="/corp.js?v=2"></script>
+<script>
+/* WASTELAND — blessures localisées */
+(function(root){
+  'use strict';
+  const PARTS = {
+    head:{name:'TÊTE',effect:'Concentration réduite',limit:4},
+    torso:{name:'TORSE',effect:'Dégâts reçus augmentés',limit:4},
+    armL:{name:'BRAS GAUCHE',effect:'Stabilité réduite',limit:4},
+    armR:{name:'BRAS DROIT',effect:'Stabilité réduite',limit:4},
+    legL:{name:'JAMBE GAUCHE',effect:'Vitesse réduite',limit:4},
+    legR:{name:'JAMBE DROITE',effect:'Vitesse réduite',limit:4}
+  };
+  function injuries(e){ if(!e) return {}; return e.bodyInjuries || (e.bodyInjuries={}); }
+  function apply(e,part){
+    if(!e || !e.alive) return;
+    part = PARTS[part] ? part : 'torso';
+    const a=injuries(e); a[part]=Math.min(PARTS[part].limit,(a[part]||0)+1);
+    if(e===root.__zm?.ents?.[0]) render(e);
+  }
+  function level(e,parts){const a=injuries(e);return parts.reduce((n,k)=>n+(a[k]||0),0);}
+  function speed(e){return Math.max(.48,1-level(e,['legL','legR'])*.09);}
+  function stability(e){return 1+level(e,['armL','armR'])*.19;}
+  function focus(e){return 1+level(e,['head'])*.22;}
+  function damage(e){return 1+level(e,['torso'])*.18;}
+  function render(e){
+    if(!e || e!==root.__zm?.ents?.[0]) return;
+    let box=document.getElementById('bodyInjuryHud');
+    if(!box){box=document.createElement('div');box.id='bodyInjuryHud';box.innerHTML='<b class="bi-title">ÉTAT PHYSIQUE</b><div class="bi-lines"></div>';document.body.appendChild(box);}
+    const a=injuries(e), lines=box.querySelector('.bi-lines');
+    const active=Object.keys(PARTS).filter(k=>a[k]);
+    lines.innerHTML=active.length?active.map(k=>'<div><span>'+PARTS[k].name+'</span><b>'+('■'.repeat(a[k]))+'<i>'+PARTS[k].effect+'</i></b></div>').join(''):'<div class="bi-ok">AUCUNE BLESSURE</div>';
+    box.classList.toggle('has-injury',active.length>0);
+  }
+  root.WASTELAND_BODY={apply,speed,stability,focus,damage,render};
+})(window);
+
+</script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -4090,9 +4126,9 @@ button.sec{border-radius:3px}
   function hurt(e, d, by, weapon, cause, hitPart) {
     if (cause) e._deathCause = cause;
     else if (weapon) e._deathCause = 'bullet';
-    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, 'torso'); } return; }    hurtLocal(e, d, by, cause || (weapon ? 'bullet' : null), hitPart, weapon);
+    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, 'torso'); } return; }    hurtLocal(e, d, by, cause, hitPart);
   }
-  function hurtLocal(e, d, by, cause, hitPart, weapon) {
+  function hurtLocal(e, d, by, cause, hitPart) {
     if (cause) e._deathCause = cause;
     if (!e.alive || e.downed || (e.shieldUntil && Date.now() < e.shieldUntil)) return;
     if (d > 0 && e !== ents[0] && isPlayerDamageSource(by)) showHitMarker(false);
@@ -4110,7 +4146,7 @@ button.sec{border-radius:3px}
     if (e !== ents[0] && isPlayerDamageSource(by)) showDamageReport(inflictedDamage, hitPart || 'torso');
     if (d <= 0) return;
     // Blessures localisées : chaque impact laisse une séquelle propre à la zone touchée.
-    if (window.WASTELAND_BODY && (weapon || cause === 'bullet')) {
+    if (window.WASTELAND_BODY && weapon) {
       window.WASTELAND_BODY.apply(e, hitPart || 'torso');
       d *= window.WASTELAND_BODY.damage(e);
     }
@@ -7481,9 +7517,8 @@ button.sec{border-radius:3px}
   }
   function onHit(m) {
     if (!NET.inMatch || !m || G.over || !ents[0].alive) return;
-    const by = remById(m.f), part = m.p || 'torso';
-    if (m.k) hurtLocal(ents[0], 999, by, 'bullet', part, 'online');
-    else hurtLocal(ents[0], Math.min(160, +m.d || 0), by, 'bullet', part, 'online');
+    const by = remById(m.f);
+    if (m.k) hurtLocal(ents[0], 999, by); else hurtLocal(ents[0], Math.min(160, +m.d || 0), by);
   }
   function onGone(m) { if(!NET.inMatch||!m)return;const e=NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i);if(!e||!e.alive)return;e.quit=true;kill(e,null); }
   function onEnd(m) { if (NET.inMatch && m && !G.over) endGame(m.w === NET.id); }
