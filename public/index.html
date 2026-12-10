@@ -2263,8 +2263,8 @@ button.sec{border-radius:3px}
     train: { n: 'Entraînement', ent: 6, zs: 1, noZone: true, desc: '6 bots, sans zone, pour apprendre la carte.' },
     ranked: { n: 'Classé', ent: 16, zs: 1, desc: 'Parties compétitives : +25 points en victoire, −15 en défaite. Compte requis.' },
     zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
-    gun: { n: 'Gun Game', ent: 11, zs: .72, noZone: true, desc: 'Chaque élimination débloque automatiquement la prochaine arme.' },
-    confirmed: { n: 'Élimination confirmée', ent: 9, zs: .72, noZone: true, desc: 'Récupère les plaques des adversaires éliminés. 6 plaques pour gagner.' }
+    gun: { n: 'Gun Game', ent: 12, zs: .58, noZone: true, desc: '12 participants · réapparition automatique · 6 rangs d’armes. Premier au dernier rang : victoire.' },
+    confirmed: { n: 'Élimination confirmée', ent: 12, zs: .72, noZone: true, desc: '12 participants · réapparition automatique · premier à 6 plaques : victoire.' }
   };
   const MODES = Object.assign({}, MODE_RULES_FALLBACK, window.WASTELAND_MODE_RULES || window.RIVERS_MODE_RULES || {});
   const DIFF = [
@@ -3797,8 +3797,8 @@ button.sec{border-radius:3px}
     if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
       for (const e of ents) { e.gunStage = 0; setGunGameWeapon(e, 0); }
     }
-    // Élimination confirmée : le joueur forme une équipe contre les bots.
-    if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 6; }
+    // Élimination confirmée : chacun joue pour son propre score, bots compris.
+    if (!ONLINE && SAVE.mode === 'confirmed') { G.confirmed = 0; G.confirmedTarget = 6; for (const e of ents) e.confirmedScore = 0; }
     // Battle Royale : alliances variables. Escouade rapide : duos fixes, sans trahison.
     if (!ONLINE && (SAVE.mode === 'br' || SAVE.mode === 'squad')) {
       let teamId = 1, remaining = ents.filter(e => e.bot && e.alive);
@@ -3823,9 +3823,9 @@ button.sec{border-radius:3px}
     } else {
       for (let i = 0; i < ents.length; i++) ents[i].teamId = i;
     }
-    if (!ONLINE && SAVE.mode === 'confirmed') { ents[0].teamId = 0; for (const e of ents.slice(1)) e.teamId = 1; G.confirmed = 0; G.confirmedTarget = 6; }
+    if (!ONLINE && SAVE.mode === 'confirmed') { G.confirmed = 0; G.confirmedTarget = 6; for (const e of ents) e.confirmedScore = 0; }
     loot = [];
-    const kinds = ['ammo','ammo','ammo','med','med','armor','armor', ...WEAPON_IDS, 'rifle','shotgun','incend'];
+    const kinds = SAVE.mode === 'gun' && !ONLINE ? ['ammo','ammo','ammo','med','med','armor','armor','incend'] : ['ammo','ammo','ammo','med','med','armor','armor', ...WEAPON_IDS, 'rifle','shotgun','incend'];
     for (let i = 0, nl = Math.max(25, Math.round(150 * M0.zs * M0.zs)); i < nl; i++) { const pt = freePoint(); loot.push({ x: pt.x, y: pt.y, k: kinds[Math.floor(Math.random() * kinds.length)] }); }
     const bk = ['ammo', 'ammo', 'med', 'armor', 'rifle', 'rifle', 'shotgun', 'shotgun', 'pistol', 'grenade', 'incend', 'flash'];
     for (const b of blds) for (let i = 0; i < 3; i++) for (let t = 0; t < 12; t++) {
@@ -4062,26 +4062,60 @@ button.sec{border-radius:3px}
     }
     circleTrack.angle = a;
   }
-  const GUN_GAME_ORDER = ['pistol','smg_mp5','rifle','shotgun','rifle_burst','smg_vector','shotgun_auto','rifle_scar','sniper','sniper_dragunov'];
+  const GUN_GAME_ORDER = ['pistol','smg_mp5','rifle','shotgun','rifle_scar','sniper']; // 6 rangs, du M9 au M24
   function setGunGameWeapon(e, stage) {
     const k = GUN_GAME_ORDER[Math.max(0, Math.min(GUN_GAME_ORDER.length - 1, stage))];
     if (!e || !WP[k]) return;
     const st = weaponStats(k);
     e.cur = k; e.rlW = k;
-    e.ws = e.ws || {};
-    e.ws[k] = { mag: st.mag, res: st.mag * (e.bot ? 8 : 3) };
+    e.ws = { [k]: { mag: st.mag, res: st.mag * (e.bot ? 8 : 3) } }; // une seule arme autorisée à ce rang
     e.rl = 0; e.cd = Math.max(e.cd || 0, .18);
   }
+  function scheduleGunGameRespawn(e) {
+    if (!e || e._gunRespawnPending) return;
+    e._gunRespawnPending = true;
+    const stage = Math.max(0, Math.min(GUN_GAME_ORDER.length - 1, e.gunStage || 0));
+    setTimeout(() => {
+      if (!ents.includes(e) || G.over || G.state !== 'play') return;
+      const pt = freePoint();
+      e.x = pt.x; e.y = pt.y; e.gx = pt.x; e.gy = pt.y; e.lx = pt.x; e.ly = pt.y;
+      e.lv = 0; e.bi = -1; e.a = rnd(0, Math.PI * 2);
+      e.alive = true; e.downed = false; e.hp = e.mhp || (e.d ? e.d.hp : 100);
+      e.ar = 0; e.cd = .35; e.rl = 0; e.flash = 0; e.st = 100; e.exh = false;
+      e.tgt = null; e.lastSeen = null; e.lootT = e.chestT = null; e._deathCause = null;
+      setGunGameWeapon(e, stage); collide(e);
+      if (e === ents[0]) toast('RÉAPPARITION · RANG ' + (stage + 1) + '/' + GUN_GAME_ORDER.length);
+      e._gunRespawnPending = false;
+    }, e === ents[0] ? 1700 : 2100);
+  }
+
+  function scheduleConfirmedRespawn(e) {
+    if (!e || e._confirmedRespawnPending) return;
+    e._confirmedRespawnPending = true;
+    setTimeout(() => {
+      if (!ents.includes(e) || G.over || G.state !== 'play') return;
+      const pt = freePoint();
+      e.x = pt.x; e.y = pt.y; e.gx = pt.x; e.gy = pt.y; e.lx = pt.x; e.ly = pt.y;
+      e.lv = 0; e.bi = -1; e.a = rnd(0, Math.PI * 2);
+      e.alive = true; e.downed = false; e.hp = e.mhp || (e.d ? e.d.hp : 100);
+      e.ar = 0; e.cd = .35; e.rl = 0; e.flash = 0; e.st = 100; e.exh = false;
+      e.tgt = null; e.lastSeen = null; e.lootT = e.chestT = null; e._deathCause = null;
+      collide(e);
+      if (e === ents[0]) toast('RÉAPPARITION · REPRENDS LES PLAQUES');
+      e._confirmedRespawnPending = false;
+    }, e === ents[0] ? 1700 : 2100);
+  }
+
   function kill(e, by) {
     e.alive = false; e.hp = 0;
     if (by && by !== e) {
       by.kills++;
       if(by===ents[0]) challengeAdvance('kills',1);
-      if (!ONLINE && SAVE.mode === 'gun') {
+      if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
         by.gunStage = (by.gunStage || 0) + 1;
         if (by.gunStage < GUN_GAME_ORDER.length) {
           setGunGameWeapon(by, by.gunStage);
-          if (by === ents[0]) toast('Gun Game · arme ' + (by.gunStage + 1) + '/' + GUN_GAME_ORDER.length + ' : ' + WP[by.cur].n);
+          if (by === ents[0]) toast('GUN GAME · RANG ' + (by.gunStage + 1) + '/' + GUN_GAME_ORDER.length + ' : ' + WP[by.cur].n);
         }
       }
     }
@@ -4093,15 +4127,29 @@ button.sec{border-radius:3px}
     else if (e.rem) { for (const d of (e.dropsIn || [])) loot.push(d); }
     else {
       const o1 = { x: e.x, y: e.y, k: 'ammo', lv: e.lv || 0, bi: e.bi, id: tag + 'a' }; loot.push(o1); dl.push(o1);
-      if (Math.random() < .6) { const o2 = { x: e.x + 12, y: e.y + 10, k: e.cur, lv: e.lv || 0, bi: e.bi, id: tag + 'w' }; loot.push(o2); dl.push(o2); }
+      if ((!ONLINE && SAVE.mode !== 'gun') && Math.random() < .6) { const o2 = { x: e.x + 12, y: e.y + 10, k: e.cur, lv: e.lv || 0, bi: e.bi, id: tag + 'w' }; loot.push(o2); dl.push(o2); }
     }
     if (ONLINE && e === ents[0] && NET.sock) NET.sock.emit('dead', { b: by && by.nid ? by.nid : null, dr: dl.map(q => ({ x: q.x, y: q.y, k: q.k, lv: Number(q.lv) || 0, bi: q.bi === undefined ? -1 : q.bi, id: q.id })) });
     for (let i = 0; i < 14; i++) parts.push({ x: e.x, y: e.y, vx: rnd(-160, 160), vy: rnd(-160, 160), life: rnd(.3, .7), col: e.bot ? '#b5473d' : '#6fc3d9' });
-    if (e === ents[0]) { G.place = alive + 1; beginKillcam(by, e); e._deathCause = null; endGame(false); }
-    else if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
-      if (!ONLINE && by && by.gunStage >= GUN_GAME_ORDER.length) { beginKillcam(by, e); e._deathCause = null; endGame(by === ents[0]); }
-      else if (!ONLINE && alive === 1 && ents[0].alive) { beginKillcam(by, e); e._deathCause = null; endGame(true); }
-    } else if (alive === 1 && ents[0].alive && !(!ONLINE && SAVE.mode === 'confirmed')) { beginKillcam(by, e); e._deathCause = null; endGame(true); }
+    const gunGame = (!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun');
+    const confirmedMode = !ONLINE && SAVE.mode === 'confirmed';
+    if (confirmedMode) {
+      // En Élimination confirmée, les 12 participants réapparaissent en continu.
+      e._deathCause = null;
+      scheduleConfirmedRespawn(e);
+    } else if (gunGame) {
+      // En Gun Game, personne n'est éliminé définitivement : tous réapparaissent.
+      // La partie se termine uniquement lorsqu'un participant obtient le dernier rang.
+      if (by && by !== e && by.gunStage >= GUN_GAME_ORDER.length - 1) {
+        if (by === ents[0]) G.place = 1;
+        beginKillcam(by, e); e._deathCause = null; endGame(by === ents[0]);
+      } else {
+        e._deathCause = null;
+        if (!ONLINE) scheduleGunGameRespawn(e);
+        else if (e !== ents[0]) scheduleGunGameRespawn(e);
+      }
+    } else if (e === ents[0]) { G.place = alive + 1; beginKillcam(by, e); e._deathCause = null; endGame(false); }
+    else if (alive === 1 && ents[0].alive && !(!ONLINE && SAVE.mode === 'confirmed')) { beginKillcam(by, e); e._deathCause = null; endGame(true); }
   }
   function endGame(win) {
     if (G.over) return; G.over = true; G.win = win; G.endT = killReplay ? (KC_DURATION / 1000 + .35) : (win ? .8 : 1.2); if (win) G.place = 1;
@@ -4136,8 +4184,21 @@ button.sec{border-radius:3px}
   // grenades trouvées dans les coffres / par terre : type du lanceur (grenades.js) + nom
   const GREN = { grenade: { t: 'lethal', n: 'mortelle' }, incend: { t: 'incend', n: 'incendiaire' }, flash: { t: 'flash', n: 'flash' }, smoke: { t: 'smoke', n: 'fumigène' } };
   function take(p, l) {
-    if (l.k === 'dogtag') { if (l.teamId === p.teamId) { toast('Plaque alliée récupérée · point refusé'); return true; } G.confirmed = (G.confirmed || 0) + 1; toast('Plaque confirmée · ' + G.confirmed + '/10'); if (G.confirmed >= 10) endGame(true); return true; }
+    if (l.k === 'dogtag') {
+      if (l.teamId === p.teamId) { toast('Ta propre plaque · point refusé'); return true; }
+      if (p === ents[0]) {
+        G.confirmed = (G.confirmed || 0) + 1;
+        p.confirmedScore = G.confirmed;
+        toast('PLAQUE CONFIRMÉE · ' + G.confirmed + '/' + (G.confirmedTarget || 6));
+        if (G.confirmed >= (G.confirmedTarget || 6)) { G.winner = p.name; G.place = 1; endGame(true); }
+      } else {
+        p.confirmedScore = (p.confirmedScore || 0) + 1;
+        if (p.confirmedScore >= (G.confirmedTarget || 6)) { G.winner = p.name; endGame(false); }
+      }
+      return true;
+    }
     if (l.k === 'chance_token_unranked' || l.k === 'chance_token_ranked') { const kind=l.k==='chance_token_ranked'?'ranked':'unranked'; if(SAVE.battlePass.chanceUnlocked[kind]||SAVE.battlePass.chanceTokens[kind])return false; SAVE.battlePass.chanceTokens[kind]=1; persist(); renderChancePass(); toast(kind==='ranked'?'JETON PASS CHANCE CLASSÉ trouvé !':'JETON PASS CHANCE NON CLASSÉ trouvé !'); return true; }
+    if (WP[l.k] && !ONLINE && SAVE.mode === 'gun') return false;
     if (WP[l.k]) { SAVE.weapons[l.k] = (SAVE.weapons[l.k] || 0) + 1; persist(); }
     if (l.k === 'med') { if (p.hp >= 100) return false; p.hp = Math.min(100, p.hp + 35); toast('+ Soins'); return true; }
     if (l.k === 'armor') { if (p.ar >= 100) return false; p.ar = Math.min(100, p.ar + 50); toast("+ Plaque d'armure"); return true; }
@@ -4266,6 +4327,12 @@ button.sec{border-radius:3px}
   function botTake(b, l) {
     const k = l.k;
     if (l.airdrop && G.time - (l.dropAt || 0) < 10) return false;
+    if (k === 'dogtag') {
+      if (l.teamId === b.teamId) return false;
+      b.confirmedScore = (b.confirmedScore || 0) + 1;
+      if (b.confirmedScore >= (G.confirmedTarget || 6)) { G.winner = b.name; endGame(false); }
+      return true;
+    }
     if (k !== 'med' && k !== 'armor' && k !== 'ammo' && !WP[k]) return false;   // grenades & co : réservées au joueur
     if (k === 'med') { if (b.hp >= b.mhp * .95) return false; b.hp = Math.min(b.mhp, b.hp + 35); return true; }
     if (k === 'armor') { if (b.ar >= 100) return false; b.ar = Math.min(100, b.ar + 50); return true; }
@@ -4426,9 +4493,10 @@ button.sec{border-radius:3px}
         b.goingZone = false; b.lootT = b.chestT = null;
         const own = b.ws, rk = WRANK[b.cur];
         let pick = null;
-        if (b.hp < b.mhp * .65) pick = findLoot(b, l => l.k === 'med', 700);
+        if (SAVE.mode === 'confirmed') pick = findLoot(b, l => l.k === 'dogtag' && l.teamId !== b.teamId, 760);
+        if (!pick && b.hp < b.mhp * .65) pick = findLoot(b, l => l.k === 'med', 700);
         if (!pick && b.ar < 40) pick = findLoot(b, l => l.k === 'armor', 650);
-        if (!pick) pick = findLoot(b, l => WP[l.k] && (!own[l.k] || WRANK[l.k] > rk), 650);
+        if (!pick && (ONLINE ? NET.mode !== 'gun' : SAVE.mode !== 'gun')) pick = findLoot(b, l => WP[l.k] && (!own[l.k] || WRANK[l.k] > rk), 650);
         if (!pick) { const c = findChest(b, 700); if (c) { b.chestT = c; b.gx = c.x; b.gy = c.y; } }
         if (!pick && !b.chestT && Object.keys(own).some(k => own[k].res < WP[k].mag * 2)) pick = findLoot(b, l => l.k === 'ammo' || l.k === b.cur, 500);
         if (pick) { b.lootT = pick; b.gx = pick.x; b.gy = pick.y; b.gT = rnd(5, 8); }
