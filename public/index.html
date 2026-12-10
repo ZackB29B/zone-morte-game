@@ -1460,7 +1460,7 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   #bodyIntegrityHud.pulse{animation:bhPulse .35s ease-out}
   @keyframes bhPulse{0%{box-shadow:0 0 0 1px #e6b45b,0 0 22px #e6b45b66}100%{}}
   #status .legacy-health,#status .legacy-stamina{display:none!important}
-  @media(max-width:640px){#bodyIntegrityHud{left:8px;right:auto;top:auto;bottom:8px;transform:none;width:min(244px,calc(100% - 16px));padding:7px 8px}#bodyIntegrityHud .bh-main{grid-template-columns:64px minmax(0,1fr) 48px;gap:7px}#bodyIntegrityHud .bh-main>svg{width:64px;height:132px}#bodyIntegrityHud .bh-list{gap:5px}#bodyIntegrityHud .bh-label{font-size:7px}#bodyIntegrityHud .bh-head b{font-size:13px}#bodyIntegrityHud .bh-stamina{padding-left:5px}#bodyIntegrityHud .bh-stamina-ring,#bodyIntegrityHud .bh-stamina-ring svg{width:40px;height:40px}#status{left:260px;right:8px;bottom:8px;width:auto;gap:6px}#weapon,#ammo{font-size:22px}#slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:640px){#bodyIntegrityHud{left:8px;right:auto;top:auto;bottom:8px;transform:none;width:min(244px,calc(100% - 16px));padding:7px 8px}#bodyIntegrityHud .bh-main{grid-template-columns:64px minmax(0,1fr) 48px;gap:7px}#bodyIntegrityHud .bh-main>svg{width:64px;height:132px}#bodyIntegrityHud .bh-list{gap:5px}#bodyIntegrityHud .bh-label{font-size:7px}#bodyIntegrityHud .bh-head b{font-size:13px}#bodyIntegrityHud .bh-stamina{padding-left:5px}#bodyIntegrityHud .bh-stamina-ring,#bodyIntegrityHud .bh-stamina-ring svg{width:40px;height:40px}#status{left:260px;right:8px;bottom:8px;width:auto;gap:6px}#weapon,#ammo{font-size:22px}#slots{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
 </style>
 <style>.map-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.map-card{min-width:0;overflow:hidden;border:1px solid #46565b;background:#101719;border-radius:6px}.map-art{height:92px;overflow:hidden;background:#182126}.map-art svg{width:100%;height:100%;display:block;transform:scale(1.04);filter:saturate(.88);transition:transform .35s ease,filter .35s ease}.map-card-name{padding:7px 7px 2px;font:700 15px var(--display);color:#e7e1d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-card-tag{padding:0 7px 7px;font-size:8px;letter-spacing:.1em;color:#9eaaab}@media(max-width:650px){.map-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.map-art{height:86px}}
@@ -1777,6 +1777,7 @@ button.sec{border-radius:3px}
 
 
 <link rel="stylesheet" href="/css/visual-v2.css?v=1">
+<link rel="stylesheet" href="/css/visual-v3.css?v=1">
 <style id="RIVERS-weapon-reticles">
 /* Repères de visée minimalistes, à fort contraste et sans masquer la cible. */
 #weaponReticle, .weapon-reticle, #aimReticle { filter: drop-shadow(0 1px 2px #000); }
@@ -2043,7 +2044,7 @@ button.sec{border-radius:3px}
   }
   #weapon,#ammo{font-size:20px!important}
   #apanel b{font-size:22px!important}
-  #slots{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  #slots{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
 @media(max-width:420px){
   /* Sur très petit écran, les deux panneaux sont empilés sans se recouvrir. */
@@ -3328,7 +3329,7 @@ button.sec{border-radius:3px}
   { const ks = $('kc-skip'); if (ks) ks.addEventListener('click', e => { e.stopPropagation(); skipKillcam(); }); }
   function finishKillcam() {
     if (killReplay && performance.now() - killReplay.started >= KC_DURATION) {
-      killReplay = null; $('killcam').hidden = true;
+      killReplay = null; $('killcam').hidden = true; $('killcam').classList.remove('kc-knife');
       const replayCanvas = $('c3'); if (replayCanvas && replayCanvas.parentNode !== $('stage')) $('stage').insertBefore(replayCanvas, cv);
       $('kc-canvas').style.display = 'block';
     }
@@ -3982,7 +3983,7 @@ button.sec{border-radius:3px}
     return Object.assign({}, base, { n: 'En ligne', ent: n, zs: NET.mode === 'br' || !NET.mode ? (n <= 2 ? .35 : n <= 6 ? .65 : 1) : zs });
   }
   function init() {
-    killSnaps = []; killReplay = null; lastKillCapture = 0; lastElimShot = null; killActionHistory = []; $('killcam').hidden = true;
+    killSnaps = []; killReplay = null; lastKillCapture = 0; lastElimShot = null; killActionHistory = []; $('killcam').hidden = true; $('killcam').classList.remove('kc-knife');
     if (!ONLINE) return initWorld();
     const o = Math.random; Math.random = mulberry(NET.seed);
     try { initWorld(); } finally { Math.random = o; }
@@ -4648,7 +4649,10 @@ button.sec{border-radius:3px}
       return true;
     }
     const rarityNames = { common: 'COMMUNE', rare: 'RARE', epic: 'ÉPIQUE', legendary: 'LÉGENDAIRE' };
-    if (p.ws[l.k]) { p.ws[l.k].res = Math.min(WP[l.k].mag * 6, p.ws[l.k].res + WP[l.k].mag); toast('+ Munitions ' + WP[l.k].n); return true; }
+    if (p.ws[l.k]) {
+      if (isKnifeWeapon(l.k)) { toast('Couteau déjà dans ton inventaire'); return false; }
+      p.ws[l.k].res = Math.min(WP[l.k].mag * 6, p.ws[l.k].res + WP[l.k].mag); toast('+ Munitions ' + WP[l.k].n); return true;
+    }
     const usedNormal = ownedNormalIds(p).length;
     if (isKnifeWeapon(l.k)) { if (ownedKnifeId(p)) { toast('Couteau déjà dans ton inventaire'); return false; } }
     else if (isSpecialWeapon(l.k)) { if (ownedSpecialId(p)) { toast('Emplacement spéciale déjà occupé'); return false; } }
@@ -6237,6 +6241,10 @@ button.sec{border-radius:3px}
     }
     for (const b of bullets) {
       if ((b.lv || 0) !== (p.lv || 0)) continue;
+      const bvx = b.vx || 0, bvy = b.vy || 0;
+      ctx.globalAlpha = .5; ctx.strokeStyle = b.col; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(b.x - bvx * .024, b.y - bvy * .024); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.globalAlpha = 1;
       ctx.fillStyle = b.col; ctx.beginPath(); ctx.arc(b.x, b.y, 2.2, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fff0bd'; ctx.beginPath(); ctx.arc(b.x, b.y, .9, 0, Math.PI * 2); ctx.fill();
     }
@@ -6315,7 +6323,22 @@ button.sec{border-radius:3px}
     const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.max(W, H) * .75);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.6)');
     ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    if (G.hurt > 0) { ctx.fillStyle = 'rgba(190,30,30,' + (G.hurt * .55) + ')'; ctx.fillRect(0, 0, W, H); }
+    // Dégâts subis : halo rouge périphérique (pas de voile plat qui écrase l'image).
+    if (G.hurt > 0) {
+      const hg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .16, W / 2, H / 2, Math.max(W, H) * .72);
+      hg.addColorStop(0, 'rgba(150,10,10,0)');
+      hg.addColorStop(.62, 'rgba(165,16,14,' + (G.hurt * .34).toFixed(3) + ')');
+      hg.addColorStop(1, 'rgba(118,6,6,' + (G.hurt * .78).toFixed(3) + ')');
+      ctx.fillStyle = hg; ctx.fillRect(0, 0, W, H);
+    }
+    // Vie basse : pulsation lente du bord de l'écran, discrète mais lisible.
+    if (p.alive && p.hp < 35 && G.state === 'play') {
+      const lowK = 1 - p.hp / 35, pulse = .55 + .45 * Math.sin(performance.now() / 420);
+      const lg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .22, W / 2, H / 2, Math.max(W, H) * .74);
+      lg.addColorStop(0, 'rgba(140,8,8,0)');
+      lg.addColorStop(1, 'rgba(140,8,8,' + (lowK * .3 * (.55 + .45 * pulse)).toFixed(3) + ')');
+      ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
+    }
 
     for (const s of [T.move, T.aim]) if (s) {
       ctx.strokeStyle = 'rgba(231,225,211,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.ox, s.oy, SR, 0, 6.283); ctx.stroke();
@@ -6392,14 +6415,15 @@ button.sec{border-radius:3px}
     }
     const weaponSlots = ownedNormalIds(p), knifeSlot = ownedKnifeId(p), specialSlot = ownedSpecialId(p);
     const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const slotHtml = (num, k) => {
+    const bindLabel = v => { const s = String(v || '').replace(/^code:/, ''); return (s.length > 3 ? s.slice(0, 3) : s).toUpperCase() || '?'; };
+    const slotHtml = (num, k, extra) => {
       const active = !!k && k === p.cur;
       const label = k ? WP[k].n : 'Vide';
-      return '<span class="slot ' + (k ? 'own ' : '') + (active ? 'on' : '') + '" title="' + (k ? esc(WP[k].n) : 'Emplacement vide') + '"><span class="slotnum">' + num + '</span><span class="slotname">' + esc(label) + '</span></span>';
+      return '<span class="slot ' + (k ? 'own ' : '') + (active ? 'on ' : '') + (extra || '') + '" title="' + (k ? esc(WP[k].n) : 'Emplacement vide') + '"><span class="slotnum">' + num + '</span><span class="slotname">' + esc(label) + '</span></span>';
     };
     $('slots').innerHTML = Array.from({ length: 6 }, (_, i) => slotHtml(i + 1, weaponSlots[i])).join('')
-      + slotHtml(String(SETTINGS.keybinds.weapon7 || '7'), knifeSlot)
-      + slotHtml(String(SETTINGS.keybinds.weapon8 || '8'), specialSlot);
+      + slotHtml(bindLabel(SETTINGS.keybinds.weapon7), knifeSlot, 'slot-knife')
+      + slotHtml(bindLabel(SETTINGS.keybinds.weapon8), specialSlot, 'slot-special');
     $('alive').textContent = ents.filter(e => e.alive).length;
     $('kills').textContent = p.kills;
     const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || SAVE.mode !== 'confirmed'; if (!confirmedHud.hidden) confirmedHud.textContent = 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
@@ -9937,7 +9961,6 @@ button.sec{border-radius:3px}
         B(-3.5, -14, -14, 3.5, -4, -7, GL); B(-4.5, -8, -44, 3, -1.5, -30, GL); B(-9, -22, -44, -3, -7, -26, SKC);
       }
       if (wt === 'knife') {
-        B(2, -22, -11, 8, -9, -3, SKC);
         B(-1.8, -6.5, -14, 1.8, -1.5, -8, D);
         B(-2.4, -2.2, -20, 2.4, -.6, -13.5, D);
         B(-.55, -.4, -40, .55, 1.9, -19.5, col('#c9d2d5', 1.25));
@@ -10089,6 +10112,17 @@ button.sec{border-radius:3px}
       B(-.9, -7.4, -22.3, .9, -5.2, -20.3, col('#8e8a6a', .85));
       // Arêtes douces et reflets discrets pour casser l'aspect "bloc".
       B(-1.15, 3.65, -22, 1.15, 3.95, -10, col('#aeb8bb', .5));
+      }
+      // Flash de bouche : étoile brève à la sortie du canon, additive, calée sur p.flash.
+      if (p.flash > 0 && wt !== 'knife' && !scoped && !dp3) {
+        const fa = Math.max(0, Math.min(1, p.flash / .06));
+        const fx = 0, fy = ay + 1.6, fz = tip - 1 - k * 2;
+        lay('e', () => {
+          const fc = col('#ffd27a', 1.9 * fa), fw = col('#fff3cf', 2.4 * fa);
+          B(fx - 3.6 * fa, fy - 1.05, fz - 2.4, fx + 3.6 * fa, fy + 1.05, fz + 2.4, fc);
+          B(fx - 1.15, fy - 2.8 * fa, fz - 5.2 * fa, fx + 1.15, fy + 2.8 * fa, fz + .6, fc);
+          ball(ox + fx, oy + fy, oz + fz - 3.4 * fa, 1.9 * fa + .5, fw, 1.5);
+        });
       }
       // Bras et mains visibles en vue subjective : une main tient la poignée,
       // l'autre soutient l'avant de l'arme. Mouvement léger synchronisé à la marche.
