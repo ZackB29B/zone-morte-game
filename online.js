@@ -275,7 +275,7 @@ module.exports = function attachOnline(io, opts = {}) {
     const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
-      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null),
+      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 },
       ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
       lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
     }
@@ -627,14 +627,23 @@ module.exports = function attachOnline(io, opts = {}) {
         roll -= weight;
         if (roll < 0) { part = zone; break; }
       }
-      tg.bodyInjuries = tg.bodyInjuries || {
-        head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0
-      };
-      tg.bodyInjuries[part] = Math.min(4, (tg.bodyInjuries[part] || 0) + 1);
+      tg.bodyHealth = tg.bodyHealth || { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 };
+      const previous = tg.bodyHealth[part] ?? 100;
+      const applied = Math.min(previous, d);
+      tg.bodyHealth[part] = Math.max(0, previous - d);
+      const lost = tg.bodyHealth[part] <= 0;
+      const fatal = lost && (part === "head" || part === "torso");
       io.to(tg.id).emit("hit", {
-        f: me.id, d, k: knife ? 1 : 0, p: part,
-        injuryLevel: tg.bodyInjuries[part]
+        f: me.id, d: applied, k: knife ? 1 : 0, p: part,
+        bodyHealth: tg.bodyHealth, lost, fatal
       });
+      if (fatal) {
+        tg.alive = false;
+        tg.downed = false;
+        if (tg.bleedTimer) { clearTimeout(tg.bleedTimer); tg.bleedTimer = null; }
+        io.to(m.room).emit("dead", { i: tg.id, b: me.id, dr: [] });
+        checkEnd(m);
+      }
     });
     socket.on("down", () => {
       if (!allow()) return;
