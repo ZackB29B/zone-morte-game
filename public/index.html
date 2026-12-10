@@ -1368,6 +1368,34 @@ body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-
   #bodyInjuryHud .bi-ok{color:#6fbf73!important}
   @media(max-width:640px){#bodyInjuryHud{top:108px;right:8px;width:174px;padding:6px 7px;font-size:8px}#bodyInjuryHud .bi-title{font-size:14px}}
 
+
+  /* WASTELAND — HUD anatomique : intégrité indépendante de chaque membre */
+  #bodyIntegrityHud{position:absolute;z-index:8;right:14px;top:118px;width:254px;padding:11px 12px 10px;background:linear-gradient(145deg,rgba(5,11,14,.96),rgba(17,26,29,.92));border:1px solid rgba(139,164,157,.42);box-shadow:0 10px 30px #0009,inset 0 1px #ffffff12;pointer-events:none;color:#e8e7dc;font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em;backdrop-filter:blur(8px)}
+  #bodyIntegrityHud .bh-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff24;padding-bottom:7px;margin-bottom:8px}
+  #bodyIntegrityHud .bh-head b{font:600 16px var(--display);letter-spacing:.14em;color:#e2c47a}
+  #bodyIntegrityHud .bh-head span{font-size:8px;color:#91a19e;letter-spacing:.1em}
+  #bodyIntegrityHud .bh-main{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:center}
+  #bodyIntegrityHud svg{width:104px;height:176px;overflow:visible;filter:drop-shadow(0 0 8px #0008)}
+  #bodyIntegrityHud svg .bone{fill:#66736e;stroke:#c0c9bd;stroke-width:1.5;transition:fill .18s,opacity .18s,filter .18s}
+  #bodyIntegrityHud svg .bone.damaged{fill:#c58d42;stroke:#ffe0a0;filter:drop-shadow(0 0 4px #d99a43)}
+  #bodyIntegrityHud svg .bone.critical{fill:#b9473e;stroke:#ffaaa0;filter:drop-shadow(0 0 6px #f04438)}
+  #bodyIntegrityHud svg .bone.lost{fill:#171e20;stroke:#d14c43;stroke-dasharray:3 3;opacity:.38}
+  #bodyIntegrityHud .bh-list{display:grid;gap:7px;min-width:0}
+  #bodyIntegrityHud .bh-part{display:grid;gap:3px}
+  #bodyIntegrityHud .bh-label{display:flex;justify-content:space-between;gap:6px;font-size:8px;color:#d9ded5}
+  #bodyIntegrityHud .bh-label b{font-size:9px;color:#f1eee3}
+  #bodyIntegrityHud .bh-track{height:5px;background:#ffffff1a;border:1px solid #ffffff16;overflow:hidden}
+  #bodyIntegrityHud .bh-fill{height:100%;width:100%;background:linear-gradient(90deg,#4caa83,#a9c77d);box-shadow:0 0 7px #65c58b66;transition:width .2s,background .2s}
+  #bodyIntegrityHud .bh-part.warn .bh-fill{background:linear-gradient(90deg,#b77b35,#e8bd65)}
+  #bodyIntegrityHud .bh-part.critical .bh-fill{background:linear-gradient(90deg,#9e302e,#f06a55)}
+  #bodyIntegrityHud .bh-part.lost .bh-fill{width:0!important}
+  #bodyIntegrityHud .bh-part.lost .bh-label b{color:#f06a55}
+  #bodyIntegrityHud .bh-foot{margin-top:8px;padding-top:7px;border-top:1px solid #ffffff20;display:flex;justify-content:space-between;font-size:8px;color:#9eaaa5}
+  #bodyIntegrityHud .bh-foot strong{color:#e4c47b;font-size:9px}
+  #bodyIntegrityHud.pulse{animation:bhPulse .35s ease-out}
+  @keyframes bhPulse{0%{box-shadow:0 0 0 1px #e6b45b,0 0 22px #e6b45b66}100%{}}
+  @media(max-width:640px){#bodyIntegrityHud{top:116px;right:7px;width:198px;padding:7px 8px}#bodyIntegrityHud .bh-main{grid-template-columns:72px 1fr;gap:8px}#bodyIntegrityHud svg{width:72px;height:144px}#bodyIntegrityHud .bh-list{gap:5px}#bodyIntegrityHud .bh-label{font-size:7px}#bodyIntegrityHud .bh-head b{font-size:13px}}
+
 </style>
 <style>.map-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.map-card{min-width:0;overflow:hidden;border:1px solid #46565b;background:#101719;border-radius:6px}.map-art{height:92px;overflow:hidden;background:#182126}.map-art svg{width:100%;height:100%;display:block;transform:scale(1.04);filter:saturate(.88);transition:transform .35s ease,filter .35s ease}.map-card-name{padding:7px 7px 2px;font:700 15px var(--display);color:#e7e1d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.map-card-tag{padding:0 7px 7px;font-size:8px;letter-spacing:.1em;color:#9eaaab}@media(max-width:650px){.map-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}.map-art{height:86px}}
 /* HUD refresh: lisibilité et profondeur visuelle, sans modifier les commandes de combat. */
@@ -2087,7 +2115,7 @@ button.sec{border-radius:3px}
           <div id="settingsPanel" hidden>
             <div><div class="tag">Configuration · RIVERS</div><h3>Réglages du jeu</h3><p class="note">Les préférences sont enregistrées sur cet appareil et conservées après fermeture du jeu.</p></div>
             <div class="setting-grid">
-              <div class="setting"><h4>Météo et heure</h4><label for="settingWeather">Météo de la partie</label><select id="settingWeather"><option value="auto">Automatique · météo variable</option><option value="clear">Ciel dégagé</option><option value="wind">Vent fort</option><option value="rain">Pluie</option><option value="snow">Neige</option><option value="storm">Orage</option></select><label for="settingTimeOfDay">Moment de la journée</label><select id="settingTimeOfDay"><option value="auto">Automatique · éclairage standard</option><option value="morning">Matin · lumière dorée</option><option value="afternoon">Après-midi · ciel lumineux</option><option value="evening">Soir · coucher de soleil</option><option value="night">Nuit · ciel sombre</option></select><span class="setting-note">Ces choix modifient le ciel, la lumière et les effets météo de tes parties sur cet appareil.</span></div><div class="setting"><label for="settingQuality">Qualité graphique</label><select id="settingQuality"><option value="low">Basse · performances</option><option value="medium">Moyenne · équilibrée</option><option value="high">Haute</option><option value="ultra">Très haute · appareil puissant</option></select><span class="setting-note">Ajuste la résolution de rendu pour privilégier la fluidité ou la netteté.</span></div>
+              <div class="setting"><h4>Éclairage et heure</h4><label for="settingTimeOfDay">Moment de la journée</label><select id="settingTimeOfDay"><option value="auto">Automatique · éclairage standard</option><option value="morning">Matin · lumière dorée</option><option value="afternoon">Après-midi · ciel lumineux</option><option value="evening">Soir · coucher de soleil</option><option value="night">Nuit · ciel sombre</option></select><span class="setting-note">Ces choix modifient le ciel, la lumière et les effets météo de tes parties sur cet appareil.</span></div><div class="setting"><label for="settingQuality">Qualité graphique</label><select id="settingQuality"><option value="low">Basse · performances</option><option value="medium">Moyenne · équilibrée</option><option value="high">Haute</option><option value="ultra">Très haute · appareil puissant</option></select><span class="setting-note">Ajuste la résolution de rendu pour privilégier la fluidité ou la netteté.</span></div>
               <div class="setting"><label for="settingCamera">Sensibilité horizontale · <b id="settingCameraVal">100 %</b></label><input id="settingCamera" type="range" min="30" max="250" step="5"><label for="settingVertical">Sensibilité verticale · <b id="settingVerticalVal">100 %</b></label><input id="settingVertical" type="range" min="30" max="250" step="5"><label for="settingAim">Sensibilité en visée · <b id="settingAimVal">100 %</b></label><input id="settingAim" type="range" min="40" max="200" step="5"><label for="settingFov">Champ de vision · <b id="settingFovVal">100 %</b></label><input id="settingFov" type="range" min="85" max="120" step="1"></div>
               <div class="setting"><label for="settingMusic">Volume musique · <b id="settingMusicVal">62 %</b></label><input id="settingMusic" type="range" min="0" max="100" step="1"><label for="settingSfx">Volume effets · <b id="settingSfxVal">90 %</b></label><input id="settingSfx" type="range" min="0" max="100" step="1"></div>
               <div class="setting"><h4>Interface et affichage</h4><label class="setting-check"><input id="settingMinimap" type="checkbox"> Afficher la mini-carte</label><label class="setting-check"><input id="settingFeed" type="checkbox"> Afficher le fil des éliminations</label><label class="setting-check"><input id="settingSlots" type="checkbox"> Afficher les emplacements d’armes</label><label class="setting-check"><input id="settingFPS" type="checkbox"> Afficher le compteur FPS en partie</label><label class="setting-check"><input id="settingInvertY" type="checkbox"> Inverser l’axe vertical de la caméra</label><label class="setting-check"><input id="settingTouchStance" type="checkbox"> Afficher les boutons accroupi / ramper sur mobile</label><label for="settingHudOpacity">Opacité du HUD · <b id="settingHudVal">100 %</b></label><input id="settingHudOpacity" type="range" min="35" max="100" step="5"><label for="settingTouchScale">Taille des commandes tactiles · <b id="settingTouchVal">100 %</b></label><input id="settingTouchScale" type="range" min="75" max="135" step="5"><label for="settingTouchOpacity">Opacité des commandes tactiles · <b id="settingTouchOpacityVal">100 %</b></label><input id="settingTouchOpacity" type="range" min="35" max="100" step="5"><label for="settingLookSide">Côté de la caméra tactile</label><select id="settingLookSide"><option value="left">Caméra à gauche</option><option value="right">Caméra à droite</option></select><span class="setting-note">Les réglages d’interface et de commandes sont enregistrés sur cet appareil.</span></div>
@@ -2228,39 +2256,51 @@ button.sec{border-radius:3px}
 <script src="/js/modes/convoy.js?v=2"></script>
 <script src="/js/modes/extraction.js?v=2"></script>
 <script>
-/* WASTELAND — blessures localisées */
+/* WASTELAND — anatomie, intégrité des membres et amputations */
 (function(root){
   'use strict';
-  const PARTS = {
-    head:{name:'TÊTE',effect:'Concentration réduite',limit:4},
-    torso:{name:'TORSE',effect:'Dégâts reçus augmentés',limit:4},
-    armL:{name:'BRAS GAUCHE',effect:'Stabilité réduite',limit:4},
-    armR:{name:'BRAS DROIT',effect:'Stabilité réduite',limit:4},
-    legL:{name:'JAMBE GAUCHE',effect:'Vitesse réduite',limit:4},
-    legR:{name:'JAMBE DROITE',effect:'Vitesse réduite',limit:4}
+  const PARTS={
+    head:{name:'TÊTE',short:'TÊTE',fatal:true,svg:'head'},
+    torso:{name:'TORSE',short:'TORSE',fatal:true,svg:'torso'},
+    armL:{name:'BRAS G.',short:'BRAS G.',fatal:false,svg:'armL'},
+    armR:{name:'BRAS D.',short:'BRAS D.',fatal:false,svg:'armR'},
+    legL:{name:'JAMBE G.',short:'JAMBE G.',fatal:false,svg:'legL'},
+    legR:{name:'JAMBE D.',short:'JAMBE D.',fatal:false,svg:'legR'}
   };
-  function injuries(e){ if(!e) return {}; return e.bodyInjuries || (e.bodyInjuries={}); }
-  function apply(e,part){
-    if(!e || !e.alive) return;
-    part = PARTS[part] ? part : 'torso';
-    const a=injuries(e); a[part]=Math.min(PARTS[part].limit,(a[part]||0)+1);
-    if(e===root.__zm?.ents?.[0]) render(e);
-  }
-  function level(e,parts){const a=injuries(e);return parts.reduce((n,k)=>n+(a[k]||0),0);}
-  function speed(e){return Math.max(.48,1-level(e,['legL','legR'])*.09);}
-  function stability(e){return 1+level(e,['armL','armR'])*.19;}
-  function focus(e){return 1+level(e,['head'])*.22;}
-  function damage(e){return 1+level(e,['torso'])*.18;}
+  const initial=()=>({head:100,torso:100,armL:100,armR:100,legL:100,legR:100});
+  function state(e){if(!e)return initial();if(!e.bodyHealth)e.bodyHealth=initial();for(const k in PARTS)if(!Number.isFinite(e.bodyHealth[k]))e.bodyHealth[k]=100;return e.bodyHealth;}
+  function lost(e,part){return state(e)[part]<=0;}
   function render(e){
-    if(!e || e!==root.__zm?.ents?.[0]) return;
-    let box=document.getElementById('bodyInjuryHud');
-    if(!box){box=document.createElement('div');box.id='bodyInjuryHud';box.innerHTML='<b class="bi-title">ÉTAT PHYSIQUE</b><div class="bi-lines"></div>';document.body.appendChild(box);}
-    const a=injuries(e), lines=box.querySelector('.bi-lines');
-    const active=Object.keys(PARTS).filter(k=>a[k]);
-    lines.innerHTML=active.length?active.map(k=>'<div><span>'+PARTS[k].name+'</span><b>'+('■'.repeat(a[k]))+'<i>'+PARTS[k].effect+'</i></b></div>').join(''):'<div class="bi-ok">AUCUNE BLESSURE</div>';
-    box.classList.toggle('has-injury',active.length>0);
+    if(!e||e!==root.__zm?.ents?.[0])return;
+    let box=document.getElementById('bodyIntegrityHud');
+    if(!box){box=document.createElement('section');box.id='bodyIntegrityHud';box.setAttribute('aria-label','Intégrité anatomique');box.innerHTML=`
+      <div class="bh-head"><b>INTÉGRITÉ CORPORELLE</b><span>6 ZONES · 100 PV</span></div>
+      <div class="bh-main"><svg viewBox="0 0 100 180" role="img" aria-label="Silhouette anatomique">
+        <circle class="bone" data-bone="head" cx="50" cy="15" r="10"/>
+        <path class="bone" data-bone="torso" d="M38 29 Q50 25 62 29 L68 72 Q50 80 32 72Z"/>
+        <path class="bone" data-bone="armL" d="M37 32 L27 36 L14 77 L22 80 L42 47Z"/>
+        <path class="bone" data-bone="armR" d="M63 32 L73 36 L86 77 L78 80 L58 47Z"/>
+        <path class="bone" data-bone="legL" d="M34 73 L49 76 L46 119 L42 169 L29 169 L31 119Z"/>
+        <path class="bone" data-bone="legR" d="M51 76 L66 73 L69 119 L71 169 L58 169 L54 119Z"/>
+        <path d="M50 2V176" stroke="#d5d9c9" stroke-opacity=".12" stroke-dasharray="2 4" fill="none"/>
+      </svg><div class="bh-list"></div></div>
+      <div class="bh-foot"><span>ÉTAT GÉNÉRAL</span><strong class="bh-summary">OPÉRATIONNEL</strong></div>`;document.getElementById('stage')?.appendChild(box);if(!box.isConnected)document.body.appendChild(box);}
+    const hp=state(e),list=box.querySelector('.bh-list');
+    list.innerHTML=Object.keys(PARTS).map(k=>{const v=Math.max(0,Math.min(100,hp[k]));const cls=v<=0?'lost':v<=25?'critical':v<=55?'warn':'';return `<div class="bh-part ${cls}"><div class="bh-label"><span>${PARTS[k].name}</span><b>${v<=0?'PERDU':Math.ceil(v)+' PV'}</b></div><div class="bh-track"><div class="bh-fill" style="width:${v}%"></div></div></div>`;}).join('');
+    box.querySelectorAll('[data-bone]').forEach(n=>{const v=hp[n.dataset.bone];n.classList.toggle('lost',v<=0);n.classList.toggle('critical',v>0&&v<=25);n.classList.toggle('damaged',v>25&&v<65);});
+    const summary=Object.values(hp).filter(v=>v>0).length;box.querySelector('.bh-summary').textContent=summary===6?'OPÉRATIONNEL':summary+' / 6 ZONES VALIDES';
   }
-  root.WASTELAND_BODY={apply,speed,stability,focus,damage,render};
+  function applyDamage(e,part,amount){
+    if(!e)return {fatal:false,lost:false,hp:100};part=PARTS[part]?part:'torso';const hp=state(e);if(hp[part]<=0)return {fatal:PARTS[part].fatal,lost:true,hp:0};
+    hp[part]=Math.max(0,hp[part]-Math.max(0,Number(amount)||0));const isLost=hp[part]<=0;render(e);const box=document.getElementById('bodyIntegrityHud');if(box){box.classList.remove('pulse');void box.offsetWidth;box.classList.add('pulse');}
+    return {fatal:isLost&&PARTS[part].fatal,lost:isLost,hp:hp[part]};
+  }
+  function sync(e,values){if(!e||!values)return;const hp=state(e);for(const k in PARTS)if(Number.isFinite(+values[k]))hp[k]=Math.max(0,Math.min(100,+values[k]));render(e);}
+  function speed(e){const hp=state(e);let m=1;if(hp.legL<=0)m*=.58;else if(hp.legL<50)m*=.82;if(hp.legR<=0)m*=.58;else if(hp.legR<50)m*=.82;return Math.max(.28,m);}
+  function stability(e){const hp=state(e);let m=1;if(hp.armL<=0)m*=1.45;else if(hp.armL<50)m*=1.2;if(hp.armR<=0)m*=1.45;else if(hp.armR<50)m*=1.2;return m;}
+  function focus(e){const v=state(e).head;return v<=0?2.2:v<50?1.55:1;}
+  function damage(e){const v=state(e).torso;return v<=0?2:v<50?1.45:1;}
+  root.WASTELAND_BODY={parts:PARTS,state,applyDamage,sync,speed,stability,focus,damage,render,lost};
 })(window);
 
 </script>
@@ -3168,22 +3208,8 @@ button.sec{border-radius:3px}
   window.__applyRIVERSTimeOfDay = applyTimeOfDaySetting;
   function applyWeatherPreference(forceAuto = false) {
     if (!WEATHER) return;
-    if ((SETTINGS.weather || 'auto') === 'auto') {
-      if (!forceAuto) return;
-      const pool=[{kind:'clear',label:'Temps clair',strength:0,rain:false,snow:false,storm:false},{kind:'wind',label:'Vent fort',strength:1,rain:false,snow:false,storm:false},{kind:'rain',label:'Pluie',strength:.65,rain:true,snow:false,storm:false},{kind:'snow',label:'Neige',strength:.8,rain:false,snow:true,storm:false},{kind:'storm',label:'Orage',strength:1.25,rain:true,snow:false,storm:true}];
-      const pick=pool[Math.floor(Math.random()*pool.length)];WEATHER={...WEATHER,...pick,x:Math.cos(Math.random()*Math.PI*2),y:Math.sin(Math.random()*Math.PI*2)};
-      return;
-    }
-    const options = {
-      clear:{kind:'clear',label:'Temps clair',strength:0,rain:false,snow:false,storm:false},
-      wind:{kind:'wind',label:'Vent fort',strength:1,rain:false,snow:false,storm:false},
-      rain:{kind:'rain',label:'Pluie',strength:.65,rain:true,snow:false,storm:false},
-      snow:{kind:'snow',label:'Neige',strength:.8,rain:false,snow:true,storm:false},
-      storm:{kind:'storm',label:'Orage',strength:1.25,rain:true,snow:false,storm:true}
-    };
-    const choice=options[SETTINGS.weather];if(!choice)return;
-    WEATHER={...WEATHER,...choice};
-    if(MAPT.decor)MAPT.decor=MAPT.decor.filter(d=>!d.weatherPuddle);
+    WEATHER = { ...WEATHER, kind: 'clear', label: 'Temps clair', strength: 0, rain: false, snow: false, storm: false };
+    if (MAPT.decor) MAPT.decor = MAPT.decor.filter(d => !d.weatherPuddle && d.t !== 'puddle');
   }
   // La météo est déterminée une seule fois au lancement de la partie.
   // Aucun changement automatique de météo pendant le match.
@@ -3820,18 +3846,9 @@ button.sec{border-radius:3px}
     craters = Array.from({ length: 440 }, () => ({ x: rnd(0, MAP), y: rnd(0, MAP), r: rnd(30, 130) }));
     initGround();
     const weatherRoll = rnd(0, 1);
-    const weatherSet = [
-      { kind: 'clear', label: 'Temps clair', strength: 0 },
-      { kind: 'wind', label: 'Vent fort', strength: 1.0 },
-      { kind: 'rain', label: 'Pluie', strength: .65, rain: true },
-      { kind: 'snow', label: 'Neige', strength: .8, snow: true },
-      { kind: 'storm', label: 'Orage', strength: 1.25, rain: true, storm: true }
-    ];
-    const weatherIndex = MAPT.th && MAPT.th.env === 'snow' && weatherRoll < .42 ? 3 : Math.floor(weatherRoll * weatherSet.length);
-    const selectedWeather = weatherSet[Math.min(weatherSet.length - 1, weatherIndex)];
     const windAngle = rnd(0, Math.PI * 2);
-    WEATHER = { ...selectedWeather, x: Math.cos(windAngle), y: Math.sin(windAngle), time: 0, cycleTime: 0, cycleIndex: 0, nextChange: 85 + rnd(0, 65), cycleSeed: ((NET.seed || Math.floor(rnd(1, 0x7fffffff))) >>> 0) };
-    applyWeatherPreference(true); // Tirage unique de météo au début de la partie.
+    WEATHER = { kind: 'clear', label: 'Temps clair', strength: 0, rain: false, snow: false, storm: false, x: Math.cos(windAngle), y: Math.sin(windAngle), time: 0, cycleTime: 0, cycleIndex: 0, nextChange: 999999, cycleSeed: ((NET.seed || Math.floor(rnd(1, 0x7fffffff))) >>> 0) };
+    applyWeatherPreference(true); // Météo désactivée : temps toujours clair.
     if (WEATHER.rain) {
       for (let pi = 0, tries = 0; pi < 42 && tries < 260; tries++) {
         const x = rnd(70, MAP - 70), y = rnd(70, MAP - 70);
@@ -4145,10 +4162,16 @@ button.sec{border-radius:3px}
     }
     if (e !== ents[0] && isPlayerDamageSource(by)) showDamageReport(inflictedDamage, hitPart || 'torso');
     if (d <= 0) return;
-    // Blessures localisées : chaque impact laisse une séquelle propre à la zone touchée.
+    // Les tirs entament les 100 PV de la zone touchée. Bras/jambes à 0 = membre perdu;
+    // tête ou torse à 0 = élimination immédiate. Les dégâts environnementaux gardent les PV classiques.
     if (window.WASTELAND_BODY && weapon) {
-      window.WASTELAND_BODY.apply(e, hitPart || 'torso');
-      d *= window.WASTELAND_BODY.damage(e);
+      const part = hitPart || 'torso';
+      const result = window.WASTELAND_BODY.applyDamage(e, part, d * window.WASTELAND_BODY.damage(e));
+      if (result.fatal) { if (e !== ents[0] && isPlayerDamageSource(by)) showHitMarker(true); kill(e, by); return; }
+      if (e === ents[0] && result.lost) toast(part === 'armL' || part === 'armR' ? 'MEMBRE PERDU · équipement et stabilité compromis' : 'JAMBE PERDUE · mobilité fortement réduite');
+      if (e !== ents[0] && isPlayerDamageSource(by) && result.lost) showHitMarker(false);
+      if (e === ents[0]) { G.hurt = Math.min(.45, G.hurt + .12); }
+      return;
     }
     // Garde la trace de l'aide du joueur : si un bot termine ensuite cette cible,
     // il peut reconnaître le joueur comme un allié potentiel.
@@ -6914,7 +6937,7 @@ button.sec{border-radius:3px}
   let waitingBind=null;
   function bindText(value){return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
   function renderSettings(){
-    $('settingWeather').value=SETTINGS.weather||'auto';$('settingTimeOfDay').value=SETTINGS.timeOfDay||'auto';
+    $('settingTimeOfDay').value=SETTINGS.timeOfDay||'auto';
     $('settingQuality').value=SETTINGS.quality;
     $('settingCamera').value=Math.round(SETTINGS.cameraSensitivity*100);$('settingCameraVal').textContent=$('settingCamera').value+' %';
     $('settingVertical').value=Math.round(SETTINGS.verticalSensitivity*100);$('settingVerticalVal').textContent=$('settingVertical').value+' %';
@@ -7065,7 +7088,6 @@ button.sec{border-radius:3px}
     try { await api('/api/social/respond', { username: (accept || decline).dataset[accept ? 'socialAccept' : 'socialDecline'], accept: !!accept }); await loadSocial(); }
     catch (err) { $('socialMsg').textContent = err.message; }
   });
-  $('settingWeather').addEventListener('change',e=>{SETTINGS.weather=e.target.value;applyWeatherPreference(true);saveSettings();$('settingsMessage').textContent='Météo appliquée à la partie.';});
   $('settingTimeOfDay').addEventListener('change',e=>{SETTINGS.timeOfDay=e.target.value;applySettings();saveSettings();$('settingsMessage').textContent='Éclairage appliqué à la partie.';});
   $('settingQuality').addEventListener('change',e=>{SETTINGS.quality=e.target.value;saveAndRenderSettings();resize();});
   $('settingCamera').addEventListener('input',e=>{SETTINGS.cameraSensitivity=Number(e.target.value)/100;$('settingCameraVal').textContent=e.target.value+' %';saveSettings();});
@@ -7518,6 +7540,14 @@ button.sec{border-radius:3px}
   function onHit(m) {
     if (!NET.inMatch || !m || G.over || !ents[0].alive) return;
     const by = remById(m.f);
+    if (m.bodyHealth && window.WASTELAND_BODY) {
+      window.WASTELAND_BODY.sync(ents[0], m.bodyHealth);
+      const part=m.p||'torso';
+      showDamageReport(Math.max(0,Math.min(160,+m.d||0)),part);
+      if (m.lost) toast(part==='armL'||part==='armR'?'MEMBRE PERDU · équipement compromis':'JAMBE PERDUE · mobilité réduite');
+      if (m.fatal) { /* L'événement serveur "dead" suit et valide l'élimination. */ }
+      return;
+    }
     if (m.k) hurtLocal(ents[0], 999, by); else hurtLocal(ents[0], Math.min(160, +m.d || 0), by);
   }
   function onGone(m) { if(!NET.inMatch||!m)return;const e=NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i);if(!e||!e.alive)return;e.quit=true;kill(e,null); }
