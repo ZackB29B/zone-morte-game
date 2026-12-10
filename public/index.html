@@ -353,7 +353,7 @@
      bandes de cadrage et barre de progression du ralenti.
      ===================================================================== */
   #killcam {
-    position:absolute; inset:0; z-index:20; isolation:isolate;
+    position:absolute; inset:0; z-index:9999; isolation:isolate;
     display:grid; grid-template-rows:auto 1fr auto; gap:clamp(8px,1.6vh,14px);
     padding:clamp(12px,2.6vw,26px);
     background:radial-gradient(ellipse at 50% 44%,rgba(3,5,6,.12),rgba(2,4,5,.78) 100%);
@@ -1941,6 +1941,60 @@ button.sec{border-radius:3px}
 @media(max-height:520px){#brIntro .bri-content{bottom:42px!important}#brIntro .bri-title{font-size:clamp(34px,10vh,68px)!important;margin:8px 0!important}#brIntro .bri-count{top:48px!important;width:58px!important;height:58px!important}#brIntro .bri-bars:before,#brIntro .bri-bars:after{height:4vh!important}}
 @media(prefers-reduced-motion:reduce){#brIntro #briScene,#brIntro .bri-content,#brIntro .bri-title,#brIntro .bri-count{animation:none!important}}
 </style>
+
+<style id="wasteland-hud-layout-fix">
+/* HUD corrigé : anatomie à gauche, équipement visible juste à côté */
+#bodyIntegrityHud{
+  position:absolute!important;
+  z-index:12!important;
+  left:18px!important; right:auto!important; top:auto!important; bottom:18px!important;
+  width:310px!important; max-width:calc(100vw - 36px)!important;
+  box-sizing:border-box!important;
+}
+#status{
+  display:grid!important;
+  position:absolute!important;
+  z-index:11!important;
+  left:342px!important; right:auto!important; top:auto!important; bottom:18px!important;
+  width:310px!important; max-width:calc(100vw - 360px)!important;
+  box-sizing:border-box!important;
+}
+/* Seules les anciennes jauges de vie/endurance sont retirées.
+   Blindage, nom d'arme, munitions, rechargement et emplacements restent visibles. */
+#status .legacy-health,
+#status .legacy-stamina{display:none!important}
+#status #weapon,#status #apanel,#status #reload,#status #slots{display:initial!important}
+#status #apanel{display:grid!important}
+#status #slots{display:grid!important}
+@media(max-width:760px){
+  #bodyIntegrityHud{
+    left:8px!important; bottom:8px!important; width:218px!important;
+    padding:7px 8px!important;
+  }
+  #bodyIntegrityHud .bh-main{grid-template-columns:54px minmax(0,1fr) 40px!important;gap:5px!important}
+  #bodyIntegrityHud .bh-main>svg{width:54px!important;height:116px!important}
+  #bodyIntegrityHud .bh-list{gap:4px!important}
+  #bodyIntegrityHud .bh-label{font-size:7px!important}
+  #bodyIntegrityHud .bh-head b{font-size:12px!important}
+  #bodyIntegrityHud .bh-stamina{padding-left:3px!important}
+  #bodyIntegrityHud .bh-stamina-ring,
+  #bodyIntegrityHud .bh-stamina-ring svg{width:36px!important;height:36px!important}
+  #status{
+    left:234px!important; right:8px!important; bottom:8px!important;
+    width:auto!important; max-width:none!important; gap:5px!important;
+    padding:7px!important;
+  }
+  #weapon,#ammo{font-size:20px!important}
+  #apanel b{font-size:22px!important}
+  #slots{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:420px){
+  /* Sur très petit écran, les deux panneaux sont empilés sans se recouvrir. */
+  #bodyIntegrityHud{left:8px!important;bottom:168px!important;width:min(244px,calc(100vw - 16px))!important}
+  #status{left:8px!important;right:8px!important;bottom:8px!important;width:auto!important}
+}
+</style>
+
 </head>
 <body>
 <div id="bootIntro" aria-live="polite">
@@ -2847,8 +2901,21 @@ button.sec{border-radius:3px}
     if (!killer || !victim || killer === victim) return;
     const now = performance.now();
     killSnaps.push(takeSnap(now));
-    const snaps = killSnaps.filter(s => s.ents.has(killer));
-    if (snaps.length < 3) return;
+    let snaps = killSnaps.filter(s => s.ents.has(killer) && s.ents.has(victim));
+    // En cas d'élimination très rapide (ou de latence réseau), ne pas abandonner
+    // la killcam : on complète l'historique avec des instantanés proches.
+    if (!snaps.length) {
+      const fallback = takeSnap(now);
+      if (fallback.ents.has(killer) && fallback.ents.has(victim)) snaps = [fallback];
+    }
+    if (!snaps.length) return;
+    if (snaps.length === 1) {
+      const a = snaps[0];
+      snaps = [{...a, t:a.t-100}, {...a, t:a.t-50}, a];
+    } else if (snaps.length === 2) {
+      const a = snaps[0];
+      snaps = [{...a, t:a.t-50}, ...snaps];
+    }
     killReplay = { snaps, started: now, killer: killer.name || 'Joueur', victim: victim.name || 'Joueur', kRef: killer, vRef: victim, cam: null, cause: victim._deathCause === 'grenade' ? 'grenade' : (killCauseHint && killCauseHint.actor === killer && now-killCauseHint.t < 2200) ? 'grenade' : 'bullet', grenadeOwner: killer,
       shot: killActionHistory.filter(a => a.actor === killer).length, hits: [], lastT: now, shake: 0, totalDamage: 0 };
     $('kc-killer').textContent = 'ATTAQUANT · ' + (killer.name || 'Joueur');
