@@ -3993,7 +3993,7 @@ button.sec{border-radius:3px}
   function hurt(e, d, by, weapon, cause) {
     if (cause) e._deathCause = cause;
     else if (weapon) e._deathCause = 'bullet';
-    if (ONLINE && e.rem) { if (by === ents[0]) netHit(e, d, 0, weapon); return; }    hurtLocal(e, d, by, cause);
+    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); G.hitT = .24; G.hitKill = false; } return; }    hurtLocal(e, d, by, cause);
   }
   function hurtLocal(e, d, by, cause) {
     if (cause) e._deathCause = cause;
@@ -4014,6 +4014,7 @@ button.sec{border-radius:3px}
     // il peut reconnaître le joueur comme un allié potentiel.
     if (e.bot && by === ents[0]) e._playerAssistDamage = (e._playerAssistDamage || 0) + d;
     e.hp -= d;
+    if (by === ents[0] && e !== ents[0]) { G.hitKill = e.hp <= 0; G.hitT = G.hitKill ? .5 : .24; }
     if (e === ents[0]) G.hurt = Math.min(.45, G.hurt + .12);
     if (e.hp <= 0) {
       if ((ONLINE && e === ents[0] && NET.mode === 'squad') || (!ONLINE && SAVE.mode === 'squad' && e === ents[0])) {
@@ -5197,6 +5198,143 @@ button.sec{border-radius:3px}
     }
     g.restore();
   }
+  // NEIGE (rendu 3D) : calque 2D par-dessus la scène, inspiré des jeux 3D modernes —
+  // quatre profondeurs de flocons (fins et nets au loin, gros et flous au premier plan),
+  // balancement individuel, rafales de vent, flocons ancrés au monde quand on tourne la caméra,
+  // voile froid à l'horizon, liseré givré sur les bords et traînées de blizzard pendant l'orage.
+  const snowFx = { vis: 0, last: 0, yaw: null, pitch: 0, offX: 0, offY: 0, wx: 0, seeds: null, spr: null };
+  function drawSnow3D(g) {
+    const t = performance.now() / 1000;
+    const dt = Math.min(.05, Math.max(.001, t - (snowFx.last || t))); snowFx.last = t;
+    const p = ents && ents[0]; if (!p) return;
+    snowFx.vis += (((window.ZM3D && ZM3D.inside) ? 0 : 1) - snowFx.vis) * Math.min(1, dt * 3.5);
+    const yaw = p.a || 0, pitch = Math.max(-1.2, Math.min(1.2, (window.ZM3D && ZM3D.pitch) || 0));
+    const M = W + 120, V = H + 120;
+    if (snowFx.yaw !== null) {
+      let dy = yaw - snowFx.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+      snowFx.offX = (snowFx.offX - dy * W / 1.3) % M;
+      snowFx.offY = (snowFx.offY + (Math.tan(pitch) - Math.tan(snowFx.pitch)) / .76 * H / 2) % V;
+    }
+    snowFx.yaw = yaw; snowFx.pitch = pitch;
+    const vis = snowFx.vis;
+    if (vis < .02 || (window.ZM3D && (ZM3D.scopeA || 0) > .6)) return;
+    if (!snowFx.seeds) {
+      const fr = v => { const q = Math.sin(v) * 43758.5453; return q - Math.floor(q); };
+      snowFx.seeds = []; for (let i = 0; i < 900; i++) snowFx.seeds.push([fr(i * 12.9898 + 3.1), fr(i * 78.233 + 8.3), fr(i * 39.346 + 2.9), fr(i * 11.135 + 5.5)]);
+      const mk = soft => {
+        const c = document.createElement('canvas'); c.width = c.height = 48; const x = c.getContext('2d');
+        const gr = x.createRadialGradient(24, 24, 0, 24, 24, 24);
+        if (soft) { gr.addColorStop(0, 'rgba(255,255,255,.5)'); gr.addColorStop(.55, 'rgba(240,248,255,.26)'); gr.addColorStop(1, 'rgba(240,248,255,0)'); }
+        else { gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.4, 'rgba(250,253,255,.9)'); gr.addColorStop(.72, 'rgba(228,241,250,.28)'); gr.addColorStop(1, 'rgba(228,241,250,0)'); }
+        x.fillStyle = gr; x.fillRect(0, 0, 48, 48); return c;
+      };
+      snowFx.spr = { sharp: mk(false), soft: mk(true) };
+    }
+    const storm = !!WEATHER.storm, compact = W < 760 || H < 460;
+    const dens = (compact ? .6 : 1) * (storm ? 1.6 : 1) * ({ low: .55, medium: .8 }[SETTINGS.quality] || 1);
+    const area = W * H, sc = Math.max(.6, H / 1080);
+    // Vent : base + rafales lissées, intégré dans le temps pour éviter tout saut.
+    const gustW = Math.max(0, Math.sin(t * .35 + Math.sin(t * .13) * 2)); const gust = gustW * gustW;
+    const windVel = ((WEATHER.x || 0) * 38 + (storm ? 70 : 14)) + gust * (storm ? 150 : 70);
+    snowFx.wx = (snowFx.wx + windVel * dt) % 1e6;
+    const layers = [
+      { n: area / 8500,   r0: .9,  r1: 1.7, spd: 36,  sway: 6,  a: .85, wind: .45, soft: false },
+      { n: area / 16000,  r0: 1.7, r1: 2.9, spd: 62,  sway: 10, a: .9,  wind: .8,  soft: false },
+      { n: area / 50000,  r0: 3.2, r1: 5.8, spd: 98,  sway: 16, a: .75, wind: 1.15, soft: false },
+      { n: area / 240000, r0: 9,   r1: 15,  spd: 150, sway: 24, a: .55, wind: 1.6,  soft: true }
+    ];
+    g.save();
+    for (let li = 0; li < layers.length; li++) {
+      const L = layers[li], cnt = Math.min(snowFx.seeds.length, Math.round(L.n * dens)), spr = L.soft ? snowFx.spr.soft : snowFx.spr.sharp;
+      g.globalAlpha = L.a * vis;
+      for (let i = 0; i < cnt; i++) {
+        const sd = snowFx.seeds[(i * 5 + li * 211) % snowFx.seeds.length];
+        const y = (((sd[1] * V + t * L.spd * sc * (.7 + sd[2] * .6) + snowFx.offY) % V) + V) % V - 60;
+        const sw = Math.sin(t * (.5 + sd[3] * .9) + sd[0] * 40) * L.sway * sc;
+        const x = ((((sd[0] * M + snowFx.wx * L.wind * sc + sw + snowFx.offX) % M) + M) % M) - 60;
+        const r = (L.r0 + (L.r1 - L.r0) * sd[3]) * sc, z = r * 2.6;
+        g.drawImage(spr, x - z / 2, y - z / 2, z, z);
+      }
+    }
+    // Blizzard : traînées horizontales de neige poussée par le vent.
+    if (storm) {
+      g.lineCap = 'round'; g.strokeStyle = '#eef7fc'; g.lineWidth = 1.2 * sc; g.globalAlpha = (.12 + gust * .16) * vis;
+      g.beginPath();
+      for (let i = 0; i < 46; i++) {
+        const sd = snowFx.seeds[(i * 13 + 77) % snowFx.seeds.length];
+        const y = (((sd[1] * V + t * 40 * sc * (.6 + sd[2]) + snowFx.offY) % V) + V) % V - 60;
+        const x = ((((sd[0] * M + snowFx.wx * 2.2 * sc + snowFx.offX) % M) + M) % M) - 60, len = (50 + sd[3] * 110) * sc;
+        g.moveTo(x, y); g.lineTo(x - len, y + len * .06);
+      }
+      g.stroke();
+    }
+    // Atmosphère froide : voile clair à l'horizon + liseré givré aux bords (sans assombrir l'image).
+    const hz = H / 2 + Math.tan(pitch) / .76 * H / 2;
+    const haze = g.createLinearGradient(0, Math.max(0, hz - H * .2), 0, Math.min(H, hz + H * .4));
+    haze.addColorStop(0, 'rgba(205,226,240,0)'); haze.addColorStop(.5, storm ? 'rgba(214,232,244,.20)' : 'rgba(210,230,242,.10)'); haze.addColorStop(1, storm ? 'rgba(220,236,246,.12)' : 'rgba(215,233,244,.05)');
+    g.globalAlpha = vis; g.fillStyle = haze; g.fillRect(0, 0, W, H);
+    const frost = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .42, W / 2, H / 2, Math.max(W, H) * .78);
+    frost.addColorStop(0, 'rgba(225,240,250,0)'); frost.addColorStop(1, storm ? 'rgba(225,240,250,.20)' : 'rgba(225,240,250,.11)');
+    g.fillStyle = frost; g.fillRect(0, 0, W, H);
+    g.restore();
+  }
+  // VISEUR DE HANCHE : style propre à chaque famille d'arme, ouverture lissée selon la posture,
+  // le déplacement, le tir et la dispersion réelle de l'arme (aucun effet sur la hitbox),
+  // marqueur de touche / d'élimination et anneau de rechargement.
+  const chFx = { gap: 9, last: 0 };
+  function drawCrosshair(g, p) {
+    const now = performance.now() / 1000, dt = Math.min(.05, Math.max(.001, now - (chFx.last || now))); chFx.last = now;
+    const wp = (WP && WP[p.cur]) || WP.pistol, type = wp.type || 'rifle';
+    const hx = W / 2, hy = H / 2, TAU = Math.PI * 2;
+    const moving = Math.min(1, Math.hypot(p.vx || 0, p.vy || 0) / 230);
+    const base = p.sprint ? 13 : (p.stance === 'crouch' ? 6 : p.stance === 'prone' ? 3 : 8);
+    const wf = Math.max(.8, Math.min(2.1, .72 + (wp.spread || .04) * 7));
+    let tgt = (base + moving * 5 + Math.min(5, (p.kflash || 0) * 2.2)) * wf;
+    if ((p.flash || 0) > 0) tgt += 3.5 * wf;
+    chFx.gap += (tgt - chFx.gap) * Math.min(1, dt * 16);
+    const gap = chFx.gap;
+    const OUT = 'rgba(0,0,0,.8)', MAIN = 'rgba(238,247,243,.97)', ACC = '#ffc55e';
+    const stroke = (build, w, color, alpha) => {
+      g.globalAlpha = alpha == null ? 1 : alpha;
+      g.lineWidth = w + 2.4; g.strokeStyle = OUT; build(); g.stroke();
+      g.lineWidth = w; g.strokeStyle = color || MAIN; build(); g.stroke();
+      g.globalAlpha = 1;
+    };
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    if (type === 'shotgun') {
+      // Cercle de dispersion : quatre arcs ouverts sur les axes, qui grandit avec l'ouverture.
+      const R = gap * 1.45 + 10;
+      stroke(() => { g.beginPath(); for (let k = 0; k < 4; k++) { const c = Math.PI / 4 + k * Math.PI / 2; g.moveTo(hx + Math.cos(c - .52) * R, hy + Math.sin(c - .52) * R); g.arc(hx, hy, R, c - .52, c + .52); } }, 1.9);
+    } else {
+      const len = { pistol: 6, smg: 7, rifle: 9, sniper: 15, special: 8 }[type] || 9;
+      const w = type === 'sniper' ? 1.4 : type === 'pistol' ? 1.7 : 2;
+      const gp = type === 'sniper' ? gap + 4 : gap;
+      stroke(() => {
+        g.beginPath();
+        g.moveTo(hx - gp - len, hy); g.lineTo(hx - gp, hy);
+        g.moveTo(hx + gp, hy); g.lineTo(hx + gp + len, hy);
+        g.moveTo(hx, hy - gp - len); g.lineTo(hx, hy - gp);
+        if (type !== 'smg') { g.moveTo(hx, hy + gp); g.lineTo(hx, hy + gp + len); }
+      }, w);
+      if (type === 'sniper') stroke(() => { g.beginPath(); g.arc(hx, hy, 4.2, 0, TAU); }, 1.1, 'rgba(238,247,243,.85)');
+    }
+    // Point central : liseré sombre puis cœur ambré.
+    g.fillStyle = 'rgba(0,0,0,.85)'; g.beginPath(); g.arc(hx, hy, 2.5, 0, TAU); g.fill();
+    g.fillStyle = ACC; g.beginPath(); g.arc(hx, hy, 1.35, 0, TAU); g.fill();
+    // Anneau de rechargement.
+    if ((p.rl || 0) > 0) {
+      const prog = Math.max(0, Math.min(1, 1 - p.rl / Math.max(.3, wp.rel || 1.5))), R = gap + 26;
+      stroke(() => { g.beginPath(); g.arc(hx, hy, R, 0, TAU); }, 1, 'rgba(238,247,243,.5)', .35);
+      stroke(() => { g.beginPath(); g.arc(hx, hy, R, -Math.PI / 2, -Math.PI / 2 + prog * TAU); }, 2.4, ACC);
+    }
+    // Marqueur de touche (blanc) / d'élimination (rouge, plus grand).
+    if ((G.hitT || 0) > 0) {
+      const kill = !!G.hitKill, dur = kill ? .5 : .24, a = Math.min(1, G.hitT / dur); G.hitT = Math.max(0, G.hitT - dt);
+      const d0 = 6 + (1 - a) * (kill ? 8 : 4), l = kill ? 9 : 6;
+      stroke(() => { g.beginPath(); for (const sx of [-1, 1]) for (const sy of [-1, 1]) { g.moveTo(hx + sx * d0, hy + sy * d0); g.lineTo(hx + sx * (d0 + l * .72), hy + sy * (d0 + l * .72)); } }, kill ? 2.6 : 2, kill ? '#ff4a3d' : '#ffffff', Math.min(1, a * 1.6));
+    }
+    g.restore();
+  }
   // PLUIE (rendu 3D) : calque 2D par-dessus la scène. Trois plans de traînées claires et fines,
   // ancrées au monde (elles bougent quand on tourne la caméra), éclaboussures au sol,
   // léger voile d'humidité, et fondu quand le joueur est à l'intérieur d'un bâtiment.
@@ -5359,34 +5497,7 @@ button.sec{border-radius:3px}
         ctx.strokeStyle = 'rgba(207,221,218,.22)'; ctx.lineWidth = 1;
         for (let j=0;j<7;j++){const a=-2.7+j*.19;ctx.beginPath();ctx.moveTo(cx0+Math.cos(a)*RR*.91,cy0+Math.sin(a)*RR*.91);ctx.lineTo(cx0+Math.cos(a)*RR*.95,cy0+Math.sin(a)*RR*.95);ctx.stroke();}
       } else if (!ZM3D.ads) {
-        const hx=W/2, hy=H/2;
-        // Viseur tactique : ouverture liée à la posture et au déplacement, sans modifier la hitbox.
-        const moving = Math.min(1, Math.hypot(p.vx || 0, p.vy || 0) / 230);
-        const baseSpread = p.sprint ? 13 : (p.stance === 'crouch' ? 6 : p.stance === 'prone' ? 3 : 8);
-        const spread = baseSpread + moving * 5 + Math.min(5, (p.kflash || 0) * 2.2);
-        const arm = 8, inner = spread + 4, outer = inner + arm;
-        ctx.save();
-        ctx.lineCap='round'; ctx.lineJoin='round';
-        // Ombre épaisse puis trait clair : le réticule reste lisible sur toutes les textures.
-        ctx.strokeStyle='rgba(0,0,0,.88)'; ctx.lineWidth=5.2; ctx.beginPath();
-        ctx.moveTo(hx-outer,hy);ctx.lineTo(hx-inner,hy);
-        ctx.moveTo(hx+inner,hy);ctx.lineTo(hx+outer,hy);
-        ctx.moveTo(hx,hy-outer);ctx.lineTo(hx,hy-inner);
-        ctx.moveTo(hx,hy+inner);ctx.lineTo(hx,hy+outer);ctx.stroke();
-        ctx.strokeStyle='rgba(225,242,239,.98)';ctx.lineWidth=2.1;ctx.beginPath();
-        ctx.moveTo(hx-outer,hy);ctx.lineTo(hx-inner,hy);
-        ctx.moveTo(hx+inner,hy);ctx.lineTo(hx+outer,hy);
-        ctx.moveTo(hx,hy-outer);ctx.lineTo(hx,hy-inner);
-        ctx.moveTo(hx,hy+inner);ctx.lineTo(hx,hy+outer);ctx.stroke();
-        // Petit repère central creux : précis sans cacher une tête à distance.
-        ctx.fillStyle='rgba(0,0,0,.9)';ctx.beginPath();ctx.arc(hx,hy,3.8,0,6.283);ctx.fill();
-        ctx.strokeStyle='rgba(255,205,105,.98)';ctx.lineWidth=1.35;
-        ctx.beginPath();ctx.arc(hx,hy,2.7,0,6.283);ctx.stroke();
-        ctx.fillStyle='rgba(255,92,72,.98)';ctx.beginPath();ctx.arc(hx,hy,.9,0,6.283);ctx.fill();
-        // Micro-repères latéraux pour retrouver instantanément le centre.
-        ctx.fillStyle='rgba(0,0,0,.75)';
-        for (const sx of [-1,1]) { ctx.beginPath();ctx.arc(hx+sx*(outer+3),hy,1.15,0,6.283);ctx.fill(); }
-        ctx.restore();
+        drawCrosshair(ctx, p);
       }    } else { ctx.fillStyle = '#0b0d0e'; ctx.fillRect(0, 0, W, H); }
     const cx = p.x - W / 2, cy = p.y - H / 2;
     if (!R3) {
@@ -5667,6 +5778,7 @@ button.sec{border-radius:3px}
 
     if (!(window.ZM3D && ZM3D.on)) drawWeatherOverlay(ctx); // secours uniquement pour le rendu 2D
     else if (WEATHER && WEATHER.rain && G.state === 'play') drawRain3D(ctx);
+    else if (WEATHER && WEATHER.snow && G.state === 'play') drawSnow3D(ctx);
 
     // ambiance
     const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .25, W / 2, H / 2, Math.max(W, H) * .75);
@@ -8898,17 +9010,8 @@ button.sec{border-radius:3px}
         if (weather.rain) {
           // La pluie est dessinée par drawRain3D() (calque 2D) : les anciennes boîtes 3D opaques
           // étaient assombries par l'éclairage et apparaissaient comme des traits noirs.
-        } else if (weather.snow && h1 > .48) {
-          const drift = wt * (3 + h3 * 7);
-          const px = wrapMap(baseX + wx * drift);
-          const pz = wrapMap(baseZ + wz * drift);
-          if (Math.hypot(px - ex, pz - ez) < range) {
-            const phase = (wt * (8 + h3 * 10) + h2 * 170) % 175;
-            const py = groundAt(px, pz) + 175 - phase;
-            const size = .35 + h3 * .85;
-            box(px - size, py - size, pz - size, px + size, py + size, pz + size,
-              col(h3 > .65 ? '#f5fbff' : '#d7e8ee', .78 + h3 * .2));
-          }
+        } else if (weather.snow) {
+          // Flocons rendus par drawSnow3D() (calque 2D à profondeur de champ).
         } else if (weather.kind === 'wind' && h1 > .72) {
           const drift = (wt * (14 + h3 * 24)) % MAP;
           const px = wrapMap(baseX + wx * drift), pz = wrapMap(baseZ + wz * drift);
@@ -8939,10 +9042,12 @@ button.sec{border-radius:3px}
 
           if (weather.snow) {
             // Couverture neigeuse plus dense : tapis irréguliers qui se rejoignent visuellement.
-            const size = 5.5 + hash3(seed + 6) * 7.5;
-            if (h < .94) {
-              box(px - size, gy + .12, pz - size, px + size, gy + .42, pz + size,
-                col(h > .65 ? '#f5fbff' : '#dce9ef', .78));
+            const size = 8 + hash3(seed + 6) * 9;
+            if (h < .985) {
+              box(px - size, gy + .1, pz - size, px + size, gy + .5 + hash3(seed + 12) * .5, pz + size,
+                col(h > .6 ? '#f8fcff' : '#e8f2f7', 1.04));
+              // Petite congère bleutée à l'ombre pour donner du relief au manteau.
+              if (h < .3) box(px - size * .45, gy + .5, pz - size * .45, px + size * .45, gy + 1.5, pz + size * .45, col('#dfeaf1', 1.02));
             }
           } else if (weather.rain && h < (weather.storm ? .48 : .3)) {
             // Flaques au sol : plaques plates, irrégulières et fixes sur le terrain.
@@ -8969,13 +9074,13 @@ button.sec{border-radius:3px}
             const roofSize = Math.max(8, Math.min(bl.w, bl.h) * .42);
             box(bl.x + 8, roofY + 1, bl.y + 8,
                 bl.x + bl.w - 8, roofY + 2.2, bl.y + bl.h - 8,
-                col('#e4eff3', .78));
+                col('#f1f8fb', 1.0));
             // Quelques congères irrégulières donnent du relief au dépôt.
             for (let k = 0; k < 5; k++) {
               const rx = bl.x + 18 + hash3(bl.x + k * 17) * Math.max(1, bl.w - 36);
               const rz = bl.y + 18 + hash3(bl.y + k * 29) * Math.max(1, bl.h - 36);
               const r = 2 + hash3(k + bl.x) * 4;
-              box(rx-r, roofY+2.2, rz-r, rx+r, roofY+3.1, rz+r, col('#f5fbff', .82));
+              box(rx-r, roofY+2.2, rz-r, rx+r, roofY+3.1, rz+r, col('#fbfeff', 1.02));
             }
           }
         }
