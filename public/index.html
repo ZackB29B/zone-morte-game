@@ -2227,7 +2227,7 @@ button.sec{border-radius:3px}
 <script src="/js/modes/data.js?v=2"></script>
 <script src="/js/modes/convoy.js?v=2"></script>
 <script src="/js/modes/extraction.js?v=2"></script>
-<script src="/corp.js?v=1"></script>
+<script src="/corp.js?v=2"></script>
 <script>
 (() => {
   const $ = id => document.getElementById(id);
@@ -4090,9 +4090,9 @@ button.sec{border-radius:3px}
   function hurt(e, d, by, weapon, cause, hitPart) {
     if (cause) e._deathCause = cause;
     else if (weapon) e._deathCause = 'bullet';
-    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, 'torso'); } return; }    hurtLocal(e, d, by, cause, hitPart);
+    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, 'torso'); } return; }    hurtLocal(e, d, by, cause || (weapon ? 'bullet' : null), hitPart, weapon);
   }
-  function hurtLocal(e, d, by, cause, hitPart) {
+  function hurtLocal(e, d, by, cause, hitPart, weapon) {
     if (cause) e._deathCause = cause;
     if (!e.alive || e.downed || (e.shieldUntil && Date.now() < e.shieldUntil)) return;
     if (d > 0 && e !== ents[0] && isPlayerDamageSource(by)) showHitMarker(false);
@@ -4110,7 +4110,7 @@ button.sec{border-radius:3px}
     if (e !== ents[0] && isPlayerDamageSource(by)) showDamageReport(inflictedDamage, hitPart || 'torso');
     if (d <= 0) return;
     // Blessures localisées : chaque impact laisse une séquelle propre à la zone touchée.
-    if (window.WASTELAND_BODY && weapon) {
+    if (window.WASTELAND_BODY && (weapon || cause === 'bullet')) {
       window.WASTELAND_BODY.apply(e, hitPart || 'torso');
       d *= window.WASTELAND_BODY.damage(e);
     }
@@ -7481,8 +7481,9 @@ button.sec{border-radius:3px}
   }
   function onHit(m) {
     if (!NET.inMatch || !m || G.over || !ents[0].alive) return;
-    const by = remById(m.f);
-    if (m.k) hurtLocal(ents[0], 999, by); else hurtLocal(ents[0], Math.min(160, +m.d || 0), by);
+    const by = remById(m.f), part = m.p || 'torso';
+    if (m.k) hurtLocal(ents[0], 999, by, 'bullet', part, 'online');
+    else hurtLocal(ents[0], Math.min(160, +m.d || 0), by, 'bullet', part, 'online');
   }
   function onGone(m) { if(!NET.inMatch||!m)return;const e=NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i);if(!e||!e.alive)return;e.quit=true;kill(e,null); }
   function onEnd(m) { if (NET.inMatch && m && !G.over) endGame(m.w === NET.id); }
