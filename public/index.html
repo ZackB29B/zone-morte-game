@@ -9115,7 +9115,7 @@ button.sec{border-radius:3px}
       // Accumulation météo persistante, répartie sur la carte et les toits.
       // Les coordonnées sont calculées depuis la grille du monde, jamais depuis la caméra.
       if (weather.snow || weather.rain) {
-        const patchStep = weather.snow ? 27 : 42;
+        const patchStep = weather.snow ? 18 : 42;
         const sx0 = Math.max(0, Math.floor((ex - range) / patchStep));
         const sx1 = Math.min(Math.ceil(MAP / patchStep), Math.floor((ex + range) / patchStep));
         const sz0 = Math.max(0, Math.floor((ez - range) / patchStep));
@@ -9124,19 +9124,31 @@ button.sec{border-radius:3px}
         for (let ix = sx0; ix <= sx1; ix++) for (let iz = sz0; iz <= sz1; iz++) {
           const seed = ix * 421.7 + iz * 173.3 + 1101.3;
           const h = hash3(seed);
-          const px = (ix + .12 + hash3(seed + 2) * .76) * patchStep;
-          const pz = (iz + .12 + hash3(seed + 4) * .76) * patchStep;
+          // Pour la neige, les dépôts se chevauchent légèrement afin de former
+          // un manteau continu plutôt que des carrés isolés. Le léger décalage
+          // aléatoire casse l'aspect quadrillé tout en gardant une couverture stable.
+          const px = (ix + .5 + (hash3(seed + 2) - .5) * .18) * patchStep;
+          const pz = (iz + .5 + (hash3(seed + 4) - .5) * .18) * patchStep;
           if (Math.hypot(px - ex, pz - ez) > range) continue;
           const gy = groundAt(px, pz);
 
           if (weather.snow) {
-            // Couverture neigeuse plus dense : tapis irréguliers qui se rejoignent visuellement.
-            const size = 8 + hash3(seed + 6) * 9;
-            if (h < .985) {
-              box(px - size, gy + .1, pz - size, px + size, gy + .5 + hash3(seed + 12) * .5, pz + size,
-                col(h > .6 ? '#f8fcff' : '#e8f2f7', 1.04));
-              // Petite congère bleutée à l'ombre pour donner du relief au manteau.
-              if (h < .3) box(px - size * .45, gy + .5, pz - size * .45, px + size * .45, gy + 1.5, pz + size * .45, col('#dfeaf1', 1.02));
+            // Manteau de neige façon jeu 3D : plaques très plates, larges et
+            // chevauchées, avec de petites variations de teinte et de hauteur.
+            // La surface suit le relief du terrain et reste ancrée au monde.
+            if (h < .999) {
+              const size = patchStep * (.59 + hash3(seed + 6) * .055);
+              const depth = .16 + hash3(seed + 12) * .12;
+              const shade = hash3(seed + 14);
+              const snowColor = shade > .72 ? '#ffffff' : shade > .34 ? '#f5faff' : '#eaf2f8';
+              box(px - size, gy + .045, pz - size, px + size, gy + .045 + depth, pz + size,
+                col(snowColor, 1.06));
+              // Petites congères douces et rares, presque au niveau du manteau.
+              if (h < .12) {
+                const drift = size * (.28 + hash3(seed + 16) * .16);
+                box(px - drift, gy + .18, pz - drift, px + drift, gy + .34, pz + drift,
+                  col('#f8fcff', 1.04));
+              }
             }
           } else if (weather.rain && h < (weather.storm ? .48 : .3)) {
             // Flaques au sol : plaques plates, irrégulières et fixes sur le terrain.
