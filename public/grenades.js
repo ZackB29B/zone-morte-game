@@ -174,6 +174,13 @@
     const player = api.ents[0];
     if (!player || !player.alive) return;
 
+    // Bras arraché : impossible de lancer une grenade arme en main, il faut 0 arme en main.
+    if (window.WASTELAND_BODY && (window.WASTELAND_BODY.lost(player, 'armL') || window.WASTELAND_BODY.lost(player, 'armR'))
+      && player.cur && player.ws && player.ws[player.cur]) {
+      api.grenadeToast('Bras perdu · lâche ton arme (0 en main) pour lancer une grenade');
+      return;
+    }
+
     const key = keys[selected];
 
     if (inventory[key] <= 0) {

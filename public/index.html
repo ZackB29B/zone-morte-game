@@ -2663,7 +2663,7 @@ button.sec{border-radius:3px}
   const angDiff = (want, cur) => { let d = want - cur; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; };
   const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
-  let ents, obs, blds, loot, chests, bullets, parts, shells, craters, zone, Z;
+  let ents, obs, blds, loot, chests, bullets, parts, shells, craters, zone, Z, bloodDecals, severedLimbs;
   const G = { state: 'menu', hurt: 0, over: false, endT: 0, win: false, place: 1, time: 0, hudT: 0 };
   // Musiques du lobby : les pistes sont chargées depuis les fichiers audio du dossier du jeu.
   const AUDIO = { ctx: null, master: null, musicBus: null, sfxBus: null, music: true, sfx: true, unlocked: false, step: 0, track: 0, timer: null, auto: false, nextAt: 0, player: null };
@@ -4053,7 +4053,7 @@ button.sec{border-radius:3px}
         if (!inObs(x, y, 24, 1) && !(nearSt(b, x, y, 34))) { putChest(x, y, 1, bi); break; }
       }
     }
-    bullets = []; parts = []; shells = [];
+    bullets = []; parts = []; shells = []; bloodDecals = []; severedLimbs = [];
     G.hurt = 0; G.over = false; G.endT = 0; G.win = false; G.time = 0; G.place = 1;
     $('feed').innerHTML = '';
     for (const e of ents) if (e.alive) collide(e);
@@ -4108,6 +4108,7 @@ button.sec{border-radius:3px}
 
   function fire(e) {
     if (!e || !e.alive || e.cd > 0 || e.rl > 0) return;
+    if (e._holstered) return;
     if (!WP[e.cur]) e.cur = 'pistol';
     if (!e.ws || typeof e.ws !== 'object') e.ws = {};
     if (!e.ws[e.cur]) { const st = weaponStats(e.cur); e.ws[e.cur] = { mag: st.mag, res: st.mag * 2 }; }
@@ -4146,6 +4147,7 @@ button.sec{border-radius:3px}
   }
   function reload(e) {
     if (!e) return;
+    if (e._holstered) return;
     if (!WP[e.cur]) e.cur = 'pistol';
     if (!e.ws || typeof e.ws !== 'object') e.ws = {};
     if (!e.ws[e.cur]) { const st = weaponStats(e.cur); e.ws[e.cur] = { mag: st.mag, res: st.mag * 2 }; }
@@ -4163,22 +4165,92 @@ button.sec{border-radius:3px}
   }
   function switchTo(e, k) {
     if (!e.ws[k] || e.cur === k) return;
-    e.cur = k; e.rl = 0; e.cd = .2;
+    e.cur = k; e.rl = 0; e.cd = .2; e._holstered = false;
     recordKillAction('switch', e, { weapon: k, x: e.x, y: e.y, angle: e.a });
   }
   function dropWeapon(e) {
     if (G.state !== 'play' || G.over || !e || !e.alive || e !== P()) return;
+    if (e._holstered) return;
     const k = e.cur;
     const own = ownedWeaponIds(e);
     if (!k || !e.ws[k]) return;
-    if (own.length <= 1) { toast('Garde au moins une arme'); return; }
+    if (own.length <= 1 && !lostArm(e)) { toast('Garde au moins une arme'); return; }
     const dropped = { x: e.x + Math.cos(e.a) * 28, y: e.y + Math.sin(e.a) * 28, k, lv: e.lv || 0, bi: e.bi, id: 'd_' + String(NET.id || 'local').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 18) + '_' + Date.now().toString(36) };
     delete e.ws[k];
     loot.push(dropped);
     const next = ownedWeaponIds(e)[0];
-    if (next) switchTo(e, next);
+    const mustEmptyHands = lostArm(e);
+    if (next && !mustEmptyHands) { switchTo(e, next); toast(WP[k].n + ' jetée · ramasse une autre arme'); }
+    else { e._holstered = true; e.rl = 0; e.rlW = null; toast(WP[k].n + ' jetée · mains vides' + (mustEmptyHands ? ' · grenades débloquées' : '')); }
     if (ONLINE) netEmit('wd', dropped);
-    toast(WP[k].n + ' jetée · ramasse une autre arme');
+  }
+
+  // ---- Membre arraché : arme lâchée de force, flaque de sang au sol et traînée
+  // de sang pendant 20 secondes tant que le joueur se déplace. ----
+  const BLEED_SECONDS = 20;
+  const lostArm = e => !!(window.WASTELAND_BODY && (WASTELAND_BODY.lost(e, 'armL') || WASTELAND_BODY.lost(e, 'armR')));
+  function forceDropHeld(e) {
+    const k = e.cur;
+    if (!k || !e.ws || !e.ws[k]) { e._holstered = true; return; }
+    const dropped = { x: e.x + Math.cos(e.a) * 28, y: e.y + Math.sin(e.a) * 28, k, lv: e.lv || 0, bi: e.bi, id: 'd_' + String(NET.id || 'local').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 18) + '_' + Date.now().toString(36) };
+    delete e.ws[k];
+    loot.push(dropped);
+    e.rl = 0; e.rlW = null; e._holstered = true;
+    if (ONLINE && e === P()) netEmit('wd', dropped);
+  }
+  function onArmSevered(e, part) {
+    if (!e || e !== ents[0] || !e.alive) return;
+    e._severedArms = e._severedArms || {};
+    if (e._severedArms[part]) return;
+    e._severedArms[part] = true;
+    e._bleedUntil = G.time + BLEED_SECONDS;
+    e._bleedStopped = false;
+    e._bleedPos = null;
+    forceDropHeld(e);
+    const bx = e.x + Math.cos(e.a) * 15, by = e.y + Math.sin(e.a) * 15;
+    severedLimbs.push({ x: bx, y: by, part, a: rnd(0, 6.283), lv: e.lv || 0, bi: e.bi });
+    bloodDecals.push({ x: bx, y: by, r: rnd(13, 18), a: rnd(0, 6.283), pool: true, lv: e.lv || 0, bi: e.bi });
+    if (bloodDecals.length > 420) bloodDecals.splice(0, bloodDecals.length - 420);
+    toast((part === 'armL' ? 'BRAS GAUCHE ARRACHÉ' : 'BRAS DROIT ARRACHÉ') + ' · arme lâchée · saignement ' + BLEED_SECONDS + ' s');
+  }
+  function updateBleeding(dt, p) {
+    if (!p || !p.alive || p._bleedUntil == null) return;
+    if (!p._bleedStopped && G.time >= p._bleedUntil) {
+      p._bleedStopped = true;
+      if (p.alive) toast('SAIGNEMENT STOPPÉ · tu ne laisses plus de traînée de sang');
+      return;
+    }
+    if (p._bleedStopped || !p.alive) return;
+    const lp = p._bleedPos;
+    if (!lp) { p._bleedPos = { x: p.x, y: p.y }; return; }
+    if (Math.hypot(p.x - lp.x, p.y - lp.y) >= 13) {
+      p._bleedPos = { x: p.x, y: p.y };
+      bloodDecals.push({ x: p.x + rnd(-5, 5), y: p.y + rnd(-5, 5), r: rnd(2.2, 4.6), a: rnd(0, 6.283), lv: p.lv || 0, bi: p.bi });
+      if (bloodDecals.length > 420) bloodDecals.splice(0, bloodDecals.length - 420);
+    }
+  }
+  function drawBloodGround(c, cx, cy, w, h, p) {
+    if (!bloodDecals) return;
+    for (const d of bloodDecals) {
+      if ((d.lv || 0) !== (p.lv || 0) || d.x < cx - 30 || d.x > cx + w + 30 || d.y < cy - 30 || d.y > cy + h + 30) continue;
+      c.fillStyle = d.pool ? 'rgba(116,15,10,.8)' : 'rgba(116,15,10,.5)';
+      c.beginPath(); c.arc(d.x, d.y, d.r, 0, 6.283); c.fill();
+      if (d.pool) { c.fillStyle = 'rgba(60,6,4,.5)'; c.beginPath(); c.arc(d.x + d.r * .2, d.y + d.r * .25, d.r * .55, 0, 6.283); c.fill(); }
+    }
+  }
+  function drawSeveredLimb2D(c, cx, cy, w, h, p) {
+    if (!severedLimbs) return;
+    for (const s of severedLimbs) {
+      if ((s.lv || 0) !== (p.lv || 0) || s.x < cx - 40 || s.x > cx + w + 40 || s.y < cy - 40 || s.y > cy + h + 40) continue;
+      c.save(); c.translate(s.x, s.y); c.rotate(s.a);
+      c.fillStyle = '#a8825f';
+      c.beginPath(); c.ellipse(0, 0, 12, 4.2, 0, 0, 6.283); c.fill();
+      c.fillStyle = '#8a6a4c';
+      c.beginPath(); c.ellipse(-3, 0, 5, 3.4, 0, 0, 6.283); c.fill();
+      c.fillStyle = '#7c130d';
+      c.beginPath(); c.ellipse(-10.5, 0, 3.6, 3.2, 0, 0, 6.283); c.fill();
+      c.restore();
+    }
   }
 
   // Reconnaît les dégâts directs et indirects (grenades/explosions) attribués au joueur.
@@ -4253,6 +4325,7 @@ button.sec{border-radius:3px}
       const result = window.WASTELAND_BODY.applyDamage(e, part, d * window.WASTELAND_BODY.damage(e));
       if (result.fatal) { if (e !== ents[0] && isPlayerDamageSource(by)) showHitMarker(true); kill(e, by); return; }
       if (e === ents[0] && result.lost) toast(part === 'armL' || part === 'armR' ? 'MEMBRE PERDU · équipement et stabilité compromis' : 'JAMBE PERDUE · mobilité fortement réduite');
+      if (e === ents[0] && result.lost && (part === 'armL' || part === 'armR')) onArmSevered(e, part);
       if (e !== ents[0] && isPlayerDamageSource(by) && result.lost) showHitMarker(false);
       if (e === ents[0]) { G.hurt = Math.min(.45, G.hurt + .12); }
       return;
@@ -5176,6 +5249,7 @@ button.sec{border-radius:3px}
   function update(dt) {
     const p = ents[0];
     updateRevive(dt);
+    updateBleeding(dt, p);
     G.time += dt; WEATHER.time = (WEATHER.time || 0) + dt; advanceWeatherCycle(dt);
     // Saut au sol : impulsion verticale courte avec gravité et retour au niveau du terrain.
     if (p && (p.jumpZ || 0) > 0) {
@@ -5742,7 +5816,7 @@ button.sec{border-radius:3px}
       sun.addColorStop(1, 'rgba(255,186,120,0)');
       ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
     }
-    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, bloodDecals, severedLimbs, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu 2D historique n'est plus un mode de jeu de secours :
     // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
     // de basculer silencieusement RIVERS en 2D.
@@ -5826,6 +5900,8 @@ button.sec{border-radius:3px}
     ctx.fillStyle = MAPT.pat || '#151a1c'; ctx.fillRect(0, 0, MAP, MAP);
     ctx.fillStyle = 'rgba(0,0,0,.26)';
     for (const c of craters) { if (c.x + c.r < cx || c.x - c.r > cx + W || c.y + c.r < cy || c.y - c.r > cy + H) continue; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.283); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, 6.283); ctx.stroke(); }
+    drawBloodGround(ctx, cx, cy, W, H, p);
+    drawSeveredLimb2D(ctx, cx, cy, W, H, p);
     if (MAPT.th) for (const d of MAPT.decor) { if (d.x < cx - 40 || d.x > cx + W + 40 || d.y < cy - 40 || d.y > cy + H + 40) continue; drawDecor(d, MAPT.th); }
     ctx.globalAlpha = 1;
     ctx.strokeStyle = 'rgba(231,225,211,.03)'; ctx.lineWidth = 1; ctx.beginPath();
@@ -6160,15 +6236,21 @@ button.sec{border-radius:3px}
   }
 
   function hud() {
-    const p = ents[0], w = weaponStats(p.cur), s = p.ws[p.cur];
+    const p = ents[0], w = weaponStats(p.cur), s = p.ws[p.cur], hw = !!(w && s);
     $('hp').style.width = p.hp + '%'; $('hpn').textContent = Math.ceil(p.hp);
     $('hpbar').classList.toggle('low', p.hp < 30);
     $('ar').style.width = p.ar + '%'; $('arn').textContent = Math.ceil(p.ar);
     $('st').style.width = p.st + '%'; $('stn').textContent = Math.ceil(p.st); $('st').parentNode.classList.toggle('exh', p.exh);
-    $('weapon').textContent = w.n;
-    $('bul').textContent = s.mag; $('mags').textContent = Math.ceil(s.res / w.mag); $('res').textContent = s.res;
-    $('apanel').classList.toggle('low', s.mag <= Math.floor(w.mag * .25));
-    $('reload').textContent = p.rl > 0 ? 'Rechargement…' : (s.mag === 0 && s.res === 0 ? 'Plus de munitions' : '');
+    $('weapon').textContent = hw ? w.n : (p._holstered ? 'MAINS VIDES' : '—');
+    if (hw) {
+      $('bul').textContent = s.mag; $('mags').textContent = Math.ceil(s.res / w.mag); $('res').textContent = s.res;
+      $('apanel').classList.toggle('low', s.mag <= Math.floor(w.mag * .25));
+      $('reload').textContent = p.rl > 0 ? 'Rechargement…' : (s.mag === 0 && s.res === 0 ? 'Plus de munitions' : '');
+    } else {
+      $('bul').textContent = '—'; $('mags').textContent = '—'; $('res').textContent = '—';
+      $('apanel').classList.remove('low');
+      $('reload').textContent = p._holstered ? 'Bras perdu · mains vides' : '';
+    }
     const weaponSlots = ownedWeaponIds(p);
     $('slots').innerHTML = Array.from({ length: 6 }, (_, i) => {
       const k = weaponSlots[i], active = !!k && k === p.cur;
@@ -7629,6 +7711,7 @@ button.sec{border-radius:3px}
       const part=m.p||'torso';
       showDamageReport(Math.max(0,Math.min(160,+m.d||0)),part);
       if (m.lost) toast(part==='armL'||part==='armR'?'MEMBRE PERDU · équipement compromis':'JAMBE PERDUE · mobilité réduite');
+      if (m.lost && (part === 'armL' || part === 'armR')) onArmSevered(ents[0], part);
       if (m.fatal) { /* L'événement serveur "dead" suit et valide l'élimination. */ }
       return;
     }
@@ -8307,7 +8390,7 @@ button.sec{border-radius:3px}
 
   function renderInner(S) {
     dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
-    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null } = S;
+    const { p, ents, obs, blds, bullets, shells, loot, bloodDecals = null, severedLimbs = null, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null } = S;
     const renderTimeLight = timeLight || { brightness: 1, fog: [0.55, 0.64, 0.66] };
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     // Échelle de rendu liée au réglage « Qualité graphique » : on baisse la résolution
@@ -8546,6 +8629,22 @@ button.sec{border-radius:3px}
       const wallHeight = o.lv === 2 ? 16 : 88;
       if (wl.length) wallBand(o.x, o.y, o.w, o.h, hz, wl, wallHeight); else box(o.x, 0, o.y, o.x + o.w, wallHeight, o.y + o.h, o.lv === 2 ? RIM : WALL, 1);
       box(o.x - .5, 0, o.y - .5, o.x + o.w + .5, 5, o.y + o.h + .5, PLINTH, 1);
+    }
+    if (bloodDecals) {
+      for (const d of bloodDecals) {
+        if (!inR(d.x, d.y) || (d.lv || 0) !== (p.lv || 0)) continue;
+        YO = (d.lv === 2 ? 188 : d.lv ? LVH : 0) + (heightAt ? heightAt(d.x, d.y) : 0);
+        rbox(d.x, .55, d.y, d.r, .68, d.r * .8, d.a || 0, col('#7a140e', d.pool ? 1.02 : .92));
+      }
+    }
+    if (severedLimbs) {
+      for (const s of severedLimbs) {
+        if (!inR(s.x, s.y) || (s.lv || 0) !== (p.lv || 0)) continue;
+        YO = (s.lv === 2 ? 188 : s.lv ? LVH : 0) + (heightAt ? heightAt(s.x, s.y) : 0);
+        rbox(s.x, .5, s.y, 15, .62, 12, s.a || 0, col('#6e120c', 1));
+        rbox(s.x, .8, s.y, 10, 3.4, 3.4, s.a || 0, col('#b98a63', .95));
+        rbox(s.x - Math.cos(s.a || 0) * 8.5, .9, s.y - Math.sin(s.a || 0) * 8.5, 3.2, 3.6, 3.2, s.a || 0, col('#8f1d16', 1.05));
+      }
     }
     YO = 0;
     for (const l of loot) {
@@ -9590,6 +9689,7 @@ button.sec{border-radius:3px}
     // Balancier de l'arme : variables propres au rendu 3D. `bob` n'existe pas ici
     // (il appartient au rendu 2D), ce qui rendait ox/oy NaN et faisait disparaitre
     // l'arme et les bras a chaque image.
+    if (!p._holstered) {
     const wBob = (now || 0) / 1000 * 6.2 * Math.min(1, Math.hypot(p.vx || 0, p.vy || 0) / 180 + .12);
     const gi = gInfo(wid, wt), ay = gi[0], tip = gi[1], k = kick || 0,
       sw = Math.sin(wBob) * 1.2 * (1 - adsV * .8), sy = Math.abs(Math.cos(wBob)) * -1.2 * (1 - adsV * .8);
@@ -9926,6 +10026,7 @@ button.sec{border-radius:3px}
       }
       // Le bras revient naturellement après le lâcher.
       if (retract > 0) B(hx - retract * 7 - 3, hy - retract * 8 - 2, -13, hx + 3, hy + 2, -5, col('#c7a58a',1));
+    }
     }
     // Douilles visibles en vue subjective : elles jaillissent du côté droit du boîtier,
     // puis montent et s'éloignent pendant quelques dixièmes de seconde.
