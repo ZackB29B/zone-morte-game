@@ -5627,6 +5627,66 @@ button.sec{border-radius:3px}
   // Armes ajoutées (ids composés) : couleur / symbole déduits du type d'arme.
   const lootCol = k => LOOTC[k] || (WP[k] && LOOTC[WP[k].type]) || LOOTC.rifle;
   const lootGly = k => LOOTG[k] || (WP[k] && LOOTG[WP[k].type]) || (WP[k] && WP[k].n ? WP[k].n[0].toUpperCase() : '?');
+  function drawGroundWeapon(g, type, accent, kind) {
+    const steel = '#c6cdc6', dark = '#39424a', grip = '#6b5238', wood = '#8a6a44';
+    g.save(); g.rotate(-.5); g.scale(1.05, 1.05);
+    const R = (x, y, w2, h2, col2) => { g.fillStyle = col2; g.fillRect(x, y, w2, h2); };
+    if (kind === 'special_batteuse') {
+      g.save(); g.rotate(.5);
+      R(-2.6, -12, 5.2, 12, wood); R(-3.4, -14.5, 6.8, 4.5, '#a8845a'); R(-2.6, -12, 1.6, 12, 'rgba(255,255,255,.18)');
+      g.fillStyle = accent; g.fillRect(-3.4, -15.4, 6.8, 1.2);
+      g.restore();
+    } else if (kind === 'special_rpg') {
+      R(-17, -2.6, 32, 5, dark); R(14, -3.8, 6.5, 7.6, steel); R(-20, -3.4, 4.5, 6.8, steel);
+      R(-6, 2.4, 4, 6.5, grip); R(4, -5.8, 6, 2.8, grip);
+      g.fillStyle = accent; g.fillRect(8, -4.4, 4.5, 1.7);
+    } else if (type === 'pistol') {
+      R(-10, -4, 16, 5.5, steel); R(-10, -2.2, 16, 2, dark); R(6, -3.2, 4.5, 2.8, dark);
+      g.save(); g.translate(1, 1.5); g.rotate(.35); R(-2.4, 0, 4.8, 9.5, grip); g.restore();
+      g.fillStyle = accent; g.fillRect(-8, -5.4, 5, 1.4);
+    } else if (type === 'smg') {
+      R(-12, -3.5, 19, 5, steel); R(7, -2.4, 5.5, 2.2, dark);
+      g.save(); g.translate(-1, 1.5); g.rotate(.14); R(-2.2, 0, 4.4, 12, dark); g.restore();
+      R(-14.5, -1.4, 5, 3.6, grip);
+      g.fillStyle = accent; g.fillRect(-10, -5, 6, 1.3);
+    } else if (type === 'shotgun') {
+      R(-16, -2.8, 30, 3.4, dark); R(-16, .8, 21, 2.4, steel);
+      R(-21, -2.2, 6.5, 5.4, wood); R(1, 1, 8, 2.8, wood);
+      g.fillStyle = accent; g.fillRect(-14, -4.4, 5, 1.3);
+    } else if (type === 'sniper') {
+      R(-19, -2.4, 34, 3.2, steel); R(12, -1.8, 6, 2.2, dark); R(-24, -1.8, 6, 4.6, wood);
+      R(-2, -6.5, 10, 3, dark); R(-1, -3.5, 2.4, 1.4, dark); R(5, -3.5, 2.4, 1.4, dark);
+      g.save(); g.translate(-6, 1.4); g.rotate(.3); R(-2, 0, 4, 7, grip); g.restore();
+      g.fillStyle = accent; g.fillRect(-16, -4, 6, 1.3);
+    } else if (type === 'dmr') {
+      R(-16, -2.6, 28, 3.2, steel); R(10, -1.8, 5.5, 2.2, dark); R(-19.5, -1.6, 5, 4, grip);
+      R(-4, -5.8, 8, 2.6, dark);
+      g.save(); g.translate(-2, .6); g.rotate(.2); R(-2.2, 0, 4.4, 9, dark); g.restore();
+      g.fillStyle = accent; g.fillRect(-13, -4, 5, 1.3);
+    } else if (type === 'knife') {
+      g.save(); g.rotate(.5);
+      g.fillStyle = steel; g.beginPath(); g.moveTo(-3, -2); g.lineTo(12, -1); g.lineTo(14.5, 1); g.lineTo(-3, 2.4); g.closePath(); g.fill();
+      R(-9.5, -1.8, 6.5, 4, dark); R(-3.4, -2.6, 1.6, 5.6, '#20272c');
+      g.fillStyle = accent; g.fillRect(-8.5, -2.6, 2, 5.2);
+      g.restore();
+    } else {
+      R(-15, -3, 26, 4.6, steel); R(11, -2.2, 6, 2.4, dark); R(-19.5, -2.2, 5.5, 4.8, grip);
+      g.save(); g.translate(-1, 1.5); g.rotate(.22); R(-2.4, 0, 4.8, 9.5, dark); g.restore();
+      R(0, -5.6, 7, 2.6, dark);
+      g.fillStyle = accent; g.fillRect(-12, -4.4, 6, 1.3);
+    }
+    g.restore();
+  }
+  function drawGroundGrenade(g, kind, c) {
+    g.save(); g.rotate(-.4);
+    const body = kind === 'smoke' ? '#9aa2a6' : kind === 'flash' ? '#cfd0c2' : kind === 'incend' ? '#4f7a5e' : '#5a6a52';
+    g.fillStyle = body; g.beginPath(); g.arc(0, 2, 6.2, 0, 6.283); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.arc(-1.8, .4, 2.6, 0, 6.283); g.fill();
+    g.fillStyle = '#7c8480'; g.fillRect(-2, -6, 4, 4.5);
+    g.strokeStyle = c; g.lineWidth = 1.6; g.beginPath(); g.arc(4.6, -5.4, 2.4, 0, 6.283); g.stroke();
+    if (kind === 'incend') { g.fillStyle = '#8fb09a'; g.fillRect(-1.4, -11.5, 2.8, 5.6); g.fillStyle = '#ff8a32'; g.fillRect(-1, -13.8, 2, 2.6); }
+    g.restore();
+  }
 
   function updateWeaponPickupHint(p) {
     const el = document.getElementById('weaponPickupHint'); if (!el || !p) return;
@@ -6230,11 +6290,47 @@ button.sec{border-radius:3px}
         ctx.font = '500 10px "IBM Plex Mono", monospace'; ctx.fillStyle = piece.col; ctx.fillText(piece.n.toUpperCase(), l.x, l.y - 24);
         continue;
       }
-      const c = l.k === 'dogtag' ? (l.teamId === p.teamId ? '#6fc3d9' : '#f0d36a') : lootCol(l.k), pulse = 14 + Math.sin(t * 3 + l.x) * 2;
+      const c = l.k === 'dogtag' ? (l.teamId === p.teamId ? '#6fc3d9' : '#f0d36a') : lootCol(l.k);
       const rarityColors = { common: '#aeb7bd', rare: '#55a9ff', epic: '#bd75ff', legendary: '#ff9e38' };
       const rarityColor = l.rarity && rarityColors[l.rarity];
-      ctx.strokeStyle = rarityColor || c; ctx.globalAlpha = rarityColor ? .9 : .45; ctx.lineWidth = rarityColor ? 3 : 1.5; ctx.beginPath(); ctx.arc(l.x, l.y, pulse, 0, 6.283); ctx.stroke();
-      ctx.globalAlpha = 1; ctx.fillStyle = rarityColor || c; ctx.font = '700 13px "IBM Plex Mono", monospace'; ctx.fillText(lootGly(l.k), l.x, l.y + 1);
+      const bob = Math.sin(t * 2 + l.x) * 1.5;
+      if (WP[l.k]) {
+        ctx.save(); ctx.translate(l.x, l.y + bob);
+        ctx.fillStyle = 'rgba(0,0,0,.4)'; ctx.beginPath(); ctx.ellipse(2, 12 - bob, 17, 4.5, 0, 0, 6.283); ctx.fill();
+        if (rarityColor) { ctx.shadowColor = rarityColor; ctx.shadowBlur = 13; }
+        drawGroundWeapon(ctx, WP[l.k].type, rarityColor || c, l.k);
+        ctx.restore();
+      } else if (GREN[l.k]) {
+        ctx.save(); ctx.translate(l.x, l.y + bob);
+        ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(1, 9 - bob, 9, 3, 0, 0, 6.283); ctx.fill();
+        ctx.shadowColor = c; ctx.shadowBlur = 10;
+        drawGroundGrenade(ctx, l.k, c);
+        ctx.restore();
+      } else if (l.k === 'med') {
+        ctx.save(); ctx.translate(l.x, l.y + bob);
+        ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(1, 9 - bob, 10, 3.2, 0, 0, 6.283); ctx.fill();
+        ctx.shadowColor = '#6fbf73'; ctx.shadowBlur = 9;
+        ctx.fillStyle = '#e9e7df'; ctx.fillRect(-9, -7, 18, 13);
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = '#5fae67'; ctx.lineWidth = 1.4; ctx.strokeRect(-9, -7, 18, 13);
+        ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.moveTo(-9, -3.4); ctx.lineTo(9, -3.4); ctx.stroke();
+        ctx.fillStyle = '#c9453c'; ctx.fillRect(-2.2, -4.6, 4.4, 8.6); ctx.fillRect(-5.8, -1.2, 11.6, 1.8);
+        ctx.restore();
+      } else if (l.k === 'ammo') {
+        ctx.save(); ctx.translate(l.x, l.y + bob); ctx.rotate(-.3);
+        ctx.fillStyle = 'rgba(0,0,0,.38)'; ctx.beginPath(); ctx.ellipse(1, 8 - bob, 12, 3, 0, 0, 6.283); ctx.fill();
+        ctx.fillStyle = '#3a4348'; ctx.fillRect(-11, -5, 22, 10);
+        ctx.strokeStyle = '#5b676d'; ctx.lineWidth = 1.2; ctx.strokeRect(-11, -5, 22, 10);
+        for (const bx of [-6, 0, 6]) {
+          ctx.fillStyle = '#c99a45'; ctx.fillRect(bx - 1.5, -3, 3, 6.4);
+          ctx.fillStyle = '#e4c477'; ctx.fillRect(bx - 1.5, -4.6, 3, 1.8);
+        }
+        ctx.restore();
+      } else {
+        const pulse = 14 + Math.sin(t * 3 + l.x) * 2;
+        ctx.strokeStyle = rarityColor || c; ctx.globalAlpha = rarityColor ? .9 : .45; ctx.lineWidth = rarityColor ? 3 : 1.5; ctx.beginPath(); ctx.arc(l.x, l.y, pulse, 0, 6.283); ctx.stroke();
+        ctx.globalAlpha = 1; ctx.fillStyle = rarityColor || c; ctx.font = '700 13px "IBM Plex Mono", monospace'; ctx.fillText(lootGly(l.k), l.x, l.y + 1);
+      }
       if (l.k === 'dogtag') { ctx.font = '700 10px "IBM Plex Mono", monospace'; ctx.fillStyle = c; ctx.fillText(l.teamId === p.teamId ? 'PLAQUE ALLIÉE' : 'PLAQUE ENNEMIE', l.x, l.y - 23); }
       if ((l.x - p.x) **  2 + (l.y - p.y) ** 2 < 110 * 110 && (WP[l.k] || GREN[l.k])) {
         ctx.font = '500 10px "IBM Plex Mono", monospace';
@@ -8890,6 +8986,25 @@ button.sec{border-radius:3px}
           rbox(l.x + Math.cos(ang), bobY + 4.3, l.y + Math.sin(ang), 8, 2.3, 2.2, ang, col('#252c30'));
           rbox(l.x + Math.cos(ang), bobY + 5.7, l.y + Math.sin(ang), 5, .8, 1.2, ang, accent);
         }
+        if (typ === 'shotgun') {
+          rbox(l.x - Math.cos(ang) * (len * .14), bobY + 1.9, l.y - Math.sin(ang) * (len * .14), len * .6, 1.7, 2.5, ang, col('#8a6a44',1.2));
+          rbox(l.x - Math.cos(ang) * (len * .08), bobY + 1.4, l.y - Math.sin(ang) * (len * .08), len * .56, 1.2, 1.9, ang, col('#4d585e',1.15));
+        }
+        if (typ === 'smg' || typ === 'rifle' || typ === 'dmr') {
+          rbox(l.x - Math.cos(ang) * 2, bobY - 2.6, l.y - Math.sin(ang) * 2, 2.6, 5.2, 2.2, ang + .06, darkMetal);
+        }
+        if (typ === 'pistol') {
+          rbox(l.x + Math.cos(ang) * 2.5, bobY + 3.3, l.y + Math.sin(ang) * 2.5, len * .55, .9, 2.6, ang, col('#dfe4de',1.25));
+          rbox(l.x - Math.cos(ang) * 1.5, bobY - 2, l.y - Math.sin(ang) * 1.5, 2.4, 4.2, 2, ang + .1, grip);
+        }
+        if (l.k === 'special_rpg') {
+          rbox(l.x + Math.cos(ang) * (len * .52), bobY + 2, l.y + Math.sin(ang) * (len * .52), 6, 3.6, 4.4, ang, accent);
+          rbox(l.x + Math.cos(ang) * 4, bobY + 4.8, l.y + Math.sin(ang) * 4, 2.4, 3.2, 1.6, ang, grip);
+        }
+        if (l.k === 'special_batteuse') {
+          rbox(l.x + Math.cos(ang) * (len * .42), bobY + 1.8, l.y + Math.sin(ang) * (len * .42), 8, 3.8, 3.8, ang, col('#8a6a44',1.3));
+          rbox(l.x + Math.cos(ang) * (len * .42), bobY + 4.6, l.y + Math.sin(ang) * (len * .42), 6, 1, 2.6, ang, col('#a8845a',1.35));
+        }
         rbox(l.x, bobY + 7, l.y, 2.2, 1, 2.2, 0, accent);
       } else if (['grenade','incend','flash','smoke'].includes(l.k)) {
         const bob = bobY, rot = ang + Math.PI / 2, gs = .78;
@@ -8951,6 +9066,23 @@ button.sec{border-radius:3px}
         rbox(l.x + 5, bobY + 8.5, l.y - 3, 1.9, .8, 2.2, yaw, brass);
         // Petites cartouches stylisées à côté du lot.
         for (let ci = 0; ci < 3; ci++) rbox(l.x - 5 + ci * 1.8, bobY + 1.2, l.y + 5, .42, 1.8, .42, yaw, brass);
+      } else if (l.k === 'med') {
+        const yaw = ang + Math.PI / 2;
+        rbox(l.x, .5, l.y, 9.5, 1, 7, yaw, col('#000000', .7));
+        rbox(l.x, bobY + .8, l.y, 8, 3.4, 6, yaw, col('#e8e6df', 1.35));
+        rbox(l.x, bobY + 2.5, l.y, 3.8, 1.1, 1.3, yaw, col('#c9453c', 1.55));
+        rbox(l.x, bobY + 2.5, l.y, 1.3, 1.1, 3.8, yaw, col('#c9453c', 1.55));
+        rbox(l.x, bobY + 4.4, l.y, 6.4, .5, 4.6, yaw, col('#6fbf73', 1.4));
+      } else if (l.k === 'knife') {
+        const yaw = ang;
+        rbox(l.x, .5, l.y, 13, .7, 5, yaw, col('#000000', .7));
+        rbox(l.x + Math.cos(yaw) * 3.2, bobY + 1.4, l.y + Math.sin(yaw) * 3.2, 9.5, 1, 2.2, yaw, col('#c9d2d5', 1.4));
+        rbox(l.x - Math.cos(yaw) * 5, bobY + 1.2, l.y - Math.sin(yaw) * 5, 5.5, 1.6, 2.6, yaw, col('#20272c', 1.3));
+        rbox(l.x - Math.cos(yaw) * 1.8, bobY + 1, l.y - Math.sin(yaw) * 1.8, 1.4, 2.4, 3.4, yaw, col('#39424a', 1.3));
+      } else if (l.k === 'dogtag') {
+        rbox(l.x, .4, l.y, 5, .6, 3.5, ang, col('#000000', .7));
+        rbox(l.x, bobY + 1, l.y, 4, .5, 2.6, ang, col((LOOTC && LOOTC.dogtag) || '#f0d36a', 1.5));
+        rbox(l.x, bobY + 2.4, l.y, .5, 2.6, .5, 0, col('#8b9299', 1.3));
       } else {
         const c = col((LOOTC && LOOTC[l.k]) || '#ffd36b');
         rbox(l.x, 1, l.y, 9, 2, 9, 0, c); rbox(l.x, 3.2, l.y, 5, 2, 5, 0, accent);
