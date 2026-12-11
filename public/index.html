@@ -2001,24 +2001,28 @@ button.sec{border-radius:3px}
 </style>
 
 <style id="wasteland-hud-layout-fix">
-/* HUD corrigé : anatomie à gauche, équipement visible juste à côté */
+/* HUD corrigé : la case perso (vie) en haut, le panneau d'armes empilé juste en dessous.
+   #status est déplacé DANS #bodyIntegrityHud par le script : un seul bloc, aucun chevauchement. */
 #bodyIntegrityHud{
   position:absolute!important;
   z-index:12!important;
   left:18px!important; right:auto!important; top:auto!important; bottom:18px!important;
-  width:310px!important; max-width:calc(100vw - 36px)!important;
+  width:330px!important; max-width:calc(100vw - 36px)!important;
   box-sizing:border-box!important;
 }
-#status{
+#bodyIntegrityHud #status{
+  position:static!important;
   display:grid!important;
-  position:absolute!important;
-  z-index:11!important;
-  left:342px!important; right:auto!important; top:auto!important; bottom:18px!important;
-  width:310px!important; max-width:calc(100vw - 360px)!important;
-  box-sizing:border-box!important;
+  left:auto!important; right:auto!important; top:auto!important; bottom:auto!important;
+  width:100%!important; max-width:none!important;
+  margin:10px 0 0!important; padding:10px 0 0!important;
+  border-top:1px solid #ffffff2b!important;
+  box-shadow:none!important;
+  clip-path:none!important;
+  gap:6px!important;
 }
-/* Seules les anciennes jauges de vie/endurance sont retirées.
-   Blindage, nom d'arme, munitions, rechargement et emplacements restent visibles. */
+/* Seules les anciennes jauges de vie/endurance sont retirées :
+   la case perso les remplace. Arme, munitions, recharge et emplacements restent. */
 #status .legacy-health,
 #status .legacy-stamina{display:none!important}
 #status #weapon,#status #apanel,#status #reload,#status #slots{display:initial!important}
@@ -2026,7 +2030,7 @@ button.sec{border-radius:3px}
 #status #slots{display:grid!important}
 @media(max-width:760px){
   #bodyIntegrityHud{
-    left:8px!important; bottom:8px!important; width:218px!important;
+    left:8px!important; bottom:8px!important; width:250px!important;
     padding:7px 8px!important;
   }
   #bodyIntegrityHud .bh-main{grid-template-columns:54px minmax(0,1fr) 40px!important;gap:5px!important}
@@ -2037,19 +2041,13 @@ button.sec{border-radius:3px}
   #bodyIntegrityHud .bh-stamina{padding-left:3px!important}
   #bodyIntegrityHud .bh-stamina-ring,
   #bodyIntegrityHud .bh-stamina-ring svg{width:36px!important;height:36px!important}
-  #status{
-    left:234px!important; right:8px!important; bottom:8px!important;
-    width:auto!important; max-width:none!important; gap:5px!important;
-    padding:7px!important;
+  #bodyIntegrityHud #status{
+    width:100%!important; max-width:none!important; gap:5px!important;
+    margin:7px 0 0!important; padding:7px 0 0!important;
   }
   #weapon,#ammo{font-size:20px!important}
   #apanel b{font-size:22px!important}
   #slots{grid-template-columns:repeat(4,minmax(0,1fr))!important}
-}
-@media(max-width:420px){
-  /* Sur très petit écran, les deux panneaux sont empilés sans se recouvrir. */
-  #bodyIntegrityHud{left:8px!important;bottom:168px!important;width:min(244px,calc(100vw - 16px))!important}
-  #status{left:8px!important;right:8px!important;bottom:8px!important;width:auto!important}
 }
 </style>
 
@@ -2414,6 +2412,7 @@ button.sec{border-radius:3px}
         <path d="M50 2V176" stroke="#d5d9c9" stroke-opacity=".12" stroke-dasharray="2 4" fill="none"/>
       </svg><div class="bh-list"></div><div class="bh-stamina"><span class="bh-stamina-label">ENDURANCE</span><div class="bh-stamina-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="bh-stamina-track" cx="20" cy="20" r="16" pathLength="100"/><circle class="bh-stamina-fill" cx="20" cy="20" r="16" pathLength="100"/></svg><span class="bh-stamina-value">100</span></div><span class="bh-stamina-state">PLEINE</span></div></div>
       <div class="bh-foot"><span>ÉTAT GÉNÉRAL</span><strong class="bh-summary">OPÉRATIONNEL</strong></div>`;document.getElementById('stage')?.appendChild(box);if(!box.isConnected)document.body.appendChild(box);}
+    const stPanel=document.getElementById('status');if(stPanel&&stPanel.parentNode!==box)box.appendChild(stPanel);
     const hp=state(e),list=box.querySelector('.bh-list');
     const stamina=Math.max(0,Math.min(100,Number.isFinite(+e.st)?+e.st:100));
     const staminaFill=box.querySelector('.bh-stamina-fill');
