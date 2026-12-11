@@ -1996,40 +1996,30 @@ button.sec{border-radius:3px}
 </style>
 
 
-<style id="requested-hud-adjustments">
-/* Blindage bleu de la zone touchée, juste au-dessus de ses PV. */
+<style id="requested-hud-layout">
+/* Une jauge bleue au-dessus des PV de la zone touchée, sans refaire le HUD. */
 #bodyIntegrityHud .bh-part{gap:3px}
 #bodyIntegrityHud .bh-armor-track{height:4px;background:rgba(35,145,190,.16);border:1px solid rgba(75,190,235,.28);overflow:hidden}
 #bodyIntegrityHud .bh-armor-fill{height:100%;width:0;background:linear-gradient(90deg,#087da9,#55d8ff);box-shadow:0 0 7px #32c8ff88;transition:width .18s}
 
-/* Barre des armes sous le panneau d'intégrité, sans déplacer le reste du HUD. */
-#bodyIntegrityHud{bottom:66px!important}
+/* Le bloc de droite garde son style; seuls le nom et les emplacements sont détachés. */
+#status{bottom:104px!important}
+#weapon{
+  position:absolute!important;z-index:12!important;left:342px!important;right:auto!important;
+  bottom:65px!important;width:min(300px,calc(100% - 358px))!important;
+  margin:0!important;font-size:23px!important;line-height:1!important;
+  text-shadow:0 2px 10px #000b;
+}
 #slots{
-  position:absolute!important;z-index:13!important;
-  left:18px!important;right:auto!important;bottom:14px!important;
-  width:310px!important;max-width:calc(100vw - 36px)!important;
+  position:absolute!important;z-index:12!important;left:342px!important;right:auto!important;
+  bottom:16px!important;width:min(300px,calc(100% - 358px))!important;
   display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
-  gap:4px!important;box-sizing:border-box!important;
+  gap:4px!important;
 }
-#status #weapon{display:block!important}
-
-/* Adaptation mobile en conservant la disposition d'origine des autres panneaux. */
 @media(max-width:640px){
-  #bodyIntegrityHud{bottom:76px!important}
-  #slots{
-    left:8px!important;right:auto!important;bottom:8px!important;
-    width:min(244px,calc(100vw - 16px))!important;
-    max-width:calc(100vw - 16px)!important;
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  }
-}
-@media(max-width:420px){
-  #bodyIntegrityHud{bottom:94px!important}
-  #slots{
-    left:8px!important;right:auto!important;bottom:8px!important;
-    width:min(244px,calc(100vw - 16px))!important;
-    grid-template-columns:repeat(3,minmax(0,1fr))!important;
-  }
+  #status{left:260px!important;right:8px!important;bottom:88px!important;width:auto!important}
+  #weapon{left:260px!important;right:8px!important;bottom:53px!important;width:auto!important;font-size:18px!important}
+  #slots{left:260px!important;right:8px!important;bottom:8px!important;width:auto!important;grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
 </style>
 
@@ -2386,8 +2376,9 @@ button.sec{border-radius:3px}
         <path d="M50 2V176" stroke="#d5d9c9" stroke-opacity=".12" stroke-dasharray="2 4" fill="none"/>
       </svg><div class="bh-list"></div><div class="bh-stamina"><span class="bh-stamina-label">ENDURANCE</span><div class="bh-stamina-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="bh-stamina-track" cx="20" cy="20" r="16" pathLength="100"/><circle class="bh-stamina-fill" cx="20" cy="20" r="16" pathLength="100"/></svg><span class="bh-stamina-value">100</span></div><span class="bh-stamina-state">PLEINE</span></div></div>
       <div class="bh-foot"><span>ÉTAT GÉNÉRAL</span><strong class="bh-summary">OPÉRATIONNEL</strong></div>`;document.getElementById('stage')?.appendChild(box);if(!box.isConnected)document.body.appendChild(box);}
-    const slots=document.getElementById('slots');
-    if(slots && slots.parentElement!==document.getElementById('stage')) document.getElementById('stage')?.appendChild(slots);
+    const stage=document.getElementById('stage'),weaponLabel=document.getElementById('weapon'),weaponSlots=document.getElementById('slots');
+    if(stage&&weaponLabel&&weaponLabel.parentElement!==stage)stage.appendChild(weaponLabel);
+    if(stage&&weaponSlots&&weaponSlots.parentElement!==stage)stage.appendChild(weaponSlots);
     const hp=state(e),list=box.querySelector('.bh-list');
     const stamina=Math.max(0,Math.min(100,Number.isFinite(+e.st)?+e.st:100));
     const staminaFill=box.querySelector('.bh-stamina-fill');
@@ -4276,10 +4267,7 @@ button.sec{border-radius:3px}
     if (d > 0 && e !== ents[0] && isPlayerDamageSource(by)) showHitMarker(false);
     // Les plaques absorbent tous les dégâts en premier.
     const inflictedDamage = d;
-    if (weapon) {
-      e._armorZone = hitPart || 'torso';
-      if (window.WASTELAND_BODY) window.WASTELAND_BODY.render(e);
-    }
+    if (hitPart && Object.prototype.hasOwnProperty.call({head:1,torso:1,armL:1,armR:1,legL:1,legR:1}, hitPart)) e._armorZone = hitPart;
     if (e.ar > 0) {
       const absorbed = Math.min(e.ar, d);
       e.ar = Math.max(0, e.ar - absorbed);
@@ -4289,6 +4277,7 @@ button.sec{border-radius:3px}
         if (e.ar <= 0) toast("PLAQUE D'ARMURE DÉTRUITE · les PV sont maintenant exposés");
       }
     }
+    if (window.WASTELAND_BODY && e._armorZone) window.WASTELAND_BODY.render(e);
     if (e !== ents[0] && isPlayerDamageSource(by)) showDamageReport(inflictedDamage, hitPart || 'torso');
     if (d <= 0) return;
     // Les tirs entament les 100 PV de la zone touchée. Bras/jambes à 0 = membre perdu;
