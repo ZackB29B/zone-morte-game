@@ -2567,11 +2567,23 @@ button.sec{border-radius:3px}
     return {fatal:isLost&&PARTS[part].fatal,lost:isLost,hp:hp[part],absorbed};
   }
   function sync(e,values){if(!e||!values)return;const hp=state(e);for(const k in PARTS)if(Number.isFinite(+values[k]))hp[k]=Math.max(0,Math.min(100,+values[k]));render(e);}
+  // Soins répartis équitablement sur toutes les zones touchées, jusqu'à épuisement de la dose.
+  function heal(e,amount){
+    if(!e)return 0;const hp=state(e);let left=Math.max(0,Number(amount)||0),given=0;
+    for(let pass=0;pass<12&&left>.01;pass++){
+      const need=Object.keys(PARTS).filter(k=>hp[k]<100&&hp[k]>0);
+      if(!need.length)break;
+      const share=left/need.length;
+      for(const k of need){const add=Math.min(100-hp[k],share);hp[k]+=add;left-=add;given+=add;}
+    }
+    if(given>0)render(e);
+    return given;
+  }
   function speed(e){const hp=state(e);let m=1;if(hp.legLT<=0)m*=.58;else if(hp.legLT<50)m*=.82;if(hp.legRT<=0)m*=.58;else if(hp.legRT<50)m*=.82;if(hp.legLS<=0)m*=.9;if(hp.legRS<=0)m*=.9;return Math.max(.26,m);}
   function stability(e){const hp=state(e);let m=1;if(hp.armLU<=0)m*=1.45;else if(hp.armLU<50)m*=1.2;if(hp.armRU<=0)m*=1.45;else if(hp.armRU<50)m*=1.2;if(hp.armLF<=0)m*=1.12;if(hp.armRF<=0)m*=1.12;return m;}
   function focus(e){const v=state(e).head;return v<=0?2.2:v<50?1.55:1;}
   function damage(e){const v=state(e).torso;return v<=0?2:v<50?1.45:1;}
-  root.WASTELAND_BODY={parts:PARTS,state,armor,applyDamage,sync,speed,stability,focus,damage,render,lost,setArmor};
+  root.WASTELAND_BODY={parts:PARTS,state,armor,applyDamage,heal,sync,speed,stability,focus,damage,render,lost,setArmor};
 })(window);
 
 </script>
@@ -2687,7 +2699,8 @@ button.sec{border-radius:3px}
     {id:'suppressor',name:'Silencieux',desc:'Réduit légèrement la dispersion et le recul visuel',cost:150},
     {id:'extended',name:'Chargeur étendu',desc:'Augmente la capacité du chargeur de 25 %',cost:180},
     {id:'grip',name:'Poignée ergonomique',desc:'Réduit la dispersion de 22 %',cost:160},
-    {id:'quickmag',name:'Chargeur rapide',desc:'Réduit le temps de rechargement de 20 %',cost:170}
+    {id:'quickmag',name:'Chargeur rapide',desc:'Réduit le temps de rechargement de 20 %',cost:170},
+    {id:'flashlight',name:'Lampe torche',desc:'Éclaire la nuit : faisceau lumineux projeté devant l’arme',cost:110}
   ];
   const weaponAttachments = k => Array.isArray(SAVE.weaponAttachments[k]) ? SAVE.weaponAttachments[k] : [];
   function weaponStats(k) {
@@ -4587,9 +4600,9 @@ button.sec{border-radius:3px}
   function hurt(e, d, by, weapon, cause, hitPart) {
     if (cause) e._deathCause = cause;
     else if (weapon) e._deathCause = 'bullet';
-    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, 'torso'); } return; }    hurtLocal(e, d, by, cause, hitPart);
+    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, 'torso'); } return; }    hurtLocal(e, d, by, cause, hitPart, weapon);
   }
-  function hurtLocal(e, d, by, cause, hitPart) {
+  function hurtLocal(e, d, by, cause, hitPart, weapon) {
     if (cause) e._deathCause = cause;
     if (!e.alive || e.downed || (e.shieldUntil && Date.now() < e.shieldUntil)) return;
     if (d > 0 && e !== ents[0] && isPlayerDamageSource(by)) showHitMarker(false);
@@ -4824,7 +4837,13 @@ button.sec{border-radius:3px}
       toast('+ ' + piece.n + ' · plaques ' + piece.v);
       return true;
     }
-    if (l.k === 'med') { if (p.hp >= 100) return false; p.hp = Math.min(100, p.hp + 35); toast('+ Soins'); return true; }
+    if (l.k === 'med') {
+      const zonesHurt = window.WASTELAND_BODY && Object.values(window.WASTELAND_BODY.state(p)).some(v => v > 0 && v < 100);
+      if (p.hp >= 100 && !zonesHurt) return false;
+      if (p.hp < 100) p.hp = Math.min(100, p.hp + 35);
+      if (window.WASTELAND_BODY && window.WASTELAND_BODY.heal(p, 35) > 0) toast('+ Soins · zones touchées traitées'); else toast('+ Soins');
+      return true;
+    }
     if (l.k === 'armor') { if (p.ar >= 100) return false; p.ar = Math.min(100, p.ar + 50); toast("+ Plaque d'armure"); return true; }
     if (l.k === 'ammo') { for (const k in p.ws) p.ws[k].res = Math.min(WP[k].mag * 6, p.ws[k].res + WP[k].mag); toast('+ Munitions'); return true; }
     if (GREN[l.k]) {
@@ -4970,7 +4989,13 @@ button.sec{border-radius:3px}
     }
     if (ARMOR_PIECES[k] && window.WASTELAND_BODY) return window.WASTELAND_BODY.setArmor(b, ARMOR_PIECES[k].zones, ARMOR_PIECES[k].v);
     if (k !== 'med' && k !== 'armor' && k !== 'ammo' && !WP[k]) return false;   // grenades & co : réservées au joueur
-    if (k === 'med') { if (b.hp >= b.mhp * .95) return false; b.hp = Math.min(b.mhp, b.hp + 35); return true; }
+    if (k === 'med') {
+      const zonesHurt = window.WASTELAND_BODY && Object.values(window.WASTELAND_BODY.state(b)).some(v => v > 0 && v < 100);
+      if (b.hp >= b.mhp * .95 && !zonesHurt) return false;
+      b.hp = Math.min(b.mhp, b.hp + 35);
+      if (window.WASTELAND_BODY) window.WASTELAND_BODY.heal(b, 35);
+      return true;
+    }
     if (k === 'armor') { if (b.ar >= 100) return false; b.ar = Math.min(100, b.ar + 50); return true; }
     if (k === 'ammo') {
       let any = false;
@@ -5130,7 +5155,7 @@ button.sec{border-radius:3px}
         const own = b.ws, rk = WRANK[b.cur];
         let pick = null;
         if (SAVE.mode === 'confirmed') pick = findLoot(b, l => l.k === 'dogtag' && l.teamId !== b.teamId, 760);
-        if (!pick && b.hp < b.mhp * .65) pick = findLoot(b, l => l.k === 'med', 700);
+        if (!pick && (b.hp < b.mhp * .65 || (window.WASTELAND_BODY && Object.values(window.WASTELAND_BODY.state(b)).some(v => v > 0 && v < 55)))) pick = findLoot(b, l => l.k === 'med', 700);
         if (!pick && (b.ar < 40 || Object.values(window.WASTELAND_BODY.armor(b)).filter(v => v > 0).length < 4)) pick = findLoot(b, l => l.k === 'armor' || !!ARMOR_PIECES[l.k], 650);
         if (!pick && (ONLINE ? NET.mode !== 'gun' : SAVE.mode !== 'gun')) pick = findLoot(b, l => WP[l.k] && (!own[l.k] || WRANK[l.k] > rk), 650);
         if (!pick) { const c = findChest(b, 700); if (c) { b.chestT = c; b.gx = c.x; b.gy = c.y; } }
@@ -6194,7 +6219,7 @@ button.sec{border-radius:3px}
       sun.addColorStop(1, 'rgba(255,186,120,0)');
       ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
     }
-    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, bloodDecals, severedLimbs, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, bloodDecals, severedLimbs, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, flash: !!(WP[p.cur] && weaponAttachments(p.cur).includes('flashlight')), WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu 2D historique n'est plus un mode de jeu de secours :
     // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
     // de basculer silencieusement RIVERS en 2D.
@@ -6560,6 +6585,19 @@ button.sec{border-radius:3px}
       if (wt === 'sniper') { ctx.fillStyle = '#26343b'; ctx.fillRect(15, -6, 9, 3); ctx.fillRect(18, -8, 3, 7); }
       if (wt === 'shotgun') { ctx.fillStyle = '#60452f'; ctx.fillRect(5, -2, 7, 4); }
       if (wt === 'rifle') { ctx.fillStyle = '#252b2d'; ctx.fillRect(18, 2, 4, 5); ctx.fillRect(24, -4, 5, 2); }
+      }
+      if (e === ents[0] && wt !== 'knife' && weaponAttachments(e.cur).includes('flashlight')) {
+        ctx.fillStyle = '#23282b'; ctx.fillRect(14, 2.6, 5.5, 2.6);
+        ctx.fillStyle = '#8e989b'; ctx.fillRect(18.6, 3, 1.2, 1.8);
+        if (TIME_LIGHT.brightness < .85) {
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          const flDark2 = Math.min(1, (.85 - TIME_LIGHT.brightness) / .3);
+          const fg = ctx.createRadialGradient(30, 0, 4, 30, 0, 170);
+          fg.addColorStop(0, 'rgba(255,238,190,' + (.42 * flDark2).toFixed(3) + ')');
+          fg.addColorStop(1, 'rgba(255,238,190,0)');
+          ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(20, -3); ctx.lineTo(190, -52); ctx.lineTo(190, 52); ctx.lineTo(20, 3); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
       }
       const mySkin = e === ents[0] ? CHARACTER_SKINS.find(x=>x.id===SAVE.characterSkin) : null;
       ctx.fillStyle = e.zombie ? '#79a84f' : e.bot ? '#a8443a' : e.rem ? '#9a5ad0' : (mySkin ? mySkin.color : '#6fc3d9'); ctx.beginPath(); ctx.arc(0, 0, e.r, 0, 6.283); ctx.fill();
@@ -8533,13 +8571,13 @@ button.sec{border-radius:3px}
   // Colorisation légère de l'image : ombres plus froides, hautes lumières chaudes.
   // Elle est ajoutée après le dessin du monde et avant le HUD, sans toucher aux couleurs
   // d'interface. Le coût est celui d'un filtre CSS composé par le GPU.
-  let gradeEl = null;
+  let gradeEl = null, flashOn = false;
   function paintGrade(L) {
     if (!cv) return;
     const warm = SKY.wLum > .2, night = SKY.wLum < -.15, rain = SKY.rain > 0;
     const contrast = night ? 1.03 : 1.07, sat = rain ? .94 : 1.06, sepia = warm ? .10 : .02;
     const hue = warm ? 6 : night ? 8 : 0;
-    cv.style.filter = 'contrast(' + contrast + ') saturate(' + sat + ') sepia(' + sepia + ')' + (hue ? ' hue-rotate(' + hue + 'deg)' : '') + ' brightness(' + (night ? 1.06 : 1.01) + ')';
+    cv.style.filter = 'contrast(' + contrast + ') saturate(' + sat + ') sepia(' + sepia + ')' + (hue ? ' hue-rotate(' + hue + 'deg)' : '') + ' brightness(' + (night ? (flashOn ? 1.13 : 1.06) : 1.01) + ')';
     if (!gradeEl) {
       gradeEl = document.createElement('div');
       gradeEl.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:overlay';
@@ -8854,7 +8892,8 @@ button.sec{border-radius:3px}
 
   function renderInner(S) {
     dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
-    const { p, ents, obs, blds, bullets, shells, loot, bloodDecals = null, severedLimbs = null, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null } = S;
+    const { p, ents, obs, blds, bullets, shells, loot, bloodDecals = null, severedLimbs = null, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null, flash = false } = S;
+    flashOn = !!(flash && WP && WP[p.cur] && WP[p.cur].type !== 'knife');
     const renderTimeLight = timeLight || { brightness: 1, fog: [0.55, 0.64, 0.66] };
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     // Échelle de rendu liée au réglage « Qualité graphique » : on baisse la résolution
@@ -9561,6 +9600,21 @@ button.sec{border-radius:3px}
         lay('a', () => { for (let i = 0; i < 5; i++) puff(p.x - fx * (10 + i * 9), 2.2, p.y - fz * (10 + i * 9), 5 + i * 2.4, col('#b8ab92', .9), .28 * sff * (1 - i / 6), 0); });
       }
       lay('e', () => { const tm2 = now / 1000; YO = zOf(p) || 0; for (let i = 0; i < 34; i++) { const a2 = fr(i * 3.1) * 6.283, d2 = 70 + fr(i * 7.7) * 430, yy = 8 + ((fr(i * 5.3) * 170 + tm2 * (4 + fr(i) * 6)) % 150); puff(p.x + Math.cos(a2) * d2 + Math.sin(tm2 * .3 + i) * 14, yy, p.y + Math.sin(a2) * d2, 1.2 + fr(i + 2) * 1.6, [1, .93, .78], .2 + .1 * Math.sin(tm2 * 2 + i), 0); } YO = 0; });
+    // Faisceau de la lampe torche : cône additif projeté devant le joueur, visible
+    // dès que la lumière du ciel faiblit (soir, nuit, orage).
+    if (flashOn && SKY.bright < .92) {
+      const flDark = Math.max(0, Math.min(1, (.92 - SKY.bright) / .5));
+      const fby = 30 + (heightAt ? heightAt(p.x, p.y) : 0) + (p.jumpZ || 0);
+      lay('e', () => {
+        YO = zOf(p) || 0;
+        ball(p.x + ca * 22, fby, p.y + sa * 22, 2.3, col('#fff3cf', 2.1), 1);
+        for (let i = 1; i <= 8; i++) {
+          const ft = i / 8, fdist = 26 + ft * 250;
+          puff(p.x + ca * fdist, fby + 3 - ft * 12, p.y + sa * fdist, 3 + ft * 36, col('#ffedbe', 1.5), .15 * flDark * (1 - ft * .7), 8);
+        }
+        YO = 0;
+      });
+    }
     // Cinématique inverse à 2 segments : renvoie la position du coude/genou (pôle = direction de pliage).
     const ZIK = (sx, sy, sz, tx, ty, tz, l1, l2, px, py, pz) => {
       let dx = tx - sx, dy = ty - sy, dz = tz - sz, d = Math.hypot(dx, dy, dz) || 1e-3; const mx = (l1 + l2) * .995;
@@ -10459,6 +10513,13 @@ button.sec{border-radius:3px}
           B(fx - 1.15, fy - 2.8 * fa, fz - 5.2 * fa, fx + 1.15, fy + 2.8 * fa, fz + .6, fc);
           ball(ox + fx, oy + fy, oz + fz - 3.4 * fa, 1.9 * fa + .5, fw, 1.5);
         });
+      }
+      // Lampe torche : bloc cylindrique sous le canon ; la lentille s'illumine dès que la lumière faiblit.
+      if (flash && wt !== 'knife' && !scoped && !dp3) {
+        const flz = wt === 'pistol' ? -19 : wt === 'shotgun' ? -28 : -26, flx = ox - 1.7, fly = oy - .7;
+        cyl(flx, fly, oz + flz, flx, fly, oz + flz - 5.5, 1, 1.12, col('#23282b', 1), 6);
+        cyl(flx, fly, oz + flz - 5.5, flx, fly, oz + flz - 6.6, 1.12, .95, col('#8e989b', 1), 6);
+        if (SKY.bright < .92) lay('e', () => ball(flx, fly, oz + flz - 7.4, 1.15, col('#fff3cf', 2.2), 1));
       }
       // Bras et mains visibles en vue subjective : une main tient la poignée,
       // l'autre soutient l'avant de l'arme. Mouvement léger synchronisé à la marche.
