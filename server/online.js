@@ -275,7 +275,7 @@ module.exports = function attachOnline(io, opts = {}) {
     const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
-      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 },
+      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armLU: 100, armLF: 100, armRU: 100, armRF: 100, legLT: 100, legLS: 100, legRT: 100, legRS: 100 },
       ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
       lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
     }
@@ -619,15 +619,16 @@ module.exports = function attachOnline(io, opts = {}) {
       // La zone touchée est choisie côté serveur pour empêcher le client
       // de choisir une partie du corps à son avantage.
       const zones = [
-        ["head", 12], ["torso", 40], ["armL", 12], ["armR", 12],
-        ["legL", 12], ["legR", 12]
+        ["head", 12], ["torso", 40], ["armLU", 6], ["armLF", 6],
+        ["armRU", 6], ["armRF", 6], ["legLT", 6], ["legLS", 6],
+        ["legRT", 6], ["legRS", 6]
       ];
       let roll = crypto.randomInt(100), part = "torso";
       for (const [zone, weight] of zones) {
         roll -= weight;
         if (roll < 0) { part = zone; break; }
       }
-      tg.bodyHealth = tg.bodyHealth || { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 };
+      tg.bodyHealth = tg.bodyHealth || { head: 100, torso: 100, armLU: 100, armLF: 100, armRU: 100, armRF: 100, legLT: 100, legLS: 100, legRT: 100, legRS: 100 };
       const previous = tg.bodyHealth[part] ?? 100;
       const applied = Math.min(previous, d);
       tg.bodyHealth[part] = Math.max(0, previous - d);
