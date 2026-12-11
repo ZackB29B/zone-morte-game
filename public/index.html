@@ -3154,7 +3154,8 @@ button.sec{border-radius:3px}
     killReplay.use3D = use3D;
     $('kc-canvas').style.display = use3D ? 'none' : 'block';
     const st3 = $('kc-stage');
-    if (use3D && st3 && cv && cv.parentNode !== st3) st3.insertBefore(cv, st3.firstChild);
+    const kc3 = document.getElementById('c3');
+    if (use3D && st3 && kc3 && kc3.parentNode !== st3) st3.insertBefore(kc3, st3.firstChild);
     $('kc-killer').textContent = 'Éliminateur : ' + killReplay.killer;
     $('kc-victim').textContent = 'Éliminé : ' + killReplay.victim;
     $('killcam').classList.toggle('kc-knife', killReplay.cause === 'knife');
@@ -3486,8 +3487,9 @@ button.sec{border-radius:3px}
   function finishKillcam() {
     if (killReplay && performance.now() - killReplay.started >= KC_DURATION) {
       killReplay = null; $('killcam').hidden = true; $('killcam').classList.remove('kc-knife');
-      const replayCanvas = $('c3'); if (replayCanvas && replayCanvas.parentNode !== $('stage')) $('stage').insertBefore(replayCanvas, cv);
-      $('kc-canvas').style.display = 'block';
+      const replayCanvas = $('c3'), cine = document.getElementById('cineFrame');
+      if (replayCanvas && replayCanvas.parentNode !== $('stage')) $('stage').insertBefore(replayCanvas, cine || cv);
+      $('kc-canvas').style.display = (window.ZM3D && ZM3D.on) ? 'none' : 'block';
       const ki = $('kc-intro'); if (ki) ki.classList.remove('play');
       if (G._endCine && G.state === 'play') playEndCinematic();
     }
@@ -8299,12 +8301,16 @@ button.sec{border-radius:3px}
       try {
         draw();
         recordKillFrame(now);
-        drawKillcam(now);
-        finishKillcam();
       } catch (drawErr) {
         loopDiagnostic = "ERREUR RENDU: " + String(drawErr && drawErr.message || drawErr).slice(0, 110); loopDiagnosticT = now;
         console.error("Erreur isolée dans draw:", drawErr, drawErr && drawErr.stack);
         showLoopDiagnostic();
+      }
+      try {
+        drawKillcam(now);
+        finishKillcam();
+      } catch (kcErr) {
+        console.error("Erreur killcam:", kcErr);
       }
       try {
         if ((G.hudT -= dt) <= 0) { 
