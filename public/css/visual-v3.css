@@ -1,0 +1,115 @@
+/* =========================================================================
+   RIVERS // VISUAL V3 — couche « pro »
+   Finitions au-dessus de v2 : étalonnage cinéma de la vue 3D, vignettage,
+   emplacements d'armes premium (badges touches, accents par type), vie basse
+   pulsante, feed/minimap/toast affinés. Aucune mécanique touchée.
+   ========================================================================= */
+
+/* ------------------------------------------------------------------ */
+/* 1. Étalonnage de l'image 3D : contraste doux + vignettage cinéma    */
+/* ------------------------------------------------------------------ */
+#c3{
+  filter:saturate(1.16) contrast(1.09) brightness(1.01);
+}
+#stage:before{
+  content:"";position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse 120% 96% at 50% 44%,transparent 52%,rgba(2,4,5,.42) 100%);
+}
+/* Lueur d'ambiance discrète derrière le HUD bas (sépare le HUD du décor). */
+#status:before{
+  content:"";position:absolute;inset:-1px;border-radius:2px;pointer-events:none;
+  box-shadow:0 0 0 1px rgba(230,179,84,.06),0 -18px 40px rgba(0,0,0,.35);
+}
+
+/* ------------------------------------------------------------------ */
+/* 2. Emplacements d'armes : badges touches lisibles, accents par type */
+/* ------------------------------------------------------------------ */
+.slot{ overflow:hidden; }
+.slot .slotnum{
+  display:inline-block;min-width:14px;margin:1px 0 2px;padding:1px 4px 0;
+  font:700 9px/1.3 var(--mono);letter-spacing:.06em;text-align:center;
+  color:#cfe0e2;background:rgba(8,14,17,.85);
+  border:1px solid #3c5259;border-radius:2px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08);
+}
+.slot.on .slotnum{
+  color:#141a1c;background:rgba(16,22,24,.82);border-color:rgba(16,22,24,.6);
+}
+.slot .slotname{
+  display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  padding:0 4px 4px;
+}
+.slot-knife .slotnum{ color:#bfeaf4;border-color:#4e7f8c; }
+.slot-knife.own{ border-left:2px solid #7fd2e4; }
+.slot-special .slotnum{ color:#ffc4b8;border-color:#8c4a42; }
+.slot-special.own{ border-left:2px solid #d8584a; }
+.slot.on{ box-shadow:0 0 16px rgba(230,179,84,.5),0 4px 10px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.55); }
+
+/* ------------------------------------------------------------------ */
+/* 3. Vie basse : la barre pulse, impossible de la rater               */
+/* ------------------------------------------------------------------ */
+@keyframes v3lowpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.55)}}
+#hpbar.low > i{ animation:v3lowpulse 1.05s ease-in-out infinite; }
+
+/* ------------------------------------------------------------------ */
+/* 4. Kill feed : entrée glissée, lecture immédiate                    */
+/* ------------------------------------------------------------------ */
+@keyframes v3feedin{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:translateX(0)}}
+#feed div{ animation:v3feedin .22s ease-out both; }
+#feed div b{ color:#ffd98d; }
+
+/* ------------------------------------------------------------------ */
+/* 5. Toast : arrivée depuis le bas avec petit rebond                  */
+/* ------------------------------------------------------------------ */
+@keyframes v3toastin{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
+#toast.show{ animation:v3toastin .18s ease-out both; }
+
+/* ------------------------------------------------------------------ */
+/* 6. Minimap : équerres de visée aux quatre coins                     */
+/* ------------------------------------------------------------------ */
+#mmwrap{ position:relative; }
+#mmwrap:before,#mmwrap:after{
+  content:"";position:absolute;width:10px;height:10px;pointer-events:none;
+  border:1px solid rgba(230,179,84,.75);
+}
+#mmwrap:before{ left:-1px;top:-1px;border-right:0;border-bottom:0; }
+#mmwrap:after{ right:-1px;bottom:-1px;border-left:0;border-top:0; }
+
+/* ------------------------------------------------------------------ */
+/* 7. Panneau munitions : chiffres gravés, séparateurs plus nets       */
+/* ------------------------------------------------------------------ */
+#apanel b{
+  text-shadow:0 1px 0 rgba(0,0,0,.85),0 0 14px rgba(230,179,84,.18);
+}
+#apanel.low #bul{
+  animation:v3lowpulse .9s ease-in-out infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* 8. Interactions menus : réponse tactile uniforme                    */
+/* ------------------------------------------------------------------ */
+.opt,.chip,.wcard button{ transition:transform .1s ease,background .12s ease,border-color .12s ease,filter .12s ease; }
+.opt:hover,.chip:hover{ transform:translateY(-1px); }
+.opt:active,.chip:active{ transform:translateY(1px); }
+
+/* ------------------------------------------------------------------ */
+/* 9. Panneau d'intégrité corporelle : lisibilité accrue               */
+/* ------------------------------------------------------------------ */
+#bodyIntegrityHud{
+  backdrop-filter:blur(3px);
+}
+#bodyIntegrityHud .bh-head b{ letter-spacing:.06em; }
+
+/* ------------------------------------------------------------------ */
+/* 10. Écran de fin : carte résultat plus posée                        */
+/* ------------------------------------------------------------------ */
+#over .card{
+  border-color:#5c7278;
+  box-shadow:0 26px 70px rgba(0,0,0,.75),inset 1px 1px 0 rgba(255,255,255,.12);
+}
+
+/* Petits écrans : les équerres minimap et badges restent proportionnés */
+@media(max-width:640px){
+  #mmwrap:before,#mmwrap:after{ width:7px;height:7px; }
+  .slot .slotnum{ font-size:8px;min-width:12px;padding:0 3px; }
+}

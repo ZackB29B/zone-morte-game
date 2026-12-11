@@ -658,7 +658,7 @@ io.on("connection", socket => {
 
 // Mode en ligne : recherche de partie, salons entre amis, relais de partie (voir online.js).
 // Si le joueur est connecté (cookie de session), son pseudo de compte est utilisé en ligne.
-const onlineApi = require("./online")(io, {
+const onlineApi = require("./server/online")(io, {
   getAccount: socket => {
     const session = sessions.get(getCookie({ headers: socket.request.headers }, "zm_session"));
     return session && session.expiresAt > Date.now() ? session.username : null;

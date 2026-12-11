@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "migrate:users": "node migrate-users.js"
+    "migrate:users": "node tools/migrate-users.js"
   },
   "engines": {
     "node": ">=20"
