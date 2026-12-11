@@ -3879,6 +3879,8 @@ button.sec{border-radius:3px}
       if ((c.x - p.x) ** 2 + (c.y - p.y) ** 2 < 46 * 46) return c;    }
     return null;
   }
+  // Les 6 pièces de plaque d'armure (une par membre), partagées par toutes les tables de butin.
+  const ARMOR_KINDS = ['armor_casque','armor_plastron','armor_brassard','armor_garde','armor_cuissard','armor_jambiere'];
   function openChest(c, seed, quiet, finishAirdrop) {
     if (c.open || c.opening) return;
     if (c.airdrop && !finishAirdrop) {
@@ -3895,7 +3897,7 @@ button.sec{border-radius:3px}
         const rarityNames = { common:'COMMUN', rare:'RARE', epic:'ÉPIQUE', legendary:'LÉGENDAIRE' };
         const bonus = { common:1, rare:2, epic:3, legendary:4 }[tier] || 1;
         loot.push({ x: c.x + 28, y: c.y + 8, k: c.k, rarity: tier, id: c.id + '-weapon', lv: c.lv || 0, bi: c.bi });
-        const supplies = ['ammo','armor','med','grenade','flash','smoke','armor_cuissard'];
+        const supplies = ['ammo','armor','med','grenade','flash','smoke',...ARMOR_KINDS];
         for (let n = 0; n < bonus; n++) {
           const a = (n / bonus) * 6.283 + .35;
           const item = supplies[(Math.abs((seed || 1) + n * 17) + n) % supplies.length];
@@ -3905,10 +3907,11 @@ button.sec{border-radius:3px}
         if (!quiet) toast('CAISSE ' + rarityNames[tier] + ' · ' + (bonus + 1) + ' OBJETS');
         return;
       }
-      const first = Math.random() < .5 ? (Math.random() < .5 ? 'rifle' : 'shotgun') : 'armor';
-      const extra = ['ammo', 'med', 'armor', 'ammo', 'grenade', 'incend', 'flash', 'smoke', 'armor_brassard', 'armor_jambiere', ...WEAPON_IDS.filter(k => k !== 'pistol')];
+      const first = Math.random() < .5 ? (Math.random() < .5 ? 'rifle' : 'shotgun') : (Math.random() < .5 ? 'armor' : ARMOR_KINDS[Math.floor(Math.random() * ARMOR_KINDS.length)]);
+      const extra = ['ammo', 'med', 'armor', 'ammo', ...ARMOR_KINDS, 'grenade', 'incend', 'flash', 'smoke', ...WEAPON_IDS.filter(k => k !== 'pistol')];
       const gren = ['grenade', 'incend', 'flash', 'smoke'];
       const items = [first, extra[Math.floor(Math.random() * extra.length)], Math.random() < .7 ? gren[Math.floor(Math.random() * gren.length)] : extra[Math.floor(Math.random() * extra.length)]];
+      if (Math.random() < .4) items.push(ARMOR_KINDS[Math.floor(Math.random() * ARMOR_KINDS.length)]);   // pièce d'armure garantie dans 40 % des coffres
       if (Math.random() < 0.01) { items.push('chance_token_unranked'); rareDrop = true; }
       if (Math.random() < 0.01) { items.push('chance_token_ranked'); rareDrop = true; }
       items.forEach((k, i) => {
@@ -4289,14 +4292,14 @@ button.sec{border-radius:3px}
     }
     if (!ONLINE && SAVE.mode === 'confirmed') { G.confirmed = 0; G.confirmedTarget = 6; for (const e of ents) e.confirmedScore = 0; }
     loot = [];
-    const kinds = SAVE.mode === 'gun' && !ONLINE ? ['ammo','ammo','ammo','med','med','armor','armor','armor_casque','armor_plastron','incend'] : ['ammo','ammo','ammo','med','med','armor','armor','armor_casque','armor_plastron', ...WEAPON_IDS, 'rifle','shotgun','incend'];
+    const kinds = SAVE.mode === 'gun' && !ONLINE ? ['ammo','ammo','ammo','med','med','armor','armor',...ARMOR_KINDS,'armor_casque','armor_plastron','incend'] : ['ammo','ammo','ammo','med','med','armor','armor',...ARMOR_KINDS,ARMOR_KINDS[Math.floor(Math.random() * ARMOR_KINDS.length)],...WEAPON_IDS,'rifle','shotgun','incend'];
     for (let i = 0, nl = Math.max(25, Math.round(150 * M0.zs * M0.zs)); i < nl; i++) { const pt = freePoint(); loot.push({ x: pt.x, y: pt.y, k: kinds[Math.floor(Math.random() * kinds.length)] }); }
-    const bk = ['ammo', 'ammo', 'med', 'armor', 'armor_casque', 'armor_garde', 'rifle', 'rifle', 'shotgun', 'shotgun', 'pistol', 'grenade', 'incend', 'flash', 'knife'];
+    const bk = ['ammo', 'ammo', 'med', 'armor', 'armor_casque', 'armor_garde', ...ARMOR_KINDS, 'rifle', 'rifle', 'shotgun', 'shotgun', 'pistol', 'grenade', 'incend', 'flash', 'knife'];
     for (const b of blds) for (let i = 0; i < 3; i++) for (let t = 0; t < 12; t++) {
       const x = rnd(b.x + WT + 20, b.x + b.w - WT - 20), y = rnd(b.y + WT + 20, b.y + b.h - WT - 20);
       if (!inObs(x, y, 18)) { loot.push({ x, y, k: bk[Math.floor(Math.random() * bk.length)] }); break; }
     }
-    const upk = ['rifle', 'rifle', 'shotgun', 'shotgun', 'armor', 'armor_plastron', 'armor_jambiere', 'med', 'ammo', 'ammo', 'grenade', 'incend', 'flash', 'knife'];
+    const upk = ['rifle', 'rifle', 'shotgun', 'shotgun', 'armor', ...ARMOR_KINDS, 'armor_plastron', 'med', 'ammo', 'ammo', 'grenade', 'incend', 'flash', 'knife'];
     for (const b of blds) if (b.st) for (let i = 0; i < 4; i++) for (let t = 0; t < 14; t++) {
       const x = rnd(b.x + WT + 20, b.x + b.w - WT - 20), y = rnd(b.y + WT + 20, b.y + b.h - WT - 20);
       if (!inObs(x, y, 18, 1) && !(nearSt(b, x, y, 24))) { loot.push({ x, y, k: upk[Math.floor(Math.random() * upk.length)], lv: 1, bi: blds.indexOf(b) }); break; }
