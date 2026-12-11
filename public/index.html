@@ -3236,7 +3236,7 @@ button.sec{border-radius:3px}
     let ok = false;
     try {
       ok = ZM3D.render({
-        p: replayP, ents: replayEnts, obs, blds, bullets: replayBullets, loot, MAP, W, H, dpr, MAPT, time: 0, timeLight: TIME_LIGHT,
+        p: replayP, ents: replayEnts, obs, blds, bullets: replayBullets, shells: [], loot, MAP, W, H, dpr, MAPT, time: 0, timeLight: TIME_LIGHT,
         objVis, LOOTC, zone: snapZone || zone, parts: [], chests,
         skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin),
         zOf: e => e.lv === 2 ? 188 : e.lv ? 94 : 0, WP,
@@ -8895,7 +8895,7 @@ button.sec{border-radius:3px}
 
   function renderInner(S) {
     dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
-    const { p, ents, obs, blds, bullets, shells, loot, bloodDecals = null, severedLimbs = null, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null, flash = false } = S;
+    const { p, ents, obs, blds, bullets = [], shells = [], loot, bloodDecals = null, severedLimbs = null, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null, flash = false } = S;
     flashOn = !!(flash && WP && WP[p.cur] && WP[p.cur].type !== 'knife');
     const renderTimeLight = timeLight || { brightness: 1, fog: [0.55, 0.64, 0.66] };
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
@@ -10652,7 +10652,7 @@ button.sec{border-radius:3px}
     }
     // Petite fumée de bouche après chaque tir du joueur : elle gonfle puis
     // se dissipe rapidement. L'horodatage de la douille synchronise le départ.
-    for (const casing of shells) {
+    for (const casing of (shells || [])) {
       if (casing.kind !== 'casing' || !casing.viewBorn) continue;
       const age = (performance.now() - casing.viewBorn) / 1000;
       if (age < 0 || age > .48) continue;
