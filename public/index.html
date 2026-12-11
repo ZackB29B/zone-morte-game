@@ -2197,8 +2197,6 @@ button.sec{border-radius:3px}
   <div class="hud" id="status">
     <div class="row legacy-health"><span class="label">Intégrité anatomique</span><b id="hpn">100</b></div>
     <div class="bar legacy-health" id="hpbar"><i id="hp"></i></div>
-    <div class="row"><span class="label">Blindage</span><b id="arn">0</b></div>
-    <div class="bar ar"><i id="ar"></i></div>
     <div class="row legacy-stamina"><span class="label">Endurance</span><b id="stn">100</b></div>
     <div class="bar st legacy-stamina"><i id="st"></i></div>
     <div id="weapon">Pistolet</div>
@@ -2553,7 +2551,7 @@ button.sec{border-radius:3px}
     if(staminaFill)staminaFill.style.stroke=stamina<=20?'#e45d50':stamina<=45?'#dca74c':'#e2b956';
     if(staminaState)staminaState.textContent=stamina<=0?'ÉPUISÉ':stamina<=20?'CRITIQUE':stamina<=45?'FAIBLE':'PLEINE';
     const arm=e.bodyArmor||zeroArmor();
-    list.innerHTML=Object.keys(PARTS).map(k=>{const v=Math.max(0,Math.min(100,hp[k]));const a=Math.max(0,Math.min(100,arm[k]||0));const cls=v<=0?'lost':v<=25?'critical':v<=55?'warn':'';return `<div class="bh-part ${cls}"><div class="bh-label"><span>${PARTS[k].name}</span><b>${v<=0?'PERDU':Math.ceil(v)+' PV'}</b>${a>0?`<i class="bh-ap" title="Plaque restante">▣ ${Math.ceil(a)}</i>`:''}</div><div class="bh-track"><div class="bh-fill" style="width:${v}%"></div>${a>0?`<div class="bh-afill" style="width:${a}%"></div>`:''}</div></div>`;}).join('');
+    list.innerHTML=Object.keys(PARTS).map(k=>{const v=Math.max(0,Math.min(100,hp[k]));const a=Math.max(0,Math.min(100,arm[k]||0));const cls=v<=0?'lost':v<=25?'critical':v<=55?'warn':'';return `<div class="bh-part ${cls}"><div class="bh-label"><span>${PARTS[k].name}</span><b>${v<=0?'PERDU':Math.ceil(v)+' PV'}</b><i class="bh-ap" title="Blindage de la zone">▣ ${Math.ceil(a)}</i></div><div class="bh-track"><div class="bh-fill" style="width:${v}%"></div><div class="bh-afill" style="width:${a}%"></div></div></div>`;}).join('');
     box.querySelectorAll('[data-bone]').forEach(n=>{const v=hp[n.dataset.bone],a=arm[n.dataset.bone]||0;n.classList.toggle('armored',a>0);n.classList.toggle('lost',v<=0);n.classList.toggle('critical',v>0&&v<=25);n.classList.toggle('damaged',v>25&&v<65);});
     const summary=Object.values(hp).filter(v=>v>0).length;box.querySelector('.bh-summary').textContent=summary===10?'OPÉRATIONNEL':summary+' / 10 ZONES VALIDES';
   }
@@ -4847,7 +4845,15 @@ button.sec{border-radius:3px}
       if (window.WASTELAND_BODY && window.WASTELAND_BODY.heal(p, 35) > 0) toast('+ Soins · zones touchées traitées'); else toast('+ Soins');
       return true;
     }
-    if (l.k === 'armor') { if (p.ar >= 100) return false; p.ar = Math.min(100, p.ar + 50); toast("+ Plaque d'armure"); return true; }
+    if (l.k === 'armor') {
+      if (!window.WASTELAND_BODY) return false;
+      const arm = window.WASTELAND_BODY.armor(p);
+      if (Object.values(arm).every(v => v >= 100)) { toast('Blindage déjà au maximum sur toutes les zones'); return false; }
+      for (const z in arm) arm[z] = Math.min(100, (arm[z] || 0) + 25);
+      window.WASTELAND_BODY.render(p);
+      toast('+ Blindage · toutes les zones +25');
+      return true;
+    }
     if (l.k === 'ammo') { for (const k in p.ws) p.ws[k].res = Math.min(WP[k].mag * 6, p.ws[k].res + WP[k].mag); toast('+ Munitions'); return true; }
     if (GREN[l.k]) {
       if (window.zmGrenades) window.zmGrenades.add(GREN[l.k].t, 1);
@@ -4999,7 +5005,14 @@ button.sec{border-radius:3px}
       if (window.WASTELAND_BODY) window.WASTELAND_BODY.heal(b, 35);
       return true;
     }
-    if (k === 'armor') { if (b.ar >= 100) return false; b.ar = Math.min(100, b.ar + 50); return true; }
+    if (k === 'armor') {
+      if (!window.WASTELAND_BODY) return false;
+      const arm = window.WASTELAND_BODY.armor(b);
+      if (Object.values(arm).every(v => v >= 100)) return false;
+      for (const z in arm) arm[z] = Math.min(100, (arm[z] || 0) + 25);
+      window.WASTELAND_BODY.render(b);
+      return true;
+    }
     if (k === 'ammo') {
       let any = false;
       for (const w in b.ws) { const cap = WP[w].mag * 8; if (b.ws[w].res < cap) { b.ws[w].res = Math.min(cap, b.ws[w].res + WP[w].mag); any = true; } }
@@ -6729,7 +6742,6 @@ button.sec{border-radius:3px}
     const p = ents[0], w = weaponStats(p.cur), s = p.ws[p.cur], hw = !!(w && s);
     $('hp').style.width = p.hp + '%'; $('hpn').textContent = Math.ceil(p.hp);
     $('hpbar').classList.toggle('low', p.hp < 30);
-    $('ar').style.width = p.ar + '%'; $('arn').textContent = Math.ceil(p.ar);
     $('st').style.width = p.st + '%'; $('stn').textContent = Math.ceil(p.st); $('st').parentNode.classList.toggle('exh', p.exh);
     $('weapon').textContent = hw ? w.n : (p._holstered ? 'MAINS VIDES' : '—');
     if (hw && w.type === 'knife') {
