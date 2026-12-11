@@ -3152,6 +3152,7 @@ button.sec{border-radius:3px}
       $('kc-victim').textContent = 'CIBLE : ' + killReplay.victim;
     }
     // Carte-titre : un court instant noir avant le ralenti, avec les deux noms.
+    killReplay.introMs = 1250;
     killReplay.started = now + 1250;
     const ki = $('kc-intro');
     if (ki) {
@@ -4759,7 +4760,7 @@ button.sec{border-radius:3px}
     else if (alive === 1 && ents[0].alive && !(!ONLINE && SAVE.mode === 'confirmed')) { beginKillcam(by, e); e._deathCause = null; endGame(true); }
   }
   function endGame(win) {
-    if (G.over) return; G.over = true; G.win = win; G.endT = killReplay ? (KC_DURATION / 1000 + .35) : (win ? .8 : 1.2); if (win) G.place = 1;
+    if (G.over) return; G.over = true; G.win = win; G.endT = killReplay ? ((KC_DURATION + (killReplay.introMs || 0)) / 1000 + .35) : (win ? .8 : 1.2); if (win) G.place = 1;
     const duelMode = (!ONLINE && SAVE.mode === 'duel') || (ONLINE && NET.mode === 'duel');
     if (!duelMode) queueEndCinematic(win ? 'win' : 'dead');
     SAVE.games++; if (win) SAVE.wins++; SAVE.kills += ents[0].kills;
