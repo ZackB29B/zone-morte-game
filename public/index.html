@@ -2280,6 +2280,7 @@ button.sec{border-radius:3px}
             <div><div class="tag">Configuration · RIVERS</div><h3>Réglages du jeu</h3><p class="note">Les préférences sont enregistrées sur cet appareil et conservées après fermeture du jeu.</p></div>
             <div class="setting-grid">
               <div class="setting"><h4>Éclairage et heure</h4><label for="settingTimeOfDay">Moment de la journée</label><select id="settingTimeOfDay"><option value="auto">Automatique · éclairage standard</option><option value="morning">Matin · lumière dorée</option><option value="afternoon">Après-midi · ciel lumineux</option><option value="evening">Soir · coucher de soleil</option><option value="night">Nuit · ciel sombre</option></select><span class="setting-note">Ces choix modifient le ciel, la lumière et les effets météo de tes parties sur cet appareil.</span></div><div class="setting"><label for="settingQuality">Qualité graphique</label><select id="settingQuality"><option value="low">Basse · performances</option><option value="medium">Moyenne · équilibrée</option><option value="high">Haute</option><option value="ultra">Très haute · appareil puissant</option></select><span class="setting-note">Ajuste la résolution de rendu pour privilégier la fluidité ou la netteté.</span></div>
+              <div class="setting"><h4>Viseur</h4><label for="settingCrosshairStyle">Style du viseur</label><select id="settingCrosshairStyle"><option value="auto">Auto · selon l’arme</option><option value="cross">Croix classique</option><option value="gapcross">Croix aérée</option><option value="tshape">Forme en T</option><option value="dot">Point</option><option value="circle">Cercle</option><option value="dotring">Point + anneau</option><option value="chevron">Chevron</option><option value="chevrons">Double chevron</option><option value="diamond">Losange</option><option value="square">Carré</option><option value="brackets">Coins (brackets)</option><option value="xcross">Croix en X</option><option value="triangle">Triangle</option><option value="star">Étoile</option><option value="military">Militaire</option></select><canvas id="crosshairPreview" width="120" height="120" style="display:block;margin:8px auto;background:#1b2224;border-radius:8px"></canvas><label for="settingCrosshairColor">Couleur</label><input id="settingCrosshairColor" type="color" value="#eef7f3"><label for="settingCrosshairScale">Taille · <b id="settingCrosshairScaleVal">100 %</b></label><input id="settingCrosshairScale" type="range" min="50" max="250" step="5"><label for="settingCrosshairThickness">Épaisseur · <b id="settingCrosshairThicknessVal">100 %</b></label><input id="settingCrosshairThickness" type="range" min="50" max="300" step="10"><label for="settingCrosshairOpacity">Opacité · <b id="settingCrosshairOpacityVal">100 %</b></label><input id="settingCrosshairOpacity" type="range" min="20" max="100" step="5"><label class="setting-check"><input id="settingCrosshairDot" type="checkbox"> Point central</label><label class="setting-check"><input id="settingCrosshairOutline" type="checkbox"> Contour sombre</label></div>
               <div class="setting"><label for="settingCamera">Sensibilité horizontale · <b id="settingCameraVal">100 %</b></label><input id="settingCamera" type="range" min="30" max="250" step="5"><label for="settingVertical">Sensibilité verticale · <b id="settingVerticalVal">100 %</b></label><input id="settingVertical" type="range" min="30" max="250" step="5"><label for="settingAim">Sensibilité en visée · <b id="settingAimVal">100 %</b></label><input id="settingAim" type="range" min="40" max="200" step="5"><label for="settingFov">Champ de vision · <b id="settingFovVal">100 %</b></label><input id="settingFov" type="range" min="85" max="120" step="1"></div>
               <div class="setting"><label for="settingMusic">Volume musique · <b id="settingMusicVal">62 %</b></label><input id="settingMusic" type="range" min="0" max="100" step="1"><label for="settingSfx">Volume effets · <b id="settingSfxVal">90 %</b></label><input id="settingSfx" type="range" min="0" max="100" step="1"></div>
               <div class="setting"><h4>Interface et affichage</h4><label class="setting-check"><input id="settingMinimap" type="checkbox"> Afficher la mini-carte</label><label class="setting-check"><input id="settingFeed" type="checkbox"> Afficher le fil des éliminations</label><label class="setting-check"><input id="settingSlots" type="checkbox"> Afficher les emplacements d’armes</label><label class="setting-check"><input id="settingFPS" type="checkbox"> Afficher le compteur FPS en partie</label><label class="setting-check"><input id="settingInvertY" type="checkbox"> Inverser l’axe vertical de la caméra</label><label class="setting-check"><input id="settingTouchStance" type="checkbox"> Afficher les boutons accroupi / ramper sur mobile</label><label for="settingHudOpacity">Opacité du HUD · <b id="settingHudVal">100 %</b></label><input id="settingHudOpacity" type="range" min="35" max="100" step="5"><label for="settingTouchScale">Taille des commandes tactiles · <b id="settingTouchVal">100 %</b></label><input id="settingTouchScale" type="range" min="75" max="135" step="5"><label for="settingTouchOpacity">Opacité des commandes tactiles · <b id="settingTouchOpacityVal">100 %</b></label><input id="settingTouchOpacity" type="range" min="35" max="100" step="5"><label for="settingLookSide">Côté de la caméra tactile</label><select id="settingLookSide"><option value="left">Caméra à gauche</option><option value="right">Caméra à droite</option></select><span class="setting-note">Les réglages d’interface et de commandes sont enregistrés sur cet appareil.</span></div>
@@ -2500,7 +2501,7 @@ button.sec{border-radius:3px}
   // absente du HTML ne doit jamais casser le jeu.
   const $id = id => document.getElementById(id);
   const SETTINGS_KEY = 'RIVERS.settings.v1';
-  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
   try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
   // Migration : l'ancien raccourci B devient G pour changer de grenade.
@@ -5735,49 +5736,124 @@ button.sec{border-radius:3px}
   // VISEUR DE HANCHE : style propre à chaque famille d'arme, ouverture lissée selon la posture,
   // le déplacement, le tir et la dispersion réelle de l'arme (aucun effet sur la hitbox),
   // marqueur de touche / d'élimination et anneau de rechargement.
+  const CROSSHAIR_STYLES = {
+    auto:'Auto · selon l’arme', cross:'Croix classique', gapcross:'Croix aérée', tshape:'Forme en T', dot:'Point',
+    circle:'Cercle', dotring:'Point + anneau', chevron:'Chevron', chevrons:'Double chevron', diamond:'Losange',
+    square:'Carré', brackets:'Coins (brackets)', xcross:'Croix en X', triangle:'Triangle', star:'Étoile', military:'Militaire'
+  };
   const chFx = { gap: 9, last: 0 };
   function drawCrosshair(g, p) {
     const now = performance.now() / 1000, dt = Math.min(.05, Math.max(.001, now - (chFx.last || now))); chFx.last = now;
     const wp = (WP && WP[p.cur]) || WP.pistol, type = wp.type || 'rifle';
     const hx = W / 2, hy = H / 2, TAU = Math.PI * 2;
+    const S = SETTINGS || {};
+    const style = (S.crosshairStyle && S.crosshairStyle !== 'auto') ? S.crosshairStyle : null;
+    const sc = Math.max(.5, Math.min(2.5, S.crosshairScale || 1));
+    const th = Math.max(.5, Math.min(3, S.crosshairThickness || 1));
+    const al = Math.max(.2, Math.min(1, S.crosshairOpacity == null ? 1 : S.crosshairOpacity));
+    const showDot = S.crosshairDot !== false, outline = S.crosshairOutline !== false;
     const moving = Math.min(1, Math.hypot(p.vx || 0, p.vy || 0) / 230);
     const base = p.sprint ? 13 : (p.stance === 'crouch' ? 6 : p.stance === 'prone' ? 3 : 8);
     const wf = Math.max(.8, Math.min(2.1, .72 + (wp.spread || .04) * 7));
     let tgt = (base + moving * 5 + Math.min(5, (p.kflash || 0) * 2.2)) * wf;
     if ((p.flash || 0) > 0) tgt += 3.5 * wf;
     chFx.gap += (tgt - chFx.gap) * Math.min(1, dt * 16);
-    const gap = chFx.gap;
-    const OUT = 'rgba(0,0,0,.8)', MAIN = 'rgba(238,247,243,.97)', ACC = '#ffc55e';
+    const gap = chFx.gap * sc;
+    const OUT = 'rgba(0,0,0,.8)', MAIN = S.crosshairColor || 'rgba(238,247,243,.97)', ACC = '#ffc55e';
     const stroke = (build, w, color, alpha) => {
-      g.globalAlpha = alpha == null ? 1 : alpha;
-      g.lineWidth = w + 2.4; g.strokeStyle = OUT; build(); g.stroke();
+      const A = (alpha == null ? 1 : alpha) * al;
+      g.globalAlpha = A;
+      if (outline) { g.lineWidth = w + 2.4; g.strokeStyle = OUT; build(); g.stroke(); }
       g.lineWidth = w; g.strokeStyle = color || MAIN; build(); g.stroke();
       g.globalAlpha = 1;
     };
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-    if (type === 'shotgun') {
-      // Cercle de dispersion : quatre arcs ouverts sur les axes, qui grandit avec l'ouverture.
-      const R = gap * 1.45 + 10;
-      stroke(() => { g.beginPath(); for (let k = 0; k < 4; k++) { const c = Math.PI / 4 + k * Math.PI / 2; g.moveTo(hx + Math.cos(c - .52) * R, hy + Math.sin(c - .52) * R); g.arc(hx, hy, R, c - .52, c + .52); } }, 1.9);
+    const lines = (len, w, gp, noBottom) => stroke(() => {
+      g.beginPath();
+      g.moveTo(hx - gp - len, hy); g.lineTo(hx - gp, hy);
+      g.moveTo(hx + gp, hy); g.lineTo(hx + gp + len, hy);
+      g.moveTo(hx, hy - gp - len); g.lineTo(hx, hy - gp);
+      if (!noBottom) { g.moveTo(hx, hy + gp); g.lineTo(hx, hy + gp + len); }
+    }, w);
+    if (!style) {
+      // Comportement d'origine : un style propre à chaque famille d'arme.
+      if (type === 'shotgun') {
+        const R = gap * 1.45 + 10 * sc;
+        stroke(() => { g.beginPath(); for (let k = 0; k < 4; k++) { const c = Math.PI / 4 + k * Math.PI / 2; g.moveTo(hx + Math.cos(c - .52) * R, hy + Math.sin(c - .52) * R); g.arc(hx, hy, R, c - .52, c + .52); } }, 1.9 * th);
+      } else {
+        const len = ({ pistol: 6, smg: 7, rifle: 9, sniper: 15, special: 8 }[type] || 9) * sc;
+        const w = (type === 'sniper' ? 1.4 : type === 'pistol' ? 1.7 : 2) * th;
+        lines(len, w, type === 'sniper' ? gap + 4 : gap, type === 'smg');
+        if (type === 'sniper') stroke(() => { g.beginPath(); g.arc(hx, hy, 4.2 * sc, 0, TAU); }, 1.1 * th, 'rgba(238,247,243,.85)');
+      }
     } else {
-      const len = { pistol: 6, smg: 7, rifle: 9, sniper: 15, special: 8 }[type] || 9;
-      const w = type === 'sniper' ? 1.4 : type === 'pistol' ? 1.7 : 2;
-      const gp = type === 'sniper' ? gap + 4 : gap;
-      stroke(() => {
-        g.beginPath();
-        g.moveTo(hx - gp - len, hy); g.lineTo(hx - gp, hy);
-        g.moveTo(hx + gp, hy); g.lineTo(hx + gp + len, hy);
-        g.moveTo(hx, hy - gp - len); g.lineTo(hx, hy - gp);
-        if (type !== 'smg') { g.moveTo(hx, hy + gp); g.lineTo(hx, hy + gp + len); }
-      }, w);
-      if (type === 'sniper') stroke(() => { g.beginPath(); g.arc(hx, hy, 4.2, 0, TAU); }, 1.1, 'rgba(238,247,243,.85)');
+      const w = 2 * th, L = 9 * sc;
+      switch (style) {
+        case 'cross': lines(L, w, gap); break;
+        case 'gapcross': lines(L * 1.15, w, gap + 5 * sc); break;
+        case 'tshape': lines(L, w, gap, true); break;
+        case 'dot': break;
+        case 'circle': stroke(() => { g.beginPath(); g.arc(hx, hy, gap + 6 * sc, 0, TAU); }, 1.8 * th); break;
+        case 'dotring': stroke(() => { g.beginPath(); g.arc(hx, hy, gap * .7 + 7 * sc, 0, TAU); }, 1.4 * th, null, .8); break;
+        case 'chevron': {
+          const d = gap + 3 * sc, l = 11 * sc;
+          stroke(() => { g.beginPath(); g.moveTo(hx - l, hy + d + l * .8); g.lineTo(hx, hy + d); g.lineTo(hx + l, hy + d + l * .8); }, w); break;
+        }
+        case 'chevrons': {
+          const d = gap + 2 * sc, l = 8 * sc;
+          stroke(() => { g.beginPath();
+            g.moveTo(hx - l, hy + d + l * .8); g.lineTo(hx, hy + d); g.lineTo(hx + l, hy + d + l * .8);
+            g.moveTo(hx - l, hy - d - l * .8); g.lineTo(hx, hy - d); g.lineTo(hx + l, hy - d - l * .8); }, w); break;
+        }
+        case 'diamond': {
+          const r = gap + 7 * sc;
+          stroke(() => { g.beginPath(); g.moveTo(hx, hy - r); g.lineTo(hx + r, hy); g.lineTo(hx, hy + r); g.lineTo(hx - r, hy); g.closePath(); }, 1.7 * th); break;
+        }
+        case 'square': {
+          const r = gap + 6 * sc;
+          stroke(() => { g.beginPath(); g.rect(hx - r, hy - r, r * 2, r * 2); }, 1.7 * th); break;
+        }
+        case 'brackets': {
+          const r = gap + 8 * sc, l = 7 * sc;
+          stroke(() => { g.beginPath();
+            for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+              g.moveTo(hx + sx * r, hy + sy * (r - l)); g.lineTo(hx + sx * r, hy + sy * r); g.lineTo(hx + sx * (r - l), hy + sy * r);
+            } }, w); break;
+        }
+        case 'xcross': {
+          const a = gap * .75 + 2 * sc, b = a + 8 * sc;
+          stroke(() => { g.beginPath();
+            for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.moveTo(hx + sx * a, hy + sy * a); g.lineTo(hx + sx * b, hy + sy * b); } }, w); break;
+        }
+        case 'triangle': {
+          const r = gap + 8 * sc;
+          stroke(() => { g.beginPath(); g.moveTo(hx, hy - r); g.lineTo(hx + r * .9, hy + r * .6); g.lineTo(hx - r * .9, hy + r * .6); g.closePath(); }, 1.7 * th); break;
+        }
+        case 'star': {
+          const a = gap * .8 + 3 * sc, b = a + 7 * sc;
+          stroke(() => { g.beginPath();
+            for (let k = 0; k < 8; k++) { const c = k * Math.PI / 4; g.moveTo(hx + Math.cos(c) * a, hy + Math.sin(c) * a); g.lineTo(hx + Math.cos(c) * (b + (k % 2 ? -2 : 0)), hy + Math.sin(c) * (b + (k % 2 ? -2 : 0))); } }, 1.6 * th); break;
+        }
+        case 'military': {
+          const R = gap + 11 * sc;
+          stroke(() => { g.beginPath(); for (let k = 0; k < 4; k++) { const c = k * Math.PI / 2; g.moveTo(hx + Math.cos(c - .65) * R, hy + Math.sin(c - .65) * R); g.arc(hx, hy, R, c - .65, c + .65); } }, 1.8 * th);
+          lines(5 * sc, 1.5 * th, R + 3 * sc);
+          lines(4 * sc, 1.5 * th, 3 * sc, true); break;
+        }
+        default: lines(L, w, gap);
+      }
     }
-    // Point central : liseré sombre puis cœur ambré.
-    g.fillStyle = 'rgba(0,0,0,.85)'; g.beginPath(); g.arc(hx, hy, 2.5, 0, TAU); g.fill();
-    g.fillStyle = ACC; g.beginPath(); g.arc(hx, hy, 1.35, 0, TAU); g.fill();
+    // Point central : liseré sombre puis cœur coloré.
+    if (showDot || style === 'dot') {
+      const dr = (style === 'dot' ? 2.4 : 1.35) * sc * (.8 + th * .2);
+      g.globalAlpha = al;
+      if (outline) { g.fillStyle = 'rgba(0,0,0,.85)'; g.beginPath(); g.arc(hx, hy, dr + 1.15, 0, TAU); g.fill(); }
+      g.fillStyle = style ? MAIN : ACC; g.beginPath(); g.arc(hx, hy, dr, 0, TAU); g.fill();
+      g.globalAlpha = 1;
+    }
     // Anneau de rechargement.
     if ((p.rl || 0) > 0) {
-      const prog = Math.max(0, Math.min(1, 1 - p.rl / Math.max(.3, wp.rel || 1.5))), R = gap + 26;
+      const prog = Math.max(0, Math.min(1, 1 - p.rl / Math.max(.3, wp.rel || 1.5))), R = gap + 26 * sc;
       stroke(() => { g.beginPath(); g.arc(hx, hy, R, 0, TAU); }, 1, 'rgba(238,247,243,.5)', .35);
       stroke(() => { g.beginPath(); g.arc(hx, hy, R, -Math.PI / 2, -Math.PI / 2 + prog * TAU); }, 2.4, ACC);
     }
@@ -7161,6 +7237,12 @@ button.sec{border-radius:3px}
   function renderSettings(){
     $('settingTimeOfDay').value=SETTINGS.timeOfDay||'auto';
     $('settingQuality').value=SETTINGS.quality;
+    $('settingCrosshairStyle').value=SETTINGS.crosshairStyle||'auto';$('settingCrosshairColor').value=SETTINGS.crosshairColor||'#eef7f3';
+    $('settingCrosshairScale').value=Math.round((SETTINGS.crosshairScale||1)*100);$('settingCrosshairScaleVal').textContent=$('settingCrosshairScale').value+' %';
+    $('settingCrosshairThickness').value=Math.round((SETTINGS.crosshairThickness||1)*100);$('settingCrosshairThicknessVal').textContent=$('settingCrosshairThickness').value+' %';
+    $('settingCrosshairOpacity').value=Math.round((SETTINGS.crosshairOpacity==null?1:SETTINGS.crosshairOpacity)*100);$('settingCrosshairOpacityVal').textContent=$('settingCrosshairOpacity').value+' %';
+    $('settingCrosshairDot').checked=SETTINGS.crosshairDot!==false;$('settingCrosshairOutline').checked=SETTINGS.crosshairOutline!==false;
+    drawCrosshairPreview();
     $('settingCamera').value=Math.round(SETTINGS.cameraSensitivity*100);$('settingCameraVal').textContent=$('settingCamera').value+' %';
     $('settingVertical').value=Math.round(SETTINGS.verticalSensitivity*100);$('settingVerticalVal').textContent=$('settingVertical').value+' %';
     $('settingAim').value=Math.round(SETTINGS.aimSensitivity*100);$('settingAimVal').textContent=$('settingAim').value+' %';
@@ -7311,6 +7393,19 @@ button.sec{border-radius:3px}
     catch (err) { $('socialMsg').textContent = err.message; }
   });
   $('settingTimeOfDay').addEventListener('change',e=>{SETTINGS.timeOfDay=e.target.value;applySettings();saveSettings();$('settingsMessage').textContent='Éclairage appliqué à la partie.';});
+  // Viseur : aperçu en direct + enregistrement automatique.
+  function drawCrosshairPreview(){
+    const c=$('crosshairPreview');if(!c)return;const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+    const oW=W,oH=H;try{W=c.width;H=c.height;chFx.gap=8;drawCrosshair(g,{cur:'rifle',stance:'stand',vx:0,vy:0});}catch(_){}finally{W=oW;H=oH;}
+  }
+  const crosshairBind=(id,key,conv)=>$(id).addEventListener('input',e=>{SETTINGS[key]=conv(e.target);saveSettings();const v=$(id+'Val');if(v)v.textContent=Math.round(SETTINGS[key]*100)+' %';drawCrosshairPreview();});
+  crosshairBind('settingCrosshairStyle','crosshairStyle',t=>t.value);
+  crosshairBind('settingCrosshairColor','crosshairColor',t=>t.value);
+  crosshairBind('settingCrosshairScale','crosshairScale',t=>Number(t.value)/100);
+  crosshairBind('settingCrosshairThickness','crosshairThickness',t=>Number(t.value)/100);
+  crosshairBind('settingCrosshairOpacity','crosshairOpacity',t=>Number(t.value)/100);
+  crosshairBind('settingCrosshairDot','crosshairDot',t=>t.checked);
+  crosshairBind('settingCrosshairOutline','crosshairOutline',t=>t.checked);
   $('settingQuality').addEventListener('change',e=>{SETTINGS.quality=e.target.value;saveAndRenderSettings();resize();});
   $('settingCamera').addEventListener('input',e=>{SETTINGS.cameraSensitivity=Number(e.target.value)/100;$('settingCameraVal').textContent=e.target.value+' %';saveSettings();});
   $('settingVertical').addEventListener('input',e=>{SETTINGS.verticalSensitivity=Number(e.target.value)/100;$('settingVerticalVal').textContent=e.target.value+' %';saveSettings();});
