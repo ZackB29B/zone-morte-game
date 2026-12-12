@@ -2373,6 +2373,8 @@ button.sec{border-radius:3px}
         <path class="bone" data-bone="armR" d="M63 32 L73 36 L86 77 L78 80 L58 47Z"/>
         <path class="bone" data-bone="legL" d="M34 73 L49 76 L46 119 L42 169 L29 169 L31 119Z"/>
         <path class="bone" data-bone="legR" d="M51 76 L66 73 L69 119 L71 169 L58 169 L54 119Z"/>
+        <path class="bone-detail" d="M39 35 Q50 42 61 35 M35 48 Q50 54 65 48 M36 61 Q50 67 64 61 M50 30V73 M50 78V117 M36 88L34 119 M64 88L66 119 M33 40L23 73 M67 40L77 73" fill="none"/>
+        <circle class="bone-detail" cx="50" cy="15" r="13" fill="none"/>
         <path d="M50 2V176" stroke="#d5d9c9" stroke-opacity=".12" stroke-dasharray="2 4" fill="none"/>
       </svg><div class="bh-list"></div><div class="bh-stamina"><span class="bh-stamina-label">ENDURANCE</span><div class="bh-stamina-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="bh-stamina-track" cx="20" cy="20" r="16" pathLength="100"/><circle class="bh-stamina-fill" cx="20" cy="20" r="16" pathLength="100"/></svg><span class="bh-stamina-value">100</span></div><span class="bh-stamina-state">PLEINE</span></div></div>
       <div class="bh-foot"><span>ÉTAT GÉNÉRAL</span><strong class="bh-summary">OPÉRATIONNEL</strong></div>`;document.getElementById('stage')?.appendChild(box);if(!box.isConnected)document.body.appendChild(box);}
@@ -2392,6 +2394,8 @@ button.sec{border-radius:3px}
     list.innerHTML=Object.keys(PARTS).map(k=>{const v=Math.max(0,Math.min(100,hp[k]));const cls=v<=0?'lost':v<=25?'critical':v<=55?'warn':'';const av=k===armorZone?armor:0;return `<div class="bh-part ${cls}"><div class="bh-label"><span>${PARTS[k].name}</span><b>${v<=0?'PERDU':Math.ceil(v)+' PV'}</b></div><div class="bh-armor-track"><div class="bh-armor-fill" style="width:${av}%"></div></div><div class="bh-track"><div class="bh-fill" style="width:${v}%"></div></div></div>`;}).join('');
     box.querySelectorAll('[data-bone]').forEach(n=>{const v=hp[n.dataset.bone];n.classList.toggle('lost',v<=0);n.classList.toggle('critical',v>0&&v<=25);n.classList.toggle('damaged',v>25&&v<65);});
     const summary=Object.values(hp).filter(v=>v>0).length;box.querySelector('.bh-summary').textContent=summary===6?'OPÉRATIONNEL':summary+' / 6 ZONES VALIDES';
+    const stageNode=document.getElementById('stage');
+    if(stageNode)stageNode.classList.toggle('body-head-injured',hp.head<70);
   }
   function applyDamage(e,part,amount){
     if(!e)return {fatal:false,lost:false,hp:100};part=PARTS[part]?part:'torso';const hp=state(e);if(hp[part]<=0)return {fatal:PARTS[part].fatal,lost:true,hp:0};
@@ -2399,11 +2403,16 @@ button.sec{border-radius:3px}
     return {fatal:isLost&&PARTS[part].fatal,lost:isLost,hp:hp[part]};
   }
   function sync(e,values){if(!e||!values)return;const hp=state(e);for(const k in PARTS)if(Number.isFinite(+values[k]))hp[k]=Math.max(0,Math.min(100,+values[k]));render(e);}
-  function speed(e){const hp=state(e);let m=1;if(hp.legL<=0)m*=.58;else if(hp.legL<50)m*=.82;if(hp.legR<=0)m*=.58;else if(hp.legR<50)m*=.82;return Math.max(.28,m);}
-  function stability(e){const hp=state(e);let m=1;if(hp.armL<=0)m*=1.45;else if(hp.armL<50)m*=1.2;if(hp.armR<=0)m*=1.45;else if(hp.armR<50)m*=1.2;return m;}
-  function focus(e){const v=state(e).head;return v<=0?2.2:v<50?1.55:1;}
+  function speed(e){const hp=state(e);let m=1;for(const k of ['legL','legR']){const v=hp[k];m*=v<=0?.58:v<35?.70:v<65?.84:v<85?.94:1;}return Math.max(.28,m);}
+  function canSprint(e){const hp=state(e);return hp.legL>0||hp.legR>0;}
+  function stability(e){const hp=state(e);let m=1;for(const k of ['armL','armR']){const v=hp[k];m*=v<=0?1.55:v<35?1.38:v<65?1.22:v<85?1.1:1;}return m;}
+  function focus(e){const v=state(e).head;return v<=0?2.2:v<35?1.85:v<70?1.4:1;}
   function damage(e){const v=state(e).torso;return v<=0?2:v<50?1.45:1;}
-  root.WASTELAND_BODY={parts:PARTS,state,applyDamage,sync,speed,stability,focus,damage,render,lost};
+  function reload(e){const hp=state(e);return 1+((100-hp.armL)+(100-hp.armR))/200*.65;}
+  function staminaMax(e){const v=state(e).torso;return v<30?65:v<60?78:v<85?90:100;}
+  function staminaRecovery(e){const v=state(e).torso;return v<30?.48:v<60?.68:v<85?.84:1;}
+  function jump(e){const hp=state(e);if(hp.legL<=0&&hp.legR<=0)return 0;let m=1;for(const k of ['legL','legR']){const v=hp[k];m*=v<=0?.72:v<35?.78:v<65?.88:1;}return Math.max(.35,m);}
+  root.WASTELAND_BODY={parts:PARTS,state,applyDamage,sync,speed,stability,focus,damage,reload,staminaMax,staminaRecovery,jump,canSprint,render,lost};
 })(window);
 
 </script>
@@ -4183,7 +4192,7 @@ button.sec{border-radius:3px}
     if (!e.ws[e.cur]) { const st = weaponStats(e.cur); e.ws[e.cur] = { mag: st.mag, res: st.mag * 2 }; }
     const w = weaponStats(e.cur), s = e.ws[e.cur];
     if (e.rl > 0 || s.mag >= w.mag || s.res <= 0) return;
-    e.rl = w.rel; e.rlW = e.cur;
+    e.rl = w.rel * (window.WASTELAND_BODY ? window.WASTELAND_BODY.reload(e) : 1); e.rlW = e.cur;
     // Chaque arme éjecte un chargeur identifiable correspondant à sa famille.
     if (e === P()) {
       const side = e.a + Math.PI / 2;
@@ -4957,7 +4966,7 @@ button.sec{border-radius:3px}
         if (p && p.alive && !p.downed && (p.jumpZ || 0) <= 0.5 && p.stance !== 'prone' && !e.repeat) {
           const moving = !!(MV.up || MV.down || MV.left || MV.right || (T.move && Math.hypot(T.move.dx,T.move.dy) > .25));
           const shiftHeld = !!(KEYS.ShiftLeft || KEYS.ShiftRight) || keyMatches(e, SETTINGS.keybinds.sprint);
-          const sprinting = moving && shiftHeld && p.stance === 'stand' && !p.exh && p.st > 0;
+          const sprinting = moving && shiftHeld && p.stance === 'stand' && !p.exh && p.st > 0 && (!window.WASTELAND_BODY || window.WASTELAND_BODY.canSprint(p));
           if (sprinting) {
             // La glissade part dans la direction du regard, comme la caméra.
             // Les angles du jeu suivent (cos, sin) : on vise donc le point situé
@@ -4969,7 +4978,9 @@ button.sec{border-radius:3px}
             p.stance = 'crouch'; p.jumpZ = 0; p.jumpV = 0;
             p.slideFlash = .2;
           } else {
-            p.jumpZ = 1; p.jumpV = 235; p.jumpCooldown = 0.72;
+            const jumpFactor = window.WASTELAND_BODY ? window.WASTELAND_BODY.jump(p) : 1;
+            if (jumpFactor > 0) { p.jumpZ = 1; p.jumpV = 235 * jumpFactor; p.jumpCooldown = 0.72; }
+            else toast('SAUT IMPOSSIBLE · les deux jambes sont hors service');
           }
           e.preventDefault();
         }
@@ -5302,10 +5313,13 @@ button.sec{border-radius:3px}
       } else {
       // La glissade fournit deja un vecteur MONDE : le convertir a nouveau le ferait tourner deux fois.
       if (window.ZM3D && ZM3D.on && !(p.slideT > 0)) { const fw = -my, rt = mx, ca = Math.cos(p.a), sa = Math.sin(p.a); mx = fw * ca - rt * sa; my = fw * sa + rt * ca; }
-      const wantSprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0);
-      if (p.exh && p.st > 25) p.exh = false;
+      const bodyMaxStamina = window.WASTELAND_BODY ? window.WASTELAND_BODY.staminaMax(p) : 100;
+      const bodyRecovery = window.WASTELAND_BODY ? window.WASTELAND_BODY.staminaRecovery(p) : 1;
+      p.st = Math.min(Number.isFinite(p.st) ? p.st : bodyMaxStamina, bodyMaxStamina);
+      const wantSprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0) && (!window.WASTELAND_BODY || window.WASTELAND_BODY.canSprint(p));
+      if (p.exh && p.st > bodyMaxStamina * .25) p.exh = false;
       if (wantSprint && !p.exh && p.st > 0) { p.st = Math.max(0, p.st - 28 * dt); p.stD = .8; if (p.st <= 0) { p.exh = true; toast('Essoufflé'); } }
-      else { sp = Math.min(sp, 215); if (p.stD > 0) p.stD -= dt; else p.st = Math.min(100, p.st + 20 * dt); }
+      else { sp = Math.min(sp, 215); if (p.stD > 0) p.stD -= dt; else p.st = Math.min(bodyMaxStamina, p.st + 20 * bodyRecovery * dt); }
       p.sprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0); p.noisy = p.sprint || (stance === 'stand' && (mx !== 0 || my !== 0));
       const stairFromX = p.x, stairFromY = p.y;
       const grade = terrainGrade(p.x, p.y); sp *= 1 - Math.min(.34, grade * 1.8); if (window.WASTELAND_BODY) sp *= window.WASTELAND_BODY.speed(p); p.x += mx / l * sp * dt; p.y += my / l * sp * dt;
