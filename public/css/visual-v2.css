@@ -433,3 +433,48 @@ body{
 @media (prefers-reduced-motion: reduce) {
   #stage:after, #cineFrame .cf-grain { display:none !important; }
 }
+
+
+/* RIVERS injury feedback + mobile-readable combat report */
+#damageReport{left:auto!important;right:14px!important;top:66px!important;width:252px!important;z-index:18!important;display:block!important}
+#damageReport.show{display:block!important}
+#bodyIntegrityHud .bh-main>svg{width:96px!important;height:174px!important}
+#bodyIntegrityHud .bone-detail{stroke:#d9dfcf;stroke-width:1.05;stroke-linecap:round;stroke-linejoin:round;opacity:.34;pointer-events:none}
+#bodyIntegrityHud .bone.damaged{fill:#9d7440!important;stroke:#e6bc68!important;filter:drop-shadow(0 0 3px #dca34b88)}
+#bodyIntegrityHud .bone.critical{fill:#b9473d!important;stroke:#ff9b83!important;filter:drop-shadow(0 0 5px #f34b3c)}
+#bodyIntegrityHud .bone.lost{fill:#252b2b!important;stroke:#e45d50!important;stroke-dasharray:3 2;opacity:.55;filter:none}
+#bodyIntegrityHud .bh-part .bh-track{height:5px!important}
+#bodyIntegrityHud .bh-part .bh-label{font-size:9px!important}
+#bodyIntegrityHud .bh-part .bh-label b{font-size:9px!important}
+#stage.body-head-injured #c{filter:blur(.35px)}
+#stage.body-head-injured #c3{filter:blur(.35px)}
+@media(max-width:760px),(pointer:coarse){
+  #bodyIntegrityHud{left:6px!important;right:auto!important;bottom:6px!important;top:auto!important;width:min(188px,49vw)!important;max-width:49vw!important;padding:6px 7px!important}
+  #bodyIntegrityHud .bh-head b{font-size:12px!important}
+  #bodyIntegrityHud .bh-head span{font-size:6px!important}
+  #bodyIntegrityHud .bh-main{grid-template-columns:48px minmax(0,1fr) 30px!important;gap:5px!important}
+  #bodyIntegrityHud .bh-main>svg{width:48px!important;height:100px!important}
+  #bodyIntegrityHud .bh-list{gap:3px!important}
+  #bodyIntegrityHud .bh-part .bh-label,#bodyIntegrityHud .bh-part .bh-label b{font-size:7px!important}
+  #bodyIntegrityHud .bh-part .bh-track{height:4px!important}
+  #bodyIntegrityHud .bh-stamina-ring,#bodyIntegrityHud .bh-stamina-ring svg{width:27px!important;height:27px!important}
+  #bodyIntegrityHud .bh-stamina-value{font-size:10px!important}
+  #bodyIntegrityHud .bh-foot{margin-top:5px!important;padding-top:4px!important}
+  #damageReport{left:auto!important;right:6px!important;top:42px!important;width:min(190px,49vw)!important;max-width:49vw!important;padding:6px 7px!important}
+  #damageReport .dr-head{font-size:9px!important;padding-bottom:4px!important}
+  #damageReport .dr-body{min-height:74px!important;gap:6px!important;padding:5px 2px!important}
+  #damageReport svg{width:56px!important;height:72px!important}
+  #damageReport .dr-total{font-size:19px!important}
+  #damageReport .dr-last{font-size:8px!important;margin-top:4px!important}
+  #damageReport .dr-last b{font-size:14px!important}
+  #damageReport .dr-strip{font-size:7px!important;padding:3px 4px!important}
+  #feed{display:none!important}
+}
+@media(max-width:390px){
+  #bodyIntegrityHud{width:158px!important;max-width:44vw!important}
+  #bodyIntegrityHud .bh-main{grid-template-columns:38px minmax(0,1fr) 25px!important;gap:3px!important}
+  #bodyIntegrityHud .bh-main>svg{width:38px!important;height:84px!important}
+  #damageReport{width:166px!important;max-width:46vw!important;top:40px!important}
+  #damageReport .dr-body{min-height:64px!important}
+  #damageReport svg{width:46px!important;height:62px!important}
+}
