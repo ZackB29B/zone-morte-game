@@ -2095,6 +2095,15 @@ button.sec{border-radius:3px}
 @media(max-width:650px){#bootIntro .bt-topline,#bootIntro .bt-bottomline{font-size:7px;letter-spacing:.06em}#bootIntro .bt-center{width:96vw;padding:12px 8px}#bootIntro .bt-title{font-size:clamp(58px,18vw,108px)}#bootIntro .bt-skip{font-size:9px;padding:9px 10px}#brIntro .bri-content{padding:18px 8px!important}}
 @media(prefers-reduced-motion:reduce){#bootIntro:after{animation:none}#bootIntro .bt-title{animation:none!important}#brIntro *{animation-duration:.01ms!important}#over .end-movie *{animation-duration:.01ms!important}}
 </style>
+  <style id="RIVERS-PARTY-ADMIN">
+    #partyAdminSettings{display:grid;gap:8px;padding:13px;margin:10px 0;border:1px solid rgba(180,151,91,.38);background:linear-gradient(145deg,rgba(26,32,29,.92),rgba(8,12,13,.96));border-radius:8px}
+    #partyAdminSettings .label{color:#c9aa69;letter-spacing:.14em}
+    #partyAdminSettings label{font-size:12px;color:#c5cfca}
+    #partyAdminSettings select{width:100%;min-height:42px;padding:9px 11px;background:#11191a;color:#f0eee5;border:1px solid #53615c;border-radius:5px;font:inherit}
+    #partyAdminSettings select:disabled{opacity:.55}
+    #partyAdminSettings .note{margin:0;font-size:11px;line-height:1.45}
+    @media(max-width:640px){#partyAdminSettings{padding:10px}}
+  </style>
 </head>
 <body>
 <div id="bootIntro" aria-live="polite">
@@ -2320,6 +2329,14 @@ button.sec{border-radius:3px}
               <div id="nplist"></div>
               <div class="label">Mode de jeu</div>
               <div class="opts" id="npmodes"></div>
+              <div class="party-admin-settings" id="partyAdminSettings">
+                <div class="label">PARAMÈTRES DE LA PARTIE · HÔTE</div>
+                <label for="partyMap">Carte</label>
+                <select id="partyMap" class="in"><option value="random">Carte aléatoire</option><option value="0">Landes de cendres</option><option value="1">Toundra gelée</option><option value="2">Jungle de spores</option><option value="3">Désert de rouille</option><option value="4">Plaine volcanique</option><option value="5">Zone industrielle</option><option value="6">Ville abandonnée</option><option value="7">Base militaire</option><option value="8">Forêt radioactive</option><option value="9">Complexe industriel</option><option value="10">Bunker souterrain</option><option value="11">Plaines agricoles</option><option value="12">Usine désaffectée</option></select>
+                <label for="partyTime">Heure de la partie</label>
+                <select id="partyTime" class="in"><option value="auto">Aléatoire</option><option value="morning">Matin</option><option value="afternoon">Après-midi</option><option value="evening">Soir / coucher de soleil</option><option value="night">Nuit</option></select>
+                <p class="note" id="partySettingsHint">Les réglages choisis sont appliqués à tous les joueurs au lancement.</p>
+              </div>
               <button type="button" class="small" id="nstart">Lancer la partie</button>
               <p class="note" id="nwait">En attente du chef de salon…</p>
               <button type="button" class="sec small" id="nleave">Quitter le salon</button>
@@ -3378,7 +3395,7 @@ button.sec{border-radius:3px}
   }
   const P = () => ents[0];
   let ONLINE = false;
-  const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', leaderboard: null, spectator: false, spectatorTargetId: null };
+  const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', mapIndex: null, matchTime: null, leaderboard: null, spectator: false, spectatorTargetId: null };
   let dropPhase = null, dropTPS = false;
   let MAPT = { th: null, pat: null, decor: [], sites: [], vehicles: [] };
   let activeVehicle = null;
@@ -3947,7 +3964,8 @@ button.sec{border-radius:3px}
   function initGround() {
     const rg = mulberry(Math.floor(Math.random() * 1e9) + 1);
     // Chaque partie reçoit un biome aléatoire ; la graine du salon synchronise le tirage en ligne.
-    const th = THEMES[Math.floor(rg() * THEMES.length)];
+    const selectedTheme = ONLINE && Number.isInteger(NET.mapIndex) && NET.mapIndex >= 0 && NET.mapIndex < THEMES.length ? NET.mapIndex : Math.floor(rg() * THEMES.length);
+    const th = THEMES[selectedTheme];
     MAPT = { th, terrainSeed: Math.floor(rg()*1e9)+1, pat: buildGround(th, rg), decor: genDecor(th, rg), features: genThemeFeatures(th, rg), sites: [], vehicles: [] };
     MAPT.vehicles = genVehicles(rg); activeVehicle = null;
   }
@@ -4024,11 +4042,12 @@ button.sec{border-radius:3px}
     if (!Number.isFinite(M0.zs) || M0.zs <= 0) M0.zs = 1;
     G.zWave = SAVE.mode === 'zombie' && !ONLINE ? 1 : 0; G.zTimer = 0; G.airdropTimer = 35; G.airdropIndex = 0;
     // Une seule heure aléatoire par partie ; identique pour toute la durée du match.
-    if ((SETTINGS.timeOfDay || 'auto') === 'auto') {
+    const chosenTime = ONLINE && NET.matchTime ? NET.matchTime : (SETTINGS.timeOfDay || 'auto');
+    if (chosenTime === 'auto') {
       const timeChoices = ['morning', 'afternoon', 'evening', 'night'];
       MATCH_TIME = timeChoices[Math.floor(rnd(0, timeChoices.length))];
     } else {
-      MATCH_TIME = SETTINGS.timeOfDay;
+      MATCH_TIME = chosenTime;
     }
     applyTimeOfDaySetting();
     // Tous les combattants du mode sont instanciés dès initWorld (joueur inclus) : pas de spawn retardé.
@@ -7487,6 +7506,11 @@ button.sec{border-radius:3px}
       const host = NET.party.host === NET.id;
       const curMode = NET.party.mode || 'br';
       $('npmodes').innerHTML = Object.keys(MODES).filter(k => k !== 'zombie' && k !== 'train' && k !== 'confirmed').map(k => '<button type="button" class="opt" data-pm="' + k + '" aria-pressed="' + (curMode === k) + '" ' + (host ? '' : 'disabled') + '><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
+      const partyOptions = NET.party.options || { mapIndex: null, timeOfDay: 'auto' };
+      $('partyMap').value = Number.isInteger(partyOptions.mapIndex) ? String(partyOptions.mapIndex) : 'random';
+      $('partyTime').value = partyOptions.timeOfDay || 'auto';
+      $('partyMap').disabled = !host; $('partyTime').disabled = !host;
+      $('partySettingsHint').textContent = host ? 'Tu contrôles la carte et l’heure pour tous les joueurs. Les changements sont enregistrés automatiquement.' : 'Réglages définis par l’hôte du salon.';
       $('nstart').hidden = !host; $('nstart').disabled = NET.party.members.length < 2; $('nwait').hidden = host;
       if (NET.rank) {
         let r = $('rankCard'); if (!r) { r = document.createElement('div'); r.id = 'rankCard'; r.className = 'note'; $('nparty').appendChild(r); }
@@ -7519,11 +7543,17 @@ button.sec{border-radius:3px}
       NET.sock.emit('party-set-mode', { mode: b.dataset.pm });
     }
   });
+  function sendPartyOptions() {
+    if (!NET.sock || !NET.party || NET.party.host !== NET.id) return;
+    NET.sock.emit('party-set-options', { mapIndex: $('partyMap').value === 'random' ? null : Number($('partyMap').value), timeOfDay: $('partyTime').value });
+  }
+  $('partyMap').addEventListener('change', sendPartyOptions);
+  $('partyTime').addEventListener('change', sendPartyOptions);
 
   function startOnline(m) {
     if(!m||!Array.isArray(m.players))return;
     ONLINE=true;NET.inMatch=true;NET.spectator=!!m.spectator;NET.spectatorTargetId=NET.spectator?m.targetId:null;
-    NET.players=m.players;NET.seed=m.seed|0;NET.mm=null;NET.party=null;NET.cd=m.startIn||5;NET.mode=m.mode&&MODES[m.mode]?m.mode:'br';
+    NET.players=m.players;NET.seed=m.seed|0;NET.mm=null;NET.party=null;NET.cd=m.startIn||5;NET.mode=m.mode&&MODES[m.mode]?m.mode:'br';NET.mapIndex=Number.isInteger(m.mapIndex)?m.mapIndex:null;NET.matchTime=m.timeOfDay||null;
     ZR=mulberry((NET.seed^0x5bd1e995)|0);
     const me=m.players.find(q=>q.id===NET.id);NET.name=NET.spectator?(m.targetName||m.players[0]?.name||'Ami'):(me?me.name:NET.name);
     const launch=()=>{init();G.state='play';$('menu').hidden=true;$('over').hidden=true;$('lobby').hidden=true;$('auth').hidden=true;$('ncount').hidden=true;cv.focus();
