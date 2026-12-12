@@ -7409,11 +7409,20 @@ button.sec{border-radius:3px}
     const sx = ex + Math.cos(sunAz) * dist * Math.cos(sunEl), sy = eyy + Math.sin(sunEl) * dist, sz = ez + Math.sin(sunAz) * dist * Math.cos(sunEl);
     const sunCol = SKY.wLum < -.15 ? [.78, .84, 1] : L.sun;
     // Halo : trois disques face caméra, de plus en plus larges et transparents.
+    // Éblouissement : quand on regarde vers le soleil, un voile laiteux envahit
+    // l'écran (intensité maximale à l'alignement exact de la vue et de l'astre).
+    const vdot = Math.cos(yaw - sunAz), night2 = SKY.wLum < -.15;
+    const glare = Math.pow(Math.max(0, vdot), 14) * (night2 ? .45 : 1);
     lay('e', () => {
-      const r = SKY.wLum < -.15 ? 120 : 260;
+      const r = night2 ? 120 : 260;
       puff(sx, sy, sz, r * 2.6, sunCol, .10, 0);
       puff(sx, sy, sz, r * 1.25, sunCol, .18, 0);
       puff(sx, sy, sz, r * .55, sunCol, .95, 0);
+      if (glare > .02) {
+        puff(sx, sy, sz, 520, sunCol, .24 * glare, 0);
+        puff(sx, sy, sz, 950, sunCol, .12 * glare, 0);
+        puff(sx, sy, sz, 1700, sunCol, .06 * glare, 0);
+      }
     });
     // Étoiles : directions fixes dans le monde, visibles seulement de nuit par temps clair.
     if (lum < -.15 && !SKY.rain && !SKY.snow) lay('e', () => {
@@ -7661,6 +7670,17 @@ button.sec{border-radius:3px}
     bx(-.5, .5, 31, 63, .8, FRAME); bx(-17, 17, 46, 47.4, .8, FRAME);
     bx(-23, 23, 26, 29, 3, SILL); bx(-21, 21, 65, 68, 1.6, PLINTH);
     const tl = w.tiles || [];
+    // Fenêtre allumée la nuit : halo chaud qui rayonne devant la vitre.
+    if (lit) {
+      const nk = Math.max(0, Math.min(1, 1.15 - ((SKY.wLum || 0) + .5)));
+      if (nk > .05) {
+        const gx2 = hz ? c : mid, gz2 = hz ? mid : c;
+        lay('e', () => {
+          puff(gx2, 47, gz2, 26, col('#ffd98e', 1.4), .15 * nk, 0);
+          puff(gx2, 47, gz2, 10, col('#fff0c8', 1.7), .2 * nk, 0);
+        });
+      }
+    }
     lay('a', () => {
       CA = lit ? .34 : .3;
       for (let t = 0; t < 8; t++) {
@@ -8502,6 +8522,20 @@ button.sec{border-radius:3px}
         // Marquage de faction peint sur la face avant.
         rbox(cx, lift + 7, cy + 26.4, 11, lift + 20, 26.8, 0, col('#e8e2ce', 1.25));
         rbox(cx, lift + 9, cy + 26.6, 8, lift + 18, 27, 0, darkC);
+        // Fumée de marquage colorée à la rareté : visible pendant la descente,
+        // elle continue de fumer une vingtaine de secondes après l'atterrissage.
+        {
+          const smokeK = falling ? 1 : Math.max(0, 1 - (age - 10) / 22);
+          if (smokeK > 0) {
+            const sc = col(tint[1], 1.2), gy2 = (heightAt ? heightAt(cx, cy) : 0);
+            lay('a', () => {
+              for (let si = 0; si < 6; si++) {
+                const sway2 = Math.sin(now / 900 + si * 1.3) * (8 + si * 3.5);
+                puff(cx + sway2, gy2 + lift + 30 + si * 26, cy + Math.cos(now / 1100 + si) * (6 + si * 2.5), 11 + si * 4, sc, (.3 - si * .04) * smokeK, 8);
+              }
+            });
+          }
+        }
         continue;
       }
       // Caisse de ravitaillement classique : socle de palette, corps militaire,

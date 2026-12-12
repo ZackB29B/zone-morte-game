@@ -51,6 +51,14 @@ PASSE 38 · MOTEUR 3D SOLO COMMUN
   dégâts à distance, élimination de la menace et victoire de secteur.
 - Les commandes clavier/tactiles, les armes et les skins d'opérateur restent accessibles.
 
+PASSE 42 · ÉBLOUISSEMENT, FENÊTRES ET FUMÉES DE MARQUAGE
+- Regarder vers le soleil (ou la lune) déclenche un éblouissement qui
+  envahit l'écran, au maximum à l'alignement exact de la vue.
+- Les fenêtres allumées rayonnent d'un halo chaud devant la vitre la nuit.
+- Les caisses d'airdrop émettent une fumée de marquage colorée à leur
+  rareté : active pendant la descente, elle fume encore ~20 s après
+  l'atterrissage — visible de loin comme un vrai point d'intérêt.
+
 PASSE 41 · LUMIÈRES, OMBRES ET PLUIE
 - Halos chauds au plafond des bâtiments : invisibles en plein jour, ils
   s'allument à la nuit tombée avec un léger scintillement de néon.
