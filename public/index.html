@@ -8230,7 +8230,7 @@ button.sec{border-radius:3px}
     return q === 'low' ? .8 : q === 'medium' ? .92 : q === 'ultra' ? 1 : 1;
   }
   let zfx = null;
-  let adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
+  let vmW = 0, vmR = 0, vmSway = 0, vmLa = null, adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
 
   // ---- couches transparentes : 'a' = fondu normal (vitres, poussière), 'e' = additif (zone, étincelles)
   const LY = { a: { b: new Float32Array(10 * 36 * 5000), n: 0 }, e: { b: new Float32Array(10 * 36 * 5000), n: 0 } };
@@ -8443,6 +8443,9 @@ button.sec{border-radius:3px}
     adsV += ((api.ads ? 1 : 0) - adsV) * Math.min(1, dt * 12);
     const sp = Math.hypot(p.x - lx, p.y - ly); lx = p.x; ly = p.y;
     if (sp < 40) bob += sp * .09;
+    // Allure du joueur (marche / course), lissée pour animer ensemble l'arme et les bras.
+    const vmSpeed = sp < 40 && dt > 0 ? sp / dt : 0;
+    vmW += (Math.min(1, vmSpeed / 150) - vmW) * Math.min(1, dt * 8);
     const grenadeAnim = window.__zmGrenadeThrowAnim || null;
     const grenadeAnimT = grenadeAnim ? Math.max(0, Math.min(1, (now - grenadeAnim.start) / 720)) : 1;
     if (grenadeAnim && grenadeAnimT >= 1) window.__zmGrenadeThrowAnim = null;
@@ -9081,92 +9084,155 @@ button.sec{border-radius:3px}
     };
     for (const e of ents) {
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0) || (e.airDrop && e.airDrop.stage === 'plane')) continue;
-      YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0) + (e.airDrop ? e.airDrop.altitude : 0); const z = e.zombie, ya = e.a || 0, w = now / (z ? 170 : 120) + e.x, mv = Math.sin(w) * (z ? .5 : .35);
-      const suit = z ? '#52633c' : e.bot ? '#6b4a3b' : e.rem ? '#6a4b8a' : '#4d6a78', skin = z ? '#8aa86a' : '#c9a98a', dark = '#23272a';
-      lay('a', () => blob(e.x, e.y, 15, .42));
-      // Silhouette d'origine conservée : proportions fines, sans gilet ni casque surdimensionnés.
+      YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0) + (e.airDrop ? e.airDrop.altitude : 0);
+      const z = e.zombie, ya = e.a || 0;
+      // Animation pilotée par le déplacement réel : immobile = jambes au repos, course = grandes foulées.
+      const st = e._r || (e._r = { x: e.x, y: e.y, t: now, spd: 0, run: 0, ph: (e.x + e.y) % 6.28 });
+      const stepT = Math.min(.1, (now - st.t) / 1000);
+      if (stepT > 0) {
+        const d = Math.hypot(e.x - st.x, e.y - st.y), v = d < 60 ? d / stepT : 0;
+        st.spd += (v - st.spd) * Math.min(1, stepT * 8);
+        if (d < 60) st.ph += d * .085;
+        const runT = e.sprint ? 1 : Math.max(0, Math.min(1, (st.spd - 150) / 60));
+        st.run += (runT - st.run) * Math.min(1, stepT * 6);
+        st.x = e.x; st.y = e.y; st.t = now;
+      }
+      const w = st.ph, mvK = Math.max(0, Math.min(1, st.spd / 55)), run = z ? 0 : st.run * mvK;
+      const near = Math.hypot(e.x - p.x, e.y - p.y) < 380;   // détails fins seulement de près
+      const suit = z ? '#52633c' : e.bot ? '#6b5640' : e.rem ? '#5d4a7a' : '#4d6a78', skin = z ? '#8aa86a' : '#c9a98a';
+      lay('a', () => blob(e.x, e.y, 15, .46));
       const ax = -Math.sin(ya), az = Math.cos(ya), fx = Math.cos(ya), fz = Math.sin(ya);
-      const gait = Math.sin(w), bob = Math.abs(Math.cos(w)) * (z ? 1.3 : .9) * (Math.abs(mv) > .01 ? 1 : 0) + Math.sin(now / 700 + e.x) * .25;
-      const cSuit = col(suit), cDark = col(dark), cSkin = col(skin), cGlove = col('#15181a'), cBelt = col('#3a3128');
-      // === Squelette articulé : bassin, buste (torsion), cou, tête ; bras et jambes à 2 segments (IK) ===
-      const tw = gait * (z ? .22 : .13), ua = ya + tw;                     // torsion du buste
+      const gait = Math.sin(w), bob = Math.abs(Math.cos(w)) * ((z ? 1.3 : .9) + run * 1.5) * mvK + Math.sin(now / 700 + e.x) * .3 * (1 - mvK);
+      const cSuit = col(suit), cPant = col(suit, .72), cDark = col('#23272a'), cSkin = col(skin), cGlove = col('#202426'), cBelt = col('#3a3128');
+      const cVest = col(e.bot ? '#3d4234' : e.rem ? '#2f2a40' : '#2c3a3c'), cPad = col('#15191b'), cPouch = col('#5a553c'), cBoot = col('#1b1a18'), cSole = col('#0c0c0c');
+      // Buste : torsion à la marche, penché en avant à la course.
+      const tw = gait * (z ? .2 : .1 + run * .08) * mvK, ua = ya + tw;
       const ufx = Math.cos(ua), ufz = Math.sin(ua), uax = -Math.sin(ua), uaz = Math.cos(ua);
-      const lean = z ? 4 : 1.5;                                            // buste penché vers l'avant
-      const hipY = 23 + bob * .6, chY = 41 + bob, shY = 39.5 + bob;
-      // Jambes : hanche -> genou -> cheville -> pied
+      const lean = z ? 4 : 1.2 + run * 5;
+      const hipY = 23 + bob * .6, chY = 40.5 + bob - run, shY = 39.5 + bob - run;
+      const at = (f, y, sd) => [e.x + ufx * f + uax * sd, y, e.y + ufz * f + uaz * sd];
+      const seg = (A, B, r, c, bulge) => limb3D(A[0], A[1], A[2], B[0], B[1], B[2], r, c, bulge);
+      const knob = (A, r, c, sq) => ball(A[0], A[1], A[2], r, c, sq);
+      const plate = (f, y0, y1, sd, hd, hw, c) => { const q = at(f, 0, sd); rbox(q[0], y0, q[2], hd, y1, hw, ua, c); };
+      // Jambes : hanche, genou, cheville, botte avec semelle.
       for (const sd of [-1, 1]) {
-        const ph = w + (sd > 0 ? 0 : Math.PI), amp = z ? 4.2 : 6.4;
-        const hx0 = e.x + ax * sd * 3.6, hz0 = e.y + az * sd * 3.6;
-        const fxT = hx0 + fx * Math.sin(ph) * amp * (Math.abs(mv) > .01 ? 1 : 0) + fx * (z ? (sd > 0 ? 3 : -2) : 0);
-        const fzT = hz0 + fz * Math.sin(ph) * amp * (Math.abs(mv) > .01 ? 1 : 0) + fz * (z ? (sd > 0 ? 3 : -2) : 0);
-        const lift = Math.max(0, Math.cos(ph)) * (z ? 2.5 : 4.2) * (Math.abs(mv) > .01 ? 1 : 0);
-        const kn = ZIK(hx0, hipY, hz0, fxT, 3 + lift, fzT, 11.2, 11.2, fx, .6, fz);
-        limb3D(hx0, hipY, hz0, kn[0], kn[1], kn[2], 3.7, cSuit, 1.1);          // cuisse
-        ball(kn[0], kn[1], kn[2], 3.3, cSuit, 1);                                // genou
-        limb3D(kn[0], kn[1], kn[2], fxT, 3 + lift, fzT, 3.0, cDark, 1.1);       // jambe
-        // botte : talon + pointe
-        limb3D(fxT - fx * 1.2, 2.2 + lift, fzT - fz * 1.2, fxT + fx * 4.6, 1.8 + lift * .8, fzT + fz * 4.6, 3.0, cDark, 1);
-      }
-      // Bassin + buste + ceinture
-      ball(e.x, hipY + 1, e.y, 6.2, cDark, .8);
-      limb3D(e.x - fx * lean * .2, hipY, e.y - fz * lean * .2, e.x + ufx * lean, chY, e.y + ufz * lean, 6.6, cSuit, 1.15);
-      cyl(e.x, hipY + 1.2, e.y, e.x, hipY + 3.2, e.y, 6.7, 6.7, cBelt, 8);
-      if (!z) { rbox(e.x + ufx * (lean + 5.6), 31 + bob, e.y + ufz * (lean + 5.6), 2.4, 38 + bob, 4.2, ua, col('#3b4a42')); }   // plaque pectorale discrète
-      // Épaules, bras 2 segments (épaule -> coude -> poignet -> main)
-      for (const sd of [-1, 1]) {
-        const sx0 = e.x + uax * sd * 8.4 + ufx * lean, sz0 = e.y + uaz * sd * 8.4 + ufz * lean;
-        ball(sx0, shY, sz0, 3.3, cSuit, 1);
-        let hxT, hyT, hzT, pxx, pyy, pzz;
-        if (z) {                                                          // zombie : bras tendus en avant qui oscillent
-          const sw = Math.sin(w * .8 + sd) * 2.2;
-          hxT = e.x + ufx * 17 + uax * sd * 5; hzT = e.y + ufz * 17 + uaz * sd * 5; hyT = 36 + bob + sw;
-          pxx = 0; pyy = -1; pzz = 0;
-        } else if (sd > 0) {                                              // main droite : poignée de l'arme
-          hxT = e.x + ufx * 14 + uax * 3.2; hzT = e.y + ufz * 14 + uaz * 3.2; hyT = 32.5 + bob + gait * .5;
-          pxx = uax; pyy = -1; pzz = uaz;
-        } else {                                                          // main gauche : garde-main
-          hxT = e.x + ufx * 19 - uax * 1.5; hzT = e.y + ufz * 19 - uaz * 1.5; hyT = 33.5 + bob + gait * .5;
-          pxx = -uax; pyy = -1.2; pzz = -uaz;
+        const ph = w + (sd > 0 ? 0 : Math.PI), amp = ((z ? 4.2 : 6.2) + run * 5) * mvK;
+        const stance = z ? (sd > 0 ? 3 : -2) : (sd > 0 ? 1.4 : -1.4) * (1 - mvK);
+        const hx0 = e.x + ax * sd * 3.5, hz0 = e.y + az * sd * 3.5;
+        const fxT = hx0 + fx * (Math.sin(ph) * amp + stance) + ax * sd * .7, fzT = hz0 + fz * (Math.sin(ph) * amp + stance) + az * sd * .7;
+        const lift = Math.max(0, Math.cos(ph)) * ((z ? 2.5 : 4.2) + run * 5) * mvK, ank = 4 + lift;
+        const kn = ZIK(hx0, hipY, hz0, fxT, ank, fzT, 11.2, 11.2, fx, .6, fz);
+        limb3D(hx0, hipY, hz0, kn[0], kn[1], kn[2], 3.5, cPant, 1.18);
+        ball(kn[0], kn[1], kn[2], 2.8, cPant, 1);
+        limb3D(kn[0], kn[1], kn[2], fxT, ank, fzT, 2.55, cPant, 1.16);
+        limb3D(fxT, ank + 2.6, fzT, fxT, ank - 1.6, fzT, 2.8, cBoot, 1);
+        limb3D(fxT - fx * .8, 2.2 + lift, fzT - fz * .8, fxT + fx * 4.4, 1.9 + lift * .9, fzT + fz * 4.4, 2.5, cBoot, 1.08);
+        rbox(fxT + fx * 1.6, lift * .95, fzT + fz * 1.6, 4.4, 1.1 + lift * .95, 2.6, ya, cSole);
+        if (!z && near) {
+          ball(kn[0] + fx * 2.3, kn[1], kn[2] + fz * 2.3, 2.1, cPad, 1.15);
+          if (sd > 0) { const tx = (hx0 + kn[0]) / 2 + ax * 3.6, ty = (hipY + kn[1]) / 2, tz = (hz0 + kn[2]) / 2 + az * 3.6; rbox(tx, ty - 3.6, tz, 1.9, ty + 2.6, 1.2, ya, cPad); rbox(tx, ty + 2.2, tz, 1.1, ty + 4.6, .9, ya, cBoot); }
         }
-        const el = ZIK(sx0, shY, sz0, hxT, hyT, hzT, 9.2, 9.2, pxx, pyy, pzz);
-        limb3D(sx0, shY, sz0, el[0], el[1], el[2], 2.9, cSuit, 1.1);          // bras
-        ball(el[0], el[1], el[2], 2.5, cSuit, 1);                              // coude
-        limb3D(el[0], el[1], el[2], hxT, hyT, hzT, 2.4, z ? cSkin : cSuit, 1.05); // avant-bras
-        ball(hxT, hyT, hzT, 2.3, z ? cSkin : cGlove, 1);                       // main
       }
-      if (!z) { limb3D(e.x + ufx * 6 + uax * 3.2, 32 + bob, e.y + ufz * 6 + uaz * 3.2, e.x + ufx * 24, 33.5 + bob, e.y + ufz * 24, 1.7, col('#101315'), 1); }  // arme
-      // Cou + tête (légers mouvements propres)
-      const nod = Math.sin(w * 2) * .8 * (Math.abs(mv) > .01 ? 1 : 0), hd = z ? Math.sin(now / 430 + e.x) * .35 : 0, ha = ua * .5 + ya * .5 + hd;
-      const hfx = Math.cos(ha), hfz = Math.sin(ha), hax = -Math.sin(ha), haz = Math.cos(ha);
-      const hcx = e.x + ufx * (lean + (z ? 3.5 : 0.5)), hcz = e.y + ufz * (lean + (z ? 3.5 : 0.5)), hcy = 50.6 + bob + nod - (z ? 2.2 : 0);
-      limb3D(e.x + ufx * lean, chY, e.y + ufz * lean, hcx, hcy - 3, hcz, 2.6, cSkin, 1);
-      ball(hcx, hcy, hcz, 5.3, cSkin, 1.1);                                   // crâne
-      // Visage
-      const blink = (Math.sin(now / 1900 + e.x * 3) > .985) ? .15 : 1;
+      // Bassin, abdomen, cage thoracique et ceinture d'épaules.
+      knob(at(0, hipY + .6, 0), 5.3, cPant, .78);
+      seg(at(0, hipY + 1, 0), at(lean * .5, 32 + bob, 0), 5.1, cSuit, 1.08);
+      seg(at(lean * .5, 31 + bob, 0), at(lean, chY, 0), 6.2, cSuit, 1.14);
+      seg(at(lean, shY - .4, -6.6), at(lean, shY - .4, 6.6), 3.2, cSuit, 1.05);
+      { const q = at(0, 0, 0); cyl(q[0], hipY + .8, q[2], q[0], hipY + 3, q[2], 5.7, 5.7, cBelt, 10); }
+      if (!z) {
+        plate(lean + 5.2, 29.5 + bob, 40 + bob - run, 0, 1.7, 5.6, cVest);                 // gilet pare-balles
+        plate(lean * .5 - 5.4, 29 + bob, 40 + bob - run, 0, 1.6, 5.4, cVest);
+        for (const sd of [-1, 1]) seg(at(lean + 4.6, 39.6 + bob - run, sd * 4), at(lean - 3.6, 41.8 + bob - run, sd * 4.4), 1.15, cVest, 1); // bretelles
+        plate(lean * .2 - 8.6, 29 + bob, 39.5 + bob - run, 0, 2.6, 4.4, cPouch);           // sac à dos
+        if (near) {
+          for (const sd of [-3.5, 0, 3.5]) { plate(lean + 7.3, 30.4 + bob, 34.6 + bob, sd, .9, 1.45, cPouch); plate(lean + 8.3, 33.8 + bob, 34.8 + bob, sd, .25, 1.45, cPad); }
+          plate(lean + 7, 36.4 + bob - run, 38.4 + bob - run, -2.6, .3, 2, col('#b8a46a', 1.1));
+          plate(0, hipY + .4, hipY + 3.8, -6, 1.8, 1.4, cPouch); plate(-5.6, hipY + .6, hipY + 3.4, 2.4, 1.1, 1.9, cPouch);
+          seg(at(lean * .2 - 9, 41 + bob - run, -3.6), at(lean * .2 - 9, 41 + bob - run, 3.6), 1.5, cBelt, 1);     // tapis roulé
+        }
+      } else if (near) {
+        for (let r = 0; r < 3; r++) seg(at(lean + 5.3, 37 + bob - r * 2.3, -.8), at(lean + 4.2, 36.3 + bob - r * 2.3, -4.6), .55, col('#c9c2a4'), 1); // côtes à vif
+        plate(lean + 5.6, 30 + bob, 37.5 + bob, -2.6, .5, 2.6, col('#4a0f0f'));
+      }
+      // Arme des combattants : position portée par les mains (les deux suivent le même mouvement).
+      let gun = null;
+      if (!z) {
+        const sw = Math.sin(w), k = run;
+        const G = at(8 - k * 1 + sw * 2.4 * k + sw * .5 * mvK, 34 + bob - k * 3 + Math.abs(sw) * 1.6 * k, 2.6 + k * 1.4 + sw * 1.4 * k);
+        let df = 1 - k * .48, dy = k * .55, ds = -k * .68 + sw * .1 * k;
+        const dl = Math.hypot(df, dy, ds) || 1; df /= dl; dy /= dl; ds /= dl;
+        const dx = ufx * df + uax * ds, dz = ufz * df + uaz * ds;
+        gun = { at: (t, up) => [G[0] + dx * t, G[1] + dy * t + (up || 0), G[2] + dz * t] };
+      }
+      // Bras : épaule, coude, poignet, main avec pouce et doigts.
       for (const sd of [-1, 1]) {
-        const ex = hcx + hfx * 4.1 + hax * sd * 2.1, ez = hcz + hfz * 4.1 + haz * sd * 2.1, ey = hcy + 1;
+        const S = at(lean, shY, sd * 8.2);
+        knob(S, 3.3, cSuit, 1);
+        let H, pole;
         if (z) {
-          ball(ex, ey, ez, 1.5, col('#d8e0a0'), 1);                           // yeux laiteux
-          ball(ex + hfx * 1, ey - .2, ez + hfz * 1, .75, col('#7a1010'), 1);  // pupille rouge
-          limb3D(hcx + hfx * 3.8 + hax * sd * 3.4, hcy + 3.2, hcz + hfz * 3.8 + haz * sd * 3.4, hcx + hfx * 4.4 + hax * sd * .9, hcy + 2.2 + sd * .0, hcz + hfz * 4.4 + haz * sd * .9, .55, col('#2f3b20'), 1); // sourcil froncé
-        } else {
-          ball(ex, ey, ez, 1.25, col('#f2efe8'), blink);                      // blanc
-          ball(ex + hfx * .85, ey, ez + hfz * .85, .72, col('#2a1e14'), blink);// pupille
-          limb3D(hcx + hfx * 4.2 + hax * sd * 3.4, hcy + 2.9, hcz + hfz * 4.2 + haz * sd * 3.4, hcx + hfx * 4.7 + hax * sd * 1.0, hcy + 2.6, hcz + hfz * 4.7 + haz * sd * 1.0, .5, col('#3a2a1c'), 1); // sourcil
+          const sw = Math.sin(w * .8 + sd) * 2.2 + Math.sin(now / 600 + sd + e.y) * .9;
+          H = at(17, 36 + bob + sw, sd * 5); pole = [0, -1, 0];
+        } else if (sd > 0) { H = gun.at(-.4, -1.6); pole = [uax * 1.2 - ufx * .3, -1, uaz * 1.2 - ufz * .3]; }
+        else { H = gun.at(7.6, -1.2); pole = [-uax, -1.2, -uaz]; }
+        const el = ZIK(S[0], S[1], S[2], H[0], H[1], H[2], 9.8, 9.8, pole[0], pole[1], pole[2]);
+        seg(S, el, 2.75, cSuit, 1.16);
+        knob(el, 2.3, cSuit, 1);
+        const wr = [el[0] + (H[0] - el[0]) * .8, el[1] + (H[1] - el[1]) * .8, el[2] + (H[2] - el[2]) * .8];
+        seg(el, wr, 2.25, z ? cSkin : cSuit, 1.12);
+        seg(wr, H, 1.35, z ? cSkin : cPad, 1);
+        knob(H, 1.8, z ? cSkin : cGlove, .9);
+        if (near) {
+          const hx = z ? ufx : -uax * sd, hz2 = z ? ufz : -uaz * sd;
+          for (let f = -1; f <= 1; f++) seg(H, [H[0] + hx * 2.5 + ufx * f * .9, H[1] - (z ? 1.6 : .9), H[2] + hz2 * 2.5 + ufz * f * .9], .6, z ? cSkin : cGlove, 1);
+          seg(H, [H[0] + ufx * 1.9, H[1] + 1.4, H[2] + ufz * 1.9], .65, z ? cSkin : cGlove, 1);
+          if (!z) {
+            knob(el, 2.5, cPad, .9);
+            knob([S[0], S[1] + 1.6, S[2]], 3.5, cVest, .7);                                   // épaulière
+          }
         }
-        ball(hcx + hax * sd * 5.2, hcy - .2, hcz + haz * sd * 5.2, 1.3, cSkin, .8);   // oreille
       }
-      ball(hcx + hfx * 5.3, hcy - .6, hcz + hfz * 5.3, 1.05, cSkin, 1);             // nez
-      if (z) {
-        ball(hcx + hfx * 4.7, hcy - 3, hcz + hfz * 4.7, 1.7, col('#2a0b0b'), 1.2);  // bouche ouverte
-        limb3D(hcx + hfx * 4.9 + hax * 1.1, hcy - 2.3, hcz + hfz * 4.9 + haz * 1.1, hcx + hfx * 4.9 + hax * 1.1, hcy - 1.3, hcz + hfz * 4.9 + haz * 1.1, .35, col('#e6e2c8'), 1); // dent
+      if (gun) {
+        const cM = col('#2a2f32'), cB = col('#141718'), cS = col('#8e999b'), cW = col('#5a4128');
+        const part = (a, b, ua2, ub, r, c) => seg(gun.at(a, ua2), gun.at(b, ub), r, c, 1);
+        part(-8, -2.5, -1.4, .2, 1.5, cW); part(-9.2, -8, -1.6, -1.5, 1.9, cB);        // crosse et sabot
+        part(-3, 8, .5, .5, 1.75, cM);                                                  // boîtier
+        part(8, 14, .3, .3, 1.55, cW); part(14, 20, .5, .5, .7, cS); part(19.4, 21, .5, .5, .95, cB); // garde-main, canon
+        part(3.4, 4.8, -.4, -5.4, 1.15, cB); part(.2, -1.2, -.4, -3.8, 1, cB);           // chargeur, poignée
+        part(-.5, 4, 2.7, 2.7, .75, cB); part(12.6, 13.4, 1.8, 3.2, .5, cB);             // visée
+      }
+      // Cou et tête.
+      const nod = Math.sin(w * 2) * .7 * mvK, hd = z ? Math.sin(now / 430 + e.x) * .35 : 0, ha = ua * .5 + ya * .5 + hd;
+      const hfx = Math.cos(ha), hfz = Math.sin(ha), hax = -Math.sin(ha), haz = Math.cos(ha);
+      const hcx = e.x + ufx * (lean + (z ? 3.5 : .4)), hcz = e.y + ufz * (lean + (z ? 3.5 : .4)), hcy = 50.4 + bob + nod - (z ? 2.2 : run * 1.4);
+      const H3 = (f, y, sd) => [hcx + hfx * f + hax * sd, hcy + y, hcz + hfz * f + haz * sd];
+      seg(at(lean, chY, 0), H3(0, -3, 0), 2.7, cSkin, 1);
+      knob(H3(0, 0, 0), 5, cSkin, 1.12);
+      knob(H3(1.6, -2.8, 0), 3.3, cSkin, .8);                                            // mâchoire
+      if (near) {
+        const blink = (Math.sin(now / 1900 + e.x * 3) > .985) ? .15 : 1;
+        for (const sd of [-1, 1]) {
+          knob(H3(4.3, .7, sd * 1.9), .9, col(z ? '#d8e0a0' : '#f2efe8'), z ? 1 : blink * .8);
+          knob(H3(5.05, .7, sd * 1.9), .5, col(z ? '#8a1010' : '#2a1e14'), z ? 1 : blink);
+          seg(H3(4.6, z ? 2.6 : 2.1, sd * 3.2), H3(5, 1.9, sd * .8), .42, col('#3a2a1c'), 1);
+          knob(H3(-.3, -.2, sd * 5), 1.25, cSkin, 1.2);
+        }
+        seg(H3(4.8, .5, 0), H3(5.7, -1.1, 0), .7, cSkin, 1);                              // nez
+        if (z) { knob(H3(4.6, -3, 0), 1.7, col('#2a0b0b'), 1.2); for (const sd of [-.9, .9]) seg(H3(5.7, -2.2, sd), H3(5.7, -3.2, sd), .32, col('#e6e2c8'), 1); }
+        else seg(H3(4.7, -2.6, -1.4), H3(4.7, -2.6, 1.4), .35, col('#7a3b34'), 1);
+      }
+      if (!z) {
+        const cH = col(e.bot ? '#3a3f30' : '#2d3330');
+        knob(H3(-.7, 2.6, 0), 5.7, cH, .78);                                              // casque
+        { const q = H3(-.7, 2.1, 0); cyl(q[0], q[1], q[2], q[0], q[1] + 1, q[2], 5.95, 5.95, cPad, 10); }
+        if (near) {
+          seg(H3(4.9, 3.3, -2.8), H3(4.9, 3.3, 2.8), 1.15, col('#46585c', 1.2), 1);        // lunettes relevées
+          for (const sd of [-1, 1]) seg(H3(1.2, 1.6, sd * 5), H3(3.6, -4.4, sd * 1.6), .42, cPad, 1); // jugulaire
+          knob(H3(-.6, .2, 5.2), 1.7, cPad, 1.1); seg(H3(-.2, -.6, 5.6), H3(4.8, -2.8, 2.6), .35, cPad, 1); // casque radio
+        }
       } else {
-        limb3D(hcx + hfx * 4.9 + hax * 1.6, hcy - 2.9, hcz + hfz * 4.9 + haz * 1.6, hcx + hfx * 4.9 - hax * 1.6, hcy - 2.9, hcz + hfz * 4.9 - haz * 1.6, .4, col('#7a3b34'), 1);  // bouche
-        // Casquette/casque : calotte + visière, laisse le visage dégagé
-        ball(hcx - hfx * 1.2, hcy + 2.8, hcz - hfz * 1.2, 5.9, col('#2d3330'), .72);
-        limb3D(hcx + hfx * 3.4 + hax * -3.6, hcy + 3.6, hcz + hfz * 3.4 + haz * -3.6, hcx + hfx * 3.4 + hax * 3.6, hcy + 3.6, hcz + hfz * 3.4 + haz * 3.6, .9, col('#2d3330'), 1);
+        knob(H3(-.8, 3.2, 0), 4.9, col('#3b4a2a'), .55);
+        if (near) knob(H3(3.4, 3.6, 2.2), 1.6, col('#5a1410'), .7);
       }
-      if (z) { ball(hcx - hfx * .8, hcy + 3.4, hcz - hfz * .8, 5.1, col('#3b4a2a'), .55); }  // cheveux clairsemés
       if(e.airDrop && e.airDrop.stage==='parachute'){
         const canopyY=132,ca=e.airDrop.heading,fx=Math.cos(ca),fz=Math.sin(ca),rx=-fz,rz=fx;
         for(let panel=0;panel<7;panel++){
@@ -9711,24 +9777,47 @@ button.sec{border-radius:3px}
 
     // arme à l'écran (espace caméra, pas de brouillard) — modèle selon l'arme
     gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniform1f(uK, 0); gl.uniform1f(uT, 0); gl.uniform1f(uB, 1);
+    const vmStart = n;
     const wproj = persp(1.1, W / H, .5, 300), kf = p.kflash > 0 ? 1 - p.kflash / .18 : 0;
     // Balancier de l'arme : variables propres au rendu 3D. `bob` n'existe pas ici
     // (il appartient au rendu 2D), ce qui rendait ox/oy NaN et faisait disparaitre
     // l'arme et les bras a chaque image.
-    const wBob = (now || 0) / 1000 * 6.2 * Math.min(1, Math.hypot(p.vx || 0, p.vy || 0) / 180 + .12);
     const gi = gInfo(wid, wt), ay = gi[0], tip = gi[1], k = kick || 0,
-      sw = Math.sin(wBob) * 1.2 * (1 - adsV * .8), sy = Math.abs(Math.cos(wBob)) * -1.2 * (1 - adsV * .8);
+      sw = 0, sy = 0;
     const sk = wskin || { id: 'standard', color: '#b9b8ad' };
     // Matériaux « Warzone » : corps anodisé sombre, garde-main polymère, bois, acier nu,
     // pièces d'usure claires et accents lumineux. Le skin du joueur ne reteinte que le corps.
-    const M = col(sk.id === 'standard' ? '#35393c' : sk.color, sk.id === 'standard' ? 1 : .74), D = col('#191c1e'), Wd = col('#6a4727'), TN = col('#8a7a5a'), GL = col('#26292a'), SKC = col((skin && skin.color) || '#4d5a52', .82), HND = col('#b98f6e', 1.02), FNG = col('#8f6a4f', 1.02), GS = col('#6aa3c0', 1.35), RD = col('#ff3b2f', 2.4), FL = col('#ffe08a', 2);
+    const M = col(sk.id === 'standard' ? '#35393c' : sk.color, sk.id === 'standard' ? 1 : .74), D = col('#191c1e'), Wd = col('#6a4727'), TN = col('#8a7a5a'), GL = col('#26292a'), SKC = col((skin && skin.color) || '#4d5a52', .58), HND = col('#b98f6e', 1.02), FNG = col('#8f6a4f', 1.02), GS = col('#6aa3c0', 1.35), RD = col('#ff3b2f', 2.4), FL = col('#ffe08a', 2);
     // Nouvelles teintes de finition.
     const STEEL = col('#9aa4a6', 1.02), STEEL_D = col('#5c6668', .95), POLY = col('#22262a', .92), TAN_GRIP = col('#8d7654', .96), BRASS_C = col('#c9a24e', 1.25);
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
-    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 11.5 * (1 - adsV) + sw * .5 * (1 - adsV), oy = -3.4 * (1 - adsV) - ay * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4;
+    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 11.5 * (1 - adsV) + sw * .5 * (1 - adsV), oy = -3.4 * (1 - adsV) - (ay + 2.4) * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4 - 9 * (1 - adsV) - 11 * adsV;
     // Securite : aucune coordonnee non finie ne doit atteindre la projection.
     if (!Number.isFinite(ox) || !Number.isFinite(oy) || !Number.isFinite(oz)) { ox = 5.2; oy = -3.4; oz = 0; }
-    const B = (a, b2, c, d, e, f, q) => box(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
+    // Pièces de l'arme à arêtes chanfreinées (section octogonale) au lieu de cubes.
+    const bevel = (x0, y0, z0, x1, y1, z1, q) => {
+      if (x1 - x0 < .9 || y1 - y0 < .9 || n + 320 > buf.length) return box(x0, y0, z0, x1, y1, z1, q);
+      const c = Math.min(x1 - x0, y1 - y0) * .26;
+      const ring = [[x0 + c, y0], [x1 - c, y0], [x1, y0 + c], [x1, y1 - c], [x1 - c, y1], [x0 + c, y1], [x0, y1 - c], [x0, y0 + c]];
+      const put = (x, y, z, nx, ny, nz) => { buf[n++] = x; buf[n++] = y; buf[n++] = z; buf[n++] = nx; buf[n++] = ny; buf[n++] = nz; buf[n++] = q[0]; buf[n++] = q[1]; buf[n++] = q[2]; buf[n++] = CA; };
+      for (let i = 0; i < 8; i++) {
+        const A = ring[i], C = ring[(i + 1) % 8], l = Math.hypot(C[0] - A[0], C[1] - A[1]) || 1, nx = (C[1] - A[1]) / l, ny = (A[0] - C[0]) / l;
+        put(A[0], A[1], z0, nx, ny, 0); put(C[0], C[1], z0, nx, ny, 0); put(C[0], C[1], z1, nx, ny, 0);
+        put(A[0], A[1], z0, nx, ny, 0); put(C[0], C[1], z1, nx, ny, 0); put(A[0], A[1], z1, nx, ny, 0);
+      }
+      for (const [z, nz] of [[z0, -1], [z1, 1]]) for (let i = 1; i < 7; i++) for (const V of [ring[0], ring[i], ring[i + 1]]) put(V[0], V[1], z, 0, 0, nz);
+    };
+    const B = (a, b2, c, d, e, f, q) => bevel(ox + a, oy + b2, oz + c, ox + d, oy + e, oz + f, q);
+    // Main gantée : paume, quatre doigts repliés et pouce (rechargement et lancer).
+    const mitt = (x, y, z, dir) => {
+      const d = dir || 1, G1 = col('#2a2e30'), G2 = col('#41474a');
+      limb3D(x - d * .6, y - 1.4, z + 2.2, x, y, z - .6, 1.9, G1, 1.1);
+      for (let i = 0; i < 4; i++) {
+        const zz = z - 2 + i * 1.2;
+        limb3D(x, y + .5, zz, x + d * 2.1, y + 1.1, zz - .3, .66, G1, 1); limb3D(x + d * 2.1, y + 1.1, zz - .3, x + d * 2.6, y - .7, zz - .4, .58, i < 2 ? HND : G2, 1);
+      }
+      limb3D(x - d * .9, y, z + 1, x + d * .4, y + 2.2, z - 1.4, .8, G1, 1);
+    };
     // Petits segments superposés : ils donnent aux canons et aux pièces longues
     // un profil adouci, moins cubique, sans changer les dimensions de jeu.
     const tube = (x, y, z1, z2, w, h, q) => {
@@ -9762,20 +9851,20 @@ button.sec{border-radius:3px}
       const kx = 12 - 22 * kf;
       box(kx, -9, -12, kx + 3, -4, -5, D); box(kx + .4, -7.6, -34, kx + 2.6, -5.4, -12, col('#c9cfd2', 1.2)); box(kx - 1, -22, -9, kx + 5, -8, -3, SKC);
     } else if (!scoped && !dp3) {
-      B(2, -22, -11, 8, -9, -3, SKC);
+     
       if (wt === 'pistol') {
         const hv = wid === 'pistol_heavy' ? .7 : 0;
         B(-2.2 - hv, -1, -30, 2.2 + hv, 3.6 + hv, -8, M); B(-1, .2, -34, 1, 2.2, -30, D); B(-2 - hv, -4.5, -22, 2 + hv, -1, -8, D);
-        B(-2, -15, -15, 2, -4.5, -9, D); B(-3.6, -17, -17, 3.6, -5, -8.5, GL); B(-6, -13, -22, -1, -5, -12, GL);
+        B(-2, -15, -15, 2, -4.5, -9, D);
         if (wid === 'pistol_silenced') B(-1.7, -.6, -54, 1.7, 2.8, -30, D);
         B(-.5, 3.6 + hv, -29, .5, 5.2 + hv, -28, D); B(-2, 3.6 + hv, -10, -.9, 5.2 + hv, -9, D); B(.9, 3.6 + hv, -10, 2, 5.2 + hv, -9, D);
-        B(-9, -22, -28, -4, -8, -14, SKC);
+       
       } else if (wt === 'smg') {
         const mp = wid === 'smg_mp5';
         B(-2.4, -3, -26, 2.4, 3.6, -6, M); B(-2.7, -3, mp ? -42 : -38, 2.7, 2.6, -26, D); B(-.8, .2, -48, .8, 1.8, mp ? -42 : -38, D);
         B(-1.4, -17 - mg, -21, 1.4, -3, -16, D); B(-2, -12, -12, 2, -3, -8, D); B(-1.5, -1, -6, 1.5, 2.6, -3, D);
         if (mp) { B(-.5, 2.6, -47, .5, 4.6, -46, D); B(-2, 3.6, -12, -.8, 5.2, -11, D); B(.8, 3.6, -12, 2, 5.2, -11, D); } else dot(-14, 7.2);
-        B(-3.5, -14, -14, 3.5, -4, -7, GL); B(-4.5, -8, -38, 3, -2.5, -26, GL); B(-9, -22, -36, -3, -7, -22, SKC);
+       
       } else if (wt === 'rifle') {
         const aug = wid === 'rifle_aug', lmg = wid === 'rifle_lmg', scar = wid === 'rifle_scar', ak = wid === 'rifle', bz = aug ? -3 : -6;
         const bc = scar ? TN : M, hg = ak ? Wd : (scar ? TN : D);
@@ -9787,7 +9876,7 @@ button.sec{border-radius:3px}
         else { B(-1.5, -14 - mg, -25, 1.5, -3, -18, D); if (ak) B(-1.5, -18 - mg, -29, 1.5, -13 - mg, -22, D); B(-2, -12, -12, 2, -3, -8, ak ? Wd : D); }
         if (scar) dot(-18, 6.9); else if (!aug && !lmg) { B(-.5, 2.4, tip + 1, .5, 6, tip + 2, D); B(-2, 3.6, -24, -.7, 6, -23, D); B(.7, 3.6, -24, 2, 6, -23, D); }
         if (ak) B(-.55, 2.8, -62, .55, 3.7, -36, D);
-        B(-2, -3.5, -8, 2, 1.6, -3, ak ? Wd : D); B(-3.5, -14, -14, 3.5, -4, -7, GL); B(-4.5, -8, -44, 3, -1.5, -30, GL); B(-9, -22, -44, -3, -7, -26, SKC);
+        B(-2, -3.5, -8, 2, 1.6, -3, ak ? Wd : D);
       } else if (wt === 'shotgun') {
         const au = wid === 'shotgun_auto', tc = wid === 'shotgun_tactical';
         B(-2.4, -3, -24, 2.4, 2.8, -8, M); B(-1.2, .3, tip, 1.2, 2.5, -24, D); B(-1.2, -2.6, -56, 1.2, -.4, -24, D);
@@ -9795,7 +9884,7 @@ button.sec{border-radius:3px}
         B(-2.7, -3.6, -46 + pump, 2.7, .2, -34 + pump, au ? D : Wd); B(-2, -4, -8, 2, 2, -3, tc ? D : Wd);
         if (tc) { B(-2, -12, -13, 2, -3, -8, D); B(-1.5, 2.8, -32, 1.5, 3.8, -10, D); }
         B(-.4, 2.5, tip + 1, .4, 4.2, tip + 2, D); B(-2.8, -3, -14, 2.8, 4.4, -13, D);
-        B(-3.5, -14, -14, 3.5, -4, -7, GL); B(-4.5, -8, -46 + pump, 3, -1.5, -34 + pump, GL); B(-9, -22, -46 + pump, -3, -7, -28 + pump, SKC);
+       
       } else {
         const dg = wid === 'sniper_dragunov', sc = wid === 'dmr_scout';
         B(-2, -2.5, -34, 2, 3, -10, M); B(-1.1, .2, tip, 1.1, 2.1, -34, D); B(-2.2, -6, -10, 2.2, 1.5, -3, dg ? Wd : D);
@@ -9804,7 +9893,7 @@ button.sec{border-radius:3px}
         const sl = sc ? 26 : 30;
         B(-2.2, 4, -14 - sl, 2.2, 8.2, -14, D); B(-3, 3.6, -18 - sl, 3, 8.6, -14 - sl, D); B(-2.6, 3.8, -14, 2.6, 8.4, -10, D); B(-2, 4.6, -18.2 - sl, 2, 7.6, -17.8 - sl, GS);
         B(-1, 2.6, -40, 1, 4, -36, D); B(-1, 2.6, -22, 1, 4, -18, D);
-        B(-3.5, -14, -14, 3.5, -4, -7, GL); B(-4.5, -8, -44, 3, -1.5, -30, GL); B(-9, -22, -44, -3, -7, -26, SKC);
+       
       }
       // Finition arrondie du canon et de la partie supérieure du boîtier.
       // Ces détails sont purement visuels et restent compatibles avec chaque famille d'arme.
@@ -9839,20 +9928,20 @@ button.sec{border-radius:3px}
         const magZ = wt === 'pistol' ? -11 : wt === 'shotgun' ? -9 : -15;
         cyl(ox, oy - 3.5 - mg * .35, oz + magZ, ox, oy - 13 - mg, oz + magZ + 2.2, 1.7, 1.9, poly, 6);
         // Barillet / fenêtre d'éjection et poignées latérales.
-        for (const sd of [-1, 1]) cyl(ox + sd * 2.6, oy - 1.5, oz - 20, ox + sd * 2.6, oy - 1.5, oz - 13, 1.1, 1.1, steel, 6);
+        if (wt !== 'pistol') for (const sd of [-1, 1]) cyl(ox + sd * 2.6, oy - 1.5, oz - 20, ox + sd * 2.6, oy - 1.5, oz - 13, 1.1, 1.1, steel, 6);
         // Organes de visée : petite sphère sur le guidon, œilleton rond à l'arrière.
         // Les petits points métalliques blancs du guidon sont retirés pour dégager la vue.
-        // Masses et attaches : arêtes arrondies au lieu de coins nets.
-        ball(ox + 6.4, oy - 16.5, oz - 9, 3.4, SKC, 1.1);
       }
       // Détails universels du modèle : rail supérieur, attaches, commandes et reflets.
       // Les pièces restent stylisées et adaptées à chaque famille d'arme.
       const railY = wt === 'pistol' ? 3.9 : 4.7;
+      if (wt !== 'pistol') {
       B(-1.35, railY, -Math.max(28, Math.abs(tip) * .55), 1.35, railY + .75, -12, col('#151a1c',1.45));
       for (let ri = 0; ri < 5; ri++) B(-1.5, railY + .75, -25 + ri * 2.7, 1.5, railY + 1.05, -23.8 + ri * 2.7, col('#8e999b',.85));
       B(-2.8, 1.8, -20, -2.35, 2.45, -16, col('#c1c8c4',1.15));
       B(2.35, 1.8, -20, 2.8, 2.45, -16, col('#c1c8c4',1.15));
       B(-2.2, -5.2, -31, 2.2, -4.7, -27, col('#111719',1.35));
+      }
       // Viseurs plus lisibles : silhouettes contrastées et repères lumineux adaptés à chaque famille.
       const sightDark = col('#101719', 1.65), sightEdge = col('#aebdc0', 1.35);
       const sightGlass = col('#55b6d6', 1.45), sightDot = col('#ff5146', 2.8), sightGlow = col('#f5d889', 2.1);
@@ -9866,14 +9955,6 @@ button.sec{border-radius:3px}
         B(-1.25, sy0 - 1.45, sz0 - 1.9, 1.25, sy0 - 1.15, sz0 + 1.9, sightEdge);
         // Fenêtre laissée totalement ouverte : aucune plaque opaque devant la cible.
         B(-.13, sy0 - .13, sz0 - 2.18, .13, sy0 + .13, sz0 - 2.0, sightDot);
-      } else if (wt === 'pistol') {
-        // Repères de pistolet miniaturisés : deux points fins et un guidon discret.
-        B(-1.55, 5.7, -11.1, -1.25, 6.55, -10.2, sightDark);
-        B(1.25, 5.7, -11.1, 1.55, 6.55, -10.2, sightDark);
-        B(-.62, 6.25, -10.95, -.42, 6.48, -10.75, sightGlow);
-        B(.42, 6.25, -10.95, .62, 6.48, -10.75, sightGlow);
-        B(-.22, 5.25, -30.2, .22, 5.95, -29.55, sightDark);
-        B(-.09, 5.72, -30.4, .09, 5.88, -30.22, sightGlow);
       } else if (wt === 'shotgun') {
         // Guidon avant lumineux, dimensionné pour rester visible au-dessus du canon.
         B(-.48, 4.15, tip + 1.2, .48, 5.15, tip + 2.2, sightDark);
@@ -9882,7 +9963,7 @@ button.sec{border-radius:3px}
           B(-2.2, 4.2, -31, -1.5, 6.2, -29, sightDark);
           B(1.5, 4.2, -31, 2.2, 6.2, -29, sightDark);
         }
-      } else {
+      } else if (wt !== 'pistol') {
         // Lentilles renforcées sur les lunettes déjà présentes des armes de précision.
         B(-2.25, 4.9, -45, 2.25, 7.35, -44.35, sightEdge);
         B(-1.78, 5.25, -45.2, 1.78, 7.0, -44.8, sightGlass);
@@ -9890,29 +9971,20 @@ button.sec{border-radius:3px}
       }
       // Optiques 3D renforcées : tubes, bagues métalliques, lentilles et montage.
       // Géométrie purement esthétique, sans modifier la précision ni les commandes.
-      if (wt === 'rifle' || wt === 'smg') {
-        const opticZ = -22, opticY = railY + .55;
-        cyl(ox, oy + opticY, oz + opticZ + 2.4, ox, oy + opticY, oz + opticZ - 2.4, 2.25, 2.05, sightDark, 12);
-        cyl(ox, oy + opticY, oz + opticZ + 2.55, ox, oy + opticY, oz + opticZ + 2.05, 2.42, 2.42, sightEdge, 12);
-        cyl(ox, oy + opticY, oz + opticZ - 2.05, ox, oy + opticY, oz + opticZ - 2.55, 2.32, 2.32, sightEdge, 12);
-        // Lentille avant supprimée : le champ reste réellement transparent en visée.
-        B(-1.7, railY - .1, opticZ - 1.1, 1.7, railY + .25, opticZ + 1.1, sightDark);
-        // Deux petites commandes latérales et un marquage lumineux discret.
-        ball(ox - 2.35, oy + opticY, oz + opticZ, .48, sightGlow, 1);
-        ball(ox + 2.35, oy + opticY, oz + opticZ, .48, sightGlow, 1);
-      } else if (SCOPED[wid]) {
+      if (SCOPED[wid]) {
         const scopeY = 6.15;
         // Lunette tubulaire avec bagues avant/arrière et lentilles teintées.
         cyl(ox, oy + scopeY, oz - 16, ox, oy + scopeY, oz - 43, 2.55, 2.2, sightDark, 12);
-        cyl(ox, oy + scopeY, oz - 16.2, ox, oy + scopeY, oz - 17.1, 3.05, 3.05, sightEdge, 12);
-        cyl(ox, oy + scopeY, oz - 42, ox, oy + scopeY, oz - 43.1, 3.05, 3.05, sightEdge, 12);
+        cyl(ox, oy + scopeY, oz - 16.2, ox, oy + scopeY, oz - 17.1, 3.05, 3.05, col('#2b3235'), 12);
+        cyl(ox, oy + scopeY, oz - 42, ox, oy + scopeY, oz - 43.1, 3.05, 3.05, col('#2b3235'), 12);
         // Pas de disque opaque à l'avant de la lunette.
         for (let band = 0; band < 3; band++) {
           const bz = -21 - band * 7;
-          cyl(ox, oy + scopeY, oz + bz, ox, oy + scopeY, oz + bz - .55, 2.72, 2.72, sightEdge, 10);
+          cyl(ox, oy + scopeY, oz + bz, ox, oy + scopeY, oz + bz - .55, 2.72, 2.72, col('#2b3235'), 10);
         }
         B(-3.2, 4.1, -30, 3.2, 4.55, -26, sightDark);
       }
+      if (wt !== 'pistol') {
       // Détails latéraux et arêtes métalliques pour mieux différencier les modèles.
       B(-2.55, .1, -27, -2.25, 2.25, -18, sightEdge);
       B(2.25, .1, -27, 2.55, 2.25, -18, sightEdge);
@@ -9949,20 +10021,50 @@ button.sec{border-radius:3px}
       B(-.9, -7.4, -22.3, .9, -5.2, -20.3, col('#8e8a6a', .85));
       // Arêtes douces et reflets discrets pour casser l'aspect "bloc".
       B(-1.15, 3.65, -22, 1.15, 3.95, -10, col('#aeb8bb', .5));
-      // Bras et mains visibles en vue subjective : une main tient la poignée,
-      // l'autre soutient l'avant de l'arme. Mouvement léger synchronisé à la marche.
+      } else {
+        // Pistolet : culasse striée, fenêtre d'éjection, pontet et détente.
+        for (let r = 0; r < 4; r++) for (const sx of [-1, 1]) B(sx * 2.2 - .12, -.3, -13.4 + r * 1.3, sx * 2.2 + .12, 3.2, -12.8 + r * 1.3, col('#0d0f10'));
+        B(2.1, 1.2, -23, 2.34, 3.1, -17, STEEL_D);
+        B(-.5, -8.4, -20.6, .5, -7.6, -14.6, D); B(-.5, -8, -20.6, .5, -4.4, -19.8, D); B(-.3, -7, -16.6, .3, -4.4, -15.8, STEEL);
+      }
+      // Bras et mains : la droite tient la poignée (index sur la détente), la gauche soutient l'arme.
+      // Ils font partie du même ensemble que l'arme, donc ils suivent exactement son mouvement.
       if (!scoped && !(reloadPhase > .04)) {
-        const armBob = Math.sin(bob) * 1.5 + k * .9;
-        // Bras gauche : epaule hors champ -> coude -> main sur le garde-main.
-        limb3D(ox - 15, oy - 26 + armBob, oz - 2, ox - 7.5, oy - 10 + armBob, oz - 13, 2.5, SKC, 1.16);
-        limb3D(ox - 7.5, oy - 10 + armBob, oz - 13, ox - 3.2, oy - 2.4 + armBob, oz - 26, 2.2, SKC, 1.1);
-        ball(ox - 3.2, oy - 2.4 + armBob, oz - 26, 2.35, HND, 1.05);
-        limb3D(ox - 3.9, oy - 2.8 + armBob, oz - 26, ox - 4.4, oy - 1.2 + armBob, oz - 31, 1.25, FNG, 1);
-        // Bras droit : epaule -> coude -> main sur la poignee pistolet.
-        limb3D(ox + 15, oy - 26 + armBob, oz - 2, ox + 8, oy - 10 + armBob, oz - 7, 2.6, SKC, 1.16);
-        limb3D(ox + 8, oy - 10 + armBob, oz - 7, ox + 2.6, oy - 4 + armBob, oz - 11.5, 2.3, SKC, 1.1);
-        ball(ox + 2.2, oy - 4.6 + armBob, oz - 12, 2.5, HND, 1.05);
-        limb3D(ox + 2.2, oy - 6.2 + armBob, oz - 12, ox + 2.1, oy - 8.6 + armBob, oz - 12.6, 1.35, FNG, 1);
+        const gv = col('#2a2e30'), gp = col('#41474a'), cuff = col('#171a1b'), sleeve = SKC;
+        const L3 = (A, C, r, q, bl) => limb3D(ox + A[0], oy + A[1], oz + A[2], ox + C[0], oy + C[1], oz + C[2], r, q, bl || 1);
+        const J = (A, r, q) => ball(ox + A[0], oy + A[1], oz + A[2], r, q, 1);
+        const finger = (A, C, D, E, r) => { L3(A, C, r, gv); J(C, r, gp); L3(C, D, r * .92, gv); J(D, r * .9, gv); if (E) { L3(D, E, r * .82, HND); J(E, r * .8, HND); } };
+        const arm = (sh, el, wr) => {
+          L3(sh, el, 3.3, sleeve, 1.14); J(el, 3, sleeve); L3(el, wr, 2.6, sleeve, 1.14);
+          const at = t => [el[0] + (wr[0] - el[0]) * t, el[1] + (wr[1] - el[1]) * t, el[2] + (wr[2] - el[2]) * t];
+          L3(at(.84), at(1), 2.45, cuff);
+        };
+        const pistol = wt === 'pistol', gf = pistol ? -15.6 : -12.6;
+        // Main droite
+        const wr = [4.4, -11.5, -5.5];
+        arm([14, -32, 10], [11, -20, 3], wr);
+        L3(wr, [3.3, -7, -11], 2.05, gv, 1.12); J([3.3, -6.4, -11.4], 1.9, gp);
+        for (let i = 0; i < 3; i++) { const y = -7.6 - i * 2.15; finger([3.5, y, gf + 3], [2.4, y - .2, gf - 1], [-1.6, y - .3, gf - 1.1], [-2.6, y - .4, gf + .8], .98); }
+        finger([3.2, -4.8, -11], [2.8, -4.3, gf - .6], [1.5, -4.4, gf - 1.8], [.2, -4.8, gf - 1.5], .86);
+        finger([3, -4.6, -8.6], [-.8, -2.9, -8.4], [-2.9, -3.3, -11], [-3, -3.4, -13.6], 1.02);
+        // Main gauche (au pistolet, à la course, elle lâche l'arme et balance avec la foulée)
+        if (pistol) {
+          if (vmR < .35) {
+            const lw = [-5.4, -13, -8];
+            arm([-22, -30, 8], [-13, -20, -2], lw);
+            L3(lw, [-3.6, -8.6, -12.5], 2, gv, 1.12);
+            for (let i = 0; i < 4; i++) { const y = -6.6 - i * 1.9; finger([-3.8, y, -13], [-2.2, y, gf - 2.6], [2.2, y, gf - 2.8], [3.8, y, gf - 1], .9); }
+            finger([-3.6, -5.4, -9.8], [-3.4, -3.2, -13], [-3, -2.6, -16], [-2.8, -2.5, -18.4], .98);
+          }
+        } else {
+          const hz = wt === 'smg' ? -30 : wt === 'shotgun' ? -40 + pump : wt === 'rifle' ? -37 : -36;
+          const lw = [-5.6, -9.4, hz + 6];
+          arm([-24, -30, 6], [-15, -19, hz * .42], lw);
+          L3(lw, [-1.4, -5.6, hz + .4], 2.15, gv, 1.14); J([-1.4, -5.4, hz], 2, gp);
+          for (let i = 0; i < 4; i++) { const z = hz - 2.9 + i * 1.95; finger([-1.2, -5.5, z], [2.6, -5, z - .2], [3.9, -1.8, z - .3], [3.3, .1, z - .4], .9); }
+          finger([-3.2, -5.6, hz + 2.6], [-4, -2.6, hz + .4], [-3.8, -.9, hz - 2], [-3.5, -.4, hz - 4.4], 1);
+          J([-3.4, -7.4, hz + 3.6], 1.15, col('#0f1213')); J([-3.9, -7.1, hz + 3.4], .7, col('#7fd8a0', 1.6));
+        }
       }
       if (reloadPhase > .04 && !scoped) {
         const smooth = v => v * v * (3 - 2 * v);
@@ -9977,10 +10079,10 @@ button.sec{border-radius:3px}
           // La main gauche reste en soutien ; la droite effectue un simple geste dans l'espace.
           limb3D(ox - 15, oy - 26 + lift * 4, oz - 2, ox - 8, oy - 11 + lift * 6, oz - 13, 2.5, SKC, 1.16);
           limb3D(ox - 8, oy - 11 + lift * 6, oz - 13, ox - 3.6, oy - 3 + lift * 7, oz - 24, 2.2, SKC, 1.1);
-          ball(ox - 3.6, oy - 3 + lift * 7, oz - 24, 2.3, HND, 1.05);
+          mitt(ox - 3.6, oy - 3 + lift * 7, oz - 24, 1);
           limb3D(ox + 15, oy - 26, oz - 2, ox + 8, oy - 11, oz - 6, 2.6, SKC, 1.16);
           limb3D(ox + 8, oy - 11, oz - 6, ox + handX * .42, oy + handY * .42 - 3, oz - 8, 2.3, SKC, 1.1);
-          ball(ox + handX * .42, oy + handY * .42 - 3, oz - 8, 2.4, HND, 1.05);
+          mitt(ox + handX * .42, oy + handY * .42 - 3, oz - 8, -1);
         } else {
         const reach = smooth(Math.min(1, reloadPhase / .30));
         const pull = smooth(Math.max(0, Math.min(1, (reloadPhase - .22) / .25)));
@@ -9991,14 +10093,14 @@ button.sec{border-radius:3px}
         // Bras gauche qui stabilise l'arme relevée.
         limb3D(ox - 15, oy - 26 + reach * 5, oz - 2, ox - 8, oy - 11 + reach * 7, oz - 13, 2.5, SKC, 1.16);
         limb3D(ox - 8, oy - 11 + reach * 7, oz - 13, ox - 4, oy - 3 + reach * 8, oz - 24, 2.2, SKC, 1.1);
-        ball(ox - 4, oy - 3 + reach * 8, oz - 24, 2.3, HND, 1.05);
+        mitt(ox - 4, oy - 3 + reach * 8, oz - 24, 1);
         limb3D(ox - 4.4, oy - 3.4 + reach * 8, oz - 24, ox - 4.8, oy - 1.6 + reach * 8, oz - 29, 1.25, FNG, 1);
         // Bras droit : quitte la poignée, retire le chargeur puis revient l'insérer.
         const hx = 19 - reach * 19 + pull * 8 + hold * 5 - insert * 8 + returnGrip * 12;
         const hy = -28 - reach * 2 - pull * 13 + hold * 2 + insert * 10 + returnGrip * 10;
         limb3D(ox + 15, oy - 26, oz - 2, ox + 8, oy - 12, oz - 6, 2.6, SKC, 1.16);
         limb3D(ox + 8, oy - 12, oz - 6, ox + hx * .5, oy + hy * .5 - 2, oz - 9, 2.3, SKC, 1.1);
-        ball(ox + hx * .5, oy + hy * .5 - 2, oz - 9, 2.4, HND, 1.05);
+        mitt(ox + hx * .5, oy + hy * .5 - 2, oz - 9, -1);
         // Chargeur détaché, visible devant la caméra et accompagné par la main droite.
         if (reloadPhase > .34 && reloadPhase < .91) {
           const magX = 1 + hold * 10 - insert * 9;
@@ -10028,7 +10130,7 @@ button.sec{border-radius:3px}
       // Le bras lanceur est articulé en deux segments, avec une main qui tient la grenade.
       limb3D(ox - 15, oy - 26 + pull * 4, oz - 2, ox - 9 + hx * .2, oy - 12 + hy * .2, oz - 8, 2.5, SKC, 1.16);
       limb3D(ox - 9 + hx * .2, oy - 12 + hy * .2, oz - 8, ox + hx * .7, oy + hy * .7 - 2, oz - 10, 2.3, SKC, 1.1);
-      ball(ox + hx * .7, oy + hy * .7 - 2, oz - 10, 2.4, HND, 1.05);
+      mitt(ox + hx * .7, oy + hy * .7 - 2, oz - 10, -1);
       if (release < 1) {
         const gx = hx + (flashThrow ? 9 : 12) * release;
         const gy = hy - 2 - release * (flashThrow ? 3 : 6);
@@ -10051,6 +10153,41 @@ button.sec{border-radius:3px}
       }
       // Le bras revient naturellement après le lâcher.
       if (retract > 0) B(hx - retract * 7 - 3, hy - retract * 8 - 2, -13, hx + 3, hy + 2, -5, col('#c7a58a',1));
+    }
+    // Mouvement commun de l'arme et des bras : tout ce qui vient d'être dessiné bouge d'un seul bloc.
+    {
+      const running = p.sprint && vmW > .3 && kick < .05 && rlv < .05 && !api.ads && !grenadeAnim ? 1 : 0;
+      vmR += (running - vmR) * Math.min(1, dt * 7);
+      if (vmLa === null) vmLa = p.a;
+      const turn = Math.atan2(Math.sin(p.a - vmLa), Math.cos(p.a - vmLa)); vmLa = p.a;
+      vmSway += (Math.max(-.08, Math.min(.08, dt > 0 ? turn / dt * .022 : 0)) - vmSway) * Math.min(1, dt * 9);
+      if (!dp3 && n > vmStart) {
+        const free = 1 - adsV * .92, q = bob * .5, s1 = Math.sin(q), c1 = Math.abs(Math.cos(q)), walk = vmW * (1 - vmR), r = vmR;
+        const pist = wt === 'pistol';
+        let tx = s1 * .75 * walk, ty = -(1 - c1) * 1.05 * walk + Math.sin(now / 900) * .16 * (1 - vmW), tz = 0,
+          yaw = vmSway + s1 * .012 * walk, pitch = 0, roll = s1 * .03 * walk;
+        if (pist) { tx += r * s1; ty += r * (-2.4 + c1 * 1.8); tz += r * (3 + s1 * 4.5); pitch += r * (.7 + s1 * .1); yaw += r * .12; }
+        else { tx += r * (-2.5 + s1 * 2.2); ty += r * (-1 - (1 - c1) * 2.4); tz += r * (1 + Math.cos(q) * 1.1); yaw += r * (.6 + s1 * .11); pitch += r * (-.3 + c1 * .07); roll += r * (.24 + s1 * .05); }
+        tx *= free; ty *= free; tz *= free; yaw *= free; pitch *= free; roll *= free;
+        const cy = Math.cos(yaw), sy2 = Math.sin(yaw), cp2 = Math.cos(pitch), sp3 = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
+        const px = ox, py = oy - 6, pz = oz - 14;
+        const rot = (x, y, z, i) => {
+          const x1 = x * cr - y * sr, y1 = x * sr + y * cr, y2 = y1 * cp2 - z * sp3, z2 = y1 * sp3 + z * cp2;
+          buf[i] = x1 * cy + z2 * sy2; buf[i + 1] = y2; buf[i + 2] = -x1 * sy2 + z2 * cy;
+        };
+        const size = 1 - .24 * free;   // arme et mains un peu plus petites à la hanche
+        for (let i = vmStart; i < n; i += 10) {
+          rot((buf[i] - px) * size, (buf[i + 1] - py) * size, (buf[i + 2] - pz) * size, i);
+          buf[i] += px + tx; buf[i + 1] += py + ty; buf[i + 2] += pz + tz;
+        }
+        // Pistolet en course : le bras libre balance d'avant en arrière.
+        if (pist && vmR > .35 && !scoped && !(reloadPhase > .04)) {
+          const swing = Math.sin(q + Math.PI), hy = -17 + Math.max(0, swing) * 7 - (1 - vmR) * 12, hz = -22 - swing * 7;
+          limb3D(-20, -26, 2, -15, hy - 7, hz + 10, 3.2, SKC, 1.14);
+          limb3D(-15, hy - 7, hz + 10, -9, hy - 1, hz + 2, 2.6, SKC, 1.12);
+          mitt(-9, hy, hz, 1);
+        }
+      }
     }
     // Douilles visibles en vue subjective : elles jaillissent du côté droit du boîtier,
     // puis montent et s'éloignent pendant quelques dixièmes de seconde.
