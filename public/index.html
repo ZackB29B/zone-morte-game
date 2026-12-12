@@ -2423,7 +2423,7 @@ button.sec{border-radius:3px}
   const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
   const keyMatches=(e,k)=>keyToken(e)===k;
   function applySettings(){
-    const caps={low:.85,medium:1,high:1.5,ultra:2};dpr=Math.min(window.devicePixelRatio||1,caps[SETTINGS.quality]||1.5);
+    const caps={low:.85,medium:1,high:1.5,ultra:2};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?Math.min(caps[SETTINGS.quality]||1.5,.85):(caps[SETTINGS.quality]||1.5);dpr=Math.min(window.devicePixelRatio||1,pixelCap);
     const wrap=$('mmwrap');if(wrap)wrap.hidden=!SETTINGS.minimap;
     document.documentElement.style.setProperty('--touch-scale',String(Math.max(.75,Math.min(1.35,Number(SETTINGS.touchScale)||1))));
     document.documentElement.style.setProperty('--touch-opacity',String(Math.max(.35,Math.min(1,Number(SETTINGS.touchOpacity)||1))));
@@ -2440,7 +2440,7 @@ button.sec{border-radius:3px}
   let W = 800, H = 600, dpr = 1;
   function resize() {
     const r = $('stage').getBoundingClientRect();
-    const caps={low:.85,medium:1,high:1.5,ultra:2};dpr=Math.min(window.devicePixelRatio||1,caps[SETTINGS.quality]||1.5);
+    const caps={low:.85,medium:1,high:1.5,ultra:2};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?Math.min(caps[SETTINGS.quality]||1.5,.85):(caps[SETTINGS.quality]||1.5);dpr=Math.min(window.devicePixelRatio||1,pixelCap);
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
