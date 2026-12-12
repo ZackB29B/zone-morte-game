@@ -51,8 +51,19 @@ PASSE 38 · MOTEUR 3D SOLO COMMUN
   dégâts à distance, élimination de la menace et victoire de secteur.
 - Les commandes clavier/tactiles, les armes et les skins d'opérateur restent accessibles.
 
+PASSE 39 · MOTEUR EXCLUSIVEMENT 3D (WEBGL)
+- L'ancien moteur 2D canvas a été supprimé : tout le rendu du jeu passe
+  désormais par le moteur WebGL (RIVERS / ZM3D), solo comme multijoueur.
+- WebGL est maintenant obligatoire : un écran d'erreur s'affiche si le
+  navigateur ne peut pas initialiser le contexte 3D.
+- Nouveautés 3D : caisses de ravitaillement détaillées (couvercle, loquet,
+  faisceau d'or), caisses d'airdrop légendaires avec parachute et anneau au
+  sol, effets de grenades (fumée, feu, explosions) rendus dans la scène 3D,
+  et noms des sites projetés sur le HUD.
+- Le killcam est désormais rendu uniquement en 3D.
+
 LIMITES CONNUES DE CETTE PASSE
-- Le multijoueur en ligne utilise encore l'ancien moteur 2D et son protocole réseau.
+- WebGL (accélération matérielle) est requis pour jouer.
 - Les modes 3D hors survie sont une première adaptation solo : les bots tirent à distance
   via une logique simplifiée, et ne reproduisent pas encore toutes les mécaniques BR historiques.
 - La progression/récompense des parties 3D n'est pas encore reliée au système XP/résultats
