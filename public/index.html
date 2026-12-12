@@ -7292,7 +7292,7 @@ button.sec{border-radius:3px}
     s.on('party', q => { NET.party = q; renderNet(); });
     s.on('party-mode', q => { if (NET.party) { NET.party.mode = q.mode; renderNet(); } });
     s.on('match-start', startOnline);
-    s.on('st', onSt); s.on('shot', onShot); s.on('door', onDoor); s.on('pk', onPk); s.on('wd', onWeaponDrop); s.on('ch', onCh);
+    s.on('st', onSt); s.on('shot', onShot); s.on('door', onDoor); s.on('pk', onPk); s.on('ba', onBa); s.on('wd', onWeaponDrop); s.on('ch', onCh);
     s.on('dead', onDead); s.on('gun-game-progress', onGunGameProgress); s.on('hit', onHit); s.on('downed', onDowned); s.on('revived', onRevived); s.on('gone', onGone); s.on('match-end', onEnd);
   }
   function renderNet() {
@@ -7636,7 +7636,7 @@ button.sec{border-radius:3px}
     if (!e.seen) { e.x = m.x; e.y = m.y; e.a = m.a; e.seen = true; }
     e.tx = m.x; e.ty = m.y; e.ta = m.a; e.downed = !!m.d; e.lv = m.l; e.bi = m.b;
     if (WP[m.c]) { e.cur = m.c; if (!e.ws[m.c]) e.ws[m.c] = { mag: 9, res: 9 }; }
-    e.ar = m.ar; e.noisy = !!m.r;
+    e.ar = m.ar; if(m.bodyArmor && window.WASTELAND_BODY) window.WASTELAND_BODY.sync(e,null,m.bodyArmor); e.noisy = !!m.r;
   }
   function onShot(m) {
     if (!NET.inMatch || !m) return; const e = NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i), w=e&&WP[m.w];if(!e||!e.alive||!w)return;
@@ -7688,11 +7688,12 @@ button.sec{border-radius:3px}
     if (e.gunStage < GUN_GAME_ORDER.length) setGunGameWeapon(e, e.gunStage);
     if (e === ents[0]) toast('Gun Game · arme ' + Math.min(GUN_GAME_ORDER.length, e.gunStage + 1) + '/' + GUN_GAME_ORDER.length + (e.gunStage >= GUN_GAME_ORDER.length ? ' · série terminée !' : ' : ' + WP[e.cur].n));
   }
+  function onBa(m) { if (!NET.inMatch || !m || !m.bodyArmor || !window.WASTELAND_BODY) return; window.WASTELAND_BODY.sync(ents[0], null, m.bodyArmor); }
   function onHit(m) {
     if (!NET.inMatch || !m || G.over || !ents[0].alive) return;
     const by = remById(m.f);
     if (m.bodyHealth && window.WASTELAND_BODY) {
-      window.WASTELAND_BODY.sync(ents[0], m.bodyHealth);
+      window.WASTELAND_BODY.sync(ents[0], m.bodyHealth, m.bodyArmor);
       const part=m.p||'torso';
       showDamageReport(Math.max(0,Math.min(160,+m.d||0)),part);
       if (m.lost) toast(part==='armL'||part==='armR'?'MEMBRE PERDU · équipement compromis':'JAMBE PERDUE · mobilité réduite');
