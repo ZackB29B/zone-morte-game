@@ -227,6 +227,39 @@
   }
   body.touch #tstance.active,body.touch #tprone.active { border-color:var(--brass); color:var(--brass); background:#263036ee; }
   body.touch #tdrop { border-color: #8b6262; }
+  /* Commandes tactiles compactes : icônes lisibles, zones de pression généreuses. */
+  @media (pointer: coarse) {
+    body.touch #tbtns { right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); display:flex; flex-direction:column; align-items:flex-end; gap:7px; z-index:12; }
+    body.touch #tbtns .tb { width:48px; height:46px; min-width:48px; padding:0!important; display:grid; place-items:center; border-radius:14px; font-size:0!important; line-height:1; background:rgba(13,20,24,.82); border:1px solid #71818a; box-shadow:0 3px 12px #0008; transform:none!important; }
+    body.touch #tbtns .tb::before { font:700 23px/1 system-ui,sans-serif; color:#f3d17a; }
+    body.touch #tr::before { content:"↻"; }
+    body.touch #tw::before { content:"⇄"; }
+    body.touch #tdrop::before { content:"⇩"; }
+    body.touch #tstance::before { content:"⌄"; }
+    body.touch #tprone::before { content:"↓"; }
+    body.touch #tstance.active::before,body.touch #tprone.active::before { color:#f3d17a; }
+    body.touch #tf { width:78px!important;height:78px!important; font-size:0!important; display:grid;place-items:center; border-radius:50%; background:rgba(150,45,38,.88)!important; border:2px solid #f0b5a2!important; box-shadow:0 4px 18px #0009; }
+    body.touch #tf::before { content:"▰"; font:900 34px/1 system-ui,sans-serif; color:#fff1df; transform:rotate(-35deg); }
+    body.touch #tads { width:62px!important;height:62px!important; font-size:0!important; display:grid;place-items:center; border-radius:50%; background:rgba(22,39,47,.9); border:2px solid #9db8c2; box-shadow:0 4px 18px #0009; }
+    body.touch #tads::before { content:"⌖"; font:900 38px/1 system-ui,sans-serif; color:#d9edf1; }
+    body.touch #tads[aria-pressed="true"] { background:#b18a3d!important; }
+    body.touch #tads[aria-pressed="true"]::before { color:#142027; }
+    body.touch #tswap { min-width:46px; min-height:40px; padding:5px 9px!important; border-radius:12px; font-size:0!important; }
+    body.touch #tswap::before { content:"⇄"; font:800 22px/1 system-ui,sans-serif; }
+    body.touch #grenadeHud { left:12px!important; right:auto!important; bottom:calc(104px + env(safe-area-inset-bottom))!important; transform:none!important; display:flex; align-items:center; gap:6px; z-index:12; }
+    body.touch #grenadeHud button { width:46px;height:46px;padding:0!important;display:grid;place-items:center;border-radius:14px;font-size:0!important;border:1px solid #82949a;background:rgba(13,20,24,.88);box-shadow:0 3px 12px #0008; }
+    body.touch #grenadeCycle::before { content:"↻"; font:800 25px/1 system-ui,sans-serif; color:#f3d17a; }
+    body.touch #grenadeThrow { border-color:#c49b43; background:rgba(112,77,29,.92); }
+    body.touch #grenadeThrow::before { content:"💣"; font:23px/1 system-ui,sans-serif; }
+    body.touch #grenadeLabel { min-width:78px;max-width:92px;padding:6px 5px;font-size:9px;line-height:1.35;border-radius:8px; }
+  }
+  @media (max-height:560px) and (pointer:coarse) {
+    body.touch #tbtns { right:8px;bottom:max(6px,env(safe-area-inset-bottom));flex-direction:row;gap:4px; }
+    body.touch #tbtns .tb { width:42px;height:42px;min-width:42px; }
+    body.touch #tf { width:66px!important;height:66px!important;bottom:12%!important; }
+    body.touch #tads { width:54px!important;height:54px!important;bottom:calc(12% + 74px)!important; }
+    body.touch #grenadeHud { left:8px!important;bottom:calc(66px + env(safe-area-inset-bottom))!important; }
+  }
   
   body.touch .touchhint { display: block; }
   body.touch #stage { touch-action: none; }
@@ -7794,7 +7827,7 @@ button.sec{border-radius:3px}
   init();
   window.__zm = window.__zmAPI = { G, kill, get ents() { return ents; }, get obs() { return obs; }, get blds() { return blds; }, get loot() { return loot; }, get chests() { return chests; }, start, update, grenadeHurt: hurt, grenadeToast: toast, grenadeGetParts: () => parts, grenadeHitObs: hitObs, get zone() { return zone; }, breakDoor, shatterWindow, get bullets() { return bullets; }, get Z() { return Z; } };
   const tf = document.createElement('button'), ts = document.createElement('button'), ta = document.createElement('button');
-  tf.id = 'tf'; tf.textContent = 'TIR'; ts.id = 'tswap'; ta.id = 'tads'; ta.textContent = 'VISER';
+  tf.id = 'tf'; tf.textContent = 'TIR'; tf.setAttribute('aria-label','Tirer'); ts.id = 'tswap'; ts.setAttribute('aria-label','Changer le côté de la caméra'); ta.id = 'tads'; ta.textContent = 'VISER'; ta.setAttribute('aria-label','Activer ou désactiver la visée');
   // Les boutons TIR / VISER se placent du même côté que la caméra (le pouce qui regarde tire aussi).
   const place = () => { const side = LOOKSIDE === 'left' ? 'left' : 'right', other = side === 'left' ? 'right' : 'left'; for (const b of [tf, ta]) { b.style[side] = 'max(190px,24%)'; b.style[other] = 'auto'; b.style.transform = 'none'; } };
   const sw = () => { ts.textContent = '⇄ Caméra : ' + (LOOKSIDE === 'left' ? 'gauche' : 'droite'); place(); };
@@ -7808,7 +7841,7 @@ button.sec{border-radius:3px}
   for (const b of [tf, ta, ts]) { b.style.position = 'absolute'; b.style.zIndex = '7'; }
   tf.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); T.fire = true; });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) tf.addEventListener(ev, () => { T.fire = false; });
-  const adsUi = () => { const on = !!(window.ZM3D && ZM3D.ads); ta.style.background = on ? '#c49b43' : '#1b2428cc'; ta.style.color = on ? '#1b2428' : '#f3d17a'; };
+  const adsUi = () => { const on = !!(window.ZM3D && ZM3D.ads); ta.setAttribute('aria-pressed',String(on)); ta.style.background = on ? '#c49b43' : '#1b2428cc'; ta.style.color = on ? '#1b2428' : '#f3d17a'; };
   ta.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ZM3D.ads = !ZM3D.ads; adsUi(); });
   ts.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); LOOKSIDE = LOOKSIDE === 'left' ? 'right' : 'left'; try { localStorage.setItem('zm3dLook', LOOKSIDE); } catch (_) {} T.look = null; T.move = null; sw(); });
   setInterval(() => { const on = is3() && touchMode && G.state === 'play' && !G.over; tf.style.display = ta.style.display = ts.style.display = on ? 'block' : 'none'; const airborne = !!(dropPhase && (dropPhase.stage === 'fall' || dropPhase.stage === 'parachute')); tf.style.zIndex = ta.style.zIndex = airborne ? '50' : '6'; if (!on && window.ZM3D && ZM3D.ads && touchMode) ZM3D.ads = false; adsUi(); }, 250);
