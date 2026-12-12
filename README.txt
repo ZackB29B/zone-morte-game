@@ -51,6 +51,28 @@ PASSE 38 · MOTEUR 3D SOLO COMMUN
   dégâts à distance, élimination de la menace et victoire de secteur.
 - Les commandes clavier/tactiles, les armes et les skins d'opérateur restent accessibles.
 
+PASSE 43 · CARTES AGRANDIES ET VÉHICULES PILOTABLES
+- Toutes les cartes passent de 13 000 à 17 000 unités de côté (+71 % de
+  surface) : plus de place pour les véhicules et de longues traversées.
+- Les véhicules pilotables, jusque-là désactivés, sont réactivés : jusqu'à
+  12 véhicules par partie (berlines civiles, camions militaires, buggys),
+  répartis sur des emplacements dégagés, loin des bâtiments et des
+  obstacles, déterministes en multijoueur (graine de salon).
+- Montée/descente à la touche E (invite à l'écran), conduite Z/S/Q/D,
+  caméra surélevée au-dessus du toit (écoutille), collisions bâtiments et
+  obstacles, sortie automatique si le conducteur est à terre.
+- Véhicules entièrement redessinés en 3D : berline (habitacle vitré à
+  montants, pare-chocs chromés, optiques avant/arrière émissifs,
+  rétroviseurs), camion (cabine vitrée, benne bâchée, pare-buffle,
+  échappement, six roues jumelées), buggy (arceau tubulaire, siège baquet,
+  moteur exposé, grosses roues) — roues cylindriques à jantes, ombre au
+  sol, poussière soulevée à vive allure.
+- Les balles sont bloquées par la carrosserie (impacts visibles).
+- Véhicules visibles sur la mini-carte (gris = libre, vert = conduit).
+- Limitation actuelle : la conduite n'est pas synchronisée en ligne
+  (les autres joueurs voient le véhicule immobile) ; pas encore de bouton
+  tactile dédié — le clavier est requis pour monter à bord.
+
 PASSE 42 · ÉBLOUISSEMENT, FENÊTRES ET FUMÉES DE MARQUAGE
 - Regarder vers le soleil (ou la lune) déclenche un éblouissement qui
   envahit l'écran, au maximum à l'alignement exact de la vue.

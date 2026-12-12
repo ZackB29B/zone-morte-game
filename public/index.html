@@ -1083,6 +1083,10 @@
 
   #weaponPickupHint{position:absolute;left:50%;bottom:clamp(112px,16vh,170px);transform:translateX(-50%) translateY(8px);z-index:12;display:none;min-width:190px;max-width:min(86vw,360px);padding:10px 16px;text-align:center;pointer-events:none;background:linear-gradient(180deg,rgba(13,20,23,.94),rgba(4,8,10,.88));border:1px solid #d4a537;box-shadow:0 0 0 1px #0008,0 8px 28px #000b,0 0 22px #d4a53733;opacity:0;transition:opacity .14s,transform .14s}
   #weaponPickupHint.show{display:block;opacity:1;transform:translateX(-50%) translateY(0)}
+  #vehicleHint{position:absolute;left:50%;bottom:clamp(158px,22vh,225px);transform:translateX(-50%) translateY(8px);z-index:12;display:none;min-width:170px;max-width:min(86vw,340px);padding:8px 14px;text-align:center;pointer-events:none;background:linear-gradient(180deg,rgba(13,20,23,.94),rgba(4,8,10,.88));border:1px solid #7fa0ad;box-shadow:0 0 0 1px #0008,0 8px 28px #000b;opacity:0;transition:opacity .14s,transform .14s}
+  #vehicleHint.show{display:block;opacity:1;transform:translateX(-50%) translateY(0)}
+  #vehicleHint b{display:block;color:#cfe6ee;font:700 17px var(--display);letter-spacing:.1em;text-transform:uppercase}
+  #vehicleHint small{display:block;margin-top:2px;color:#9db4bd;font:10px var(--mono);letter-spacing:.16em}
   #weaponPickupHint b{display:block;color:#f4d17c;font:700 22px var(--display);letter-spacing:.1em;text-transform:uppercase}
   #weaponPickupHint small{display:block;margin-top:2px;color:#b9c5c5;font:10px var(--mono);letter-spacing:.16em}
 
@@ -2161,6 +2165,7 @@ button.sec{border-radius:3px}
 
 <div id="stage">
     <div id="weaponPickupHint" aria-live="polite"><b></b><small>ARME AU SOL · E POUR RAMASSER</small></div>
+    <div id="vehicleHint" aria-live="polite"><b></b><small>E POUR MONTER</small></div>
   <canvas id="c3"></canvas>
   <div id="cineFrame" aria-hidden="true"><div class="cf-vig"></div><div class="cf-grain"></div><div class="cf-bleed"></div></div>
   <canvas id="c"></canvas>
@@ -2581,7 +2586,7 @@ button.sec{border-radius:3px}
   }
   addEventListener('resize', resize); resize();
 
-  const MAP = 13000, MAPK = MAP / 5000;
+  const MAP = 17000, MAPK = MAP / 5000;
   
   let N = 25, R0 = 3200;
   const PH0 = [1550, 960, 560, 300, 120, 0].map(v => Math.round(v * MAPK));
@@ -3779,8 +3784,24 @@ button.sec{border-radius:3px}
     }
     return out;
   }
-  // Les véhicules pilotables et les véhicules décoratifs de carte sont désactivés.
-  function genVehicles(rg) { return []; }
+  // Véhicules de carte : berlines, camions militaires et buggys répartis sur
+  // des emplacements dégagés, loin des autres véhicules et du centre de déploiement.
+  function genVehicles(rg) {
+    const out = [];
+    const kinds = ['car', 'car', 'truck', 'buggy', 'car', 'truck'];
+    const paints = ['#4b5a52', '#5a6470', '#6d5a45', '#3d4a44', '#7a4438', '#54575a', '#586050'];
+    for (let i = 0, tries = 0; i < 12 && tries < 900; tries++) {
+      const x = 300 + rg() * (MAP - 600), y = 300 + rg() * (MAP - 600);
+      if (Math.hypot(x - MAP / 2, y - MAP / 2) > R0 - 280) continue;
+      if (inObs(x, y, 120, 0)) continue;
+      if (blds.some(b => x > b.x - 130 && x < b.x + b.w + 130 && y > b.y - 130 && y < b.y + b.h + 130)) continue;
+      if (out.some(v => Math.hypot(v.x - x, v.y - y) < 1000)) continue;
+      const kind = kinds[Math.floor(rg() * kinds.length)];
+      out.push({ x, y, a: Math.round(rg() * 12) * .5236, kind, speed: 0, color: paints[Math.floor(rg() * paints.length)], lv: 0, bi: -1, driver: null });
+      i++;
+    }
+    return out;
+  }
   function initGround() {
     const rg = mulberry(Math.floor(Math.random() * 1e9) + 1);
     // Chaque partie reçoit un biome aléatoire ; la graine du salon synchronise le tirage en ligne.
@@ -3851,7 +3872,7 @@ button.sec{border-radius:3px}
     N = M0.ent; R0 = Math.round((MAP / 2 - 50) * M0.zs); PH = PH0.map(v => Math.round(v * M0.zs));
     obs = []; blds = [];
     const mapDensity = MAPT && MAPT.th && MAPT.th.env === 'fields' ? .42 : .78;
-    const nB = Math.max(36, Math.round(225 * mapDensity * M0.zs * M0.zs));
+    const nB = Math.max(36, Math.round(225 * mapDensity * M0.zs * M0.zs * (MAP / 13000)));
     for (let i = 0, tries = 0; i < nB && tries < 11000; tries++) {
       const w = rnd(310, 560), h = rnd(260, 420), x = rnd(60, MAP - w - 60), y = rnd(60, MAP - h - 60);
       if (Math.hypot(x + w / 2 - MAP / 2, y + h / 2 - MAP / 2) > R0 - 40) continue;
@@ -3864,7 +3885,7 @@ button.sec{border-radius:3px}
       if (blds.some(b => x < b.x + b.w + 30 && x + s + 30 > b.x && y < b.y + b.h + 30 && y + s + 30 > b.y)) continue;
       obs.push({ x, y, w: s, h: s }); i++;
     }
-    craters = Array.from({ length: 440 }, () => ({ x: rnd(0, MAP), y: rnd(0, MAP), r: rnd(30, 130) }));
+    craters = Array.from({ length: 640 }, () => ({ x: rnd(0, MAP), y: rnd(0, MAP), r: rnd(30, 130) }));
     initGround();
     const weatherRoll = rnd(0, 1);
     const windAngle = rnd(0, Math.PI * 2);
@@ -4841,7 +4862,33 @@ button.sec{border-radius:3px}
   // ---- entrées
   const KEYS = {}, MV = { up: false, down: false, left: false, right: false }, M = { x: 0, y: 0, down: false };
   function nearestVehicle(maxDist) { return null; }
-  function toggleVehicle() { return false; }
+  // Monter / descendre d'un véhicule : E à proximité (110 u) pour embarquer,
+  // E à nouveau pour descendre à gauche du véhicule, hors des murs.
+  function toggleVehicle() {
+    const p = P();
+    if (!p || !p.alive) return false;
+    if (activeVehicle) {
+      const v = activeVehicle;
+      const side = v.kind === 'truck' ? 46 : 40;
+      p.x = clamp(v.x + Math.cos(v.a + 1.5708) * side, 55, MAP - 55);
+      p.y = clamp(v.y + Math.sin(v.a + 1.5708) * side, 55, MAP - 55);
+      unstick(p);
+      v.speed = 0; v.driver = null; activeVehicle = null;
+      toast('Véhicule quitté');
+      return true;
+    }
+    if (p.downed || (dropPhase && dropPhase.stage)) return false;
+    let best = null, bd = 1e9;
+    for (const v of (MAPT.vehicles || [])) {
+      const d = Math.hypot(v.x - p.x, v.y - p.y);
+      if (d < 110 && d < bd) { bd = d; best = v; }
+    }
+    if (!best) return false;
+    activeVehicle = best; best.driver = p;
+    p.lv = 0; p.bi = -1; p.slideT = 0;
+    toast(best.kind === 'truck' ? 'Camion militaire — Z/S accélérer, Q/D tourner, E descendre' : best.kind === 'buggy' ? 'Buggy — Z/S accélérer, Q/D tourner, E descendre' : 'Berline — Z/S accélérer, Q/D tourner, E descendre');
+    return true;
+  }
   let tabHoldTimer = 0, tabHoldFired = false;
   const clearKeys = () => { for (const k in KEYS) KEYS[k] = false; MV.up = MV.down = MV.left = MV.right = false; clearTimeout(tabHoldTimer); tabHoldFired = false; };
   // quand on écrit dans un champ (pseudo, mot de passe, code de salon), Z Q S D servent à taper
@@ -5210,6 +5257,7 @@ button.sec{border-radius:3px}
         if (p.slideT <= 0) { p.slideSpeed = 0; p.stance = p.slidePrevStance || 'stand'; p.slidePrevStance = null; }
       }
       if (T.move && !(p.slideT > 0)) { mx = T.move.dx; my = T.move.dy; const m = Math.hypot(mx, my); l = 1; sp = stance === 'prone' ? 62 : stance === 'crouch' ? 128 : (m > 1.7 ? 300 : 215); if (m > 1) { mx /= m; my /= m; } if (m < .1) { mx = 0; my = 0; } }
+      if (activeVehicle && (p.downed || !p.alive)) { const v = activeVehicle; p.x = clamp(v.x + Math.cos(v.a + 1.5708) * 42, 55, MAP - 55); p.y = clamp(v.y + Math.sin(v.a + 1.5708) * 42, 55, MAP - 55); v.speed = 0; v.driver = null; activeVehicle = null; }
       if(activeVehicle){
         const v=activeVehicle,steer=mx,throttle=-my,handling=(T.fire||M.down||(window.ZM3D&&ZM3D.ads)) ? .58 : 1;v.speed+=throttle*420*handling*(1-Math.min(.28,terrainGrade(v.x,v.y)*1.5))*dt;v.speed*=Math.pow(.985,dt*60);v.speed=clamp(v.speed,-145,390);
         if(Math.abs(v.speed)>5)v.a+=steer*(v.speed>=0?1:-1)*1.65*dt*Math.min(1,Math.abs(v.speed)/95)*handling;
@@ -5354,6 +5402,23 @@ button.sec{border-radius:3px}
     let best = null, bestD = 86 * 86;
     for (const l of (loot || [])) { if (!lootVis(l, p) || !WP[l.k] || (l.lv || 0) !== (p.lv || 0)) continue; const d=(l.x-p.x)**2+(l.y-p.y)**2; if(d<bestD){bestD=d;best=l;} }
     if(best){const w=WP[best.k], rarity=best.rarity?({common:'COMMUNE',rare:'RARE',epic:'ÉPIQUE',legendary:'LÉGENDAIRE'}[best.rarity]||''):'';el.querySelector('b').textContent=w.n;el.querySelector('small').textContent=(rarity?rarity+' · ':'')+'ARME AU SOL · E POUR RAMASSER';el.classList.add('show');}else el.classList.remove('show');
+  }
+  // Invite véhicule : à proximité d'une berline / d'un camion / d'un buggy,
+  // ou au volant (E pour descendre). Priorité à l'état « au volant ».
+  function updateVehicleHint(p) {
+    const el = document.getElementById('vehicleHint'); if (!el || !p) return;
+    const names = { truck: 'CAMION MILITAIRE', buggy: 'BUGGY', car: 'BERLINE' };
+    if (activeVehicle) {
+      el.querySelector('b').textContent = names[activeVehicle.kind] || 'VÉHICULE';
+      el.querySelector('small').textContent = 'E POUR DESCENDRE';
+      el.classList.add('show');
+      return;
+    }
+    if (p.downed || (dropPhase && dropPhase.stage)) { el.classList.remove('show'); return; }
+    let best = null, bd = 110;
+    for (const v of (MAPT.vehicles || [])) { const d = Math.hypot(v.x - p.x, v.y - p.y); if (d < bd) { bd = d; best = v; } }
+    if (best) { el.querySelector('b').textContent = names[best.kind] || 'VÉHICULE'; el.querySelector('small').textContent = 'E POUR MONTER'; el.classList.add('show'); }
+    else el.classList.remove('show');
   }
 
   // NEIGE (rendu 3D) : calque 2D par-dessus la scène, inspiré des jeux 3D modernes —
@@ -5568,6 +5633,7 @@ button.sec{border-radius:3px}
   function draw() {
     const p = ents[0];
     updateWeaponPickupHint(p);
+    updateVehicleHint(p);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Habillage « Warzone » du calque 2D : halo lumineux du soleil, teinte atmosphérique
     // et léger grain coloré. Purement décoratif : dessiné avant tout élément de jeu.
@@ -5585,7 +5651,7 @@ button.sec{border-radius:3px}
       sun.addColorStop(1, 'rgba(255,186,120,0)');
       ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
     }
-    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, craters, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, craters, inVehicle: !!activeVehicle, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu 2D historique n'est plus un mode de jeu de secours :
     // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
     // de basculer silencieusement RIVERS en 2D.
@@ -5706,6 +5772,15 @@ button.sec{border-radius:3px}
     mctx.fillStyle = '#101416'; mctx.fillRect(0, 0, S, S);
     mctx.fillStyle = '#242a2e';
     for (const b of (blds || [])) { mctx.fillStyle = b.st ? '#4a5963' : '#242a2e'; mctx.fillRect(b.x * k, b.y * k, Math.max(2, b.w * k), Math.max(2, b.h * k)); }
+    // Véhicules de carte : petits rectangles orientés, gris quand libres, verts quand conduits.
+    for (const v of (MAPT && MAPT.vehicles || [])) {
+      mctx.save();
+      mctx.translate(v.x * k, v.y * k);
+      mctx.rotate(v.a || 0);
+      mctx.fillStyle = v.driver ? '#7fd08a' : '#9fb2ba';
+      mctx.fillRect(-3.2, -1.8, 6.4, 3.6);
+      mctx.restore();
+    }
     mctx.strokeStyle = '#a35bd6'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(zone.cx * k, zone.cy * k, Math.max(zone.r * k, .5), 0, 6.283); mctx.stroke();
     // Marqueurs orange des caisses : losange plein après atterrissage, cercle pulsant pendant la descente.
     for (const drop of (loot || [])) {
@@ -7767,7 +7842,8 @@ button.sec{border-radius:3px}
     // logique du joueur. La remontée est interpolée à la fin de la glissade.
     const sliding = Math.max(0, Math.min(1, (p.slideT || 0) / .78));
     const slideEase = sliding * sliding * (3 - 2 * sliding);
-    const normalEyeTarget = p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46;
+    // Au volant : la caméra monte au-dessus du toit (écoutille), transition lissée par _stanceEye.
+    const normalEyeTarget = (p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46) + (S.inVehicle ? 62 : 0);
     const stanceEyeTarget = normalEyeTarget + (23 - normalEyeTarget) * slideEase;
     p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 12) : 46;
     const groundY = heightAt ? heightAt(p.x,p.y) : 0; const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + groundY + dropHeight + (p.jumpZ || 0); CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
@@ -8285,17 +8361,74 @@ button.sec{border-radius:3px}
       else if (d.t === 'barrel') { rbox(d.x,0,d.y,q*.62,q*1.55,q*.62,d.a,col('#6d5940')); rbox(d.x,q*.25,d.y,q*.67,q*.12,q*.67,d.a,col('#a28a62')); rbox(d.x,q*1.25,d.y,q*.67,q*.12,q*.67,d.a,col('#a28a62')); }
     }
     // Véhicules 3D pilotables : châssis, cabine vitrée, roues et détails.
+    // ---- VÉHICULES : berline, camion militaire et buggy, entièrement modélisés
+    // Coordonnées locales (avant f, côté s, hauteur) converties en monde, boîtes
+    // orientées rbox, roues = cylindres traversants avec jantes, optiques émissifs.
     if (MAPT && MAPT.vehicles) for (const v of MAPT.vehicles) {
       if (!inR(v.x,v.y) && !v.driver) continue;
       YO = heightAt ? heightAt(v.x,v.y) : 0;
-      const truck=v.kind==='truck',buggy=v.kind==='buggy',len=truck?114:buggy?72:90,wid=truck?45:buggy?38:42,h=truck?40:32;
-      const body=col(v.color||'#48534d'),dark=col('#171d20'),rubber=col('#101416'),glass=col('#54727c',1.25),trim=col('#a6a99a',.9);
-      rbox(v.x,5,v.y,len,h,wid,v.a,body);
-      rbox(v.x-Math.cos(v.a)*(truck?7:4),h+5,v.y-Math.sin(v.a)*(truck?7:4),truck?40:32,truck?46:40,wid*.78,v.a,truck?body:dark);
-      rbox(v.x+Math.cos(v.a)*(truck?24:12),h+4,v.y+Math.sin(v.a)*(truck?24:12),truck?27:20,truck?28:24,wid*.72,v.a,glass);
-      if(truck)rbox(v.x-Math.cos(v.a)*38,h+7,v.y-Math.sin(v.a)*38,33,27,wid*.82,v.a,col('#59645c'));
-      for(const side of [-1,1])for(const fore of [-1,1]){const wx=v.x+Math.cos(v.a)*fore*(truck?38:27)-Math.sin(v.a)*side*(wid*.72),wy=v.y+Math.sin(v.a)*fore*(truck?25:18)+Math.cos(v.a)*side*(wid*.72);rbox(wx,2,wy,truck?9:7,14,truck?6:5,v.a,rubber);rbox(wx,8,wy,truck?5:4,6,truck?6:5,v.a,trim);}
-      rbox(v.x+Math.cos(v.a)*(len*.48),8,v.y+Math.sin(v.a)*(len*.48),3,6,wid*.45,v.a,col('#d8b46b',1.4));
+      const truck=v.kind==='truck',buggy=v.kind==='buggy';
+      const fx=Math.cos(v.a),fz=Math.sin(v.a),sxv=-Math.sin(v.a),szv=Math.cos(v.a);
+      const body=col(v.color||'#48534d'),bodyD=col(v.color||'#48534d',.72),dark=col('#171d20'),rubber=col('#12161a'),rim=col('#8f969b',1.2),glass=col('#4e6a75',1.3),chrome=col('#b8bfc2',1.15),canvasC=col('#57614b',1.1),rust=col('#514434',1);
+      const lightF=col('#ffe9b0',2.3),lightR=col('#ff3b2f',2.3);
+      lay('a', () => blob(v.x,v.y,truck?66:buggy?46:54,.5));
+      const W2=(f,s)=>[v.x+fx*f+sxv*s,v.y+fz*f+szv*s];
+      const seg=(f,s,hf,hs,y0,y1,c,yw)=>{const q=W2(f,s);rbox(q[0],y0,q[2],hf,y1,hs,yw==null?v.a:yw,c);};
+      const wheel=(f,s,r,w)=>{const A=W2(f,s-w/2),B=W2(f,s+w/2);cyl(A[0],r,A[2],B[0],r,B[2],r,r,rubber,8);cyl(A[0],r*.5,A[2],B[0],r*.5,B[2],r*.4,r*.4,rim,6);};
+      if (buggy) {
+        // Châssis bas, capot plongeant, siège baquet, arceau tubulaire et moteur exposé.
+        seg(0,0,34,16,8,20,body);
+        seg(24,0,14,14,10,22,bodyD);
+        seg(35,0,2,3.4,12,17,lightF);
+        seg(-34.5,0,2,3.4,12,17,lightR);
+        seg(-6,0,8,12,20,32,dark);
+        seg(-6,-9,2,2,20,28,rust);
+        seg(-26,0,12,13,20,34,dark);
+        for(let bi2=0;bi2<4;bi2++) seg(18-(bi2%2)*40,(bi2<2?-1:1)*15,1.6,1.6,20,46,dark);
+        seg(0,-15,20,1.6,44,47,dark); seg(0,15,20,1.6,44,47,dark); seg(0,0,20,1.6,46,48.5,dark);
+        seg(18,-15,1.6,15,45,47,dark); seg(-22,-15,1.6,15,45,47,dark);
+        wheel(24,-17,14,9); wheel(24,17,14,9); wheel(-24,-16,12,8); wheel(-24,16,12,8);
+      } else if (truck) {
+        // Camion militaire : châssis haut, cabine vitrée, benne bâchée, échappement,
+        // pare-buffle et six roues jumelées à l'arrière.
+        seg(0,0,55,20,8,26,dark);
+        seg(34,0,21,20,26,70,body);
+        seg(34,0,20,18,50,66,glass);
+        seg(34,0,18,16,26,34,bodyD);
+        seg(56,0,3,18,12,30,chrome);
+        seg(57.5,-13,1.8,3.6,18,26,lightF); seg(57.5,13,1.8,3.6,18,26,lightF);
+        seg(-28,0,28,20,26,36,bodyD);
+        seg(-28,0,29,1.8,36,60,bodyD); seg(-28,-19,29,1.8,36,60,bodyD); seg(-28,19,29,1.8,36,60,bodyD);
+        seg(-56,0,2,20,26,36,bodyD);
+        seg(-28,0,26,17,36,66,canvasC); seg(-28,0,21,11,66,71,canvasC);
+        seg(-56.5,-15,2,3.5,16,22,lightR); seg(-56.5,15,2,3.5,16,22,lightR);
+        seg(22,-20,2,2,26,80,dark); seg(22,-20,3,3,78,81,chrome);
+        seg(58,0,2.5,10,8,12,rust);
+        wheel(38,-21,12,8); wheel(38,21,12,8); wheel(-8,-21,12,8); wheel(-8,21,12,8); wheel(-34,-20,12,8); wheel(-34,20,12,8);
+      } else {
+        // Berline civile : capot et coffre, habitacle à montants et vitres,
+        // pare-chocs chromés, optiques avant/arrière, rétroviseurs, roues profilées.
+        seg(0,0,44,20,9,26,body);
+        seg(28,0,16,18,22,30,bodyD);
+        seg(-33,0,12,18,22,30,bodyD);
+        seg(-4,0,24,17.5,26,45,body);
+        seg(-4,0,23.2,16.2,29,43,glass);
+        seg(8,0,2.2,16.4,29,43,dark); seg(-16,0,2.2,16.4,29,43,dark);
+        seg(-4,-17.4,24,1.3,29,43,body); seg(-4,17.4,24,1.3,29,43,body);
+        seg(45.5,0,2.6,19,11,19,chrome); seg(-45.5,0,2.6,19,11,19,chrome);
+        seg(46.2,-13,1.8,3.8,15,21,lightF); seg(46.2,13,1.8,3.8,15,21,lightF);
+        seg(-46.2,-13,1.8,3.6,15,21,lightR); seg(-46.2,13,1.8,3.6,15,21,lightR);
+        seg(12,-22.5,2,3.8,32,36,dark); seg(12,22.5,2,3.8,32,36,dark);
+        seg(46.5,0,2,8,19,22,rust);
+        wheel(30,-19.5,10,7); wheel(30,19.5,10,7); wheel(-30,-19.5,10,7); wheel(-30,19.5,10,7);
+      }
+      // Poussière soulevée par un véhicule conduit à vive allure.
+      if (v.driver && Math.abs(v.speed) > 70) {
+        const bk=W2(-(truck?62:buggy?40:50),0),dustA=Math.min(.3,Math.abs(v.speed)/1300);
+        lay('a', () => {
+          for(let di=0;di<3;di++) puff(bk[0]+Math.cos(now/240+di*2.1)*8, 6+di*5, bk[2]+Math.sin(now/240+di*2.1)*8, 9+di*4, col('#9a8f78',1.05), dustA*(1-di*.22), 8);
+        });
+      }
     }
     YO = 0;
     // Volumes architecturaux propres au biome, rendus dans le monde WebGL 3D.
