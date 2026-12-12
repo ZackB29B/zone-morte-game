@@ -14,7 +14,7 @@ const maxPlayers = mode => PLAYER_CAPS[mode] || DEFAULT_MAXP;
 const MINP = 2;            // joueurs min pour lancer
 const START_IN = 5;        // compte à rebours client (secondes)
 const WEAPONS = new Set(["pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov"]);
-const LOOT = new Set(["ammo", "med", "armor", "grenade", "incend", "flash", "smoke", "pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov"]);
+const LOOT = new Set(["ammo", "med", "armor", "plate_head", "plate_torso", "plate_armL", "plate_armR", "plate_legL", "plate_legR", "grenade", "incend", "flash", "smoke", "pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov"]);
 // Valeurs de référence serveur : elles empêchent un client de choisir librement ses dégâts.
 const WEAPON_RULES = {
   // [dégâts par projectile, délai minimum entre tirs, portée maximale]
@@ -275,7 +275,7 @@ module.exports = function attachOnline(io, opts = {}) {
     const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
-      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 },
+      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 }, bodyArmor: { head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0 },
       ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
       lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
     }
@@ -506,7 +506,7 @@ module.exports = function attachOnline(io, opts = {}) {
         const spec = WEAPON_AMMO[me.weapon];
         if (spec) me.ammo[me.weapon] = { mag: spec[0], reserve: spec[1] };
       }
-      socket.to(m.room).volatile.emit("st", { i: socket.id, x, y, d: me.downed ? 1 : 0, a: num(p.a, -10, 10) || 0, l: me.lv, b: int(p.b, -1, 500) ?? -1, c: me.weapon, r: p.r ? 1 : 0, ar: num(p.ar, 0, 100) || 0 });
+      socket.to(m.room).volatile.emit("st", { i: socket.id, x, y, d: me.downed ? 1 : 0, a: num(p.a, -10, 10) || 0, l: me.lv, b: int(p.b, -1, 500) ?? -1, c: me.weapon, r: p.r ? 1 : 0, ar: num(p.ar, 0, 100) || 0, bodyArmor: me.bodyArmor });
     });
     socket.on("shot", p => {
       if (!allow() || !p) return;
@@ -562,6 +562,13 @@ module.exports = function attachOnline(io, opts = {}) {
       if (m.mode === "confirmed" && ((int(p.l, 0, 2) ?? 0) !== me.lv || (int(p.b, -1, 500) ?? -1) !== me.bi)) return;
       const id = String(p.id);
       if (m.lootClaims.has(id)) return;
+      const lootKind = typeof p.k === "string" ? p.k : "";
+      const platePart = lootKind === "armor" ? "torso" : (lootKind.startsWith("plate_") ? lootKind.slice(6) : "");
+      if (["head", "torso", "armL", "armR", "legL", "legR"].includes(platePart)) {
+        me.bodyArmor = me.bodyArmor || { head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0 };
+        me.bodyArmor[platePart] = Math.min(100, (me.bodyArmor[platePart] || 0) + 50);
+        socket.emit("ba", { bodyArmor: me.bodyArmor });
+      }
       if (m.mode === "confirmed" && m.objectiveLoot.has(id)) {
         const droppedByTeam = m.objectiveLoot.get(id);
         m.lootClaims.add(id); m.objectiveLoot.delete(id);
@@ -628,14 +635,19 @@ module.exports = function attachOnline(io, opts = {}) {
         if (roll < 0) { part = zone; break; }
       }
       tg.bodyHealth = tg.bodyHealth || { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 };
+      tg.bodyArmor = tg.bodyArmor || { head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0 };
+      const incomingDamage = d;
+      const absorbed = Math.min(tg.bodyArmor[part] || 0, d);
+      tg.bodyArmor[part] = Math.max(0, (tg.bodyArmor[part] || 0) - absorbed);
+      d = Math.max(0, d - absorbed);
       const previous = tg.bodyHealth[part] ?? 100;
       const applied = Math.min(previous, d);
       tg.bodyHealth[part] = Math.max(0, previous - d);
       const lost = tg.bodyHealth[part] <= 0;
       const fatal = lost && (part === "head" || part === "torso");
       io.to(tg.id).emit("hit", {
-        f: me.id, d: applied, k: knife ? 1 : 0, p: part,
-        bodyHealth: tg.bodyHealth, lost, fatal
+        f: me.id, d: incomingDamage, absorbed, k: knife ? 1 : 0, p: part,
+        bodyHealth: tg.bodyHealth, bodyArmor: tg.bodyArmor, lost, fatal
       });
       if (fatal) {
         tg.alive = false;
