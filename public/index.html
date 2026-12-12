@@ -239,9 +239,9 @@
     body.touch #tprone::before { content:"↓"; }
     body.touch #tstance.active::before,body.touch #tprone.active::before { color:#f3d17a; }
     body.touch #tf { width:78px!important;height:78px!important; font-size:0!important; display:grid;place-items:center; border-radius:50%; background:rgba(150,45,38,.88)!important; border:2px solid #f0b5a2!important; box-shadow:0 4px 18px #0009; }
-    body.touch #tf::before { content:"▰"; font:900 34px/1 system-ui,sans-serif; color:#fff1df; transform:rotate(-35deg); }
+    body.touch #tf::before { content:"●"; font:900 38px/1 system-ui,sans-serif; color:#fff1df; text-shadow:0 0 7px #fff4d8,0 2px 3px #000; }
     body.touch #tads { width:62px!important;height:62px!important; font-size:0!important; display:grid;place-items:center; border-radius:50%; background:rgba(22,39,47,.9); border:2px solid #9db8c2; box-shadow:0 4px 18px #0009; }
-    body.touch #tads::before { content:"⌖"; font:900 38px/1 system-ui,sans-serif; color:#d9edf1; }
+    body.touch #tads::before { content:"⊕"; font:900 42px/1 system-ui,sans-serif; color:#d9edf1; text-shadow:0 0 8px #9bd6e8aa; }
     body.touch #tads[aria-pressed="true"] { background:#b18a3d!important; }
     body.touch #tads[aria-pressed="true"]::before { color:#142027; }
     body.touch #tswap { min-width:46px; min-height:40px; padding:5px 9px!important; border-radius:12px; font-size:0!important; }
@@ -7827,7 +7827,7 @@ button.sec{border-radius:3px}
   init();
   window.__zm = window.__zmAPI = { G, kill, get ents() { return ents; }, get obs() { return obs; }, get blds() { return blds; }, get loot() { return loot; }, get chests() { return chests; }, start, update, grenadeHurt: hurt, grenadeToast: toast, grenadeGetParts: () => parts, grenadeHitObs: hitObs, get zone() { return zone; }, breakDoor, shatterWindow, get bullets() { return bullets; }, get Z() { return Z; } };
   const tf = document.createElement('button'), ts = document.createElement('button'), ta = document.createElement('button');
-  tf.id = 'tf'; tf.textContent = 'TIR'; tf.setAttribute('aria-label','Tirer'); ts.id = 'tswap'; ts.setAttribute('aria-label','Changer le côté de la caméra'); ta.id = 'tads'; ta.textContent = 'VISER'; ta.setAttribute('aria-label','Activer ou désactiver la visée');
+  tf.id = 'tf'; tf.textContent = '●'; tf.setAttribute('aria-label','Tirer'); tf.title = 'Tirer'; ts.id = 'tswap'; ts.setAttribute('aria-label','Changer le côté de la caméra'); ta.id = 'tads'; ta.textContent = '⊕'; ta.setAttribute('aria-label','Activer ou désactiver la visée'); ta.title = 'Viser';
   // Les boutons TIR / VISER se placent du même côté que la caméra (le pouce qui regarde tire aussi).
   const place = () => { const side = LOOKSIDE === 'left' ? 'left' : 'right', other = side === 'left' ? 'right' : 'left'; for (const b of [tf, ta]) { b.style[side] = 'max(190px,24%)'; b.style[other] = 'auto'; b.style.transform = 'none'; } };
   const sw = () => { ts.textContent = '⇄ Caméra : ' + (LOOKSIDE === 'left' ? 'gauche' : 'droite'); place(); };
