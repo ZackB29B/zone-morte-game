@@ -2056,6 +2056,45 @@ button.sec{border-radius:3px}
 }
 </style>
 
+
+<style id="RIVERS-CINEMATIC-REPLACEMENT">
+/* Direction artistique unifiée des nouvelles cinématiques RIVERS. */
+#bootIntro{--intro-accent:#d8b15e;background:#020609!important;cursor:default}
+#bootIntro:after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;background:linear-gradient(110deg,transparent 28%,#d7e4dc0b 48%,transparent 68%),radial-gradient(ellipse at 50% 65%,transparent 25%,#000b 100%);animation:riversAtmosphere 8s ease-in-out infinite alternate}
+#bootIntro .bt-center{z-index:4;width:min(980px,94vw);padding:16px 14px;background:linear-gradient(90deg,transparent,#050b0bd9 18%,#050b0bd9 82%,transparent);border-top:1px solid #d8b15e66;border-bottom:1px solid #d8b15e66;box-shadow:0 18px 90px #0009}
+#bootIntro .bt-kicker{display:block;color:#e3bd70;font-size:clamp(8px,1vw,11px);letter-spacing:.34em}
+#bootIntro .bt-title{opacity:1!important;animation:riverTitleIn 1.5s cubic-bezier(.16,.8,.24,1) .25s both!important;font-size:clamp(68px,16vw,178px);letter-spacing:.12em}
+#bootIntro .bt-tag{display:block;color:#d9e2dc;font-size:clamp(9px,1.3vw,13px);letter-spacing:.32em}
+#bootIntro .bt-brief{display:block;max-width:620px;font-size:clamp(9px,1.05vw,12px);color:#c1cbc6}
+#bootIntro .bt-bar{display:block;width:min(420px,68vw);height:3px;margin:18px auto 12px}
+#bootIntro .bt-press{opacity:1;animation:btBlink 1.8s infinite;margin-top:12px;font-size:9px}
+#bootIntro .bt-topline,#bootIntro .bt-bottomline{z-index:5;color:#d1d8d1;text-shadow:0 2px 8px #000;}
+#bootIntro .bt-status{color:#8bd5a6}
+#bootIntro .bt-status:before{background:#8bd5a6;box-shadow:0 0 12px #8bd5a6}
+#bootIntro .bt-crosshair{z-index:3;border-color:#d8b15e22}
+#bootIntro .bt-skip{display:block!important;position:absolute;z-index:8;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));justify-self:auto;padding:10px 14px;background:#111b20dd;color:#e7e1d3;border:1px solid #d8b15e88;font:600 10px var(--mono);letter-spacing:.12em;cursor:pointer}
+#bootIntro .bt-skip:hover{background:#d8b15e;color:#071014}
+#brIntro{--intro-accent:#d8b15e;background:#03080b!important}
+#brIntro .bri-vignette{background:radial-gradient(ellipse at 50% 45%,transparent 20%,#000e 100%),linear-gradient(180deg,#03080a66,transparent 35%,#03080a99)!important}
+#brIntro .bri-content{width:min(920px,94vw)!important;padding:clamp(20px,5vh,54px) 16px!important;background:linear-gradient(90deg,transparent,#071014d9 16%,#071014e8 50%,#071014d9 84%,transparent)!important;border-top:1px solid #d8b15e66;border-bottom:1px solid #d8b15e66;box-shadow:0 20px 90px #0009}
+#brIntro .bri-title{letter-spacing:.08em!important;text-shadow:0 5px 0 #000b,0 0 32px #d8b15e55!important}
+#brIntro .bri-kicker,#brIntro .bri-sub,#brIntro .bri-line{color:#e2c47d!important}
+#brIntro .bri-count{font-family:var(--display)!important;text-shadow:0 0 28px #d8b15e88!important}
+#brIntro .bri-skip{background:#101a1f!important;border:1px solid #d8b15e!important;color:#f0eadc!important}
+#duelRoundIntro.duel-round-cinematic{background:radial-gradient(ellipse at 50% 45%,#26372f 0%,#0b1410 50%,#020504 100%)!important}
+#duelRoundIntro .dri-radar{opacity:.42}
+#over .end-movie{--movie-accent:#d8b15e;background:radial-gradient(ellipse at 50% 46%,#24352e 0%,#0a110e 56%,#010302 100%)!important}
+#over .end-movie.loss{--movie-accent:#e45c58;background:radial-gradient(ellipse at 50% 46%,#392323 0%,#120909 56%,#010202 100%)!important}
+#over .em-content{filter:drop-shadow(0 10px 32px #000b)}
+#over .em-status{letter-spacing:.3em!important}
+#over .em-symbol{border-radius:18px!important;transform:rotate(45deg)}
+#over .em-symbol svg{transform:rotate(-45deg)}
+#over .em-stamp{border:1px solid var(--movie-accent)!important;background:#050a08a8!important;letter-spacing:.2em!important}
+@keyframes riversAtmosphere{from{opacity:.45;transform:scale(1)}to{opacity:.9;transform:scale(1.025)}}
+@keyframes riverTitleIn{from{opacity:0;transform:translateY(24px) scale(.92);filter:blur(16px);letter-spacing:.42em}to{opacity:1;transform:none;filter:drop-shadow(0 5px 0 #000a) drop-shadow(0 0 34px #d8b15e66);letter-spacing:.12em}}
+@media(max-width:650px){#bootIntro .bt-topline,#bootIntro .bt-bottomline{font-size:7px;letter-spacing:.06em}#bootIntro .bt-center{width:96vw;padding:12px 8px}#bootIntro .bt-title{font-size:clamp(58px,18vw,108px)}#bootIntro .bt-skip{font-size:9px;padding:9px 10px}#brIntro .bri-content{padding:18px 8px!important}}
+@media(prefers-reduced-motion:reduce){#bootIntro:after{animation:none}#bootIntro .bt-title{animation:none!important}#brIntro *{animation-duration:.01ms!important}#over .end-movie *{animation-duration:.01ms!important}}
+</style>
 </head>
 <body>
 <div id="bootIntro" aria-live="polite">
@@ -2065,11 +2104,12 @@ button.sec{border-radius:3px}
     <div class="bt-kicker">DOSSIER OPÉRATIONNEL · SECTEUR 09</div>
     <div class="bt-title">RIVERS</div>
     <div class="bt-tag">SURVIVAL · SURVIVRE · DOMINER</div>
-    <p class="bt-brief">La caméra traverse les rues du secteur, prend de l’altitude et rejoint l’hélicoptère d’insertion.<br>Unité en approche · zone hostile.</p>
+    <p class="bt-brief">La ville est tombée. Le convoi entre dans le secteur tandis que les dernières unités se préparent.<br>RIVERS // LE COMBAT COMMENCE AU SOL.</p>
     <div class="bt-bar"><i></i></div>
-    <div class="bt-press" id="btPress">CINÉMATIQUE EN COURS · PASSAGE AUTOMATIQUE À L’ACCUEIL</div>
+    <div class="bt-press" id="btPress">TRANSMISSION EN COURS · ACCÈS AU MENU IMMINENT</div>
   </div>
-  <div class="bt-bottomline"><span>INSERTION AÉRIENNE · CANAL 04</span><span>PROTOCOLE D’INSERTION // EN ATTENTE</span></div>
+  <div class="bt-bottomline"><span>RIVERS // SECTEUR 09</span><span>PROTOCOLE DE COMBAT // ACTIVÉ</span></div>
+  <button id="btSkip" class="bt-skip" type="button">PASSER LA CINÉMATIQUE ›</button>
 </div>
 
 
@@ -7636,7 +7676,7 @@ button.sec{border-radius:3px}
       let raf=0,dead=false,last=0;const resize=()=>{const d=Math.min(devicePixelRatio||1,1.2);canvas.width=Math.max(1,canvas.clientWidth*d);canvas.height=Math.max(1,canvas.clientHeight*d);gl.viewport(0,0,canvas.width,canvas.height);};resize();addEventListener('resize',resize);
       gl.enable(gl.DEPTH_TEST);gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(ac);gl.vertexAttribPointer(ac,3,gl.FLOAT,false,24,12);
       const start=performance.now();
-      const frame=now=>{if(dead)return;raf=requestAnimationFrame(frame);if(now-last<24)return;last=now;const t=(now-start)/1000,u=Math.min(1,t/18),e=u*u*(3-2*u),rise=Math.max(0,(u-.28)/.72),sweep=Math.sin(Math.min(1,t/18)*Math.PI),cam=[Math.sin(t*.31)*7+Math.sin(t*.73)*1.1,2.1+rise*12+Math.sin(t*.52)*.65,-28+e*236+Math.sin(t*.18)*5],j=Math.max(0,Math.min(1,(t-12)/6)),target=[Math.sin(t*.23)*3,2.5+j*7+Math.sin(t*.4)*.5,cam[2]+28+j*10];
+      const frame=now=>{if(dead)return;raf=requestAnimationFrame(frame);if(now-last<24)return;last=now;const t=(now-start)/1000,u=Math.min(1,t/13),e=u*u*(3-2*u),rise=Math.max(0,(u-.28)/.72),sweep=Math.sin(Math.min(1,t/13)*Math.PI),cam=[Math.sin(t*.31)*7+Math.sin(t*.73)*1.1,2.1+rise*12+Math.sin(t*.52)*.65,-28+e*236+Math.sin(t*.18)*5],j=Math.max(0,Math.min(1,(t-8)/5)),target=[Math.sin(t*.23)*3,2.5+j*7+Math.sin(t*.4)*.5,cam[2]+28+j*10];
         const h=[];const add=(x,y,z,w,d,a)=>{const co=Math.cos(a),si=Math.sin(a);for(const q of [[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]])h.push(x+q[0]*co-q[1]*si,y,z+q[0]*si+q[1]*co,.62,.66,.61);};
         // Nouvelle scène au sol : convoi blindé, barricades et escouade en progression.
         const save=v.length;
@@ -7663,7 +7703,7 @@ button.sec{border-radius:3px}
     const stop = startBoot3DScene($('bootScene3D')), t0 = performance.now();
     let closed = false, autoFinish = 0;
     const status = $('btStatus');
-    if (status) status.textContent = 'INSERTION AÉRIENNE';
+    if (status) status.textContent = 'CONVOI AU SOL';
     const close = () => {
       if (closed || performance.now() - t0 < 700) return;
       closed = true;
@@ -7680,8 +7720,8 @@ button.sec{border-radius:3px}
     addEventListener('keydown',onBootKey);
     const skipButton = $('btSkip');
     if (skipButton) skipButton.addEventListener('click', e => { e.stopPropagation(); close(); });
-    // La caméra termine son travelling au bout de 18 secondes, puis laisse apparaître l'écran d'accueil/JOUER.
-    autoFinish = setTimeout(close, 18000);
+    // La caméra termine son travelling au bout de 13 secondes, puis laisse apparaître l'écran d'accueil/JOUER.
+    autoFinish = setTimeout(close, 13000);
     if ($('btPress')) $('btPress').textContent = 'LA CINÉMATIQUE SE TERMINE AUTOMATIQUEMENT';
   })();
   requestAnimationFrame(loop);
