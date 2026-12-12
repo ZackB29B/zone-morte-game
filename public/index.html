@@ -3372,6 +3372,8 @@ button.sec{border-radius:3px}
       killReplay = null; $('killcam').hidden = true;
       const replayCanvas = $('c3'); if (replayCanvas && replayCanvas.parentNode !== $('stage')) $('stage').insertBefore(replayCanvas, cv);
       $('kc-canvas').style.display = 'block';
+      // Les résultats n'arrivent qu'après la dernière image du replay.
+      if (G.over && G.state === 'play') G.endT = Math.min(G.endT, .25);
     }
   }
   const P = () => ents[0];
@@ -5519,8 +5521,13 @@ button.sec{border-radius:3px}
     if (G.hurt > 0) G.hurt = Math.max(0, G.hurt - dt * .5);
 
     if (G.over) {
-      G.endT -= dt;
-      if (G.endT <= 0 && G.state === 'play') showOver();
+      // Ne jamais laisser l'écran de résultats interrompre ou recouvrir la killcam.
+      if (killReplay && !$('killcam').hidden) {
+        G.endT = Math.max(G.endT, .1);
+      } else {
+        G.endT -= dt;
+        if (G.endT <= 0 && G.state === 'play') showOver();
+      }
     }
   }
 
@@ -6596,7 +6603,7 @@ button.sec{border-radius:3px}
         <div class="modes">${finished
           ? '<button data-duel-action="replay" type="button">Rejouer</button><button data-duel-action="quit" class="sec" type="button">Quitter</button>'
           : '<button data-duel-action="next" type="button">Manche suivante</button><button data-duel-action="replay" class="sec" type="button">Rejouer la série</button><button data-duel-action="quit" class="sec" type="button">Quitter</button>'}</div>`;
-      playEndCinematic(finished ? wonSeries : G.win, finished ? null : roundNumber);
+      if (finished ? wonSeries : G.win) playEndCinematic(true, finished ? null : roundNumber);
       $('over').querySelector('[data-duel-action="replay"]').addEventListener('click', () => { duelSeries = null; const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); $('over').hidden = true; start(); });
       $('over').querySelector('[data-duel-action="quit"]').addEventListener('click', () => { duelSeries = null; const movie=$('over').querySelector('.end-movie'); if(movie) movie.remove(); showLobby(); });
       if (!finished) {
@@ -6608,7 +6615,9 @@ button.sec{border-radius:3px}
       }
       return;
     }
-    playEndCinematic(G.win);
+    // La cinématique plein écran est réservée à la victoire : en défaite,
+    // on garde le résultat compact pour ne pas recouvrir la dernière action.
+    if (G.win) playEndCinematic(true);
     $('otitle').textContent = G.win ? 'Victoire' : 'Éliminé';
     $('otag').textContent = (G.win ? 'Dernier survivant' : 'Rapport de mission') + ' · ' + (ONLINE ? 'En ligne · ' + NET.players.length + ' joueurs' : (MODES[SAVE.mode] || MODE_RULES_FALLBACK.br).n + ' · ' + DIFF[SAVE.diff].n) + (MAPT.th ? ' · ' + MAPT.th.n : '');
     $('again').textContent = ONLINE ? 'Retour au salon' : 'Rejouer';
