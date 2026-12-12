@@ -4237,11 +4237,18 @@ button.sec{border-radius:3px}
   function netHit(e, d, k, weapon) { if (NET.sock && NET.ok && e.alive) NET.sock.emit('hit', { t: e.nid, d: Math.round(d * 10) / 10, k: k ? 1 : 0, w: weapon || null }); }
   const DAMAGE_PART_LABELS = {head:'TÊTE',torso:'TORSE',armL:'BRAS GAUCHE',armR:'BRAS DROIT',legL:'JAMBE GAUCHE',legR:'JAMBE DROITE',body:'CORPS'};
   const DAMAGE_REPORT = { total:0, count:0 };
+  let damageReportTimer = null;
+  function hideDamageReport() {
+    if (damageReportTimer !== null) { clearTimeout(damageReportTimer); damageReportTimer = null; }
+    const root = $('damageReport'); if (root) root.classList.remove('show');
+  }
   function showDamageReport(amount, part) {
     if (!(amount > 0) || !isFinite(amount)) return;
     DAMAGE_REPORT.total += amount; DAMAGE_REPORT.count++;
     const root = $('damageReport'); if (!root) return;
+    if (damageReportTimer !== null) clearTimeout(damageReportTimer);
     root.classList.add('show');
+    damageReportTimer = setTimeout(hideDamageReport, 5000);
     const zoneLabel = DAMAGE_PART_LABELS[part] || 'CORPS';
     $('drTotal').textContent = Math.round(DAMAGE_REPORT.total);
     $('drLast').textContent = '-' + Math.round(amount) + ' PV';
@@ -4442,7 +4449,7 @@ button.sec{border-radius:3px}
     else if (alive === 1 && ents[0].alive && !(!ONLINE && SAVE.mode === 'confirmed')) { beginKillcam(by, e); e._deathCause = null; endGame(true); }
   }
   function endGame(win) {
-    if (G.over) return; G.over = true; G.win = win; G.endT = killReplay ? (KC_DURATION / 1000 + .35) : (win ? .8 : 1.2); if (win) G.place = 1;
+    if (G.over) return; hideDamageReport(); G.over = true; G.win = win; G.endT = killReplay ? (KC_DURATION / 1000 + .35) : (win ? .8 : 1.2); if (win) G.place = 1;
     SAVE.games++; if (win) SAVE.wins++; SAVE.kills += ents[0].kills;
     challengeAdvance('games',1); if(win) challengeAdvance('wins',1);
     const place = Math.max(1, G.place || (win ? 1 : N));
