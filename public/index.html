@@ -2128,6 +2128,19 @@ button.sec{border-radius:3px}
   body.touch #grenadeHud{max-width:min(40vw,320px)!important}
 }
 </style>
+<style id="lobby-pro">
+/* Lobby professionnel : titres dynamiques, onglets numérotés collants, barre de lancement épurée. */
+#lobby .sect-head{display:flex;flex-direction:column;gap:4px;margin-bottom:2px}
+#lobby #lobbyTitle{font-size:27px;letter-spacing:.08em;margin:0}
+#lobby #lobbySub{margin:0}
+#lobby .lobby-nav .sec i{font-style:normal;font-size:9px;color:#c9a45c;letter-spacing:.12em;margin-right:8px;vertical-align:1px;opacity:.8}
+#lobby .lobby-nav .sec[aria-pressed="true"] i{color:#ffe0a3;opacity:1}
+#lobby .lobby-nav{position:sticky;top:0;z-index:10;background:rgba(7,13,16,.96)!important;backdrop-filter:blur(8px)}
+#lobby .playbar .pb-audio{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-left:14px;border-left:1px solid #ffffff22}
+#lobby .cols>section{border-top:2px solid rgba(230,179,84,.5)}
+@media(max-width:900px){#lobby .playbar .pb-audio{border-left:0;padding-left:0}}
+@media(max-width:760px){#lobby .lobby-nav .sec i{display:none}}
+</style>
 
 </head>
 <body>
@@ -2268,15 +2281,15 @@ button.sec{border-radius:3px}
         <div class="hero-mark">☣ ZONE DE COMBAT</div>
       </div>
       <nav class="lobby-nav" aria-label="Navigation du lobby">
-        <button type="button" class="sec" data-n="0">Accueil</button>
-        <button type="button" class="sec" data-n="2">Personnalisation & boutique</button>
-        <button type="button" class="sec" data-n="3">Amis & social</button>
-        <button type="button" class="sec" data-n="1">Multijoueur</button>
-        <button type="button" class="sec" data-n="4">Réglages</button>
+        <button type="button" class="sec" data-n="0"><i>01</i>Accueil</button>
+        <button type="button" class="sec" data-n="1"><i>02</i>Multijoueur</button>
+        <button type="button" class="sec" data-n="2"><i>03</i>Personnalisation & boutique</button>
+        <button type="button" class="sec" data-n="3"><i>04</i>Amis & social</button>
+        <button type="button" class="sec" data-n="4"><i>05</i>Réglages</button>
       </nav>
       <div class="cols">
         <section>
-          <h3>Créer une partie</h3>
+          <div class="sect-head"><h3 id="lobbyTitle">Créer une partie</h3><p class="note" id="lobbySub">Mode, environnement et difficulté — puis lance ton déploiement.</p></div>
           <div id="shopPanel" hidden>
             <h3>Boutique · XP</h3>
             <p class="note">Achète les différents pistolets, fusils d’assaut, pompes et snipers avec tes XP. Chaque arme achetée est débloquée définitivement. Tu peux ensuite l’équiper comme arme de départ.</p>
@@ -2365,7 +2378,7 @@ button.sec{border-radius:3px}
 
       </div>
       <div class="progress-zone" id="progressZone"></div>
-      <div class="modes playbar"><div class="play-wrap"><button id="play" type="button">JOUER</button><span class="play-kicker">DÉPLOIEMENT IMMÉDIAT</span></div><span class="play-sum" id="playSum"></span><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><button id="sfxToggle" class="sec" type="button" aria-pressed="true">Effets sonores : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Deutschland — Rammstein (instrumental)</option><option value="1">Praying — Hacksaw Ridge</option><option value="2">Deutschland — Rammstein (WW2 EDIT)</option></select><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
+      <div class="modes playbar"><div class="play-wrap"><button id="play" type="button">JOUER</button><span class="play-kicker">DÉPLOIEMENT IMMÉDIAT</span></div><span class="play-sum" id="playSum"></span><span class="pb-audio"><button id="musicToggle" class="sec" type="button" aria-pressed="true">Musique du lobby : ON</button><button id="sfxToggle" class="sec" type="button" aria-pressed="true">Effets sonores : ON</button><label class="note" for="lobbyTrackSelect">Choisir la musique</label><select id="lobbyTrackSelect" class="music-select" aria-label="Choisir la musique du lobby"><option value="random">Aléatoire (changer automatiquement)</option><option value="0">Deutschland — Rammstein (instrumental)</option><option value="1">Praying — Hacksaw Ridge</option><option value="2">Deutschland — Rammstein (WW2 EDIT)</option></select></span><button id="lback" class="sec" type="button">Changer d'appareil</button></div>
     </div>
   </div>
 
@@ -6649,6 +6662,16 @@ button.sec{border-radius:3px}
       const tab = ({'0':'offline','1':'online','2':'shop','3':'social','4':'settings'})[b.dataset.n];
       b.setAttribute('aria-pressed', String(tab === LOBBY_TAB));
     });
+    const LOBBY_HEADS = {
+      offline: ['Créer une partie', 'Mode, environnement et difficulté — puis lance ton déploiement.'],
+      online: ['Multijoueur en ligne', 'Rejoins une partie publique, un match classé ou un salon privé entre amis.'],
+      shop: ['Personnalisation & boutique', 'Achète des armes avec tes XP, équipe skins et accessoires, utilise tes codes.'],
+      social: ['Amis & social', 'Gère tes amis, tes demandes et la musique du lobby.'],
+      settings: ['Réglages', 'Adapte le rendu, les commandes et l’interface à ton appareil.']
+    };
+    const lh = LOBBY_HEADS[LOBBY_TAB] || LOBBY_HEADS.offline;
+    $('lobbyTitle').textContent = lh[0];
+    $('lobbySub').textContent = lh[1];
     const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social', inSettings=LOBBY_TAB==='settings';
     $('settingsPanel').hidden=!inSettings;
     if(inSettings)renderSettings();
@@ -6701,6 +6724,7 @@ button.sec{border-radius:3px}
     else if(n==='4') LOBBY_TAB='settings';
     else { SAVE.online=n==='1'; LOBBY_TAB=SAVE.online?'online':'offline'; persist(); }
     renderLobby();
+    if (window.matchMedia('(max-width:900px)').matches) { const sec = document.querySelector('#lobby .cols'); if (sec && sec.scrollIntoView) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   });
   // ---- Social : recherche de pseudos et demandes d'amis persistantes côté serveur
   const socialEsc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
