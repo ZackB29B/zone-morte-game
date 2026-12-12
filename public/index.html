@@ -2059,6 +2059,67 @@ button.sec{border-radius:3px}
 }
 </style>
 
+<style id="mobile-landscape-hud">
+/* Téléphone en paysage : la largeur dépasse 760px donc les media queries mobiles
+   classiques ne s'appliquent pas, et les panneaux desktop (310px) écrasent l'écran.
+   On compacte tout le HUD et on libère le centre pour le jeu. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+  /* Haut : compteur de zone et tableau du match resserrés. */
+  #zone{left:8px!important;top:8px!important;padding:3px 10px!important;min-width:0!important}
+  #zone .label{font-size:7px!important}
+  #zone b{font-size:16px!important}
+  #tally{right:8px!important;top:8px!important;padding:5px 9px!important;min-width:0!important}
+  #tally .label{font-size:7px!important}
+  #tally .big{font-size:22px!important}
+  /* Mini-carte plus petite, collée sous le tableau du match. */
+  #mmwrap{top:56px!important;right:8px!important;bottom:auto!important;padding:3px!important}
+  #mm{width:74px!important;height:74px!important}
+  /* Rapport de dégâts recentré en haut, pour libérer la colonne de gauche. */
+  #damageReport{left:50%!important;right:auto!important;top:8px!important;transform:translateX(-50%)!important;width:200px!important;padding:5px 7px!important}
+  #damageReport .dr-body{min-height:0!important;gap:7px!important;padding:4px 0 3px!important}
+  #damageReport svg{width:48px!important;height:60px!important}
+  #damageReport .dr-total{font-size:16px!important}
+  #damageReport .dr-last{font-size:8px!important;margin-top:4px!important}
+  #damageReport .dr-last b{font-size:12px!important}
+  /* Intégrité corporelle : version compacte sans silhouette ni pied de panneau. */
+  #bodyIntegrityHud{left:8px!important;right:auto!important;top:auto!important;bottom:118px!important;width:190px!important;padding:5px 7px!important}
+  #bodyIntegrityHud .bh-head{padding-bottom:3px!important;margin-bottom:4px!important}
+  #bodyIntegrityHud .bh-head b{font-size:10px!important}
+  #bodyIntegrityHud .bh-head span{font-size:6px!important}
+  #bodyIntegrityHud .bh-main{grid-template-columns:minmax(0,1fr) 30px!important;gap:4px!important}
+  #bodyIntegrityHud .bh-main>svg{display:none!important}
+  #bodyIntegrityHud .bh-list{gap:2px!important}
+  #bodyIntegrityHud .bh-part{gap:1px!important}
+  #bodyIntegrityHud .bh-label{font-size:6px!important}
+  #bodyIntegrityHud .bh-label b{font-size:7px!important}
+  #bodyIntegrityHud .bh-track{height:4px!important}
+  #bodyIntegrityHud .bh-armor-track{height:3px!important}
+  #bodyIntegrityHud .bh-stamina{padding-left:4px!important;gap:3px!important}
+  #bodyIntegrityHud .bh-stamina-label{display:none!important}
+  #bodyIntegrityHud .bh-stamina-ring,#bodyIntegrityHud .bh-stamina-ring svg{width:30px!important;height:30px!important}
+  #bodyIntegrityHud .bh-stamina-value{font-size:10px!important}
+  #bodyIntegrityHud .bh-stamina-state{display:none!important}
+  #bodyIntegrityHud .bh-foot{display:none!important}
+  /* Armes et munitions : colonne compacte à droite, au-dessus des boutons tactiles. */
+  #status{left:auto!important;right:8px!important;top:auto!important;bottom:124px!important;width:200px!important;max-width:calc(100vw - 220px)!important;padding:5px 6px!important;gap:3px!important}
+  #status .label{font-size:7px!important}
+  #status .row b{font-size:10px!important}
+  .bar{height:5px!important}
+  #apanel>div{padding:3px 5px!important}
+  #apanel b{font-size:14px!important}
+  .al{font-size:7px!important}
+  #weapon{left:auto!important;right:8px!important;bottom:100px!important;width:200px!important;font-size:15px!important}
+  #slots{left:auto!important;right:8px!important;bottom:54px!important;width:200px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important}
+  .slot{min-height:26px!important;font-size:8px!important}
+  .slot .slotname{display:none!important}
+  /* Divers : toasts et boutons contextuels au-dessus des commandes. */
+  #toast{bottom:150px!important}
+  #tk,#tc{bottom:190px!important}
+  #fpsCounter{top:auto!important;bottom:190px!important;left:8px!important}
+  body.touch #grenadeHud{max-width:min(40vw,320px)!important}
+}
+</style>
+
 </head>
 <body>
 <div id="bootIntro" aria-live="polite">
