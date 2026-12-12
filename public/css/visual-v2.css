@@ -383,3 +383,53 @@ body{
 @media(prefers-reduced-motion:reduce){
   #c3{ filter:none; }
 }
+
+
+/* Mobile performance + compact combat HUD */
+@media (max-width: 760px), (pointer: coarse) {
+  html, body { overscroll-behavior: none; }
+  #stage:after { display:none !important; }
+  #c3 { filter:none !important; }
+  #bodyIntegrityHud {
+    left:7px !important; right:auto !important; bottom:7px !important; top:auto !important;
+    width:min(154px,43vw) !important; max-width:43vw !important;
+    padding:5px 6px !important; backdrop-filter:none !important;
+    box-shadow:0 3px 10px #0009 !important;
+  }
+  #bodyIntegrityHud .bh-head { padding-bottom:3px !important; margin-bottom:4px !important; }
+  #bodyIntegrityHud .bh-head b { font-size:11px !important; }
+  #bodyIntegrityHud .bh-head span { font-size:6px !important; }
+  #bodyIntegrityHud .bh-main { grid-template-columns:34px minmax(0,1fr) 28px !important; gap:4px !important; }
+  #bodyIntegrityHud .bh-main>svg { width:34px !important; height:68px !important; filter:none !important; }
+  #bodyIntegrityHud .bh-list { gap:2px !important; }
+  #bodyIntegrityHud .bh-label, #bodyIntegrityHud .bh-list span { font-size:6px !important; }
+  #bodyIntegrityHud .bh-stamina-ring, #bodyIntegrityHud .bh-stamina-ring svg { width:25px !important; height:25px !important; }
+  #status {
+    left:calc(43vw + 14px) !important; right:7px !important; bottom:7px !important;
+    width:auto !important; padding:6px 7px !important; gap:3px !important;
+    backdrop-filter:none !important; clip-path:none !important;
+  }
+  #status .label { font-size:7px !important; }
+  #status .row b { font-size:9px !important; }
+  #status .bar { height:5px !important; }
+  #zone { top:7px !important; left:7px !important; min-width:0 !important; padding:4px 8px !important; }
+  #zone b { font-size:20px !important; }
+  #zone .label { font-size:7px !important; }
+  #tally { top:7px !important; right:7px !important; min-width:0 !important; padding:4px 7px !important; }
+  #tally .big { font-size:25px !important; }
+  #tally .label { font-size:7px !important; }
+  #feed, #damageReport { display:none !important; }
+  #mmwrap { transform:scale(.78); transform-origin:top right; }
+  #weapon { font-size:clamp(14px,4vw,20px) !important; text-shadow:0 1px 3px #000 !important; }
+  .tb { min-width:42px; min-height:42px; touch-action:none; }
+  .tb:active { transform:scale(.96); }
+  #fpsCounter { top:7px !important; left:7px !important; font-size:9px !important; }
+}
+@media (max-width: 390px) {
+  #bodyIntegrityHud { width:132px !important; }
+  #status { left:142px !important; }
+  #mmwrap { display:none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #stage:after, #cineFrame .cf-grain { display:none !important; }
+}
