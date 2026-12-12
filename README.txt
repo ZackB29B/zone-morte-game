@@ -51,6 +51,19 @@ PASSE 38 · MOTEUR 3D SOLO COMMUN
   dégâts à distance, élimination de la menace et victoire de secteur.
 - Les commandes clavier/tactiles, les armes et les skins d'opérateur restent accessibles.
 
+PASSE 40 · RENDU « CINÉMA » EN PARTIE
+- Champ de bataille marqué : cratères d'obus plaqués au relief du terrain
+  (disque calciné + liseré de terre retournée), éparses procéduraux
+  déterministes (roches, touffes d'herbe sèche, planches de débris).
+- Traînées de traceurs lumineux derrière chaque projectile.
+- Partant 3D : éclair + volutes de fumée au bout du canon du joueur, et
+  éclair visible quand un ennemi ouvre le feu.
+- Poussière atmosphérique en suspension qui dérive au vent.
+- Post-traitement « cinéma » : vignettage prononcé et grain de film animé,
+  plus dense en temps d'orage.
+- Lobby plus professionnel : onglets réordonnés et numérotés, barre de
+  navigation collante, titres dynamiques par onglet, barre de lancement épurée.
+
 PASSE 39 · MOTEUR EXCLUSIVEMENT 3D (WEBGL)
 - L'ancien moteur 2D canvas a été supprimé : tout le rendu du jeu passe
   désormais par le moteur WebGL (RIVERS / ZM3D), solo comme multijoueur.

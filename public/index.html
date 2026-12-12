@@ -5585,7 +5585,7 @@ button.sec{border-radius:3px}
       sun.addColorStop(1, 'rgba(255,186,120,0)');
       ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
     }
-    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, craters, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu 2D historique n'est plus un mode de jeu de secours :
     // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
     // de basculer silencieusement RIVERS en 2D.
@@ -7357,7 +7357,7 @@ button.sec{border-radius:3px}
   // Colorisation légère de l'image : ombres plus froides, hautes lumières chaudes.
   // Elle est ajoutée après le dessin du monde et avant le HUD, sans toucher aux couleurs
   // d'interface. Le coût est celui d'un filtre CSS composé par le GPU.
-  let gradeEl = null;
+  let gradeEl = null, postEl = null, grainEl = null;
   function paintGrade(L) {
     if (!cv) return;
     const warm = SKY.wLum > .2, night = SKY.wLum < -.15, rain = SKY.rain > 0;
@@ -7375,6 +7375,28 @@ button.sec{border-radius:3px}
       : rain ? 'linear-gradient(180deg,rgba(70,88,102,.28),rgba(40,52,62,.20))'
       : 'linear-gradient(180deg,rgba(255,196,120,.16),rgba(80,120,160,.12))';
     gradeEl.style.opacity = night ? .9 : rain ? .8 : .7;
+    // ---- Post-traitement « cinéma » : vignettage prononcé + grain de film animé.
+    if (!postEl) {
+      postEl = document.createElement('div');
+      postEl.style.cssText = 'position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse 118% 92% at 50% 44%,rgba(0,0,0,0) 52%,rgba(4,7,9,.34) 82%,rgba(2,4,6,.55) 100%)';
+      cv.parentNode.insertBefore(postEl, cv.nextSibling);
+    }
+    if (!grainEl) {
+      grainEl = document.createElement('div');
+      grainEl.style.cssText = 'position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.055;mix-blend-mode:overlay;background-repeat:repeat;background-size:140px 140px;animation:zmGrain .45s steps(3) infinite';
+      const nz = document.createElement('canvas'); nz.width = nz.height = 140;
+      const nc = nz.getContext('2d'), im = nc.createImageData(140, 140);
+      for (let i = 0; i < im.data.length; i += 4) { const v = 90 + Math.random() * 110 | 0; im.data[i] = im.data[i + 1] = im.data[i + 2] = v; im.data[i + 3] = 255; }
+      nc.putImageData(im, 0, 0);
+      grainEl.style.backgroundImage = 'url(' + nz.toDataURL() + ')';
+      if (!document.getElementById('zmGrainKeyframes')) {
+        const st = document.createElement('style'); st.id = 'zmGrainKeyframes';
+        st.textContent = '@keyframes zmGrain{0%{background-position:0 0}33%{background-position:-46px 31px}66%{background-position:29px -52px}100%{background-position:-13px 17px}}';
+        document.head.appendChild(st);
+      }
+      cv.parentNode.insertBefore(grainEl, cv.nextSibling);
+    }
+    grainEl.style.opacity = (SKY.storm ? .075 : night ? .05 : .055).toFixed(3);
   }
   // ---- CIEL VOLUMÉTRIQUE : soleil, halo et bancs de nuages en 3D -------------
   // Rien n'est dessiné en 2D : le soleil est un disque placé à sa hauteur réelle,
@@ -7693,7 +7715,7 @@ button.sec{border-radius:3px}
 
   function renderInner(S) {
     dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
-    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null } = S;
+    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null, craters = null } = S;
     const renderTimeLight = timeLight || { brightness: 1, fog: [0.55, 0.64, 0.66] };
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     // Échelle de rendu liée au réglage « Qualité graphique » : on baisse la résolution
@@ -7811,6 +7833,65 @@ button.sec{border-radius:3px}
         const a=[x,Ht(x,z),z],b=[x1,Ht(x1,z),z],c=[x1,Ht(x1,z1),z1],d=[x,Ht(x,z1),z1];
         tri(a,c,b);tri(a,d,c);
       }
+    }
+    // ---- DÉCOR DE CHAMP DE BATAILLE ------------------------------------------
+    // Cratères d'obus plaqués au relief (marques de socbrure avec liseré de terre
+    // retournée), éparses procéduraux (roches, herbes sèches, débris de planches)
+    // et poussière en suspension qui dérive au vent autour du joueur.
+    {
+      const Ht2 = heightAt || (() => 0);
+      if (craters && craters.length) {
+        const scorch = col('#151009', 1), inner = col('#241a0f', 1.05), rim = col('#3a2e1c', 1);
+        lay('a', () => {
+          for (const cr of craters) {
+            if (cr.r < 24 || Math.abs(cr.x - p.x) > 1500 || Math.abs(cr.y - p.y) > 1500) continue;
+            const rx = cr.r, rz = cr.r * .78, K = 9, cy0 = Ht2(cr.x, cr.y) + 1.1;
+            for (let i = 0; i < K; i++) {
+              const t0 = i / K * TAU, t1 = (i + 1) / K * TAU;
+              const x0 = cr.x + Math.cos(t0) * rx, z0 = cr.y + Math.sin(t0) * rz;
+              const x1 = cr.x + Math.cos(t1) * rx, z1 = cr.y + Math.sin(t1) * rz;
+              const xm = cr.x + Math.cos((t0 + t1) / 2) * rx * .42, zm = cr.y + Math.sin((t0 + t1) / 2) * rz * .42;
+              const y0 = Ht2(x0, z0) + 1.2, y1 = Ht2(x1, z1) + 1.2, ym = cy0 + .1;
+              vtx(cr.x, cy0, cr.y, 0, inner, .85); vtx(x0, y0, z0, 0, rim, .8); vtx(x1, y1, z1, 0, rim, .8);
+              vtx(cr.x, ym, cr.y, 0, inner, .9); vtx(x0, y0 + .05, z0, 0, scorch, .75); vtx(x1, y1 + .05, z1, 0, scorch, .75);
+            }
+          }
+        });
+      }
+      const GC = 250, h2 = (qa, qb) => { const q = Math.sin(qa * 127.1 + qb * 311.7) * 43758.5453; return q - Math.floor(q); };
+      const rockC = col('#6d7168', 1.3), rockC2 = col('#565b54', 1.35), grassC = col('#5a6b3c', 1.35), grassC2 = col('#71804a', 1.3), woodC = col('#4c3a24', 1.25);
+      const gx0 = Math.floor((p.x - R) / GC), gx1 = Math.ceil((p.x + R) / GC), gz0 = Math.floor((p.y - R) / GC), gz1 = Math.ceil((p.y + R) / GC);
+      for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+        const h0 = h2(gx, gz); if (h0 < .52) continue;
+        const wx = (gx + h2(gx + 7, gz)) * GC, wz = (gz + h2(gx, gz + 13)) * GC;
+        if (!inR(wx, wz)) continue;
+        let inBld = false;
+        for (const b of blds) { if (wx > b.x - 34 && wx < b.x + b.w + 34 && wz > b.y - 34 && wz < b.y + b.h + 34) { inBld = true; break; } }
+        if (inBld) continue;
+        const g = Ht2(wx, wz);
+        if (h0 < .68) {
+          for (let b2 = 0; b2 < 3; b2++) {
+            const ang = h2(gx + b2, gz - b2) * TAU, ln = 6 + h2(gx + b2 * 3, gz) * 6;
+            const bx1 = wx + Math.cos(ang) * ln, bz1 = wz + Math.sin(ang) * ln;
+            box(Math.min(wx, bx1) - .5, g, Math.min(wz, bz1) - .5, Math.max(wx, bx1) + .5, g + 1.8 + b2 * .5, Math.max(wz, bz1) + .5, b2 % 2 ? grassC : grassC2, 1);
+          }
+        } else if (h0 < .9) {
+          const s = 5 + h0 * 10;
+          box(wx - s, g, wz - s * .8, wx + s, g + s * .55, wz + s * .8, rockC, 1);
+          box(wx - s * .5, g + s * .5, wz - s * .4, wx + s * .45, g + s * .8, wz + s * .35, rockC2, 1);
+        } else {
+          const ang = h2(gx * 3, gz * 5) * TAU, dx2 = Math.cos(ang) * 15, dz2 = Math.sin(ang) * 15;
+          box(wx - dx2, g, wz - dz2, wx + dx2, g + 2, wz + dz2, woodC, 1);
+          box(wx - dz2 * .5, g + 2, wz + dx2 * .5, wx + dz2 * .5, g + 3.4, wz - dx2 * .5, woodC, 1);
+        }
+      }
+      if (!dropPhase) lay('e', () => {
+        for (let i = 0; i < 24; i++) {
+          const wx = p.x + Math.sin(i * 61.7) * 760 + Math.sin(now / 2600 + i) * 110, wz = p.y + Math.cos(i * 47.3) * 760 + Math.cos(now / 2300 + i * 1.7) * 110;
+          const g = Ht2(wx, wz);
+          puff(wx, g + 16 + (i % 5) * 13 + Math.sin(now / 1700 + i * 2.4) * 7, wz, 1.7 + (i % 3), col('#cdbd96', 1.1), .07 + .04 * Math.sin(now / 900 + i), 0);
+        }
+      });
     }
     const nearB = new Uint8Array(blds.length), NEARD = dropPhase ? 420 : 650;
     blds.forEach((b, bi) => {
@@ -8692,10 +8773,46 @@ button.sec{border-radius:3px}
         const bl = explosive ? 3.5 : 3.05;
         bullet3D(b.x, bz + .5, b.y, ux, 0, uy, bl, explosive ? .5 : .48,
           col('#b98a3f', 1.28), col('#c77b42', 1.42));
+        // Traînée de traceur : phosphore qui s'estompe derrière le projectile.
+        for (let tk = 1; tk <= 5; tk++) {
+          const tf2 = 1 - tk / 6;
+          puff(b.x - ux * tk * 15, bz + .5 + tk * .12, b.y - uy * tk * 15, (explosive ? .95 : .7) * tf2 + .18, explosive ? col('#ff9a4a', 1.7) : col('#ffd27a', 1.8), .5 * tf2 * tf2, 0);
+        }
         puff(b.x + ux * .8, bz + .5, b.y + uy * .8, .12, col('#f0c58a', 1.15), .32, 0);
       });
     }
     YO = 0;
+    // Partant en 3D : éclair au bout du canon + volutes de fumée, vu depuis la caméra.
+    if (!dropPhase && p.kflash > 0) {
+      const fw = 1 - p.kflash / .18, fi = fw > .5 ? (fw - .5) * 2 : 0, mx = ex + Math.cos(a) * 42, mz = ez + Math.sin(a) * 42, my = eyy - 1.5;
+      if (fi > 0) {
+        lay('e', () => {
+          puff(mx, my, mz, 8 + 9 * fi, col('#ffe6a0', 2.3), .85 * fi, 0);
+          puff(mx, my, mz, 4 + 4.5 * fi, col('#fff6d8', 2.7), .95 * fi, 0);
+          for (let sk = 0; sk < 3; sk++) {
+            const sa2 = a + (sk - 1) * .2;
+            puff(mx + Math.cos(sa2) * 15, my + 1.5 + sk * 1.6, mz + Math.sin(sa2) * 15, 6.5 + sk * 2.4, col('#ffbf66', 2), .5 * fi, 0);
+          }
+        });
+        lay('a', () => {
+          for (let sk = 0; sk < 3; sk++) {
+            const sa2 = a + (sk - 1) * .3, drift = 14 + sk * 8 + (1 - fi) * 22;
+            puff(mx + Math.cos(sa2) * drift, my + 5 + sk * 5 + (1 - fi) * 9, mz + Math.sin(sa2) * drift, 7 + sk * 3 + (1 - fi) * 11, col('#9aa0a2', 1.05), .3 * (1 - fi) + .08, 8);
+          }
+        });
+      }
+    }
+    // Partants ennemis : éclair à la bouche du canon quand un soldat tire,
+    // pour repérer les tirs venus d'un bâtiment ou d'un couvert.
+    if (ents && ents.length) for (const en of ents) {
+      if (!en || en === p || en.dead || en.alive === false || !(en.kflash > 0) || !inR(en.x, en.y)) continue;
+      const ef = Math.max(0, Math.min(1, en.kflash / .18)), ya2 = en.a || 0;
+      const mx2 = en.x + Math.cos(ya2) * 30, mz2 = en.y + Math.sin(ya2) * 30, my2 = (heightAt ? heightAt(en.x, en.y) : 0) + (en.stance === 'prone' ? 16 : en.stance === 'crouch' ? 30 : 44);
+      lay('e', () => {
+        puff(mx2, my2, mz2, 6 + 5 * ef, col('#ffe6a0', 2.1), .8 * ef, 0);
+        puff(mx2, my2, mz2, 3 + 2.5 * ef, col('#fff6d8', 2.5), .9 * ef, 0);
+      });
+    }
 
     // Séquence d'embarquement : cabine d'hélicoptère et soldat entièrement modélisés en 3D.
     if(dropPhase&&dropPhase.stage==='plane'){
