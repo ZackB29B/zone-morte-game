@@ -644,6 +644,18 @@
     const player = api.ents[0];
     if (!player) return;
 
+    // Rendu 3D actif : fumée, feu, explosions et grenades sont dessinés par le
+    // moteur WebGL. Ce calque 2D ne conserve que l'éblouissement du flash.
+    if (window.ZM3D && ZM3D.on) {
+      if (blind > 0 && api.G.state === 'play') {
+        gx.globalAlpha = Math.min(.95, blind / CFG.flashDuration);
+        gx.fillStyle = '#fff';
+        gx.fillRect(0, 0, rect.width, rect.height);
+        gx.globalAlpha = 1;
+      }
+      return;
+    }
+
     const camX = player.x - rect.width / 2;
     const camY = player.y - rect.height / 2;
 
@@ -840,6 +852,7 @@
     setReplayGrenades(list) { replayGrenades = Array.isArray(list) ? list : null; },
     get fires() { return fires; },
     get clouds() { return clouds; },
+    get blasts() { return blasts; },
     spawnBlastEffect,
     throwBot,
     config: CFG
