@@ -236,12 +236,14 @@ module.exports = function attachOnline(io, opts = {}) {
   const pubParty = p => { const h = hostOf(p); return { code: p.code, mode: p.mode || "br", options: p.options || { mapIndex: null, timeOfDay: "auto" }, host: h ? h.id : null, members: p.members.map(s => ({ id: s.id, name: s.data.name })) }; };
   function dropParty(code) { const p = parties.get(code); if (p && p.expire) clearTimeout(p.expire); parties.delete(code); }
   function pBroadcast(p) { const d = pubParty(p); for (const s of p.members) s.emit("party", d); }
+  function restorePartyAfterMatch(m) {
+    if (!m || !m.partyCode) return;
+    const party = parties.get(m.partyCode);
+    if (party) { party.inMatch = false; pBroadcast(party); }
+  }
   function emitMatchEnd(m, result) {
     io.to(m.room).emit("match-end", result);
-    if (m.partyCode) {
-      const party = parties.get(m.partyCode);
-      if (party) { party.inMatch = false; pBroadcast(party); }
-    }
+    restorePartyAfterMatch(m);
   }
   // soft = déconnexion réseau (téléphone en veille, changement d'appli) : le salon de l'hôte est gardé 4 min
   // pour qu'il puisse revenir (party-resume) avec le même code.
@@ -362,7 +364,7 @@ module.exports = function attachOnline(io, opts = {}) {
     const wasAlive = me.alive; me.alive = false;
     s.leave(m.room);
     if (wasAlive) s.to(m.room).emit("gone", { i: s.id });
-    if ([...m.players.values()].every(p => p.left)) { matches.delete(m.id); return; }
+    if ([...m.players.values()].every(p => p.left)) { matches.delete(m.id); restorePartyAfterMatch(m); return; }
     checkEnd(m);
   }
 
@@ -489,6 +491,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (!allow() || !p) return;
       const party = parties.get(socket.data.party);
       if (!party || hostOf(party) !== socket || !MODES.has(p.mode)) return;
+      if (party.inMatch || party.members.some(s => s.data.match)) { socket.emit("party-error", { message: "Attends que tous les joueurs soient revenus au salon pour changer de mode." }); return; }
       if (party.members.length > maxPlayers(p.mode)) { socket.emit("party-error", { message: "Ce mode accepte au maximum " + maxPlayers(p.mode) + " joueurs. Réduis le salon avant de changer de mode." }); return; }
       if (p.mode === "ranked" && party.members.some(s => !getAccount(s))) { socket.emit("ranked-error", { message: "Le mode classé exige un compte connecté pour chaque joueur." }); return; }
       party.mode = p.mode;
@@ -499,6 +502,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (!allow() || !p) return;
       const party = parties.get(socket.data.party);
       if (!party || hostOf(party) !== socket) return;
+      if (party.inMatch || party.members.some(s => s.data.match)) { socket.emit("party-error", { message: "Attends que tous les joueurs soient revenus au salon pour modifier les réglages." }); return; }
       const rawMap = p.mapIndex;
       const mapIndex = rawMap === null || rawMap === "random" || rawMap === "" ? null : int(rawMap, 0, 12);
       const timeOfDay = ["auto", "morning", "afternoon", "evening", "night"].includes(p.timeOfDay) ? p.timeOfDay : null;
