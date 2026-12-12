@@ -4268,7 +4268,7 @@ button.sec{border-radius:3px}
   function hurt(e, d, by, weapon, cause, hitPart) {
     if (cause) e._deathCause = cause;
     else if (weapon) e._deathCause = 'bullet';
-    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, 'torso'); } return; }    hurtLocal(e, d, by, cause, hitPart);
+    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, hitPart || 'torso'); } return; }    hurtLocal(e, d, by, cause, hitPart);
   }
   function hurtLocal(e, d, by, cause, hitPart) {
     if (cause) e._deathCause = cause;
@@ -8371,7 +8371,7 @@ button.sec{border-radius:3px}
     const grenadeAnimT = grenadeAnim ? Math.max(0, Math.min(1, (now - grenadeAnim.start) / 720)) : 1;
     if (grenadeAnim && grenadeAnimT >= 1) window.__zmGrenadeThrowAnim = null;
     kick = Math.max(0, kick - dt * 7); kick2 = Math.max(0, kick2 - dt * 1.4); rlv += ((p.rl > 0 ? 1 : 0) - rlv) * Math.min(1, dt * 9);
-    for (const b of bullets) if (b.own === p && !b._k) { b._k = 1; kick = 1; kick2 = 1; }
+    for (const b of bullets) if (b.own === p && !b._k) { b._k = 1; const injuryRecoil = window.WASTELAND_BODY ? window.WASTELAND_BODY.stability(p) : 1; kick = injuryRecoil; kick2 = injuryRecoil; }
 
     const gf = document.getElementById('grenadeFx'); if (gf && gf.style.display !== 'none') gf.style.display = 'none';
     // Le ciel reste fixe dans le canvas : le défilement des anciens calques créait des plaques visibles.
