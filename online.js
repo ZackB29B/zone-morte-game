@@ -233,7 +233,7 @@ module.exports = function attachOnline(io, opts = {}) {
 
   // ---- salons entre amis
   const hostOf = p => p.members.find(s => s.data.cid === p.hostCid) || p.members[0] || null;
-  const pubParty = p => { const h = hostOf(p); return { code: p.code, mode: p.mode || "br", host: h ? h.id : null, members: p.members.map(s => ({ id: s.id, name: s.data.name })) }; };
+  const pubParty = p => { const h = hostOf(p); return { code: p.code, mode: p.mode || "br", options: p.options || { mapIndex: null, timeOfDay: "auto" }, host: h ? h.id : null, members: p.members.map(s => ({ id: s.id, name: s.data.name })) }; };
   function dropParty(code) { const p = parties.get(code); if (p && p.expire) clearTimeout(p.expire); parties.delete(code); }
   function pBroadcast(p) { const d = pubParty(p); for (const s of p.members) s.emit("party", d); }
   // soft = déconnexion réseau (téléphone en veille, changement d'appli) : le salon de l'hôte est gardé 4 min
@@ -263,7 +263,7 @@ module.exports = function attachOnline(io, opts = {}) {
   function newCode() { for (;;) { let c = ""; for (let i = 0; i < 5; i++) c += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]; if (!parties.has(c)) return c; } }
 
   // ---- parties
-  function launch(list, mode) {
+  function launch(list, mode, roomOptions = {}) {
     const dropped = new Set();
     for (const s of list) {
       const i = queue.indexOf(s); if (i >= 0) queue.splice(i, 1);
@@ -272,7 +272,9 @@ module.exports = function attachOnline(io, opts = {}) {
     for (const s of list) { s.data.party = null; s.data.mmMode = null; s.data.mmJoinedAt = 0; s.emit("mm", null); s.emit("party", null); }
     const id = crypto.randomBytes(5).toString("hex");
     const gameMode = MODES.has(mode) ? mode : "br";
-    const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
+    const mapIndex = Number.isInteger(roomOptions.mapIndex) && roomOptions.mapIndex >= 0 && roomOptions.mapIndex < 13 ? roomOptions.mapIndex : null;
+    const timeOfDay = ["auto", "morning", "afternoon", "evening", "night"].includes(roomOptions.timeOfDay) ? roomOptions.timeOfDay : "auto";
+    const m = { id, room: "m:" + id, mode: gameMode, mapIndex, timeOfDay, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
       m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 }, bodyArmor: { head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0 },
@@ -281,7 +283,7 @@ module.exports = function attachOnline(io, opts = {}) {
     }
     matches.set(id, m);
     const players = [...m.players.values()].map(p => ({ id: p.id, name: p.name, teamId: p.teamId }));
-    for (const s of list) s.emit("match-start", { seed: m.seed, players, startIn: START_IN, mode: gameMode, teamMode: m.teamMode });
+    for (const s of list) s.emit("match-start", { seed: m.seed, players, startIn: START_IN, mode: gameMode, teamMode: m.teamMode, mapIndex: m.mapIndex, timeOfDay: m.timeOfDay });
   }
   function checkEnd(m) {
     if (m.over) return;
@@ -432,7 +434,7 @@ module.exports = function attachOnline(io, opts = {}) {
       const reply = typeof cb === "function" ? cb : () => {};
       if (!allow() || socket.data.match) return reply({ ok: false, error: "Action impossible." });
       setName(p); qRemove(socket); leaveParty(socket);
-      const party = { code: newCode(), mode: "br", members: [socket], hostCid: socket.data.cid, expire: null };
+      const party = { code: newCode(), mode: "br", options: { mapIndex: null, timeOfDay: "auto" }, members: [socket], hostCid: socket.data.cid, expire: null };
       parties.set(party.code, party); socket.data.party = party.code;
       console.log("[salon] créé " + party.code + " pid=" + process.pid);
       reply({ ok: true, party: pubParty(party) }); pBroadcast(party);
@@ -472,7 +474,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (!party || hostOf(party) !== socket || party.members.length < MINP) return;
       if (party.members.length > maxPlayers(party.mode)) { socket.emit("party-error", { message: "Le salon dépasse la limite de ce mode." }); return; }
       if (party.mode === "ranked" && party.members.some(s => !getAccount(s))) { socket.emit("ranked-error", { message: "Le mode classé exige un compte connecté pour chaque joueur." }); return; }
-      launch(party.members.slice(), party.mode);
+      launch(party.members.slice(), party.mode, party.options);
     });
     socket.on("party-set-mode", p => {
       if (!allow() || !p) return;
@@ -482,6 +484,18 @@ module.exports = function attachOnline(io, opts = {}) {
       if (p.mode === "ranked" && party.members.some(s => !getAccount(s))) { socket.emit("ranked-error", { message: "Le mode classé exige un compte connecté pour chaque joueur." }); return; }
       party.mode = p.mode;
       for (const s of party.members) s.emit("party-mode", { mode: party.mode });
+      pBroadcast(party);
+    });
+    socket.on("party-set-options", p => {
+      if (!allow() || !p) return;
+      const party = parties.get(socket.data.party);
+      if (!party || hostOf(party) !== socket) return;
+      const rawMap = p.mapIndex;
+      const mapIndex = rawMap === null || rawMap === "random" || rawMap === "" ? null : int(rawMap, 0, 12);
+      const timeOfDay = ["auto", "morning", "afternoon", "evening", "night"].includes(p.timeOfDay) ? p.timeOfDay : null;
+      if (rawMap !== undefined && rawMap !== null && rawMap !== "random" && rawMap !== "" && mapIndex === null) return;
+      if (timeOfDay === null) return;
+      party.options = { ...(party.options || {}), mapIndex, timeOfDay };
       pBroadcast(party);
     });
 
