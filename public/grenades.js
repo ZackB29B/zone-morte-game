@@ -108,6 +108,17 @@
       #grenadeHud button { font-size:13px; padding:8px 7px; }
       #grenadeLabel { min-width:90px; font-size:9px; padding:7px 4px; }
     }
+    @media(pointer:coarse) {
+      body.touch #grenadeHud { left:12px!important;right:auto!important;bottom:calc(104px + env(safe-area-inset-bottom))!important;transform:none!important;gap:6px;z-index:12; }
+      body.touch #grenadeHud button { width:46px;height:46px;padding:0!important;display:grid;place-items:center;border-radius:14px;font-size:0!important;border:1px solid #82949a;background:rgba(13,20,24,.9);box-shadow:0 3px 12px #0008; }
+      body.touch #grenadeCycle::before { content:"↻";font:800 25px/1 system-ui,sans-serif;color:#f3d17a; }
+      body.touch #grenadeThrow { border-color:#c49b43;background:rgba(112,77,29,.92); }
+      body.touch #grenadeThrow::before { content:"💣";font:23px/1 system-ui,sans-serif; }
+      body.touch #grenadeLabel { min-width:78px;max-width:92px;padding:6px 5px;font-size:9px;line-height:1.35;border-radius:8px; }
+    }
+    @media(max-height:560px) and (pointer:coarse) {
+      body.touch #grenadeHud { left:8px!important;bottom:calc(66px + env(safe-area-inset-bottom))!important; }
+    }
   `;
   document.head.appendChild(style);
 
@@ -122,9 +133,9 @@
   const hud = document.createElement('div');
   hud.id = 'grenadeHud';
   hud.innerHTML = `
-    <button type="button" id="grenadeCycle">G · CHANGER</button>
-    <div id="grenadeLabel"></div>
-    <button type="button" id="grenadeThrow">C · LANCER</button>
+    <button type="button" id="grenadeCycle" aria-label="Changer de grenade" title="Changer de grenade">G · CHANGER</button>
+    <div id="grenadeLabel" aria-live="polite"></div>
+    <button type="button" id="grenadeThrow" aria-label="Lancer la grenade" title="Lancer la grenade">C · LANCER</button>
   `;
   stage.appendChild(hud);
 
