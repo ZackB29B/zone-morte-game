@@ -3669,7 +3669,7 @@ button.sec{border-radius:3px}
         const supplies = ['ammo','plate_head','plate_torso','plate_armL','plate_armR','plate_legL','plate_legR','med','grenade','flash','smoke'];
         for (let n = 0; n < bonus; n++) {
           const a = (n / bonus) * 6.283 + .35;
-          const item = supplies[(Math.abs((seed || 1) + n * 17) + n) % supplies.length];
+          const item = n === 0 ? 'plate_' + ['head','torso','armL','armR','legL','legR'][(Math.abs(seed || 1) % 6)] : supplies[(Math.abs((seed || 1) + n * 17) + n) % supplies.length];
           loot.push({ x: c.x + Math.cos(a) * (38 + n * 5), y: c.y + Math.sin(a) * (38 + n * 5), k: item, rarity: tier, id: c.id + '-supply-' + n, lv: c.lv || 0, bi: c.bi });
         }
         rareDrop = tier === 'epic' || tier === 'legendary';
