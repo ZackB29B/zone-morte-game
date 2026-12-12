@@ -7976,7 +7976,7 @@ button.sec{border-radius:3px}
     'void main(){vec4 q=m*vec4(a,1.);gl_Position=q;vp=a;vc=c.rgb;va=c.a;vd=q.w;float L=length(n);vm=L-1.;vec3 u=n/L;vn=abs(u.y);' +
     'vl=.5+.5*max(dot(u,normalize(vec3(.45,.8,.35))),0.)+.1*abs(u.x);vs=max(dot(u,normalize(vec3(.55,.78,.06))),0.);vh=.5+.5*u.y;' +
     'vec3 eye=a-uCam;float dl=length(eye);eye/=max(dl,.001);vf=0.;vr=clamp(dl/900.,0.,1.);}';
-  const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh,vf,vr;uniform vec3 fog,zc,su,am;uniform float fk,tx,br,ga,tm;' +
+  const FS = '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec3 vc,vp;varying float vl,vd,vn,vm,va,vs,vh,vf,vr;uniform vec3 fog,zc,su,am;uniform float fk,tx,br,ga,tm;uniform vec4 fl;' +
     'float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}' +
     'float vz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}' +
     // Éclairage physique simplifié : ambiante colorée du ciel (am), soleil directionnel
@@ -7989,17 +7989,21 @@ button.sec{border-radius:3px}
     'else{k=vc;}' +
     '}else if(tx>.5){' +
     'if(vm>3.5){if(vc.r>1.){k=vc*(.85+.2*h(floor(vp.xz*.4)));}else{float s=(vp.x+vp.z)*.06-vp.y*.05;k=mix(vc*vl*.55,mix(vec3(.3,.45,.55),vec3(.95,.85,.6),smoothstep(30.,66.,vp.y)),.5)+.32*step(.86,fract(s))+.1*step(.5,fract(s*3.));}}' +
-    'else if(vm>.5&&vm<1.5&&vn<.5){float r=floor(vp.y/6.),u=(vp.x+vp.z)/16.+mod(r,2.)*.5;vec2 f=fract(vec2(u,vp.y/6.));float mo=clamp(step(f.x,.07)+step(f.y,.14),0.,1.);k*=(.8+.35*h(vec2(floor(u),r)))*(1.-.3*mo);}' +
+    'else if(vm>.5&&vm<1.5&&vn<.5){float r=floor(vp.y/6.),u=(vp.x+vp.z)/16.+mod(r,2.)*.5;vec2 f=fract(vec2(u,vp.y/6.));float mo=clamp(step(f.x,.07)+step(f.y,.14),0.,1.);k*=(.8+.35*h(vec2(floor(u),r)))*(1.-.3*mo);k*=.76+.24*smoothstep(.2,.68,vz(vec2((vp.x+vp.z)*.085,vp.y*.008)));}' +
     'else if(vm>2.5&&vm<3.5){vec2 f=fract(vp.xz/22.);k*=(1.-.22*clamp(step(f.x,.04)+step(f.y,.04),0.,1.))*(.9+.2*h(floor(vp.xz/22.)));}' +
     'else if(vm>1.5){' +
     'float broad=vz(vp.xz*.0045);float mid=vz(vp.xz*.026);float fine=h(floor(vp.xz*1.7));float grain=h(floor(vp.xz*5.2));' +
     'float patch=smoothstep(.48,.82,broad*.62+mid*.38);' +
     'k*=mix(.78,1.16,broad)*mix(.88,1.12,mid)*(.96+.08*fine);' +
     'k=mix(k,k*vec3(.86,1.06,.78),patch*.12);k*=.985+.03*grain;' +
+    'float nr=1.-smoothstep(120.,620.,vd);' +
+    'float dirt=smoothstep(.52,.72,vz(vp.xz*.012+17.3));k=mix(k,k*vec3(1.22,1.03,.80),dirt*.55);' +
+    'vec2 pc=vp.xz*.34,pi=floor(pc),po=fract(pc)-.5;float ps=h(pi+7.1);float pb=step(.86,ps)*(1.-smoothstep(.14,.34,length(po)));k*=1.+nr*pb*(ps>.93?.55:-.38);' +
+    'float cr=1.-smoothstep(.0,.022,abs(vz(vp.xz*.045)-.5));k*=1.-nr*.34*cr*smoothstep(.45,.65,vz(vp.xz*.008+3.1));' +
     '}' +
     'else{k*=.9+.14*h(floor(vp.xz*1.3)+floor(vp.y*.4));}' +
     'k*=mix(.72+.28*smoothstep(0.,55.,vp.y),1.,vn);}' +
-    'k*=br;float lm=dot(k,vec3(.3,.59,.11));k=mix(vec3(lm),k,.82)*vec3(1.08,1.,.86);' +
+    'k*=br;if(vm<5.5&&fl.w>.001){vec3 dv=vp-fl.xyz;k+=(vc+.05)*vec3(1.,.64,.3)*fl.w*1.5/(1.+dot(dv,dv)/9000.);}float lm=dot(k,vec3(.3,.59,.11));k=mix(vec3(lm),k,.82)*vec3(1.08,1.,.86);' +
     'k=k/(1.+max(k-.8,0.)*.45);' +
     // Courbe filmique : noirs légèrement relevés en bleu, hautes lumières chaudes.
     'k=clamp(k,0.,1.);k=pow(k,vec3(.96,.98,1.03));k+=vec3(-.006,.002,.012)*(1.-k);' +
@@ -8022,7 +8026,7 @@ button.sec{border-radius:3px}
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
   ['a', 'n', 'c'].forEach((nm, i) => { const l = gl.getAttribLocation(pr, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, i === 2 ? 4 : 3, gl.FLOAT, false, 40, i * 12); });
   const U = nm => gl.getUniformLocation(pr, nm);
-  const uM = U('m'), uF = U('fog'), uK = U('fk'), uT = U('tx'), uB = U('br'), uG = U('ga'), uTm = U('tm'), uZc = U('zc'), uCam = U('uCam'), uSu = U('su'), uAm = U('am');
+  const uM = U('m'), uF = U('fog'), uK = U('fk'), uT = U('tx'), uB = U('br'), uG = U('ga'), uTm = U('tm'), uZc = U('zc'), uCam = U('uCam'), uFl = U('fl'), uSu = U('su'), uAm = U('am');
   // Éclairage courant, appliqué à chaque passe qui dessine le monde.
   const LAMPSUN = { sun: [1, .97, .9], amb: [.33, .38, .46] };
   function applyLight() { if (uSu) gl.uniform3fv(uSu, LAMPSUN.sun); if (uAm) gl.uniform3fv(uAm, LAMPSUN.amb); }
@@ -8041,7 +8045,7 @@ button.sec{border-radius:3px}
     golden: { sun: [1.00, .70, .42], amb: [.34, .30, .30], cloud: [.98, .78, .58], fog: [.80, .68, .54], bright: 1.02, haze: .35 },
     sunset: { sun: [1.00, .46, .22], amb: [.24, .20, .26], cloud: [.86, .48, .40], fog: [.62, .44, .42], bright: .92, haze: .55 },
     dusk:   { sun: [.62, .42, .46], amb: [.14, .15, .22], cloud: [.34, .31, .44], fog: [.30, .30, .40], bright: .70, haze: .30 },
-    night:  { sun: [.40, .50, .72], amb: [.06, .09, .16], cloud: [.11, .14, .22], fog: [.10, .13, .21], bright: .56, haze: .10 }
+    night:  { sun: [.56, .70, 1.00], amb: [.17, .23, .37], cloud: [.13, .17, .28], fog: [.11, .15, .26], bright: 1.25, haze: .10 }
   };
   const SKY_OUT = { sun: [1, .97, .9], amb: [.33, .38, .46], cloud: [.86, .9, .93], fog: [.62, .7, .74], bright: 1, haze: 0, storm: 0 };
   function skyCopy(src, o) { for (const k in o) { const v = src[k]; o[k] = Array.isArray(v) ? v.slice() : v; } return o; }
@@ -8127,32 +8131,51 @@ button.sec{border-radius:3px}
       puff(sx, sy, sz, r * 1.25, sunCol, .18, 0);
       puff(sx, sy, sz, r * .55, sunCol, .95, 0);
     });
-    // Bancs de nuages : amas de blocs très allongés, dérive lente poussée par le vent.
-    const cloudTop = SKY.storm ? 520 : SKY.rain ? 700 : 900, cloudN = SKY.storm ? 26 : 18;
+    // Étoiles : directions fixes dans le monde, visibles seulement de nuit par temps clair.
+    if (lum < -.15 && !SKY.rain && !SKY.snow) lay('e', () => {
+      for (let i = 0; i < 220; i++) {
+        const az = fr(i * 12.9) * TAU, el = .08 + fr(i * 4.3) * 1.2, tw = .55 + .45 * Math.sin(t * (1 + fr(i * 2.2) * 2) + i);
+        puff(ex + Math.cos(az) * dist * Math.cos(el), eyy + Math.sin(el) * dist, ez + Math.sin(az) * dist * Math.cos(el),
+          7 + fr(i * 7.7) * 12, [.86, .9, 1], (.45 + .55 * fr(i * 3.1)) * tw, 8);
+      }
+    });
+    // Nuages : amas de disques à bords fondus, poussés lentement par le vent.
+    const cloudTop = SKY.storm ? 520 : SKY.rain ? 700 : 900, cloudN = SKY.storm ? 26 : 16;
     const drift = t * (6 + SKY.rain * 16) * (1 + SKY.strength * .9);
     lay('a', () => {
+      const shade = SKY.storm ? .52 : SKY.rain ? .72 : 1;
+      const base = L.cloud.map(v => v * shade);
+      const under = [base[0] * .74, base[1] * .76, base[2] * .84];
+      const top = base.map((v, k) => Math.min(1, v * .96 + L.sun[k] * (lum < -.15 ? .03 : .12)));
+      const soft = (x, y, z, rw, rh, c, a) => {
+        const P = (k, i) => { const q = i / 14 * TAU; return [x + CRX * Math.cos(q) * rw * k, y + Math.sin(q) * rh * k, z + CRZ * Math.cos(q) * rw * k]; };
+        for (let i = 0; i < 14; i++) {
+          const A = P(.55, i), B = P(.55, i + 1), C = P(1, i), D = P(1, i + 1);
+          vtx(x, y, z, 8, c, a); vtx(A[0], A[1], A[2], 8, c, a * .7); vtx(B[0], B[1], B[2], 8, c, a * .7);
+          vtx(A[0], A[1], A[2], 8, c, a * .7); vtx(C[0], C[1], C[2], 8, c, 0); vtx(D[0], D[1], D[2], 8, c, 0);
+          vtx(A[0], A[1], A[2], 8, c, a * .7); vtx(D[0], D[1], D[2], 8, c, 0); vtx(B[0], B[1], B[2], 8, c, a * .7);
+        }
+      };
+      const dense = SKY.storm ? .85 : SKY.rain ? .72 : .52;
       for (let i = 0; i < cloudN; i++) {
         const h1 = fr(i * 3.77), h2 = fr(i * 9.13), h3 = fr(i * 5.51);
-        const spread = 5200, ox = ((h1 * spread + drift * (0.4 + h2)) % spread) - spread / 2;
+        const spread = 6400, ox = ((h1 * spread + drift * (0.4 + h2)) % spread) - spread / 2;
         const oz = ((h2 * spread - drift * .25) % spread + spread) % spread - spread / 2;
         const cx0 = ex + ox, cz0 = ez + oz, cy0 = eyy + cloudTop + h3 * 420;
-        const w = 520 + h1 * 900, d = 340 + h2 * 620, hgt = 60 + h3 * 90;
-        const shade = SKY.storm ? .52 : SKY.rain ? .72 : 1;
-        const cc = [L.cloud[0] * shade, L.cloud[1] * shade, L.cloud[2] * shade];
-        // Le dessous du nuage est plus sombre, le dessus prend la lumière du soleil.
-        const under = [cc[0] * .62, cc[1] * .64, cc[2] * .7], top = [cc[0] * 1.05 + L.sun[0] * .12, cc[1] * 1.05 + L.sun[1] * .12, cc[2] * 1.05 + L.sun[2] * .12];
-        CA = .9;
-        rbox(cx0, cy0, cz0, w / 2, cy0 + hgt, d / 2, yaw * .3 + h1 * 2, top);
-        rbox(cx0 + w * .18, cy0 - hgt * .35, cz0 + d * .1, w * .38, cy0 + hgt * .55, d * .42, yaw * .3 + h1 * 2, under);
-        rbox(cx0 - w * .22, cy0 + hgt * .15, cz0 - d * .14, w * .3, cy0 + hgt * .8, d * .3, yaw * .3 + h1 * 2, cc);
+        const w = 300 + h1 * 420;
+        // Fondu au bord de la zone pour éviter les apparitions brusques.
+        const edge = Math.max(0, Math.min(1, (spread / 2 - Math.max(Math.abs(ox), Math.abs(oz))) / 700));
+        for (let k = 0; k < 6; k++) {
+          const u = fr(i * 17 + k * 2.3) - .5, v = fr(i * 23 + k * 4.1), r = w * (.34 + .3 * fr(i + k * 8.8));
+          soft(cx0 + CRX * u * w * 1.8, cy0 + v * r * .5, cz0 + CRZ * u * w * 1.8, r, r * .46, k < 2 ? under : top, dense * edge);
+        }
       }
-      CA = 1;
     });
   }
   // Heure du jour (SETTINGS.timeOfDay) puis météo : la pluie et l'orage éteignent le soleil.
   function computeSkyLight(timeLight, wth, isIns) {
     const b = (timeLight && timeLight.brightness) || 1;
-    const k = b < .62 ? 'night' : b < .82 ? 'dusk' : b < .95 ? 'sunset' : b < 1.03 ? 'golden' : 'day';
+    const k = b < .7 ? 'night' : b < .82 ? 'dusk' : b < .95 ? 'sunset' : b < 1.03 ? 'golden' : 'day';
     skyCopy(SKY_KEYS[k], SKY_OUT);
     const rain = wth && wth.rain ? (wth.storm ? 1 : .72) : 0, storm = wth && wth.storm ? 1 : 0, snow = wth && wth.snow ? 1 : 0;
     if (rain) skyLerp(SKY_OUT, SKY_OVERCAST, rain * .85, SKY_OUT);
@@ -9586,14 +9609,15 @@ button.sec{border-radius:3px}
     gl.uniform1f(uG, 1); gl.uniform1f(uTm, (now / 1000) % 600); gl.uniform3f(uZc, zone ? zone.cx : 0, zone ? zone.cy : 0, zone ? zone.r : 1e9);
     applyLight();
     if (uCam) gl.uniform3f(uCam, ex, eyy, ez);
+    const flashK = dropPhase ? 0 : kick * kick;
+    gl.uniform4f(uFl, ex + Math.cos(a) * 45, eyy, ez + Math.sin(a) * 45, flashK);
     gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
+    // Soleil, étoiles et nuages placés dans le monde ; le relief les masque (test de profondeur).
+    drawSkyVolume(ex, eyy, ez, a, skyNow, now / 1000);
     gl.enable(gl.BLEND); gl.depthMask(false);
     drawLay('a', gl.ONE_MINUS_SRC_ALPHA); drawLay('e', gl.ONE);
     gl.depthMask(true); gl.disable(gl.BLEND);
 
-    // Soleil et nuages en volume, dessinés dans le monde (pas en 2D) : ils suivent la caméra
-    // et restent derrière le relief grâce au test de profondeur déjà actif.
-    drawSkyVolume(ex, eyy, ez, a, skyNow, now / 1000);
 
     // Descente : parachutiste vu de derrière, voile qui se déploie, hélicoptère qui s'éloigne.
     if (dp3) {
@@ -10067,6 +10091,7 @@ button.sec{border-radius:3px}
       }
     }
     if (uCam) gl.uniform3f(uCam, 0, 0, 0);
+    gl.uniform4f(uFl, 6, -6, -55, flashK * .7);
     gl.uniformMatrix4fv(uM, false, wproj); flush();
     // Étalonnage final : flash d'orage sur toute l'image (sauf en insertion aérienne).
     if (SKY.storm && !dropPhase) {
