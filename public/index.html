@@ -7381,7 +7381,7 @@ button.sec{border-radius:3px}
   const gInfo = (id, t) => GI[id] || GI[t] || GI.pistol;
   // Palette « Warzone » : béton désaturé et poussiéreux, métal bleuté, accents chauds rares.
   const FOG = [.72, .67, .55];
-  const WALL = col('#6d6862'), DOOR = col('#6f5230'), CRATE = col('#5c4b34'), ROOF = col('#33383a'), FLOOR = col('#55585a'), SLAB = col('#474b4c'), FRAME = col('#2b2926'), PLINTH = col('#37342f'), GLASS = col('#7497a6', 1.3), WARM = col('#ffc870', 1.4), SILL = col('#8b867c'), RIM = col('#454c4f'), LIGHT = col('#fff2c0', 2.4), STEP = col('#6d5a43'), HANDLE = col('#d6b34a', 1.4), AC = col('#767c80');
+  const WALL = col('#6d6862'), DOOR = col('#6f5230'), CRATE = col('#5c4b34'), ROOF = col('#33383a'), FLOOR = col('#55585a'), SLAB = col('#474b4c'), FRAME = col('#2b2926'), PLINTH = col('#37342f'), GLASS = col('#7497a6', 1.3), WARM = col('#ffc870', 1.4), SILL = col('#8b867c'), RIM = col('#454c4f'), LIGHT = col('#fff2c0', 2.4), STEP = col('#6d5a43'), HANDLE = col('#d6b34a', 1.4), AC = col('#767c80'), SKIRT = col('#3a352f');
   // Netteté de l'image 3D selon la qualité choisie dans les réglages (1 = netteté native).
   // La densité de pixels de l'écran est déjà gérée par le réglage qualité global (dpr).
   function renderScale() {
@@ -7728,6 +7728,9 @@ button.sec{border-radius:3px}
         nearB[bi] = 1; lay('a', () => bShadow(x0, y0, x1, y1, two ? 182 : 88));
       }
       box(x0, 0, y0, x1, .8, y1, FLOOR, 3);
+      // Soubassement sombre qui ancre les murs au sol et marque la base du bâtiment.
+      box(x0 - 2, 0, y0 - 2, x1 + 2, 9, y0 + .4, SKIRT, 1); box(x0 - 2, 0, y1 - .4, x1 + 2, 9, y1 + 2, SKIRT, 1);
+      box(x0 - 2, 0, y0 + .4, x0 + .4, 9, y1 - .4, SKIRT, 1); box(x1 - .4, 0, y0 + .4, x1 + 2, 9, y1 - .4, SKIRT, 1);
       let top = 88;
       if (two) {
         top = 182;
@@ -7787,6 +7790,34 @@ button.sec{border-radius:3px}
           box(ax - 12, top + 5, az - 10, ax + 12, top + 8, az + 10, col('#252e32'));
           box(ax - 9, top + 8, az - 7, ax + 9, top + 16, az + 7, col('#657177'));
           box(ax - 7, top + 16, az - 5, ax + 7, top + 17, az + 5, col('#20282b'));
+        }
+        // Descentes d'eau plombées aux angles opposés, avec collier bas et collier haut.
+        for (const [dx2, dz2] of [[x0 + 9, y0 + 9], [x1 - 9, y1 - 9]]) {
+          box(dx2 - 1.4, 0, dz2 - 1.4, dx2 + 1.4, top + 4, dz2 + 1.4, col('#767b78'));
+          box(dx2 - 2.6, 1.5, dz2 - 2.6, dx2 + 2.6, 4.2, dz2 + 2.6, col('#565b58'));
+          box(dx2 - 2, top - 5, dz2 - 2, dx2 + 2, top - 1.5, dz2 + 2, col('#616663'));
+        }
+        // Château d'eau sur cuve cylindrique pour les grandes empreintes au sol.
+        if (b.w > 320 && b.h > 240) {
+          const wx = x0 + b.w * .16, wz = y0 + b.h * .72, wy = top + 5;
+          for (const [ox2, oz2] of [[-13, -13], [13, -13], [-13, 13], [13, 13]]) box(wx + ox2 - 1.6, wy, wz + oz2 - 1.6, wx + ox2 + 1.6, wy + 25, wz + oz2 + 1.6, col('#48413a'));
+          cyl(wx, wy + 25, wz, wx, wy + 43, wz, 16, 15, col('#5d5548'), 10);
+          cyl(wx, wy + 43, wz, wx, wy + 45, wz, 17.5, 12.5, col('#3a342c'), 10);
+          box(wx - 6, wy + 25, wz - 6, wx + 6, wy + 27, wz + 6, col('#443d35'));
+        }
+        // Trappe d'accès au toit (couvercle calé ouvert).
+        const hx2 = x0 + b.w * .8, hz3 = y0 + b.h * .8;
+        box(hx2 - 11, top + 5, hz3 - 9, hx2 + 11, top + 15, hz3 + 9, col('#4d463d'));
+        box(hx2 - 12, top + 15, hz3 - 10, hx2 + 12, top + 16.5, hz3 + 10, col('#33302b'));
+        rbox(hx2 + 7, top + 16.5, hz3, 9, top + 18, 10, -.4, col('#5a544a'));
+        // Mât d'antenne à gyrophare rouge sur un bâtiment sur deux.
+        if ((bi & 1) === 0) {
+          const ax = x0 + b.w * .45, az = y0 + b.h * .88;
+          box(ax - 1.2, top + 5, az - 1.2, ax + 1.2, top + 42, az + 1.2, col('#3c4448'));
+          box(ax - 6, top + 28, az - .8, ax + 6, top + 29.4, az + .8, col('#3c4448'));
+          box(ax - 4.5, top + 34, az - .8, ax + 4.5, top + 35.4, az + .8, col('#3c4448'));
+          box(ax - 3.5, top + 5, az - 3.5, ax + 3.5, top + 9, az + 3.5, col('#2a3235'));
+          lay('e', () => puff(ax, top + 44, az, 3, col('#ff5c4a', 1.8), .45 + .4 * Math.sin(now / 500 + bi * 1.7), 0));
         }
       }
     });
@@ -7892,6 +7923,11 @@ button.sec{border-radius:3px}
           rbox(l.x + Math.cos(ang), bobY + 5.7, l.y + Math.sin(ang), 5, .8, 1.2, ang, accent);
         }
         rbox(l.x, bobY + 7, l.y, 2.2, 1, 2.2, 0, accent);
+        // Chargeur saillant sous le corps, rail supérieur et bouche du canon.
+        rbox(l.x + Math.cos(ang) * (len * .12), bobY - .4, l.y + Math.sin(ang) * (len * .12), 2, bobY + 2.2, 1.5, ang, darkMetal);
+        rbox(l.x + Math.cos(ang) * (len * .52), bobY + 2.6, l.y + Math.sin(ang) * (len * .52), 2.2, bobY + 3.6, 1.1, ang, darkMetal);
+        rbox(l.x, bobY + 3.4, l.y, len * .5, bobY + 3.9, 1.1, ang, metal);
+        if (rarity !== 'common') lay('e', () => puff(l.x, bobY + 4, l.y, 11, col(glow, 1.35), rarity === 'legendary' ? .3 : .18, 0));
       } else if (['grenade','incend','flash','smoke'].includes(l.k)) {
         const bob = bobY, rot = ang + Math.PI / 2, gs = .78;
         rbox(l.x, .5, l.y, 6.2, .55, 4.7, rot, col('#080a0b',.8));
@@ -7945,6 +7981,26 @@ button.sec{border-radius:3px}
         rbox(l.x + 5, bobY + 8.5, l.y - 3, 1.9, .8, 2.2, yaw, brass);
         // Petites cartouches stylisées à côté du lot.
         for (let ci = 0; ci < 3; ci++) rbox(l.x - 5 + ci * 1.8, bobY + 1.2, l.y + 5, .42, 1.8, .42, yaw, brass);
+      } else if (l.k === 'med') {
+        // Trousse de soins : caisse claire à croix rouge, bandeau, poignée et sangles métalliques.
+        const rot = ang + Math.PI / 2;
+        rbox(l.x, .5, l.y, 11, .9, 8.5, rot, col('#080a0b', .8));
+        rbox(l.x, bobY + .9, l.y, 10, bobY + 6.3, 8, rot, col('#dfe3dc', 1.25));
+        rbox(l.x, bobY + 1.3, l.y, 10.4, bobY + 2.4, 8.4, rot, col('#b3bab0', 1.3));
+        rbox(l.x, bobY + 6.3, l.y, 5.4, bobY + 6.85, 1.7, rot, col('#c94b3f', 1.6));
+        rbox(l.x, bobY + 6.3, l.y, 1.7, bobY + 6.85, 5.4, rot, col('#c94b3f', 1.6));
+        rbox(l.x, bobY + 6.85, l.y, 3.4, bobY + 7.65, 1.1, rot, col('#3a3f3a', 1.3));
+        for (const s of [-1, 1]) rbox(l.x + Math.cos(rot) * s * 4.6, bobY + 2.4, l.y + Math.sin(rot) * s * 4.6, 1, bobY + 5.8, 8.2, rot, col('#8d938c', 1.3));
+        lay('a', () => puff(l.x, bobY + 4, l.y, 12, col('#6fbf73', 1.15), .16 + .06 * Math.sin(now / 380), 0));
+      } else if (l.k === 'dogtag') {
+        // Deux plaques d'identification sur chaîne, halo doré pulsant.
+        const rot = ang + Math.PI / 2, chain = col('#9aa1a4', 1.3);
+        rbox(l.x, .4, l.y, 5.5, .7, 5.5, rot, col('#000000', .7));
+        rbox(l.x, bobY + 8.6, l.y, 9, bobY + 9.1, .55, rot, chain);
+        for (const s of [-1, 1]) rbox(l.x + Math.cos(rot) * s * 4.2, bobY + 6.6, l.y + Math.sin(rot) * s * 4.2, .55, bobY + 8.7, .55, rot, chain);
+        rbox(l.x - Math.cos(rot) * 1.7, bobY + 2, l.y - Math.sin(rot) * 1.7, 2.3, bobY + 6.8, .4, rot, col('#e8c96a', 1.5));
+        rbox(l.x + Math.cos(rot) * 2, bobY + 2.8, l.y + Math.sin(rot) * 2, 2.3, bobY + 7.6, .4, rot, col('#a8863a', 1.4));
+        lay('e', () => puff(l.x, bobY + 4, l.y, 6.5, col('#f0d36a', 1.4), .22 + .08 * Math.sin(now / 340), 0));
       } else {
         const c = col((LOOTC && LOOTC[l.k]) || '#ffd36b');
         rbox(l.x, 1, l.y, 9, 2, 9, 0, c); rbox(l.x, 3.2, l.y, 5, 2, 5, 0, accent);
