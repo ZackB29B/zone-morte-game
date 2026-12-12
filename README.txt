@@ -51,6 +51,15 @@ PASSE 38 · MOTEUR 3D SOLO COMMUN
   dégâts à distance, élimination de la menace et victoire de secteur.
 - Les commandes clavier/tactiles, les armes et les skins d'opérateur restent accessibles.
 
+PASSE 41 · LUMIÈRES, OMBRES ET PLUIE
+- Halos chauds au plafond des bâtiments : invisibles en plein jour, ils
+  s'allument à la nuit tombée avec un léger scintillement de néon.
+- Sous la pluie : flaques sombres et brillantes posées sur le terrain, avec
+  un reflet de ciel qui ondule doucement.
+- Ombres des soldats conscientes de l'altitude : décalées au sol comme les
+  ombres de bâtiments (soleil venant de l'est) et resserrées quand le
+  combattant est en l'air (saut, insertion aérienne).
+
 PASSE 40 · RENDU « CINÉMA » EN PARTIE
 - Champ de bataille marqué : cratères d'obus plaqués au relief du terrain
   (disque calciné + liseré de terre retournée), éparses procéduraux

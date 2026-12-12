@@ -7885,6 +7885,31 @@ button.sec{border-radius:3px}
           box(wx - dz2 * .5, g + 2, wz + dx2 * .5, wx + dz2 * .5, g + 3.4, wz - dx2 * .5, woodC, 1);
         }
       }
+      // Sous la pluie : flaques sombres et brillantes, avec un reflet de ciel.
+      if (weather && weather.rain && !dropPhase) {
+        const pud = (px, pz, py, r, c, a) => {
+          for (let i = 0; i < 8; i++) {
+            const t0 = i * .7854, t1 = t0 + .7854;
+            vtx(px, py, pz, 0, c, a);
+            vtx(px + Math.cos(t0) * r, py, pz + Math.sin(t0) * r * .72, 0, c, 0);
+            vtx(px + Math.cos(t1) * r, py, pz + Math.sin(t1) * r * .72, 0, c, 0);
+          }
+        };
+        const wetC = col('#141d24', 1), skyC = col('#9fc4d8', 1.1);
+        lay('a', () => {
+          for (let gx = gx0; gx <= gx1; gx++) for (let gz = gz0; gz <= gz1; gz++) {
+            const h0 = h2(gx + 31, gz + 17); if (h0 < .78) continue;
+            const wx = (gx + h2(gx + 3, gz + 9)) * GC, wz = (gz + h2(gx + 11, gz + 5)) * GC;
+            if (!inR(wx, wz)) continue;
+            let inBld = false;
+            for (const b of blds) { if (wx > b.x - 20 && wx < b.x + b.w + 20 && wz > b.y - 20 && wz < b.y + b.h + 20) { inBld = true; break; } }
+            if (inBld) continue;
+            const g = Ht2(wx, wz) + .55, r = 13 + h0 * 26;
+            pud(wx, wz, g, r, wetC, .5);
+            pud(wx + r * .22, wz - r * .1, g + .12, r * .45, skyC, .22 + .06 * Math.sin(now / 700 + gx));
+          }
+        });
+      }
       if (!dropPhase) lay('e', () => {
         for (let i = 0; i < 24; i++) {
           const wx = p.x + Math.sin(i * 61.7) * 760 + Math.sin(now / 2600 + i) * 110, wz = p.y + Math.cos(i * 47.3) * 760 + Math.cos(now / 2300 + i * 1.7) * 110;
@@ -7947,6 +7972,20 @@ button.sec{border-radius:3px}
         YO = 0;
         box(x0 + b.w / 2 - 8, 179, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 182, y0 + b.h / 2 + 8, LIGHT);
       } else box(x0 + b.w / 2 - 8, 85, y0 + b.h / 2 - 8, x0 + b.w / 2 + 8, 88, y0 + b.h / 2 + 8, LIGHT);
+      // Halo chaud des lampes de plafond : invisible en plein jour, il prend le
+      // relais à la nuit tombée avec un légrer scintillement de néon.
+      {
+        const lampK = Math.max(0, Math.min(1, 1.1 - ((SKY.wLum || 0) + .5)));
+        if (lampK > .05 && nearB[bi] === 1) {
+          const lx = x0 + b.w / 2, lz = y0 + b.h / 2;
+          lay('e', () => {
+            const fl = .22 + .045 * Math.sin(now / 300 + bi * 2.1) + .02 * Math.sin(now / 83 + bi);
+            puff(lx, 93, lz, 30, col('#ffdf9a', 1.5), fl * lampK, 0);
+            puff(lx, 93, lz, 12, col('#fff3cf', 1.8), fl * 1.3 * lampK, 0);
+            if (two) { puff(lx, 187, lz, 26, col('#ffdf9a', 1.5), fl * lampK, 0); puff(lx, 187, lz, 11, col('#fff3cf', 1.8), fl * 1.3 * lampK, 0); }
+          });
+        }
+      }
       if (two && b.st2) {
         const h = b.st2;
         box(x0 - 3, top, y0 - 3, x1 + 3, top + 5, h.y, ROOF, 3);
@@ -8594,7 +8633,15 @@ button.sec{border-radius:3px}
       const w = st.ph, mvK = Math.max(0, Math.min(1, st.spd / 55)), run = z ? 0 : st.run * mvK;
       const near = Math.hypot(e.x - p.x, e.y - p.y) < 380;   // détails fins seulement de près
       const suit = z ? '#52633c' : e.bot ? '#6b5640' : e.rem ? '#5d4a7a' : '#4d6a78', skin = z ? '#8aa86a' : '#c9a98a';
-      lay('a', () => blob(e.x, e.y, 15, .46));
+      // Ombre au sol : décalée selon l'altitude (comme les ombres de bâtiments,
+      // soleil venant de l'est) et resserrée quand le soldat est en l'air. On
+      // redescend YO à la hauteur du sol pour que l'ombre ne s'envole pas avec lui.
+      {
+        const alt = (e.airDrop && e.airDrop.altitude) || (e.jumpZ || 0), shK = Math.max(.2, 1 - alt / 500);
+        const yKeep = YO; YO = Math.max(0, YO - alt);
+        lay('a', () => blob(e.x - alt * .72, e.y - alt * .08, 15 * (.55 + .45 * shK), .46 * shK));
+        YO = yKeep;
+      }
       const ax = -Math.sin(ya), az = Math.cos(ya), fx = Math.cos(ya), fz = Math.sin(ya);
       const gait = Math.sin(w), bob = Math.abs(Math.cos(w)) * ((z ? 1.3 : .9) + run * 1.5) * mvK + Math.sin(now / 700 + e.x) * .3 * (1 - mvK);
       const cSuit = col(suit), cPant = col(suit, .72), cDark = col('#23272a'), cSkin = col(skin), cGlove = col('#202426'), cBelt = col('#3a3128');
