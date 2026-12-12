@@ -2101,17 +2101,26 @@ button.sec{border-radius:3px}
   #bodyIntegrityHud .bh-stamina-state{display:none!important}
   #bodyIntegrityHud .bh-foot{display:none!important}
   /* Armes et munitions : colonne compacte à droite, au-dessus des boutons tactiles. */
-  #status{left:auto!important;right:8px!important;top:auto!important;bottom:124px!important;width:200px!important;max-width:calc(100vw - 220px)!important;padding:5px 6px!important;gap:3px!important}
+  #status{left:auto!important;right:8px!important;top:auto!important;bottom:124px!important;width:176px!important;max-width:calc(100vw - 220px)!important;padding:5px 6px!important;gap:3px!important}
   #status .label{font-size:7px!important}
   #status .row b{font-size:10px!important}
   .bar{height:5px!important}
   #apanel>div{padding:3px 5px!important}
   #apanel b{font-size:14px!important}
   .al{font-size:7px!important}
-  #weapon{left:auto!important;right:8px!important;bottom:100px!important;width:200px!important;font-size:15px!important}
-  #slots{left:auto!important;right:8px!important;bottom:54px!important;width:200px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important}
+  #weapon{left:auto!important;right:8px!important;bottom:100px!important;width:176px!important;font-size:15px!important}
+  #slots{left:auto!important;right:8px!important;bottom:54px!important;width:176px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important}
   .slot{min-height:26px!important;font-size:8px!important}
   .slot .slotname{display:none!important}
+  /* Colonne TIR/VISER : au-dessus de tous les calques de HUD, jamais recouverte. */
+  #tfcol{z-index:25!important}
+  /* Rangée de commandes : boutons compacts centrés au lieu d'étirés sur toute la largeur. */
+  body.touch #tbtns{justify-content:center!important;gap:8px!important}
+  body.touch #tbtns .tb{flex:0 0 auto!important;width:52px!important;height:44px!important;min-width:52px!important;max-width:none!important;padding:0!important;border-radius:10px!important}
+  /* Symboles parfaitement centrés dans leurs boutons. */
+  body.touch #tbtns .tb::before,body.touch #tf::before,body.touch #tads::before,body.touch #grenadeHud button::before{display:block;line-height:1;text-align:center}
+  /* Bouton caméra : hors du centre, pour laisser la place au rapport de dégâts. */
+  #tswap{left:auto!important;right:100px!important;top:8px!important;transform:none!important}
   /* Divers : toasts et boutons contextuels au-dessus des commandes. */
   #toast{bottom:150px!important}
   #tk,#tc{bottom:190px!important}
@@ -7048,23 +7057,32 @@ button.sec{border-radius:3px}
   window.__zm = window.__zmAPI = { G, kill, get ents() { return ents; }, get obs() { return obs; }, get blds() { return blds; }, get loot() { return loot; }, get chests() { return chests; }, start, update, grenadeHurt: hurt, grenadeToast: toast, grenadeGetParts: () => parts, grenadeHitObs: hitObs, get zone() { return zone; }, breakDoor, shatterWindow, get bullets() { return bullets; }, get Z() { return Z; } };
   const tf = document.createElement('button'), ts = document.createElement('button'), ta = document.createElement('button');
   tf.id = 'tf'; tf.textContent = '●'; tf.setAttribute('aria-label','Tirer'); tf.title = 'Tirer'; ts.id = 'tswap'; ts.setAttribute('aria-label','Changer le côté de la caméra'); ta.id = 'tads'; ta.textContent = '⊕'; ta.setAttribute('aria-label','Activer ou désactiver la visée'); ta.title = 'Viser';
+  // Colonne TIR / VISER : un conteneur flex unique aligne parfaitement les deux
+  // boutons sur le même axe, quelle que soit la taille d'écran ou le côté choisi.
+  const tfc = document.createElement('div'); tfc.id = 'tfcol';
+  tfc.style.cssText = 'position:absolute;display:none;z-index:25;flex-direction:column;align-items:center;gap:10px;touch-action:none;bottom:max(58px, 13%);';
   // Les boutons TIR / VISER se placent du même côté que la caméra (le pouce qui regarde tire aussi).
-  const place = () => { const side = LOOKSIDE === 'left' ? 'left' : 'right', other = side === 'left' ? 'right' : 'left'; for (const b of [tf, ta]) { b.style[side] = 'max(190px,24%)'; b.style[other] = 'auto'; b.style.transform = 'none'; } };
+  const place = () => { const side = LOOKSIDE === 'left' ? 'left' : 'right', other = side === 'left' ? 'right' : 'left'; tfc.style[side] = 'max(190px,24%)'; tfc.style[other] = 'auto'; tfc.style.transform = 'none'; };
   const sw = () => { ts.textContent = '⇄ Caméra : ' + (LOOKSIDE === 'left' ? 'gauche' : 'droite'); place(); };
-  const bs = 'position:absolute;display:none;z-index:6;touch-action:none;color:#f3d17a;font:700 18px "IBM Plex Mono",monospace;background:#1b2428cc;border:2px solid #c49b43;';
-  tf.style.cssText = bs + 'width:88px;height:88px;border-radius:50%;bottom:14%;';
-  ta.style.cssText = bs + 'width:66px;height:66px;border-radius:50%;bottom:calc(14% + 100px);font-size:13px;';
-  ts.style.cssText = bs + 'font-size:12px;padding:6px 10px;border-radius:6px;left:50%;top:10px;transform:translateX(-50%);';
-  sw(); $('stage').appendChild(tf); $('stage').appendChild(ta); $('stage').appendChild(ts);
+  const bs = 'touch-action:none;color:#f3d17a;font:700 18px "IBM Plex Mono",monospace;background:#1b2428cc;border:2px solid #c49b43;';
+  tf.style.cssText = bs + 'width:88px;height:88px;border-radius:50%;';
+  ta.style.cssText = bs + 'width:66px;height:66px;border-radius:50%;font-size:13px;';
+  ts.style.cssText = bs + 'position:absolute;z-index:7;display:none;font-size:12px;padding:6px 10px;border-radius:6px;left:50%;top:10px;transform:translateX(-50%);';
+  sw(); tfc.appendChild(tf); tfc.appendChild(ta); $('stage').appendChild(tfc); $('stage').appendChild(ts);
   // Les boutons tactiles n'héritent plus des styles complets du HUD : ils flottent
   // au-dessus du canvas sans capter les clics destinés au jeu.
-  for (const b of [tf, ta, ts]) { b.style.position = 'absolute'; b.style.zIndex = '7'; }
+  ts.style.position = 'absolute'; ts.style.zIndex = '7';
   tf.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); T.fire = true; });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) tf.addEventListener(ev, () => { T.fire = false; });
+  // Filet de sécurité : un appui dans la zone du bouton déclenche le tir même si un
+  // calque du HUD passe au-dessus et avale le pointerdown du bouton.
+  const tfHit = e => { const r = tf.getBoundingClientRect(); return r.width > 0 && e.clientX >= r.left - 16 && e.clientX <= r.right + 16 && e.clientY >= r.top - 16 && e.clientY <= r.bottom + 16; };
+  addEventListener('pointerdown', e => { if (e.pointerType === 'touch' && touchMode && G.state === 'play' && !G.over && tfHit(e)) { T.fire = true; T.firePid = e.pointerId; } }, true);
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (T.firePid === e.pointerId) { T.firePid = null; T.fire = false; } }, true);
   const adsUi = () => { const on = !!(window.ZM3D && ZM3D.ads); ta.setAttribute('aria-pressed',String(on)); ta.style.background = on ? '#c49b43' : '#1b2428cc'; ta.style.color = on ? '#1b2428' : '#f3d17a'; };
   ta.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ZM3D.ads = !ZM3D.ads; adsUi(); });
   ts.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); LOOKSIDE = LOOKSIDE === 'left' ? 'right' : 'left'; try { localStorage.setItem('zm3dLook', LOOKSIDE); } catch (_) {} T.look = null; T.move = null; sw(); });
-  setInterval(() => { const on = is3() && touchMode && G.state === 'play' && !G.over; tf.style.display = ta.style.display = ts.style.display = on ? 'block' : 'none'; const airborne = !!(dropPhase && (dropPhase.stage === 'fall' || dropPhase.stage === 'parachute')); tf.style.zIndex = ta.style.zIndex = airborne ? '50' : '6'; if (!on && window.ZM3D && ZM3D.ads && touchMode) ZM3D.ads = false; adsUi(); }, 250);
+  setInterval(() => { const on = is3() && touchMode && G.state === 'play' && !G.over; tfc.style.display = on ? 'flex' : 'none'; ts.style.display = on ? 'block' : 'none'; const airborne = !!(dropPhase && (dropPhase.stage === 'fall' || dropPhase.stage === 'parachute')); tfc.style.zIndex = airborne ? '50' : '25'; if (!on && window.ZM3D && ZM3D.ads && touchMode) ZM3D.ads = false; adsUi(); }, 250);
   const locked = () => is3() && !touchMode && document.pointerLockElement === $('stage');
   document.addEventListener('mousedown', e => { if (!locked() || G.state !== 'play') return; e.preventDefault(); if (e.button === 0) M.down = true; else if (e.button === 2) ZM3D.ads = true; });
   document.addEventListener('mouseup', e => { if (e.button === 0) M.down = false; else if (e.button === 2) ZM3D.ads = false; });
