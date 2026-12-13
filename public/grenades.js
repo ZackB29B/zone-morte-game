@@ -123,10 +123,9 @@
   document.head.appendChild(style);
 
   const stage = document.getElementById('stage');
-  const gameCanvas = document.getElementById('c');
 
-  if (!stage || !gameCanvas) {
-    console.error('[Zone Morte] Canvas ou stage introuvable.');
+  if (!stage) {
+    console.error('[Zone Morte] Stage introuvable.');
     return;
   }
 
@@ -139,21 +138,14 @@
   `;
   stage.appendChild(hud);
 
-  const overlay = document.createElement('canvas');
-  overlay.id = 'grenadeFx';
-
-  Object.assign(overlay.style, {
-    position: 'absolute',
-    inset: '0',
-    width: '100%',
-    height: '100%',
-    zIndex: '2',
-    pointerEvents: 'none'
-  });
-
-  stage.appendChild(overlay);
-
-  const gx = overlay.getContext('2d');
+  // Calques d'effets plein écran (DOM, aucun canvas 2D) : éblouissement du flash
+  // et voile de fumée quand on se trouve au cœur d'un nuage.
+  const flashEl = document.createElement('div');
+  flashEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;background:#fff;opacity:0';
+  const hazeEl = document.createElement('div');
+  hazeEl.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;opacity:0;background:radial-gradient(ellipse at 50% 50%,rgba(204,214,211,.85) 6%,rgba(157,171,170,.7) 42%,rgba(111,128,130,.35) 100%)';
+  stage.appendChild(hazeEl);
+  stage.appendChild(flashEl);
 
   function setHud() {
     const key = keys[selected];
@@ -197,7 +189,7 @@
     // Déclenche le geste de lancer 3D : flash en lancer bas court, autres en geste ample bas.
     window.__zmGrenadeThrowAnim = { type: key, start: performance.now() };
 
-    const rect = gameCanvas.getBoundingClientRect();
+    const rect = stage.getBoundingClientRect();
 
     let sx = screenX == null ? rect.width * .72 : screenX;
     let sy = screenY == null ? rect.height * .5 : screenY;
@@ -626,178 +618,15 @@
     }
   }
 
+  // Aucun canvas 2D : les effets plein ecran sont des calques DOM, le rendu du
+  // monde (fumigene, feu, explosions, projectiles) est entierement pris en charge
+  // par le moteur 3D WebGL via ZoneMorteGrenades.
   function draw(now) {
-    const rect = gameCanvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-    if (
-      overlay.width !== Math.round(rect.width * dpr) ||
-      overlay.height !== Math.round(rect.height * dpr)
-    ) {
-      overlay.width = Math.round(rect.width * dpr);
-      overlay.height = Math.round(rect.height * dpr);
-    }
-
-    gx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    gx.clearRect(0, 0, rect.width, rect.height);
-
-    const player = api.ents[0];
-    if (!player) return;
-
-    // Rendu 3D actif : fumée, feu, explosions et grenades sont dessinés par le
-    // moteur WebGL. Ce calque 2D ne conserve que l'éblouissement du flash.
-    if (window.ZM3D && ZM3D.on) {
-      if (blind > 0 && api.G.state === 'play') {
-        gx.globalAlpha = Math.min(.95, blind / CFG.flashDuration);
-        gx.fillStyle = '#fff';
-        gx.fillRect(0, 0, rect.width, rect.height);
-        gx.globalAlpha = 1;
-      }
-      return;
-    }
-
-    const camX = player.x - rect.width / 2;
-    const camY = player.y - rect.height / 2;
-
-    for (const c of clouds) {
-      const fade = Math.min(1, c.life, (c.max - c.life + 1) / 1.2);
-      const x = c.x - camX, y = c.y - camY, pulse = Math.sin((c.pulse || 0) * 1.4) * 5;
-      const grad = gx.createRadialGradient(x, y, c.r * .08, x, y, c.r + pulse);
-      grad.addColorStop(0, 'rgba(205,214,211,.48)');
-      grad.addColorStop(.48, 'rgba(155,169,168,.32)');
-      grad.addColorStop(1, 'rgba(115,132,133,0)');
-      gx.globalAlpha = .78 * fade; gx.fillStyle = grad;
-      gx.beginPath(); gx.arc(x, y, c.r + pulse, 0, Math.PI * 2); gx.fill();
-      for (let i = 0; i < 7; i++) {
-        const a = i * Math.PI * 2 / 7 + (c.pulse || 0) * .08;
-        const rr = c.r * (.25 + .16 * (i % 3));
-        const px = x + Math.cos(a) * rr, py = y + Math.sin(a) * rr * .72;
-        const puff = c.r * (.28 + .07 * (i % 2));
-        gx.globalAlpha = .12 * fade; gx.fillStyle = i % 2 ? '#d5dcda' : '#879696';
-        gx.beginPath(); gx.ellipse(px, py, puff, puff * .72, a * .2, 0, Math.PI * 2); gx.fill();
-      }
-    }
-
-    // Détonations : onde de choc et flash qui s'agrandissent puis s'éteignent.
-    for (const b of blasts) {
-      const t = Math.min(1, b.age / b.life), x = b.x - camX, y = b.y - camY;
-      const radius = (b.kind === 'rocket' ? 118 : 88) * b.scale * (0.25 + t * 1.1);
-      gx.save();
-      gx.globalAlpha = (1 - t) * .72;
-      gx.strokeStyle = b.kind === 'incendiary' ? '#ff9a42' : '#ffd28a';
-      gx.lineWidth = Math.max(1.5, 9 * (1 - t));
-      gx.beginPath(); gx.arc(x, y, radius, 0, Math.PI * 2); gx.stroke();
-      const glow = gx.createRadialGradient(x, y, 1, x, y, radius * .82);
-      glow.addColorStop(0, 'rgba(255,244,204,.88)');
-      glow.addColorStop(.18, 'rgba(255,174,75,.62)');
-      glow.addColorStop(.55, 'rgba(220,78,32,.24)');
-      glow.addColorStop(1, 'rgba(65,49,42,0)');
-      gx.globalAlpha = (1 - t) * .82; gx.fillStyle = glow;
-      gx.beginPath(); gx.arc(x, y, radius * .82, 0, Math.PI * 2); gx.fill();
-      gx.restore();
-    }
-
-    // Flammes du cocktail incendiaire : plusieurs langues irrégulières, cœur jaune et lueur au sol.
-    for (const f of fires) {
-      const fade = Math.min(1, f.life, (f.max - f.life + .6) / .6);
-      const flicker = .9 + Math.sin(now / 90 + f.x) * .1;
-      const x = f.x - camX, y = f.y - camY, pulse = f.pulse || 0;
-      const radius = f.r * flicker;
-      const glow = gx.createRadialGradient(x, y, radius * .06, x, y, radius * 1.18);
-      glow.addColorStop(0, 'rgba(255,224,112,.58)');
-      glow.addColorStop(.28, 'rgba(255,112,35,.38)');
-      glow.addColorStop(.72, 'rgba(190,48,20,.17)');
-      glow.addColorStop(1, 'rgba(70,28,18,0)');
-      gx.globalAlpha = fade; gx.fillStyle = glow;
-      gx.beginPath(); gx.arc(x, y, radius * 1.18, 0, Math.PI * 2); gx.fill();
-      for (let i = 0; i < 13; i++) {
-        const a = i * Math.PI * 2 / 13 + pulse * .13;
-        const rr = radius * (.18 + .52 * ((i * 7 % 11) / 11));
-        const fx = x + Math.cos(a) * rr, fy = y + Math.sin(a) * rr * .68;
-        const height = radius * (.20 + .18 * (.5 + .5 * Math.sin(pulse * 1.8 + i * 2.4)));
-        const width = Math.max(3, radius * .095);
-        const flame = gx.createLinearGradient(fx, fy + height, fx, fy - height);
-        flame.addColorStop(0, 'rgba(255,65,20,0)');
-        flame.addColorStop(.35, 'rgba(255,91,24,.82)');
-        flame.addColorStop(.72, 'rgba(255,190,54,.92)');
-        flame.addColorStop(1, 'rgba(255,239,160,0)');
-        gx.globalAlpha = fade * (.48 + .32 * Math.sin(pulse + i));
-        gx.fillStyle = flame; gx.beginPath();
-        gx.ellipse(fx, fy, width, height, a, 0, Math.PI * 2); gx.fill();
-      }
-      gx.globalAlpha = fade * .48;
-      gx.fillStyle = '#ffbd55'; gx.beginPath(); gx.arc(x, y, radius * .19, 0, Math.PI * 2); gx.fill();
-    }
-    gx.globalAlpha = 1;
-
-    // Voile respiratoire : la vision se trouble progressivement en entrant dans le nuage,
-    // avec un maximum au cœur de la fumée. L'effet reste fixé à l'écran comme une vraie gêne visuelle.
-    const smokeLevel = window.grenadeSmokeIntensity ? window.grenadeSmokeIntensity(player) : 0;
-    if (smokeLevel > .015 && api.G.state === 'play') {
-      const pulse = .94 + Math.sin(now / 310) * .06;
-      const alpha = Math.min(.78, (.08 + smokeLevel * .66) * pulse);
-      const haze = gx.createRadialGradient(rect.width * .5, rect.height * .5, Math.min(rect.width, rect.height) * .06,
-        rect.width * .5, rect.height * .5, Math.max(rect.width, rect.height) * .78);
-      haze.addColorStop(0, `rgba(204,214,211,${alpha})`);
-      haze.addColorStop(.42, `rgba(157,171,170,${alpha * .78})`);
-      haze.addColorStop(1, `rgba(111,128,130,${alpha * .35})`);
-      gx.globalAlpha = 1; gx.fillStyle = haze; gx.fillRect(0, 0, rect.width, rect.height);
-      // Volutes floues qui traversent l'écran, plus denses au centre du nuage.
-      for (let i = 0; i < 10; i++) {
-        const phase = now * (.00012 + i * .000006) + i * 2.17;
-        const px = rect.width * (.5 + Math.sin(phase) * (.18 + smokeLevel * .12));
-        const py = rect.height * (.5 + Math.cos(phase * .83) * (.18 + smokeLevel * .1));
-        const radius = Math.min(rect.width, rect.height) * (.09 + (i % 4) * .035);
-        gx.globalAlpha = alpha * (.12 + smokeLevel * .16);
-        gx.fillStyle = i % 2 ? '#e1e6e2' : '#9daead';
-        gx.beginPath(); gx.ellipse(px, py, radius * 1.35, radius * .7, phase, 0, Math.PI * 2); gx.fill();
-      }
-      gx.globalAlpha = 1;
-    }
-
-    for (const g of grenades) {
-      const sx = g.x - camX;
-      const sy = g.y - camY;
-      const height = Math.max(0, g.z);
-
-      gx.fillStyle = 'rgba(0,0,0,.4)';
-      gx.beginPath();
-      gx.ellipse(sx, sy + 4, 7, 4, 0, 0, Math.PI * 2);
-      gx.fill();
-
-      const gy = sy - height, spin = g.t * 8;
-      gx.save(); gx.translate(sx, gy); gx.rotate(spin);
-      if (g.type === 'incend') {
-        // Silhouette de bouteille de jeu, non réaliste.
-        gx.fillStyle = '#294d45'; gx.strokeStyle = '#101b19'; gx.lineWidth = 1.5;
-        gx.beginPath(); gx.roundRect(-4.5,-5,9,12,2); gx.fill(); gx.stroke();
-        gx.fillStyle = '#527b62'; gx.fillRect(-3.2,-4,6.4,9);
-        gx.fillStyle = '#c7c1ad'; gx.fillRect(-2, -8, 4, 3);
-        gx.fillStyle = '#ff8a32'; gx.beginPath(); gx.moveTo(-1.5,-8); gx.lineTo(0,-14-Math.sin(now/70)*2); gx.lineTo(1.5,-8); gx.fill();
-        gx.fillStyle = '#ffe08a'; gx.fillRect(-.6,-11,1.2,3);
-      } else if (g.type === 'flash') {
-        gx.fillStyle='#dedecf'; gx.strokeStyle='#4b514c'; gx.lineWidth=1.5;
-        gx.beginPath(); gx.roundRect(-4,-6,8,12,2); gx.fill(); gx.stroke();
-        gx.fillStyle='#d4c78c'; gx.fillRect(-4,-7,8,2);
-      } else if (g.type === 'smoke') {
-        gx.fillStyle='#9da8aa'; gx.strokeStyle='#3d484b'; gx.lineWidth=1.5;
-        gx.beginPath(); gx.roundRect(-4.5,-6,9,12,2); gx.fill(); gx.stroke();
-        gx.fillStyle='#626c70'; gx.fillRect(-4.5,-6,9,2);
-      } else {
-        gx.fillStyle='#566c4c'; gx.strokeStyle='#202820'; gx.lineWidth=1.5;
-        gx.beginPath(); gx.roundRect(-4.5,-6,9,12,3); gx.fill(); gx.stroke();
-        gx.fillStyle='#303a30'; gx.fillRect(-4.5,-6,9,2);
-      }
-      gx.restore();
-    }
-
-    if (blind > 0 && api.G.state === 'play') {
-      gx.globalAlpha = Math.min(.95, blind / CFG.flashDuration);
-      gx.fillStyle = '#fff';
-      gx.fillRect(0, 0, rect.width, rect.height);
-    }
-
-    gx.globalAlpha = 1;
+    const play = api.G.state === 'play';
+    flashEl.style.opacity = (play && blind > 0) ? Math.min(.95, blind / CFG.flashDuration).toFixed(3) : '0';
+    const player = api.ents && api.ents[0];
+    const smokeLevel = (play && player && window.grenadeSmokeIntensity) ? window.grenadeSmokeIntensity(player) : 0;
+    hazeEl.style.opacity = smokeLevel > .015 ? Math.min(.78, (.08 + smokeLevel * .66) * (.94 + Math.sin(now / 310) * .06)).toFixed(3) : '0';
   }
 
   function loop(now) {

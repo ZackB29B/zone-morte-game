@@ -1,3 +1,30 @@
+PASSE 44 · ZÉRO CANVAS 2D, TOUT EN 3D WEBGL
+- Dernière trace de canvas 2D supprimée : le jeu ne repose plus que sur un
+  seul moteur de rendu monde, ZM3D (WebGL). Aucun getContext('2d') dans le
+  code, côté client comme côté grenades.
+- L'ancien calque 2D plein écran (#c) est remplacé par une pile DOM/SVG :
+  couche #hudFx (teinte ciel statique en dégradés CSS, lunette de visée en
+  SVG statique reconstruite au redimensionnement, réticule dynamique en SVG,
+  étiquettes de sites projetées via ZM3D.project, flash de dégâts) et
+  #touchLayer pour la souris, le clavier et le tactile (joysticks virtuels
+  redessinés en DOM).
+- Minimap passée du canvas 2D au SVG : bâtiments, véhicules orientés, zone,
+  airdrops (losange posé / double cercle en chute), allié, joueur et sa
+  direction.
+- Météo 2D résiduelle (pluie/neige en canvas) supprimée : la pluie et la
+  neige 3D de ZM3D font déjà le travail.
+- grenades.js : l'overlay canvas (fumées, sprites de grenades, flash) est
+  retiré ; flashbang et voile de fumée deviennent des calques DOM pilotés
+  par frame, tout l'effet monde restant rendu par ZM3D.
+- Grain de film et texture de sol en canvas remplacés par un bruit SVG
+  feTurbulence (données inline, aucune canvas cachée).
+- Scènes d'intro : plus de repli 2D (boot-2d) ; sans WebGL, un écran
+  d'erreur clair s'affiche au lieu d'un rendu dégradé.
+- Correctif au passage : les véhicules ne s'affichaient pas (coordonnées
+  latérales lues hors bornes dans les aides de dessin seg/wheel/poussière) ;
+  berlines, camions et buggys sont maintenant visibles et correctement
+  orientés, y compris au volant (surélévation de caméra vérifiée).
+
 LOBBY v7 : en-tete compact, defis/passes sous la config (ils etaient dans l en-tete), barre JOUER toujours visible avec resume du mode, bouton Changer d appareil retire.
 DETECTION AUTO PC/MOBILE : un seul bouton Jouer, mode tactile ou clavier/souris choisi automatiquement.
 KILLCAM v5 : tirs/impacts, sang, secousse, gaz, ralenti final, carte du tueur, ESPACE pour passer.
