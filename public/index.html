@@ -9318,6 +9318,52 @@ button.sec{border-radius:3px}
           seg(H3(6.8, 1.5, -4.7), H3(7.5, .8, -4.7), .42, metalFix, 1);
           seg(H3(1.2, 4.2, -3.2), H3(4.6, 4.2, 3.2), .35, armorEdge, 1);
         }
+        // Deuxième passe de finition : sac à dos, ceinture, holster et bottes.
+        const pack = at(lean - 8.2, 0);
+        rbox(pack[0], 35 + bob, pack[2], 5.2, 13.5, 10.2, ua, armorDark);
+        rbox(pack[0] - ufx * 1.1, 35.5 + bob, pack[2] - ufz * 1.1, 3.6, 10.2, 8.2, ua, cVest);
+        for (const sd of [-1, 1]) {
+          const sidePack = at(lean - 8.1, sd * 5.1);
+          rbox(sidePack[0], 34 + bob, sidePack[2], 3.2, 7.5, 2.6, ua, webbing);
+          seg(at(lean - 3.5, sd * 5.7), at(lean - 10.5, sd * 5.7), .55, armorEdge, 1);
+        }
+        // Ceinture modulaire et poches latérales.
+        plate(lean + 1.2, 25.8 + bob, 43 + bob - run, 0, .45, 5.9, armorDark);
+        for (const sd of [-1, 1]) {
+          const beltPouch = at(lean + .4, sd * 7.2);
+          rbox(beltPouch[0], 26.4 + bob, beltPouch[2], 2.7, 3.1, 2.5, ua, webbing);
+          knob([beltPouch[0] + ufx, 27 + bob, beltPouch[2] + ufz], .38, metalFix, 1);
+          // Sangles de cuisse et holster sur le côté externe.
+          const thigh = at(-2.8, sd * 5.2);
+          seg([thigh[0], 17 + bob * .2, thigh[2]], [thigh[0] + ufx * 1.5, 17 + bob * .2, thigh[2] + ufz * 1.5], .75, webbing, 1);
+          if (sd < 0) {
+            const holster = at(-3.8, -7.1);
+            rbox(holster[0], 19 + bob * .2, holster[2], 3.2, 6.4, 2.8, ua, armorDark);
+            rbox(holster[0] + ufx, 20 + bob * .2, holster[2] + ufz, 1.1, 2.2, 1.8, ua, webbing);
+          }
+          // Bottes renforcées et semelles épaisses.
+          const boot = at(-3.4, sd * 3.1);
+          rbox(boot[0] + fx * 1.4, 2.2, boot[2] + fz * 1.4, 4.8, 3.2, 4.1, ya, armorDark);
+          rbox(boot[0] + fx * 1.8, .65, boot[2] + fz * 1.8, 5.2, .75, 4.4, ya, armorEdge);
+          for (let lace = 0; lace < 3; lace++) {
+            const lx = boot[0] + fx * (2.1 + lace * .55), lz = boot[2] + fz * (2.1 + lace * .55);
+            seg([lx - rx * .8, 3.1 + lace * .25, lz - rz * .8], [lx + rx * .8, 3.1 + lace * .25, lz + rz * .8], .22, metalFix, 1);
+          }
+        }
+        // Lunettes balistiques et micro-détails du visage.
+        if (V.head !== 0 && V.head !== 2) {
+          for (const sd of [-1, 1]) {
+            rbox(H3(4.5, 1.0, sd * 2.0)[0], hcy + 1, H3(4.5, 1.0, sd * 2.0)[2], 1.2, 1.05, 2.0, ha, lens);
+          }
+          seg(H3(4.8, 1.7, -2.5), H3(4.8, 1.7, 2.5), .42, armorDark, 1);
+        }
+        // Patch d'identification sur la manche, bordé et fixé par deux rivets.
+        const patch = at(lean - .5, 11.1);
+        rbox(patch[0], shY + 1.5 + bob, patch[2], 2.3, 2.8, .55, ua, armorDark);
+        rbox(patch[0] + ufx * .5, shY + 1.5 + bob, patch[2] + ufz * .5, .45, 1.6, .22, ua, armorLight);
+        for (const py of [shY + .5 + bob, shY + 2.5 + bob]) {
+          knob([patch[0] + ufx, py, patch[2] + ufz], .22, metalFix, 1);
+        }
       }
       if(e.airDrop && e.airDrop.stage==='parachute'){
         const canopyY=132,ca=e.airDrop.heading,fx=Math.cos(ca),fz=Math.sin(ca),rx=-fz,rz=fx;
