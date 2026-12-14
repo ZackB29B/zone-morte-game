@@ -5359,7 +5359,16 @@ button.sec{border-radius:3px}
                   if (e.alive) lastElimShot = null;
                 }
                 dead = true;
-                for (let k = 0; k < 5; k++) parts.push({ x: b.x, y: b.y, vx: rnd(-100, 100), vy: rnd(-100, 100), life: rnd(.15, .35), col: '#e7e1d3' });
+                // Impact organique : gerbe courte orientée par la trajectoire, fines gouttes et halo sombre.
+                const hitPart = classifyHitPart(e, b.x, b.y, bulletZ, targetZ);
+                const hitAngle = Math.atan2(b.vy || 0, b.vx || 0);
+                const bloodZ = Math.max(4, Math.min(58, bulletZ - targetZ));
+                for (let k = 0; k < 9; k++) {
+                  const spread = hitAngle + Math.PI + rnd(-1.05, 1.05), speed = rnd(24, 105);
+                  parts.push({ x: b.x, y: b.y, z: targetZ + bloodZ, vx: Math.cos(spread) * speed + rnd(-18,18), vy: Math.sin(spread) * speed + rnd(-18,18), vz: rnd(12,58), phys: true, chip: true, len: rnd(2.2,5.4), wid: rnd(1.1,2.5), th: rnd(.8,1.4), col: k % 3 ? '#8f171b' : '#c12b2d', angle: spread, spin: rnd(-9,9), life: rnd(.28,.62), maxLife:.62, bounce:0, fz: b.lv===2?188:b.lv?94:0 });
+                }
+                for (let k = 0; k < 3; k++) parts.push({ x:b.x, y:b.y, z:targetZ+bloodZ, vx:rnd(-20,20), vy:rnd(-20,20), vz:rnd(5,18), r:rnd(2.5,4.5), gr:rnd(7,13), dust:true, life:rnd(.22,.38), maxLife:.38, a0:.52, col:'#72171b' });
+                for (let k = 0; k < 3; k++) parts.push({ x: b.x, y: b.y, vx: rnd(-100, 100), vy: rnd(-100, 100), life: rnd(.12, .28), col: '#e7e1d3' });
                 break;
               }
             }
