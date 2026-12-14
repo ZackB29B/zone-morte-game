@@ -2130,6 +2130,7 @@ button.sec{border-radius:3px}
   </style>
 </head>
 <body>
+  <div id="dominationHud" hidden aria-live="polite"></div>
 <div id="bootIntro" aria-live="polite">
   <img class="bt-art" src="/wasteland-title-art.svg?v=1" alt="" aria-hidden="true"><canvas id="bootScene" hidden></canvas><canvas id="bootScene3D" aria-hidden="true"></canvas><div class="bt-vig"></div><div class="bt-bars"></div><div class="bt-crosshair" aria-hidden="true"></div>
   <div class="bt-topline"><span>BASTION 9 <b>// COMMANDEMENT</b></span><span class="bt-status" id="btStatus">LIAISON SÉCURISÉE</span></div>
@@ -2626,7 +2627,8 @@ button.sec{border-radius:3px}
     ranked: { n: 'Classé', ent: 16, zs: 1, desc: 'Parties compétitives : +25 points en victoire, −15 en défaite. Compte requis.' },
     zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
     gun: { n: 'Gun Game', ent: 12, zs: .58, noZone: true, desc: '12 participants · réapparition automatique · 6 rangs d’armes. Premier au dernier rang : victoire.' },
-    confirmed: { n: 'Élimination confirmée', ent: 12, zs: .72, noZone: true, desc: '12 participants · réapparition automatique · premier à 6 plaques : victoire.' }
+    confirmed: { n: 'Élimination confirmée', ent: 12, zs: .72, noZone: true, desc: '12 participants · réapparition automatique · premier à 6 plaques : victoire.' },
+    domination: { n: 'Capture de zone', ent: 16, zs: .72, noZone: true, teamMode: true, desc: 'Deux équipes · capture 3 secteurs et accumule 100 points pour gagner.' }
   };
   const MODES = Object.assign({}, MODE_RULES_FALLBACK, window.WASTELAND_MODE_RULES || window.RIVERS_MODE_RULES || {});
   const DIFF = [
@@ -2827,6 +2829,7 @@ button.sec{border-radius:3px}
 
   let ents, obs, blds, loot, chests, bullets, parts, shells, craters, zone, Z;
   const G = { state: 'menu', hurt: 0, over: false, endT: 0, win: false, place: 1, time: 0, hudT: 0 };
+  let DOMINATION = null;
   // Musiques du lobby : les pistes sont chargées depuis les fichiers audio du dossier du jeu.
   const AUDIO = { ctx: null, master: null, musicBus: null, sfxBus: null, music: true, sfx: true, unlocked: false, step: 0, track: 0, timer: null, auto: false, nextAt: 0, player: null };
   const LOBBY_TRACKS = [
@@ -4252,6 +4255,16 @@ button.sec{border-radius:3px}
         if (!inObs(x, y, 24, 1) && !(nearSt(b, x, y, 34))) { putChest(x, y, 1, bi); break; }
       }
     }
+    DOMINATION = null;
+    if ((ONLINE && NET.mode === 'domination') || (!ONLINE && SAVE.mode === 'domination')) {
+      if (!ONLINE) {
+        ents.forEach((e,i) => { e.teamId = i === 0 ? 0 : (i % 2); });
+        const pts = [];
+        for (let i=0;i<3;i++) { const q=freePoint(); pts.push({name:['A','B','C'][i],x:q.x,y:q.y,lv:q.lv||0,bi:q.bi??-1,owner:-1,team:-1,progress:0}); }
+        DOMINATION = { points:pts, scores:[0,0], mode:'domination' };
+      }
+      $('dominationHud').hidden = false;
+    } else $('dominationHud').hidden = true;
     bullets = []; parts = []; shells = [];
     G.hurt = 0; G.over = false; G.endT = 0; G.win = false; G.time = 0; G.place = 1;
     $('feed').innerHTML = '';
@@ -5416,6 +5429,19 @@ button.sec{border-radius:3px}
       if (c.openT >= 1.05) openChest(c, null, true, true);
     }
     if (ONLINE) netStep(dt);
+    if (DOMINATION && !ONLINE && !G.over) {
+      for (const point of DOMINATION.points) {
+        const nearby = ents.filter(e=>e.alive && e.lv===point.lv && (!e.lv || e.bi===point.bi) && Math.hypot(e.x-point.x,e.y-point.y)<115);
+        const teams=[...new Set(nearby.map(e=>e.teamId).filter(Number.isInteger))];
+        if (teams.length===1) { const team=teams[0]; if(point.owner!==team){point.team=team;point.progress=Math.min(1,point.progress+dt/7);if(point.progress>=1){point.owner=team;point.progress=0;}} }
+        else if(teams.length>1) point.progress=Math.max(0,point.progress-dt*.12);
+      }
+      const owned=[0,1].map(t=>DOMINATION.points.filter(p=>p.owner===t).length);
+      DOMINATION.scores[0]=Math.min(100,DOMINATION.scores[0]+owned[0]*dt*2.5);
+      DOMINATION.scores[1]=Math.min(100,DOMINATION.scores[1]+owned[1]*dt*2.5);
+      if(DOMINATION.scores[0]>=100||DOMINATION.scores[1]>=100){endGame(DOMINATION.scores[0]>=100);toast(DOMINATION.scores[0]>=100?'SECTEURS SÉCURISÉS · VICTOIRE':'SECTEURS PERDUS · DÉFAITE');}
+    }
+    if (DOMINATION) updateDominationHud();
 
     // zone
     if (Z.p < PH.length) {
@@ -7560,6 +7586,7 @@ button.sec{border-radius:3px}
     s.on('party', q => { NET.party = q; renderNet(); });
     s.on('party-mode', q => { if (NET.party) { NET.party.mode = q.mode; renderNet(); } });
     s.on('match-start', startOnline);
+    s.on('objective-state', q => { if(!NET.inMatch||!q||q.mode!=='domination')return; DOMINATION={mode:q.mode,points:q.points||[],scores:q.scores||[0,0]}; updateDominationHud(); });
     s.on('st', onSt); s.on('shot', onShot); s.on('door', onDoor); s.on('pk', onPk); s.on('ba', onBa); s.on('wd', onWeaponDrop); s.on('ch', onCh);
     s.on('dead', onDead); s.on('gun-game-progress', onGunGameProgress); s.on('hit', onHit); s.on('downed', onDowned); s.on('revived', onRevived); s.on('gone', onGone); s.on('match-end', onEnd);
   }
@@ -7624,13 +7651,25 @@ button.sec{border-radius:3px}
   $('partyMap').addEventListener('change', sendPartyOptions);
   $('partyTime').addEventListener('change', sendPartyOptions);
 
+  function updateDominationHud() {
+    const h=$('dominationHud'); if(!h)return;
+    const d=DOMINATION; if(!d){h.hidden=true;return;} h.hidden=false;
+    const scores=d.scores||[0,0], points=d.points||[];
+    h.innerHTML='<div class="dh-head"><b>CONTRÔLE DES SECTEURS</b><span>OBJECTIF 100</span></div><div class="dh-score"><strong class="dh-blue">BLEU '+Math.floor(scores[0]||0)+'</strong><strong class="dh-red">ROUGE '+Math.floor(scores[1]||0)+'</strong></div><div class="dh-points">'+points.map(p=>'<span class="'+(p.owner===0?'owned-blue':p.owner===1?'owned-red':'')+'">'+p.name+' · '+(p.owner===0?'BLEU':p.owner===1?'ROUGE':p.progress>0?'CAPTURE…':'NEUTRE')+'</span>').join('')+'</div>';
+  }
   function startOnline(m) {
     if(!m||!Array.isArray(m.players))return;
     ONLINE=true;NET.inMatch=true;NET.spectator=!!m.spectator;NET.spectatorTargetId=NET.spectator?m.targetId:null;
     NET.players=m.players;NET.seed=m.seed|0;NET.mm=null;NET.party=null;NET.cd=m.startIn||5;NET.mode=m.mode&&MODES[m.mode]?m.mode:'br';NET.mapIndex=Number.isInteger(m.mapIndex)?m.mapIndex:null;NET.matchTime=m.timeOfDay||null;
     ZR=mulberry((NET.seed^0x5bd1e995)|0);
     const me=m.players.find(q=>q.id===NET.id);NET.name=NET.spectator?(m.targetName||m.players[0]?.name||'Ami'):(me?me.name:NET.name);
-    const launch=()=>{init();G.state='play';$('menu').hidden=true;$('over').hidden=true;$('lobby').hidden=true;$('auth').hidden=true;$('ncount').hidden=true;cv.focus();
+    const launch=()=>{init();
+      if(!NET.spectator && ONLINE && NET.mode==='domination' && NET.sock){
+        const oldRandom=Math.random; Math.random=mulberry((NET.seed^0x2f6e2b1)|0);
+        const points=[]; for(let i=0;i<3;i++){const q=freePoint();points.push({x:q.x,y:q.y,lv:q.lv||0,bi:q.bi??-1});}
+        Math.random=oldRandom; NET.sock.emit('objective-init',{points});
+      }
+      G.state='play';$('menu').hidden=true;$('over').hidden=true;$('lobby').hidden=true;$('auth').hidden=true;$('ncount').hidden=true;cv.focus();
       if(NET.spectator){dropPhase=null;const p=ents[0],t=m.players.find(q=>q.id===NET.spectatorTargetId);if(p&&t&&Number.isFinite(t.x)){p.x=p.tx=t.x;p.y=p.ty=t.y;p.lv=t.lv||0;p.bi=t.bi??-1;p.seen=true;}toast('OBSERVATION · '+NET.name+' · Échap pour quitter');}
       else{toast('Carte : '+MAPT.th.n);beginModeInsertion(ONLINE?NET.mode:SAVE.mode);}
     };
@@ -10945,5 +10984,19 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 }
 </style>
 
+<style id="domination-mode-hud">
+#dominationHud{position:fixed;z-index:90;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 24px));padding:10px 13px;background:linear-gradient(145deg,#111c20ed,#080e12ed);border:1px solid #6b796e;border-top:2px solid #c5a66c;border-radius:7px;box-shadow:0 10px 30px #0009;color:#eee8d8;font:10px var(--mono);pointer-events:none}
+#dominationHud[hidden]{display:none}
+#dominationHud .dh-head,#dominationHud .dh-score{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#dominationHud .dh-head{color:#c6b487;letter-spacing:.13em;font-weight:700}
+#dominationHud .dh-head span{font-size:8px;color:#aab5ad}
+#dominationHud .dh-score{margin:8px 0;font-size:13px;font-weight:700}
+#dominationHud .dh-blue{color:#68c9e8}#dominationHud .dh-red{color:#ed8075}
+#dominationHud .dh-points{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#dominationHud .dh-points span{text-align:center;padding:6px 3px;border:1px solid #45514e;background:#10191b;border-radius:4px;color:#c5c8bb;font-size:8px}
+#dominationHud .dh-points .owned-blue{border-color:#4b9db6;background:#15313a;color:#8ce2fa}
+#dominationHud .dh-points .owned-red{border-color:#a95a50;background:#351d1b;color:#ffaaa0}
+@media(max-width:600px){#dominationHud{top:calc(env(safe-area-inset-top,0px) + 5px);padding:7px 9px;width:calc(100vw - 16px)}#dominationHud .dh-score{margin:5px 0;font-size:11px}}
+</style>
 </body>
 </html>
