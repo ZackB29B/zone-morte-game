@@ -453,6 +453,21 @@
   }
   #killcam #kc-skip:hover{filter:brightness(1.12);transform:translateY(-1px)}
   #killcam #kc-skip:active{transform:translateY(1px)}
+  /* Présentation théâtre tactique, inspirée des replays FPS militaires. */
+  #killcam .kc-stage::after{
+    content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+    opacity:var(--kc-flash,0);
+    background:radial-gradient(ellipse at 50% 48%,rgba(255,244,218,.72),rgba(213,52,40,.22) 34%,transparent 72%);
+    mix-blend-mode:screen;transition:opacity .04s linear
+  }
+  #killcam[data-phase="acquire"] .kc-reticle{opacity:.35;transform:translate(-50%,-50%) scale(1.18)}
+  #killcam[data-phase="follow"] .kc-reticle{opacity:.72}
+  #killcam[data-phase="slow"] .kc-reticle{opacity:.95;filter:drop-shadow(0 0 8px rgba(255,70,55,.65))}
+  #killcam[data-phase="impact"] .kc-reticle{opacity:.18;transform:translate(-50%,-50%) scale(.82)}
+  #killcam[data-phase="slow"] .kc-bars i{height:clamp(34px,6.4vh,66px);border-color:rgba(218,65,52,.65)}
+  #killcam[data-phase="impact"] .kc-stamp{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  #killcam .kc-stamp{transition:opacity .18s,transform .18s;opacity:0;transform:translate(-50%,-50%) scale(1.16)}
+  @media (prefers-reduced-motion:reduce){#killcam .kc-grain{animation:none}#killcam .kc-reticle{animation:none}}
 
   /* --- Scene ---------------------------------------------------------- */
   #killcam .kc-stage{position:relative;z-index:2;min-width:0;min-height:0;display:grid;place-items:stretch}
@@ -2399,7 +2414,7 @@ button.sec{border-radius:3px}
     <div class="kc-scan"></div>
     <div class="kc-bars"><i></i><i></i></div>
     <div class="kc-head">
-      <span class="kc-badge"><b>◉</b> Killcam · Dernière élimination</span>
+      <span class="kc-badge"><b>◉</b> RIVERS // THEATER · DERNIÈRE ÉLIMINATION</span>
       <span class="kc-right"><span id="kc-time">REPLAY</span><button type="button" id="kc-skip">Passer ›</button></span>
     </div>
     <div class="kc-stage">
@@ -2410,7 +2425,7 @@ button.sec{border-radius:3px}
       <div class="kc-stamp">ÉLIMINÉ</div>
     </div>
     <div class="kc-foot">
-      <span class="kc-meta"><i></i>Ralenti · angle de l'attaquant</span>
+      <span class="kc-meta"><i></i>RECONSTITUTION TACTIQUE · CAMÉRA ATTAQUANT</span>
       <div class="kc-progress"><div id="kc-bar"></div></div>
       <span class="kc-hint">Espace / clic pour passer</span>
     </div>
@@ -3169,6 +3184,16 @@ button.sec{border-radius:3px}
     if (!killReplay || $('killcam').hidden) return;
     const R = killReplay, cvs = $('kc-canvas'), c = cvs.getContext('2d'), w = cvs.width, h = cvs.height;
     const el = Math.min(KC_DURATION, Math.max(0, now - R.started));
+    // Découpage cinématique : acquisition, suivi, ralenti fatal, carton d'impact.
+    const phase = el < 1350 ? 'acquire' : el < KC_DURATION - KC_SLOW_REAL ? 'follow' : el < KC_DURATION - 350 ? 'slow' : 'impact';
+    const root = $('killcam');
+    if (root.dataset.phase !== phase) root.dataset.phase = phase;
+    let impactFlash = 0;
+    for (const hit of R.hits) {
+      const age = Math.abs(el - (hit.el || 0));
+      if (age < 190) impactFlash = Math.max(impactFlash, (1 - age / 190) * .72);
+    }
+    root.style.setProperty('--kc-flash', impactFlash.toFixed(3));
     // Barre de progression du ralenti (purement visuelle).
     { const bar = document.getElementById('kc-bar'); if (bar) bar.style.width = Math.min(100, el / KC_DURATION * 100).toFixed(1) + '%'; }
     const sn = R.snaps, first = sn[0].t, last = sn[sn.length - 1].t;
@@ -3179,7 +3204,8 @@ button.sec{border-radius:3px}
     const v = kcEnt(st, R.vRef);
     if (renderKillcam3D(R, st, k, v, el)) {
       const dist = v ? Math.round(Math.hypot(k.x-v.x,k.y-v.y)/28) : 0;
-      $('kc-time').textContent = (R.cause === 'grenade' ? (el < KC_DURATION-KC_SLOW_REAL ? 'SUIVI GRENADE · ' : 'RALENTI EXPLOSION · ') : (el < 1350 ? 'RECONSTITUTION · ' : el < KC_DURATION-KC_SLOW_REAL ? 'SUIVI ATTAQUANT · ' : 'RALENTI IMPACT · ')) + dist + ' M · ' + R.hits.length + ' IMPACT(S) · ' + String(Math.ceil((KC_DURATION-el)/1000)).padStart(2,'0') + 's';
+      const phaseLabel = phase === 'acquire' ? 'ACQUISITION' : phase === 'follow' ? 'SUIVI ATTAQUANT' : phase === 'slow' ? 'RALENTI · TIR FATAL' : 'CONFIRMATION';
+      $('kc-time').textContent = (R.cause === 'grenade' ? (phase === 'slow' || phase === 'impact' ? 'RALENTI EXPLOSION' : 'SUIVI GRENADE') : phaseLabel) + ' · ' + dist + ' M · ' + String(Math.ceil((KC_DURATION-el)/1000)).padStart(2,'0') + 's';
       $('kc-victim').textContent = R.cause === 'grenade' ? 'ÉLIMINATION PAR GRENADE · TRAJECTOIRE RECONSTITUÉE' : 'IMPACTS · ' + R.hits.length + '  |  DÉGÂTS · ' + Math.round(R.totalDamage) + '  |  ARME · ' + (WP[k.cur] ? WP[k.cur].n : String(k.cur||'')).toUpperCase();
       return;
     }
