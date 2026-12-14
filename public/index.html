@@ -2531,7 +2531,8 @@ button.sec{border-radius:3px}
   function staminaMax(e){const v=state(e).torso;return v<30?65:v<60?78:v<85?90:100;}
   function staminaRecovery(e){const v=state(e).torso;return v<30?.48:v<60?.68:v<85?.84:1;}
   function jump(e){const hp=state(e);if(hp.legL<=0&&hp.legR<=0)return 0;let m=1;for(const k of ['legL','legR']){const v=hp[k];m*=v<=0?.72:v<35?.78:v<65?.88:1;}return Math.max(.35,m);}
-  root.WASTELAND_BODY={parts:PARTS,state,armorState,addArmor,absorb,applyDamage,sync,speed,stability,focus,damage,reload,staminaMax,staminaRecovery,jump,canSprint,render,lost};
+  function reset(e){if(!e)return; e.bodyHealth=initial(); e.bodyArmor=emptyArmor(); render(e); return e.bodyHealth;}
+  root.WASTELAND_BODY={parts:PARTS,state,armorState,addArmor,absorb,applyDamage,sync,reset,speed,stability,focus,damage,reload,staminaMax,staminaRecovery,jump,canSprint,render,lost};
 })(window);
 
 </script>
@@ -4518,6 +4519,7 @@ button.sec{border-radius:3px}
       e.x = pt.x; e.y = pt.y; e.gx = pt.x; e.gy = pt.y; e.lx = pt.x; e.ly = pt.y;
       e.lv = 0; e.bi = -1; e.a = rnd(0, Math.PI * 2);
       e.alive = true; e.downed = false; e.hp = e.mhp || (e.d ? e.d.hp : 100);
+      if (window.WASTELAND_BODY) window.WASTELAND_BODY.reset(e);
       e.ar = 0; e.cd = .35; e.rl = 0; e.flash = 0; e.st = 100; e.exh = false;
       e.tgt = null; e.lastSeen = null; e.lootT = e.chestT = null; e._deathCause = null;
       setGunGameWeapon(e, stage); collide(e);
@@ -4535,6 +4537,7 @@ button.sec{border-radius:3px}
       e.x = pt.x; e.y = pt.y; e.gx = pt.x; e.gy = pt.y; e.lx = pt.x; e.ly = pt.y;
       e.lv = 0; e.bi = -1; e.a = rnd(0, Math.PI * 2);
       e.alive = true; e.downed = false; e.hp = e.mhp || (e.d ? e.d.hp : 100);
+      if (window.WASTELAND_BODY) window.WASTELAND_BODY.reset(e);
       e.ar = 0; e.cd = .35; e.rl = 0; e.flash = 0; e.st = 100; e.exh = false;
       e.tgt = null; e.lastSeen = null; e.lootT = e.chestT = null; e._deathCause = null;
       collide(e);
