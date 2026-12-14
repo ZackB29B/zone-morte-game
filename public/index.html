@@ -9268,6 +9268,57 @@ button.sec{border-radius:3px}
         knob(H3(-.8, 3.2, 0), 4.9, col('#3b4a2a'), .55);
         if (near) knob(H3(3.4, 3.6, 2.2), 1.6, col('#5a1410'), .7);
       }
+      // Finition tactique haute définition : plaques multicouches, coutures,
+      // sangles, radio et accessoires uniquement sur les combattants proches.
+      if (!z && near) {
+        const armorEdge = col('#89918a', .9), armorLight = col('#b5b39a', .82),
+          armorDark = col('#182126', 1.08), webbing = col('#756b4b', 1.02),
+          metalFix = col('#a6aaa0', 1.15), lens = col('#526f73', 1.25);
+        // Plastron segmenté avec rebord, inserts et rangées MOLLE.
+        plate(lean + 6.1, 31.2 + bob, 39.5 + bob - run, 0, 1.15, 5.85, armorDark);
+        plate(lean + 6.8, 32.1 + bob, 38.8 + bob - run, 0, .48, 5.35, cVest);
+        for (const sd of [-1, 1]) {
+          plate(lean + 7.2, 33 + bob, 38.4 + bob - run, sd * 3.9, .28, .34, armorEdge);
+          plate(lean + 7.25, 34.2 + bob, 37.2 + bob - run, sd * 3.9, .22, .28, armorLight);
+          const sh = at(lean - 1.5, sd * 8.3);
+          rbox(sh[0], shY - 1 + bob, sh[2], 5.7, 5.2, 7.1, ua, cPad);
+          rbox(sh[0] + ufx * 1.2, shY + 1 + bob, sh[2] + ufz * 1.2, 4.2, 1.0, 5.4, ua, armorEdge);
+        }
+        // Sangles de maintien et boucles métalliques.
+        for (const sd of [-1, 1]) {
+          seg(at(lean + 5.2, 0), at(lean * .35 + 1, sd * 5.8), .72, webbing, 1);
+          const buckle = at(lean + 1.8, sd * 5.1);
+          knob([buckle[0], 35 + bob, buckle[2]], .85, metalFix, 1);
+        }
+        // Poches rigides, rabats et boutons de pression.
+        for (let row = 0; row < 2; row++) for (const sd of [-1, 0, 1]) {
+          const q = at(lean + 7.65, sd * 3.35);
+          rbox(q[0], 32.3 + row * 3.0 + bob, q[2], 2.15, 2.25, 1.85, ua, row ? armorDark : webbing);
+          rbox(q[0] + ufx * 1.2, 33.15 + row * 3.0 + bob, q[2], .32, .28, 1.25, ua, metalFix);
+        }
+        // Radio d'épaule et antenne souple.
+        const radio = at(lean * .4 - 5.2, -6.5);
+        rbox(radio[0], 40 + bob, radio[2], 2.9, 5.2, 2.3, ua, armorDark);
+        seg([radio[0], 42 + bob, radio[2]], [radio[0] - ufx * 1.2, 49 + bob, radio[2] - ufz * 1.2], .32, armorEdge, 1);
+        knob([radio[0] + ufx * 1.4, 41 + bob, radio[2] + ufz * 1.4], .55, lens, 1);
+        // Renforts d'avant-bras, poignets et genoux : lisibles en mouvement.
+        for (const sd of [-1, 1]) {
+          const fore = at(lean - 1, sd * 10.1);
+          rbox(fore[0], 24 + bob - run, fore[2], 2.6, 3.5, 3.0, ua, armorDark);
+          rbox(fore[0] + ufx, 25 + bob - run, fore[2] + ufz, 1.1, .55, 2.1, ua, armorEdge);
+          const knee = at(-1.5, sd * 3.5);
+          rbox(knee[0], 11 + bob * .25, knee[2], 3.1, 2.8, 3.4, ya, cPad);
+          rbox(knee[0] + fx * 1.2, 11.8 + bob * .25, knee[2] + fz * 1.2, 1.2, .5, 2.2, ya, armorEdge);
+        }
+        // Casque : rail latéral, support optique et petite visière teintée.
+        if (V.head === 0) {
+          seg(H3(-1.4, 3.2, -5.2), H3(3.2, 3.2, -5.2), .55, metalFix, 1);
+          rbox(H3(4.2, 2.6, -4.7)[0], hcy + 2.6, H3(4.2, 2.6, -4.7)[2], 2.1, 1.4, 1.4, ha, armorDark);
+          seg(H3(5.2, 2.4, -4.7), H3(6.8, 1.5, -4.7), .65, lens, 1);
+          seg(H3(6.8, 1.5, -4.7), H3(7.5, .8, -4.7), .42, metalFix, 1);
+          seg(H3(1.2, 4.2, -3.2), H3(4.6, 4.2, 3.2), .35, armorEdge, 1);
+        }
+      }
       if(e.airDrop && e.airDrop.stage==='parachute'){
         const canopyY=132,ca=e.airDrop.heading,fx=Math.cos(ca),fz=Math.sin(ca),rx=-fz,rz=fx;
         for(let panel=0;panel<7;panel++){
