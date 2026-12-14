@@ -2264,11 +2264,12 @@ button.sec{border-radius:3px}
         <div class="hero-mark">☣ ZONE DE COMBAT</div>
       </div>
       <nav class="lobby-nav" aria-label="Navigation du lobby">
-        <button type="button" class="sec" data-n="0">Accueil</button>
-        <button type="button" class="sec" data-n="2">Personnalisation & boutique</button>
-        <button type="button" class="sec" data-n="3">Amis & social</button>
-        <button type="button" class="sec" data-n="1">Multijoueur</button>
-        <button type="button" class="sec" data-n="4">Réglages</button>
+        <button type="button" class="sec" data-n="0"><span class="nav-index">01</span><span>Accueil</span></button>
+        <button type="button" class="sec" data-n="5"><span class="nav-index">02</span><span>Progression</span></button>
+        <button type="button" class="sec" data-n="2"><span class="nav-index">03</span><span>Équipement & boutique</span></button>
+        <button type="button" class="sec" data-n="1"><span class="nav-index">04</span><span>Multijoueur</span></button>
+        <button type="button" class="sec" data-n="3"><span class="nav-index">05</span><span>Amis & social</span></button>
+        <button type="button" class="sec" data-n="4"><span class="nav-index">06</span><span>Réglages</span></button>
       </nav>
       <div class="cols">
         <section>
@@ -7391,20 +7392,22 @@ button.sec{border-radius:3px}
     $('dnote').textContent = DIFF[s.diff].n + ' : ' + DIFF[s.diff].desc;
     $('playSum').textContent = (MODES[s.mode] ? MODES[s.mode].n : '') + ' · ' + DIFF[s.diff].n + (s.mode === 'train' ? ' · ' + (THEMES[s.map] ? THEMES[s.map].n : '') : '');
     document.querySelectorAll('#lobby .lobby-nav [data-n]').forEach(b => {
-      const tab = ({'0':'offline','1':'online','2':'shop','3':'social','4':'settings'})[b.dataset.n];
+      const tab = ({'0':'offline','1':'online','2':'shop','3':'social','4':'settings','5':'progress'})[b.dataset.n];
       b.setAttribute('aria-pressed', String(tab === LOBBY_TAB));
     });
-    const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social', inSettings=LOBBY_TAB==='settings';
+    const inShop = LOBBY_TAB === 'shop', inOnline = LOBBY_TAB === 'online', inSocial = LOBBY_TAB === 'social', inSettings=LOBBY_TAB==='settings', inProgress=LOBBY_TAB==='progress';
     $('settingsPanel').hidden=!inSettings;
+    $('progressZone').style.display=inProgress?'grid':'none';
+    document.querySelector('#lobby .cols').style.display=inProgress?'none':'grid';
     if(inSettings)renderSettings();
     $('adminPanel').hidden = !inSocial || !ADMIN_UI.allowed;
     $('shopPanel').hidden = !inShop;
     $('socialPanel').hidden = !inSocial;
     $('socialLogin').hidden = !!AUTH.user;
     $('socialContent').hidden = !AUTH.user;
-    $('offopts').hidden = inShop || inOnline || inSocial || inSettings;
-    $('onl').hidden = inShop || inSocial || inSettings || !inOnline;
-    $('play').hidden = inShop || inOnline || inSocial || inSettings;
+    $('offopts').hidden = inShop || inOnline || inSocial || inSettings || inProgress;
+    $('onl').hidden = inShop || inSocial || inSettings || inProgress || !inOnline;
+    $('play').hidden = inShop || inOnline || inSocial || inSettings || inProgress;
     if (inSocial && ADMIN_UI.allowed) loadAdminUsers();
     if (inSocial) renderSocialMusic();
     if (inSocial && AUTH.user) loadSocial();
@@ -7444,6 +7447,7 @@ button.sec{border-radius:3px}
     if(n==='2') LOBBY_TAB='shop';
     else if(n==='3') LOBBY_TAB='social';
     else if(n==='4') LOBBY_TAB='settings';
+    else if(n==='5') LOBBY_TAB='progress';
     else { SAVE.online=n==='1'; LOBBY_TAB=SAVE.online?'online':'offline'; persist(); }
     renderLobby();
   });
@@ -10879,6 +10883,65 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   #lobby .lstats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
   #lobby .pass-tabs{grid-template-columns:minmax(0,1fr)!important}
   #lobby .pass-panel .bp-tier{padding:7px!important}
+}
+</style>
+
+<style id="lobby-command-center-refresh">
+/* Navigation et panneaux : centre de commandement RIVERS */
+#lobby .lobby-nav{
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  padding:8px!important;gap:8px!important;
+  background:linear-gradient(180deg,#101a1d,#0a1114)!important;
+  border-color:#465653!important;
+  box-shadow:0 12px 28px #0007,inset 0 1px #ffffff0a!important;
+}
+#lobby .lobby-nav button{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:8px!important;min-height:54px!important;padding:9px 10px!important;
+  border:1px solid #354649!important;border-radius:6px!important;
+  background:linear-gradient(155deg,#1d2b2e,#121c1f)!important;
+  color:#c1cbc4!important;font:700 10px var(--mono)!important;
+  letter-spacing:.045em!important;text-align:left!important;
+}
+#lobby .lobby-nav button .nav-index{
+  flex:0 0 auto;display:grid;place-items:center;width:25px;height:25px;
+  border:1px solid #56645a;border-radius:4px;background:#0b1416;
+  color:#bda274;font-size:9px;letter-spacing:0;
+}
+#lobby .lobby-nav button:hover{transform:translateY(-2px);border-color:#9c9b7c!important;background:linear-gradient(155deg,#293b3b,#192628)!important}
+#lobby .lobby-nav button[aria-pressed="true"]{
+  border-color:#c4a66f!important;background:linear-gradient(145deg,#454333,#202d2b)!important;
+  color:#f0dfbd!important;box-shadow:inset 0 -2px #c5a36a,0 5px 15px #0005!important;
+}
+#lobby .lobby-nav button[aria-pressed="true"] .nav-index{border-color:#c4a66f;background:#3c382b;color:#f0d7a4}
+#lobby .progress-zone{
+  width:100%;min-width:0;gap:15px!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:start;
+}
+#lobby .progress-zone>#progressCard{grid-column:1/-1}
+#lobby .progress-zone .pass-hub{grid-column:1/-1}
+#lobby .progress-zone .progress-card,
+#lobby .progress-zone #challengePanel{
+  min-width:0;border:1px solid #435451!important;border-radius:8px!important;
+  background:linear-gradient(145deg,#192629,#10191c)!important;
+  box-shadow:0 10px 24px #0005!important;padding:16px!important;
+}
+#lobby .progress-zone .progress-card .row{align-items:center;gap:10px;flex-wrap:wrap}
+#lobby .progress-zone .progress-card .progress-track{height:12px;border:1px solid #56655c;border-radius:20px;background:#080f11;overflow:hidden}
+#lobby .progress-zone .progress-card .progress-track i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#668c79,#c4a66f);box-shadow:0 0 14px #9db18b55}
+#lobby .progress-zone #challengePanel{min-height:100%}
+#lobby .progress-zone .pass-hub{border-color:#756548!important}
+@media(max-width:900px){
+ #lobby .lobby-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+ #lobby .progress-zone{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:600px){
+ #lobby .lobby-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ #lobby .lobby-nav button{justify-content:flex-start;min-height:48px!important;padding:7px!important;font-size:9px!important}
+ #lobby .lobby-nav button .nav-index{width:22px;height:22px}
+ #lobby .progress-zone{gap:9px!important}
+ #lobby .progress-zone .progress-card,#lobby .progress-zone #challengePanel{padding:11px!important}
 }
 </style>
 
