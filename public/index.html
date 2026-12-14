@@ -5162,9 +5162,9 @@ button.sec{border-radius:3px}
           const moveX = (MV.right ? 1 : 0) - (MV.left ? 1 : 0);
           const moveY = (MV.down ? 1 : 0) - (MV.up ? 1 : 0);
           const moving = Math.hypot(moveX, moveY) > 0 || (T.move && Math.hypot(T.move.dx,T.move.dy) > .25);
-          // Espace + déplacement déclenche toujours la glissade : ne pas dépendre
-          // de l'état de Shift, qui peut varier selon le clavier ou les contrôles tactiles.
-          if (moving && p.stance === 'stand') {
+          const sprintHeld = !!(KEYS.ShiftLeft || KEYS.ShiftRight || keyMatches(e, SETTINGS.keybinds.sprint));
+          // La glissade demande une direction + Maj + Espace.
+          if (moving && sprintHeld && p.stance === 'stand' && !p.exh && p.st > 0 && (!window.WASTELAND_BODY || window.WASTELAND_BODY.canSprint(p))) {
             p.slideT = 0.78; p.slideSpeed = 390; p.slidePrevStance = p.stance;
             p.slideDir = Math.hypot(moveX, moveY) > 0 ? Math.atan2(moveY, moveX) : Math.atan2(T.move.dy, T.move.dx);
             p.stance = 'crouch'; p.jumpZ = 0; p.jumpV = 0;
