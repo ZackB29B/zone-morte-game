@@ -7626,11 +7626,11 @@ button.sec{border-radius:3px}
   $('nfind').addEventListener('click', () => { if (!NET.ok) return; NET.mm = { n: 1, min: 2, eta: null, mode: 'br' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'br' }); renderNet(); });
   $('nfindranked').addEventListener('click', () => { if (!NET.ok) return; if (!AUTH.user) { NET.err = 'Connecte-toi à ton compte pour jouer en classé.'; renderNet(); return; } NET.mm = { n: 1, min: 2, eta: null, mode: 'ranked' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'ranked' }); renderNet(); });
   $('ncancel').addEventListener('click', () => { if (NET.sock) NET.sock.emit('mm-leave'); NET.mm = null; renderNet(); });
-  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) NET.party = r.party; else { NET.err = (r && r.error) || 'Impossible de créer le salon.'; } renderNet(); }); });
+  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.err = ''; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else { NET.err = (r && r.error) || 'Impossible de créer le salon. Vérifie la connexion puis réessaie.'; } renderNet(); }); });
   $('njoin').addEventListener('click', () => {
-    if (!NET.ok) return; const code = $('ncode').value.trim();
-    if (!code) { NET.err = 'Entre le code du salon.'; renderNet(); return; }
-    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) || 'Salon introuvable.'; renderNet(); });
+    if (!NET.ok) return; const code = $('ncode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) { NET.err = 'Entre le code reçu de la personne qui a créé le salon.'; renderNet(); return; }
+    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) === 'Salon introuvable.' ? 'Code introuvable ou salon expiré. Demande à l’hôte de recréer un salon et de partager le nouveau code. Vous devez utiliser le même lien de jeu.' : (r && r.error) || 'Impossible de rejoindre le salon.'; renderNet(); });
   });
   $('nleave').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-leave'); NET.party = null; renderNet(); });
   $('nstart').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-start'); });
@@ -13487,11 +13487,11 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   $('nfind').addEventListener('click', () => { if (!NET.ok) return; NET.mm = { n: 1, min: 2, eta: null, mode: 'br' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'br' }); renderNet(); });
   $('nfindranked').addEventListener('click', () => { if (!NET.ok) return; if (!AUTH.user) { NET.err = 'Connecte-toi à ton compte pour jouer en classé.'; renderNet(); return; } NET.mm = { n: 1, min: 2, eta: null, mode: 'ranked' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'ranked' }); renderNet(); });
   $('ncancel').addEventListener('click', () => { if (NET.sock) NET.sock.emit('mm-leave'); NET.mm = null; renderNet(); });
-  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) NET.party = r.party; else { NET.err = (r && r.error) || 'Impossible de créer le salon.'; } renderNet(); }); });
+  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.err = ''; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else { NET.err = (r && r.error) || 'Impossible de créer le salon. Vérifie la connexion puis réessaie.'; } renderNet(); }); });
   $('njoin').addEventListener('click', () => {
-    if (!NET.ok) return; const code = $('ncode').value.trim();
-    if (!code) { NET.err = 'Entre le code du salon.'; renderNet(); return; }
-    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) || 'Salon introuvable.'; renderNet(); });
+    if (!NET.ok) return; const code = $('ncode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) { NET.err = 'Entre le code reçu de la personne qui a créé le salon.'; renderNet(); return; }
+    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) === 'Salon introuvable.' ? 'Code introuvable ou salon expiré. Demande à l’hôte de recréer un salon et de partager le nouveau code. Vous devez utiliser le même lien de jeu.' : (r && r.error) || 'Impossible de rejoindre le salon.'; renderNet(); });
   });
   $('nleave').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-leave'); NET.party = null; renderNet(); });
   $('nstart').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-start'); });
@@ -19335,11 +19335,11 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   $('nfind').addEventListener('click', () => { if (!NET.ok) return; NET.mm = { n: 1, min: 2, eta: null, mode: 'br' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'br' }); renderNet(); });
   $('nfindranked').addEventListener('click', () => { if (!NET.ok) return; if (!AUTH.user) { NET.err = 'Connecte-toi à ton compte pour jouer en classé.'; renderNet(); return; } NET.mm = { n: 1, min: 2, eta: null, mode: 'ranked' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'ranked' }); renderNet(); });
   $('ncancel').addEventListener('click', () => { if (NET.sock) NET.sock.emit('mm-leave'); NET.mm = null; renderNet(); });
-  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) NET.party = r.party; else { NET.err = (r && r.error) || 'Impossible de créer le salon.'; } renderNet(); }); });
+  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.err = ''; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else { NET.err = (r && r.error) || 'Impossible de créer le salon. Vérifie la connexion puis réessaie.'; } renderNet(); }); });
   $('njoin').addEventListener('click', () => {
-    if (!NET.ok) return; const code = $('ncode').value.trim();
-    if (!code) { NET.err = 'Entre le code du salon.'; renderNet(); return; }
-    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) || 'Salon introuvable.'; renderNet(); });
+    if (!NET.ok) return; const code = $('ncode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) { NET.err = 'Entre le code reçu de la personne qui a créé le salon.'; renderNet(); return; }
+    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) === 'Salon introuvable.' ? 'Code introuvable ou salon expiré. Demande à l’hôte de recréer un salon et de partager le nouveau code. Vous devez utiliser le même lien de jeu.' : (r && r.error) || 'Impossible de rejoindre le salon.'; renderNet(); });
   });
   $('nleave').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-leave'); NET.party = null; renderNet(); });
   $('nstart').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-start'); });
@@ -25196,11 +25196,11 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   $('nfind').addEventListener('click', () => { if (!NET.ok) return; NET.mm = { n: 1, min: 2, eta: null, mode: 'br' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'br' }); renderNet(); });
   $('nfindranked').addEventListener('click', () => { if (!NET.ok) return; if (!AUTH.user) { NET.err = 'Connecte-toi à ton compte pour jouer en classé.'; renderNet(); return; } NET.mm = { n: 1, min: 2, eta: null, mode: 'ranked' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'ranked' }); renderNet(); });
   $('ncancel').addEventListener('click', () => { if (NET.sock) NET.sock.emit('mm-leave'); NET.mm = null; renderNet(); });
-  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) NET.party = r.party; else { NET.err = (r && r.error) || 'Impossible de créer le salon.'; } renderNet(); }); });
+  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.err = ''; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else { NET.err = (r && r.error) || 'Impossible de créer le salon. Vérifie la connexion puis réessaie.'; } renderNet(); }); });
   $('njoin').addEventListener('click', () => {
-    if (!NET.ok) return; const code = $('ncode').value.trim();
-    if (!code) { NET.err = 'Entre le code du salon.'; renderNet(); return; }
-    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) || 'Salon introuvable.'; renderNet(); });
+    if (!NET.ok) return; const code = $('ncode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) { NET.err = 'Entre le code reçu de la personne qui a créé le salon.'; renderNet(); return; }
+    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) === 'Salon introuvable.' ? 'Code introuvable ou salon expiré. Demande à l’hôte de recréer un salon et de partager le nouveau code. Vous devez utiliser le même lien de jeu.' : (r && r.error) || 'Impossible de rejoindre le salon.'; renderNet(); });
   });
   $('nleave').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-leave'); NET.party = null; renderNet(); });
   $('nstart').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-start'); });
@@ -31010,11 +31010,11 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   $('nfind').addEventListener('click', () => { if (!NET.ok) return; NET.mm = { n: 1, min: 2, eta: null, mode: 'br' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'br' }); renderNet(); });
   $('nfindranked').addEventListener('click', () => { if (!NET.ok) return; if (!AUTH.user) { NET.err = 'Connecte-toi à ton compte pour jouer en classé.'; renderNet(); return; } NET.mm = { n: 1, min: 2, eta: null, mode: 'ranked' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'ranked' }); renderNet(); });
   $('ncancel').addEventListener('click', () => { if (NET.sock) NET.sock.emit('mm-leave'); NET.mm = null; renderNet(); });
-  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) NET.party = r.party; else { NET.err = (r && r.error) || 'Impossible de créer le salon.'; } renderNet(); }); });
+  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.err = ''; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else { NET.err = (r && r.error) || 'Impossible de créer le salon. Vérifie la connexion puis réessaie.'; } renderNet(); }); });
   $('njoin').addEventListener('click', () => {
-    if (!NET.ok) return; const code = $('ncode').value.trim();
-    if (!code) { NET.err = 'Entre le code du salon.'; renderNet(); return; }
-    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) || 'Salon introuvable.'; renderNet(); });
+    if (!NET.ok) return; const code = $('ncode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) { NET.err = 'Entre le code reçu de la personne qui a créé le salon.'; renderNet(); return; }
+    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) === 'Salon introuvable.' ? 'Code introuvable ou salon expiré. Demande à l’hôte de recréer un salon et de partager le nouveau code. Vous devez utiliser le même lien de jeu.' : (r && r.error) || 'Impossible de rejoindre le salon.'; renderNet(); });
   });
   $('nleave').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-leave'); NET.party = null; renderNet(); });
   $('nstart').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-start'); });
@@ -36871,11 +36871,11 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   $('nfind').addEventListener('click', () => { if (!NET.ok) return; NET.mm = { n: 1, min: 2, eta: null, mode: 'br' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'br' }); renderNet(); });
   $('nfindranked').addEventListener('click', () => { if (!NET.ok) return; if (!AUTH.user) { NET.err = 'Connecte-toi à ton compte pour jouer en classé.'; renderNet(); return; } NET.mm = { n: 1, min: 2, eta: null, mode: 'ranked' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'ranked' }); renderNet(); });
   $('ncancel').addEventListener('click', () => { if (NET.sock) NET.sock.emit('mm-leave'); NET.mm = null; renderNet(); });
-  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) NET.party = r.party; else { NET.err = (r && r.error) || 'Impossible de créer le salon.'; } renderNet(); }); });
+  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.err = ''; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else { NET.err = (r && r.error) || 'Impossible de créer le salon. Vérifie la connexion puis réessaie.'; } renderNet(); }); });
   $('njoin').addEventListener('click', () => {
-    if (!NET.ok) return; const code = $('ncode').value.trim();
-    if (!code) { NET.err = 'Entre le code du salon.'; renderNet(); return; }
-    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) || 'Salon introuvable.'; renderNet(); });
+    if (!NET.ok) return; const code = $('ncode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) { NET.err = 'Entre le code reçu de la personne qui a créé le salon.'; renderNet(); return; }
+    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) === 'Salon introuvable.' ? 'Code introuvable ou salon expiré. Demande à l’hôte de recréer un salon et de partager le nouveau code. Vous devez utiliser le même lien de jeu.' : (r && r.error) || 'Impossible de rejoindre le salon.'; renderNet(); });
   });
   $('nleave').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-leave'); NET.party = null; renderNet(); });
   $('nstart').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-start'); });
@@ -42719,11 +42719,11 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   $('nfind').addEventListener('click', () => { if (!NET.ok) return; NET.mm = { n: 1, min: 2, eta: null, mode: 'br' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'br' }); renderNet(); });
   $('nfindranked').addEventListener('click', () => { if (!NET.ok) return; if (!AUTH.user) { NET.err = 'Connecte-toi à ton compte pour jouer en classé.'; renderNet(); return; } NET.mm = { n: 1, min: 2, eta: null, mode: 'ranked' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'ranked' }); renderNet(); });
   $('ncancel').addEventListener('click', () => { if (NET.sock) NET.sock.emit('mm-leave'); NET.mm = null; renderNet(); });
-  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) NET.party = r.party; else { NET.err = (r && r.error) || 'Impossible de créer le salon.'; } renderNet(); }); });
+  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.err = ''; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else { NET.err = (r && r.error) || 'Impossible de créer le salon. Vérifie la connexion puis réessaie.'; } renderNet(); }); });
   $('njoin').addEventListener('click', () => {
-    if (!NET.ok) return; const code = $('ncode').value.trim();
-    if (!code) { NET.err = 'Entre le code du salon.'; renderNet(); return; }
-    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) || 'Salon introuvable.'; renderNet(); });
+    if (!NET.ok) return; const code = $('ncode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) { NET.err = 'Entre le code reçu de la personne qui a créé le salon.'; renderNet(); return; }
+    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) === 'Salon introuvable.' ? 'Code introuvable ou salon expiré. Demande à l’hôte de recréer un salon et de partager le nouveau code. Vous devez utiliser le même lien de jeu.' : (r && r.error) || 'Impossible de rejoindre le salon.'; renderNet(); });
   });
   $('nleave').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-leave'); NET.party = null; renderNet(); });
   $('nstart').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-start'); });
@@ -48580,11 +48580,11 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   $('nfind').addEventListener('click', () => { if (!NET.ok) return; NET.mm = { n: 1, min: 2, eta: null, mode: 'br' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'br' }); renderNet(); });
   $('nfindranked').addEventListener('click', () => { if (!NET.ok) return; if (!AUTH.user) { NET.err = 'Connecte-toi à ton compte pour jouer en classé.'; renderNet(); return; } NET.mm = { n: 1, min: 2, eta: null, mode: 'ranked' }; NET.sock.emit('mm-join', { name: nameOf(), mode: 'ranked' }); renderNet(); });
   $('ncancel').addEventListener('click', () => { if (NET.sock) NET.sock.emit('mm-leave'); NET.mm = null; renderNet(); });
-  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) NET.party = r.party; else { NET.err = (r && r.error) || 'Impossible de créer le salon.'; } renderNet(); }); });
+  $('ncreate').addEventListener('click', () => { if (!NET.ok) return; NET.err = ''; NET.sock.emit('party-create', { name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else { NET.err = (r && r.error) || 'Impossible de créer le salon. Vérifie la connexion puis réessaie.'; } renderNet(); }); });
   $('njoin').addEventListener('click', () => {
-    if (!NET.ok) return; const code = $('ncode').value.trim();
-    if (!code) { NET.err = 'Entre le code du salon.'; renderNet(); return; }
-    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) || 'Salon introuvable.'; renderNet(); });
+    if (!NET.ok) return; const code = $('ncode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (!code) { NET.err = 'Entre le code reçu de la personne qui a créé le salon.'; renderNet(); return; }
+    NET.err = ''; NET.sock.emit('party-join', { code, name: nameOf() }, r => { if (r && r.ok) { NET.party = r.party; NET.err = ''; } else NET.err = (r && r.error) === 'Salon introuvable.' ? 'Code introuvable ou salon expiré. Demande à l’hôte de recréer un salon et de partager le nouveau code. Vous devez utiliser le même lien de jeu.' : (r && r.error) || 'Impossible de rejoindre le salon.'; renderNet(); });
   });
   $('nleave').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-leave'); NET.party = null; renderNet(); });
   $('nstart').addEventListener('click', () => { if (NET.sock) NET.sock.emit('party-start'); });
