@@ -3454,7 +3454,7 @@ button.sec{border-radius:3px}
     morning: { brightness: 1.00, fog: [0.66,0.57,0.48], sky: ['#344d66','#7894a2','#d8a878','#f0d4ad'] },
     afternoon: { brightness: 1.06, fog: [0.58,0.68,0.70], sky: ['#24445f','#47718b','#8ba8b1','#e0cba5'] },
     evening: { brightness: .88, fog: [0.43,0.39,0.48], sky: ['#17263d','#60495b','#b87562','#e0a16f'] },
-    night: { brightness: .66, fog: [0.12,0.19,0.29], sky: ['#050d1c','#10263b','#263c50','#526171'] }
+    night: { brightness: .78, fog: [0.16,0.23,0.33], sky: ['#081426','#18334b','#304b62','#60758a'] }
   };
   function applyTimeOfDaySetting() {
     const mode = SETTINGS.timeOfDay || 'auto';
@@ -8105,7 +8105,7 @@ button.sec{border-radius:3px}
     golden: { sun: [1.00, .70, .42], amb: [.34, .30, .30], cloud: [.98, .78, .58], fog: [.80, .68, .54], bright: 1.02, haze: .35 },
     sunset: { sun: [1.00, .46, .22], amb: [.24, .20, .26], cloud: [.86, .48, .40], fog: [.62, .44, .42], bright: .92, haze: .55 },
     dusk:   { sun: [.62, .42, .46], amb: [.14, .15, .22], cloud: [.34, .31, .44], fog: [.30, .30, .40], bright: .70, haze: .30 },
-    night:  { sun: [.56, .70, 1.00], amb: [.17, .23, .37], cloud: [.13, .17, .28], fog: [.11, .15, .26], bright: 1.25, haze: .10 }
+    night:  { sun: [.62, .75, 1.00], amb: [.23, .29, .43], cloud: [.18, .22, .34], fog: [.15, .20, .31], bright: 1.25, haze: .10 }
   };
   const SKY_OUT = { sun: [1, .97, .9], amb: [.33, .38, .46], cloud: [.86, .9, .93], fog: [.62, .7, .74], bright: 1, haze: 0, storm: 0 };
   function skyCopy(src, o) { for (const k in o) { const v = src[k]; o[k] = Array.isArray(v) ? v.slice() : v; } return o; }
