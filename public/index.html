@@ -2604,7 +2604,7 @@ button.sec{border-radius:3px}
     dmr_scout:{ n: 'Fusil de précision Scout', type: 'sniper', dmg: 68, rate: .72, mag: 10, spd: 1350, spread: .009, pel: 1, rng: 1080, rel: 1.9, col: '#9bc8ff' },
     sniper_dragunov:{ n: 'Sniper Dragunov', type: 'sniper', dmg: 82, rate: .82, mag: 10, spd: 1450, spread: .008, pel: 1, rng: 1180, rel: 2.2, col: '#9bc8ff' },
     special_rpg:{ n: 'RPG · Lance-roquettes', type: 'special', dmg: 92, rate: 1.65, mag: 1, spd: 760, spread: .012, pel: 1, rng: 1050, rel: 2.8, col: '#ff925c', explosiveRadius: 118 },
-    special_batteuse:{ n: 'Batteuse lourde', type: 'special', dmg: 10, rate: .078, mag: 90, spd: 960, spread: .095, pel: 1, rng: 820, rel: 2.7, col: '#ffd36b' }
+    special_batteuse:{ n: 'Batteuse lourde', type: 'special', dmg: 90, rate: .078, mag: 90, spd: 960, spread: .095, pel: 1, rng: 820, rel: 2.7, col: '#ffd36b' }
   };
   const WEAPON_IDS = Object.keys(WP);
   const WEAPON_TYPES = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'special'];
@@ -7376,7 +7376,7 @@ button.sec{border-radius:3px}
         const action = owned
           ? '<button type="button" class="small" data-slot="' + k + '"' + (!equipped && s.loadoutSlots.length >= 6 ? ' disabled' : '') + '>' + (equipped ? 'Retirer des 6 emplacements' : 'Ajouter aux 6 emplacements') + '</button>'
           : '<button type="button" class="small" data-buy="' + k + '"' + (s.xp < price ? ' disabled' : '') + '>Acheter · ' + price + ' XP</button>';
-        return '<div class="wcard">' + weaponSvg(k) + '<div><b>' + WP[k].n + '</b><small>' + (owned ? 'Débloquée définitivement' : 'Prix : ' + price + ' XP') + '</small><small>Dégâts ' + WP[k].dmg + ' · Chargeur ' + WP[k].mag + ' · Portée ' + WP[k].rng + '</small></div><div class="cnt">' + action + '</div></div>';
+        return '<div class="wcard">' + weaponSvg(k) + '<div><b>' + WP[k].n + '</b><small>' + (owned ? 'Débloquée définitivement' : 'Prix : ' + price + ' XP') + '</small><small>' + (k === 'special_batteuse' ? '90 dégâts / balle' : 'Dégâts ' + WP[k].dmg + ' / balle') + ' · Chargeur ' + WP[k].mag + ' · Portée ' + WP[k].rng + '</small></div><div class="cnt">' + action + '</div></div>';
       }).join('');
       return cards ? '<section class="shop-category"><h3>' + title + '</h3>' + cards + '</section>' : '';
     }).join('');
