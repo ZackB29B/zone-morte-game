@@ -3143,7 +3143,7 @@ button.sec{border-radius:3px}
     let ok = false;
     try {
       ok = ZM3D.render({
-        p: replayP, ents: replayEnts, obs, blds, bullets: replayBullets, loot, MAP, W, H, dpr, MAPT, time: 0, timeLight: TIME_LIGHT,
+        p: replayP, ents: replayEnts, obs, blds, bullets: replayBullets, shells: [], loot, MAP, W, H, dpr, MAPT, time: 0, timeLight: TIME_LIGHT,
         objVis, LOOTC, zone: snapZone || zone, parts: [], chests,
         skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin),
         zOf: e => e.lv === 2 ? 188 : e.lv ? 94 : 0, WP,
@@ -3205,7 +3205,7 @@ button.sec{border-radius:3px}
       const pitch = -.16 + .1 * endPh;
       // Etat du monde au meme instant, pour que les personnages soient a leur place.
       const e3 = ents.map(e => Object.assign({}, e));
-      for (const [id, sv] of st.ents) {
+      for (const [id, sv] of (st.ents || [])) {
         const target = e3.find(e => e.id === id) || e3[Number(id)];
         if (target) { target.x = sv.x; target.y = sv.y; target.hp = sv.hp; target.alive = sv.alive !== false; }
       }
@@ -3214,7 +3214,7 @@ button.sec{border-radius:3px}
       ZM3D.pitch = pitch;
       const ok3 = ZM3D.render({
         p: pk || e3[0], ents: e3, obs, blds, bullets: R.bullets || [], shells: [], loot: [], MAP, W, H, dpr, MAPT, objVis: [],
-        LOOTC, zone: null, zn: null, parts: [], skin, zOf: stairZ, heightAt: terrainHeight,
+        LOOTC, zone: null, zn: null, parts: [], skin: null, zOf: stairZ, heightAt: terrainHeight,
         dropPhase: null, SETTINGS, weather: WEATHER, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin),
         time: G.time, timeLight: TIME_LIGHT
       });
@@ -7732,7 +7732,12 @@ button.sec{border-radius:3px}
       try {
         draw();
         recordKillFrame(now);
-        drawKillcam(now);
+        // La killcam ne doit jamais bloquer le jeu : si son rendu échoue, on la termine proprement.
+        try { drawKillcam(now); }
+        catch (kcErr) {
+          console.error('Erreur killcam:', kcErr);
+          if (killReplay) { killReplay.errs = (killReplay.errs || 0) + 1; if (killReplay.errs >= 4) killReplay.started = performance.now() - KC_DURATION; }
+        }
         finishKillcam();
       } catch (drawErr) {
         loopDiagnostic = "ERREUR RENDU: " + String(drawErr && drawErr.message || drawErr).slice(0, 110); loopDiagnosticT = now;
@@ -10302,5 +10307,9 @@ body.touch #tads[aria-pressed="true"] { background-image:url("data:image/svg+xml
   window.addEventListener('unhandledrejection',e=>add('promesse : '+(e.reason&&e.reason.message||e.reason)));
 })();
 </script>
+<style id="killcam-hide-hud">
+/* Pendant la killcam, l'interface de jeu (munitions, santé, boutons tactiles) est masquée pour ne pas se superposer. */
+body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpbar,#ncount,#tc,#tk,#bodyIntegrityHud,#grenadeHud,#tbtns,#tf,#tads,#tswap,#zone,#tally,#mmwrap,#damageReport,#bodyInjuryHud) { display:none !important; }
+</style>
 </body>
 </html>
