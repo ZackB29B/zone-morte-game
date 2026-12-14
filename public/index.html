@@ -5139,8 +5139,7 @@ button.sec{border-radius:3px}
   }
   addEventListener('keydown', e => {
     if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
-    // Mémorise aussi le raccourci logique (pas seulement e.code) pour que les touches personnalisées restent détectées pendant la glissade.
-    KEYS['
+    KEYS['custom:' + keyToken(e)] = true;
     if (keyMatches(e,SETTINGS.keybinds.stance) && !touchMode && G.state === 'play' && !G.over) {
       e.preventDefault();
       if (!e.repeat) { tabHoldFired = false; clearTimeout(tabHoldTimer); tabHoldTimer = setTimeout(() => { const p = P(); if (p && p.alive && !p.downed) { p.stance = 'prone'; tabHoldFired = true; } }, 420); }
@@ -5153,14 +5152,9 @@ button.sec{border-radius:3px}
         const p = P();
         if (p && p.alive && !p.downed && (p.jumpZ || 0) <= 0.5 && p.stance !== 'prone' && !e.repeat) {
           const moving = !!(MV.up || MV.down || MV.left || MV.right || (T.move && Math.hypot(T.move.dx,T.move.dy) > .25));
-          const sprintHeld = !!(KEYS.ShiftLeft || KEYS.ShiftRight || KEYS['
+          const sprintHeld = !!(KEYS.ShiftLeft || KEYS.ShiftRight || KEYS['custom:' + SETTINGS.keybinds.sprint]);
           const sprinting = moving && sprintHeld && p.stance === 'stand' && !p.exh && p.st > 0 && (!window.WASTELAND_BODY || window.WASTELAND_BODY.canSprint(p));
           if (sprinting) {
-            // La glissade part dans la direction du regard, comme la caméra.
-            // Les angles du jeu suivent (cos, sin) : on vise donc le point situé
-            // devant le joueur, sinon la glissade part à 90° et recule à l'écran.
-            // La glissade suit l'axe du regard (p.a), a plat : l'inclinaison
-            // verticale ne doit pas la faire deriver sur le cote.
             p.slideT = 0.78; p.slideSpeed = 390; p.slidePrevStance = p.stance;
             p.slideDir = p.a;
             p.stance = 'crouch'; p.jumpZ = 0; p.jumpV = 0;
@@ -5180,7 +5174,6 @@ button.sec{border-radius:3px}
     if (keyMatches(e,SETTINGS.keybinds.knife)) knife();
     if (keyMatches(e,SETTINGS.keybinds.interact) && !e.repeat) { if (!toggleVehicle()) { if (ONLINE && NET.mode === 'squad') { /* la réanimation est gérée pendant la mise à jour */ } else openNear(); } }
     if (keyMatches(e,SETTINGS.keybinds.drop)) { e.preventDefault(); dropWeapon(P()); }
-    // Grenades : G permet de changer de type ; le lancer se fait avec le clic molette.
     if (keyMatches(e,SETTINGS.keybinds.grenadeCycle) && !e.repeat) {
       e.preventDefault();
       window.dispatchEvent(new CustomEvent('zone-morte-grenade-cycle'));
@@ -5188,7 +5181,8 @@ button.sec{border-radius:3px}
     for(let slot=1;slot<=6;slot++)if(keyMatches(e,SETTINGS.keybinds['weapon'+slot])){const k=ownedWeaponIds(P())[slot-1];if(k)switchTo(P(),k);break;}
   });
   addEventListener('keyup', e => {
-    KEYS['
+    KEYS['custom:' + keyToken(e)] = false;
+    if (keyMatches(e,SETTINGS.keybinds.stance)) {
       clearTimeout(tabHoldTimer);
       if (!touchMode && G.state === 'play' && !G.over) { const p = P(); if (p && p.alive && !p.downed && !tabHoldFired) p.stance = p.stance === 'crouch' ? 'stand' : 'crouch'; }
       tabHoldFired = false; e.preventDefault(); return;
