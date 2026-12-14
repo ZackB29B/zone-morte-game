@@ -9010,6 +9010,32 @@ button.sec{border-radius:3px}
         lay('a', () => { for (let i = 0; i < 5; i++) puff(p.x - fx * (10 + i * 9), 2.2, p.y - fz * (10 + i * 9), 5 + i * 2.4, col('#b8ab92', .9), .28 * sff * (1 - i / 6), 0); });
       }
       lay('e', () => { const tm2 = now / 1000; YO = zOf(p) || 0; for (let i = 0; i < 34; i++) { const a2 = fr(i * 3.1) * 6.283, d2 = 70 + fr(i * 7.7) * 430, yy = 8 + ((fr(i * 5.3) * 170 + tm2 * (4 + fr(i) * 6)) % 150); puff(p.x + Math.cos(a2) * d2 + Math.sin(tm2 * .3 + i) * 14, yy, p.y + Math.sin(a2) * d2, 1.2 + fr(i + 2) * 1.6, [1, .93, .78], .2 + .1 * Math.sin(tm2 * 2 + i), 0); } YO = 0; });
+    // Apparence individuelle : chaque soldat a sa carnation, sa tenue, son gilet, sa coiffe et ses détails.
+    const lookHash = str => { let h = 2166136261; str = String(str); for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; };
+    const lookPick = (arr, r) => arr[Math.min(arr.length - 1, Math.floor(r * arr.length))];
+    const LOOK = {
+      skin: ['#f0c8a0', '#c9a98a', '#a97b5a', '#7a4f35', '#e3b78d', '#5a3a28'],
+      hair: ['#1b1410', '#3a2616', '#6b4a28', '#a67c3b', '#2a2a2a', '#7a3a1a'],
+      bot: ['#6b5640', '#5f6648', '#56606a', '#7a6a4a', '#4f5a4e', '#6a4f48'],
+      rem: ['#5d4a7a', '#4d5f7a', '#6a4a6a', '#45607a'],
+      def: ['#4d6a78', '#4a6a5a', '#5a6a78'],
+      vest: ['#3d4234', '#2f3a3a', '#3a3a30', '#42382c', '#2c3640'],
+      cap: ['#3b4a3a', '#5a4a32', '#2f3a4a', '#6a2c26', '#3a3a3a', '#6b6a4a'],
+      team: ['#e0524a', '#4aa3e0', '#e0c04a', '#6ac26a', '#c06ae0', '#e08a3c', '#4ad0c0', '#e06aa8']
+    };
+    const mkLook = e => {
+      const sd = lookHash((e.id != null ? e.id : '') + '|' + (e.name || '') + '|' + (e.bot ? 'b' : e.rem ? 'r' : 'p'));
+      const r = k => lookHash(sd + ':' + k), hr = r(3);
+      return {
+        seed: sd,
+        skin: lookPick(LOOK.skin, r(1)), hair: lookPick(LOOK.hair, r(2)),
+        suit: lookPick(e.bot ? LOOK.bot : e.rem ? LOOK.rem : LOOK.def, r(4)),
+        vest: lookPick(LOOK.vest, r(5)), cap: lookPick(LOOK.cap, r(6)),
+        head: hr < .42 ? 0 : hr < .62 ? 1 : hr < .82 ? 2 : 3,
+        beard: r(7) < .3, gaiter: r(8) < .18,
+        band: e.teamId != null ? lookPick(LOOK.team, lookHash('team' + e.teamId)) : null
+      };
+    };
     // Cinématique inverse à 2 segments : renvoie la position du coude/genou (pôle = direction de pliage).
     const ZIK = (sx, sy, sz, tx, ty, tz, l1, l2, px, py, pz) => {
       let dx = tx - sx, dy = ty - sy, dz = tz - sz, d = Math.hypot(dx, dy, dz) || 1e-3; const mx = (l1 + l2) * .995;
@@ -9035,18 +9061,27 @@ button.sec{border-radius:3px}
       }
       const w = st.ph, mvK = Math.max(0, Math.min(1, st.spd / 55)), run = z ? 0 : st.run * mvK;
       const near = Math.hypot(e.x - p.x, e.y - p.y) < 380;   // détails fins seulement de près
-      const suit = z ? '#52633c' : e.bot ? '#6b5640' : e.rem ? '#5d4a7a' : '#4d6a78', skin = z ? '#8aa86a' : '#c9a98a';
+      const V = z ? null : (e._look || (e._look = mkLook(e)));
+      const suit = z ? '#52633c' : V.suit, skin = z ? '#8aa86a' : V.skin;
+      // État d'animation : respiration, déséquilibre au repos, recul de tir, choc à l'impact, accroupi.
+      const idleW = 1 - mvK, seed = z ? 0 : V.seed;
+      if (e.hp != null) { if (st.hp != null && e.hp < st.hp - .5) st.fl = 1; st.hp = e.hp; }
+      st.fl = Math.max(0, (st.fl || 0) - stepT * 3.2);
+      st.cr = (st.cr || 0) + ((e.stance === 'crouch' ? 1 : 0) - (st.cr || 0)) * Math.min(1, Math.max(stepT, .016) * 9);
+      const cr = z ? 0 : st.cr, cd = 9 * cr;
+      const kick = z ? 0 : Math.max(Math.min(1, Math.max(0, (e.shotT || 0) - 1.2) / .3), (e.flash || 0) > 0 ? 1 : 0);
+      const swayS = z ? 0 : Math.sin(now / 2100 + seed * 6.28) * .8 * idleW;
       lay('a', () => blob(e.x, e.y, 15, .46));
       const ax = -Math.sin(ya), az = Math.cos(ya), fx = Math.cos(ya), fz = Math.sin(ya);
-      const gait = Math.sin(w), bob = Math.abs(Math.cos(w)) * ((z ? 1.3 : .9) + run * 1.5) * mvK + Math.sin(now / 700 + e.x) * .3 * (1 - mvK);
+      const gait = Math.sin(w), bob = Math.abs(Math.cos(w)) * ((z ? 1.3 : .9) + run * 1.5) * mvK + Math.sin(now / (z ? 700 : 820) + (z ? e.x : seed * 6.28)) * (z ? .3 : .34) * (1 - mvK * .6) - cd - st.fl * 1.3;
       const cSuit = col(suit), cPant = col(suit, .72), cDark = col('#23272a'), cSkin = col(skin), cGlove = col('#202426'), cBelt = col('#3a3128');
-      const cVest = col(e.bot ? '#3d4234' : e.rem ? '#2f2a40' : '#2c3a3c'), cPad = col('#15191b'), cPouch = col('#5a553c'), cBoot = col('#1b1a18'), cSole = col('#0c0c0c');
+      const cVest = col(z ? '#2c3a3c' : V.vest), cPad = col('#15191b'), cPouch = col('#5a553c'), cBoot = col('#1b1a18'), cSole = col('#0c0c0c');
       // Buste : torsion à la marche, penché en avant à la course.
       const tw = gait * (z ? .2 : .1 + run * .08) * mvK, ua = ya + tw;
       const ufx = Math.cos(ua), ufz = Math.sin(ua), uax = -Math.sin(ua), uaz = Math.cos(ua);
-      const lean = z ? 4 : 1.2 + run * 5;
-      const hipY = 23 + bob * .6, chY = 40.5 + bob - run, shY = 39.5 + bob - run;
-      const at = (f, y, sd) => [e.x + ufx * f + uax * sd, y, e.y + ufz * f + uaz * sd];
+      const lean = z ? 4 : 1.2 + run * 5 + cr * 2.2 - kick * 1.5 - st.fl * 1.8;
+      const hipY = 23 + bob * .6 - cd * .4, chY = 40.5 + bob - run, shY = 39.5 + bob - run;
+      const at = (f, y, sd) => [e.x + ufx * f + uax * (sd + swayS), y, e.y + ufz * f + uaz * (sd + swayS)];
       const seg = (A, B, r, c, bulge) => limb3D(A[0], A[1], A[2], B[0], B[1], B[2], r, c, bulge);
       const knob = (A, r, c, sq) => ball(A[0], A[1], A[2], r, c, sq);
       const plate = (f, y0, y1, sd, hd, hw, c) => { const q = at(f, 0, sd); rbox(q[0], y0, q[2], hd, y1, hw, ua, c); };
@@ -9094,7 +9129,7 @@ button.sec{border-radius:3px}
       let gun = null;
       if (!z) {
         const sw = Math.sin(w), k = run;
-        const G = at(8 - k * 1 + sw * 2.4 * k + sw * .5 * mvK, 34 + bob - k * 3 + Math.abs(sw) * 1.6 * k, 2.6 + k * 1.4 + sw * 1.4 * k);
+        const G = at(8 - k * 1 - kick * 2.6 + sw * 2.4 * k + sw * .5 * mvK, 34 + bob - k * 3 + Math.abs(sw) * 1.6 * k, 2.6 + k * 1.4 + sw * 1.4 * k);
         let df = 1 - k * .48, dy = k * .55, ds = -k * .68 + sw * .1 * k;
         const dl = Math.hypot(df, dy, ds) || 1; df /= dl; dy /= dl; ds /= dl;
         const dx = ufx * df + uax * ds, dz = ufz * df + uaz * ds;
@@ -9112,6 +9147,7 @@ button.sec{border-radius:3px}
         else { H = gun.at(7.6, -1.2); pole = [-uax, -1.2, -uaz]; }
         const el = ZIK(S[0], S[1], S[2], H[0], H[1], H[2], 9.8, 9.8, pole[0], pole[1], pole[2]);
         seg(S, el, 2.75, cSuit, 1.16);
+        if (!z && sd < 0 && V.band) seg([S[0] + (el[0] - S[0]) * .2, S[1] + (el[1] - S[1]) * .2, S[2] + (el[2] - S[2]) * .2], [S[0] + (el[0] - S[0]) * .46, S[1] + (el[1] - S[1]) * .46, S[2] + (el[2] - S[2]) * .46], 3.05, col(V.band, 1.15), 1.04);   // brassard d'équipe
         knob(el, 2.3, cSuit, 1);
         const wr = [el[0] + (H[0] - el[0]) * .8, el[1] + (H[1] - el[1]) * .8, el[2] + (H[2] - el[2]) * .8];
         seg(el, wr, 2.25, z ? cSkin : cSuit, 1.12);
@@ -9137,9 +9173,9 @@ button.sec{border-radius:3px}
         part(-.5, 4, 2.7, 2.7, .75, cB); part(12.6, 13.4, 1.8, 3.2, .5, cB);             // visée
       }
       // Cou et tête.
-      const nod = Math.sin(w * 2) * .7 * mvK, hd = z ? Math.sin(now / 430 + e.x) * .35 : 0, ha = ua * .5 + ya * .5 + hd;
+      const nod = Math.sin(w * 2) * .7 * mvK + kick * .8 - st.fl * 1.2, hd = z ? Math.sin(now / 430 + e.x) * .35 : Math.sin(now / 1700 + seed * 6.28) * .3 * idleW + Math.sin(now / 5300 + seed * 9) ** 9 * .55 * idleW, ha = ua * .5 + ya * .5 + hd;
       const hfx = Math.cos(ha), hfz = Math.sin(ha), hax = -Math.sin(ha), haz = Math.cos(ha);
-      const hcx = e.x + ufx * (lean + (z ? 3.5 : .4)), hcz = e.y + ufz * (lean + (z ? 3.5 : .4)), hcy = 50.4 + bob + nod - (z ? 2.2 : run * 1.4);
+      const hcx = e.x + ufx * (lean + (z ? 3.5 : .4)) + uax * swayS, hcz = e.y + ufz * (lean + (z ? 3.5 : .4)) + uaz * swayS, hcy = 50.4 + bob + nod - (z ? 2.2 : run * 1.4);
       const H3 = (f, y, sd) => [hcx + hfx * f + hax * sd, hcy + y, hcz + hfz * f + haz * sd];
       seg(at(lean, chY, 0), H3(0, -3, 0), 2.7, cSkin, 1);
       knob(H3(0, 0, 0), 5, cSkin, 1.12);
@@ -9155,15 +9191,33 @@ button.sec{border-radius:3px}
         seg(H3(4.8, .5, 0), H3(5.7, -1.1, 0), .7, cSkin, 1);                              // nez
         if (z) { knob(H3(4.6, -3, 0), 1.7, col('#2a0b0b'), 1.2); for (const sd of [-.9, .9]) seg(H3(5.7, -2.2, sd), H3(5.7, -3.2, sd), .32, col('#e6e2c8'), 1); }
         else seg(H3(4.7, -2.6, -1.4), H3(4.7, -2.6, 1.4), .35, col('#7a3b34'), 1);
+        if (!z && V.beard && !V.gaiter) { knob(H3(2.3, -3.3, 0), 3.4, col(V.hair, .9), .72); knob(H3(4.2, -2.5, 0), 1.2, col(V.hair, .9), .8); }
+        if (!z && V.gaiter) knob(H3(2.7, -3, 0), 4.05, col(suit, .55), .8);                // cache-cou relevé
       }
       if (!z) {
-        const cH = col(e.bot ? '#3a3f30' : '#2d3330');
-        knob(H3(-.7, 2.6, 0), 5.7, cH, .78);                                              // casque
-        { const q = H3(-.7, 2.1, 0); cyl(q[0], q[1], q[2], q[0], q[1] + 1, q[2], 5.95, 5.95, cPad, 10); }
-        if (near) {
-          seg(H3(4.9, 3.3, -2.8), H3(4.9, 3.3, 2.8), 1.15, col('#46585c', 1.2), 1);        // lunettes relevées
-          for (const sd of [-1, 1]) seg(H3(1.2, 1.6, sd * 5), H3(3.6, -4.4, sd * 1.6), .42, cPad, 1); // jugulaire
-          knob(H3(-.6, .2, 5.2), 1.7, cPad, 1.1); seg(H3(-.2, -.6, 5.6), H3(4.8, -2.8, 2.6), .35, cPad, 1); // casque radio
+        const hv = V.head, hairC = col(V.hair), capC = col(V.cap);
+        if (hv === 0) {
+          const cH = col(e.bot ? '#3a3f30' : '#2d3330', .9 + V.seed * .25);
+          knob(H3(-.7, 2.6, 0), 5.7, cH, .78);                                              // casque
+          { const q = H3(-.7, 2.1, 0); cyl(q[0], q[1], q[2], q[0], q[1] + 1, q[2], 5.95, 5.95, cPad, 10); }
+          if (near) {
+            seg(H3(4.9, 3.3, -2.8), H3(4.9, 3.3, 2.8), 1.15, col('#46585c', 1.2), 1);        // lunettes relevées
+            for (const sd of [-1, 1]) seg(H3(1.2, 1.6, sd * 5), H3(3.6, -4.4, sd * 1.6), .42, cPad, 1); // jugulaire
+            knob(H3(-.6, .2, 5.2), 1.7, cPad, 1.1); seg(H3(-.2, -.6, 5.6), H3(4.8, -2.8, 2.6), .35, cPad, 1); // casque radio
+          }
+        } else if (hv === 1) {                                                               // casquette
+          knob(H3(-.5, 2.3, 0), 5.35, capC, .62);
+          { const q = H3(-.5, 1.4, 0); cyl(q[0], q[1], q[2], q[0], q[1] + .9, q[2], 5.5, 5.5, col(V.cap, .75), 10); }
+          seg(H3(4.4, 1.9, -3.1), H3(6.3, 1.5, 0), .85, capC, 1); seg(H3(6.3, 1.5, 0), H3(4.4, 1.9, 3.1), .85, capC, 1);
+          knob(H3(-4, -.6, 0), 2.7, hairC, .95); if (near) for (const sd of [-1, 1]) knob(H3(-1.4, -.2, sd * 4.9), 1.7, hairC, 1);
+        } else if (hv === 2) {                                                               // bonnet
+          knob(H3(-.5, 2.5, 0), 5.55, capC, .88);
+          { const q = H3(-.5, .7, 0); cyl(q[0], q[1], q[2], q[0], q[1] + 1.9, q[2], 5.6, 5.6, col(V.cap, .7), 10); }
+          if (near) knob(H3(-.5, 7.9, 0), 1.2, col(V.cap, 1.2), 1);
+        } else {                                                                             // tête nue + bandeau
+          knob(H3(-.6, 2.1, 0), 5.35, hairC, .62); knob(H3(-3.2, -.2, 0), 3.4, hairC, 1);
+          { const q = H3(0, 1.5, 0); cyl(q[0], q[1], q[2], q[0], q[1] + 1.1, q[2], 5.5, 5.5, col(V.band || '#8a2a24', 1.05), 10); }
+          if (near) for (const sd of [-1, 1]) knob(H3(-1, 0, sd * 4.9), 1.7, hairC, 1);
         }
       } else {
         knob(H3(-.8, 3.2, 0), 4.9, col('#3b4a2a'), .55);
