@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>
+  // Les deux anciennes adresses Render doivent partager le même serveur multijoueur.
+  // Les salons sont conservés en mémoire par serveur : on redirige l'ancienne URL
+  // vers l'instance principale avant de charger le client Socket.IO.
+  if (location.hostname === 'zone-morte-game-1.onrender.com') {
+    location.replace('https://zone-morte-game.onrender.com' + location.pathname + location.search + location.hash);
+  }
+</script>
 <title>RIVERS: SURVIVAL — Jeu de survie multijoueur</title>
 <meta name="description" content="RIVERS: SURVIVAL est un jeu de tir et de survie en ligne. Explorez une zone hostile, récupérez des armes et survivez aux autres combattants dans des conditions météo extrêmes.">
 <meta name="keywords" content="RIVERS SURVIVAL, jeu de survie, jeu de tir en ligne, battle royale, jeu navigateur, RIVERS">
