@@ -125,6 +125,7 @@
   #feed div { background: rgba(12,14,15,.75); padding: 2px 8px; border-right: 2px solid var(--steel); animation: fade 5s forwards; }
   #feed div.me { border-right-color: var(--brass); color: var(--brass); }
   #feed.radio-visible { display:grid!important; }
+  #feed div.radio-log { animation-duration:8s; }
   @keyframes fade { 0%, 80% { opacity: 1 } 100% { opacity: 0 } }
 
   #mmwrap { right: 16px; bottom: 16px; border: 1px solid var(--steel); background: rgba(12,14,15,.7); }
@@ -4589,7 +4590,7 @@ button.sec{border-radius:3px}
     const d = document.createElement('div'); d.textContent = text; if (me) d.classList.add('me'); if (isRadio) d.classList.add('radio-log');
     if (isRadio) box.classList.add('radio-visible');
     box.prepend(d); while (box.children.length > 5) box.lastChild.remove();
-    setTimeout(() => { d.remove(); if (!box.querySelector('.radio-log')) box.classList.remove('radio-visible'); }, 5000);
+    setTimeout(() => { d.remove(); if (!box.querySelector('.radio-log')) box.classList.remove('radio-visible'); }, isRadio ? 8000 : 5000);
   }
   function askBotTeamUp(bot) {
     if (!bot || !bot.bot || bot._teamUpAsked || !bot.alive || ONLINE || SAVE.mode !== 'br') return;
