@@ -6367,8 +6367,8 @@ button.sec{border-radius:3px}
         }
       } else {
         // Douille en laiton conservée au sol après son éjection.
-        rbox(c.x, base, c.y, 1.15, base + 3.8, .85, c.spin, col('#c99a45',1.8));
-        rbox(c.x, base + 3.4, c.y, .8, base + 4.1, .7, c.spin, col('#e4c477',1.6));
+        rbox(c.x, base, c.y, .68, base + 2.25, .51, c.spin, col('#c99a45',1.8));
+        rbox(c.x, base + 2.02, c.y, .48, base + 2.46, .42, c.spin, col('#e4c477',1.6));
       }
     }
     for (const b of bullets) {
@@ -8044,8 +8044,8 @@ button.sec{border-radius:3px}
     // Éclairage physique simplifié : ambiante colorée du ciel (am), soleil directionnel
     // coloré (su) avec une lumière d'appoint rasante, rim-light de silhouette (vf)
     // et fondu atmosphérique (vr) qui donnent du relief aux volumes.
-    'void main(){vec3 lit=am*(.62+.38*vh)+su*max(vs,0.)*.95+su*.22*vl;' +
-    'lit+=vec3(.34,.52,.68)*vf*.42*(.35+length(am)*2.);vec3 k=vc*lit;float al=va*ga;if(vm>5.5){' +
+    'void main(){vec3 lit=am*(.70+.30*vh)+su*max(vs,0.)*1.08+su*.26*vl;' +
+    'lit+=vec3(.38,.57,.72)*vf*.48*(.35+length(am)*2.);vec3 k=vc*lit;float al=va*ga;if(vm>5.5){' +
     'if(vm<6.5){float d=length(vp.xz-zc.xy)-zc.z;float cl=vz(vp.xz*.011+vec2(tm*.05,-tm*.035))*.65+vz(vp.xz*.034-vec2(tm*.07,tm*.03))*.45;al*=smoothstep(-30.,90.,d)*clamp(cl*1.25,0.,1.)*(1.-smoothstep(600.,1300.,vd));k=vec3(.52,.16,.78)*(.75+.5*cl);}' +
     'else if(vm<7.5){float sc=.5+.5*sin(vp.y*.05-tm*2.4+(vp.x+vp.z)*.012);float rb=step(.9,fract((vp.x*.8+vp.z*.9)*.028+tm*.05));al=min(1.,al*(.45+.55*sc)*.62+.16*rb*va);k=mix(vec3(.36,.07,.66),vec3(.78,.36,.95),sc*.8+rb*.5);}' +
     'else{k=vc;}' +
@@ -10012,11 +10012,11 @@ button.sec{border-radius:3px}
           const brass = col('#c99a45', 1.9), rim = col('#f0d27c', 1.8), dark = col('#805a25', 1.25);
           const spin = casing.spin || 0;
           // Douille : etui cylindrique couche sur le sol, collerette et amorce au culot.
-          const cx = Math.cos(spin) * 2.1, cz = Math.sin(spin) * 2.1;
-          cyl(casing.x - cx, ground + 1.05, casing.y - cz, casing.x + cx, ground + 1.05, casing.y + cz, .74, .7, brass, 8);
-          cyl(casing.x + cx * .92, ground + 1.05, casing.y + cz * .92, casing.x + cx, ground + 1.05, casing.y + cz, .95, .95, rim, 8);
-          cyl(casing.x + cx * .99, ground + 1.05, casing.y + cz * .99, casing.x + cx * 1.05, ground + 1.05, casing.y + cz * 1.05, .52, .52, dark, 6);
-          cyl(casing.x - cx, ground + 1.05, casing.y - cz, casing.x - cx * .93, ground + 1.05, casing.y - cz * .93, .55, .55, dark, 6);
+          const cx = Math.cos(spin) * 1.25, cz = Math.sin(spin) * 1.25;
+          cyl(casing.x - cx, ground + .72, casing.y - cz, casing.x + cx, ground + .72, casing.y + cz, .45, .43, brass, 8);
+          cyl(casing.x + cx * .92, ground + .72, casing.y + cz * .92, casing.x + cx, ground + .72, casing.y + cz, .58, .58, rim, 8);
+          cyl(casing.x + cx * .99, ground + .72, casing.y + cz * .99, casing.x + cx * 1.05, ground + .72, casing.y + cz * 1.05, .32, .32, dark, 6);
+          cyl(casing.x - cx, ground + .72, casing.y - cz, casing.x - cx * .93, ground + .72, casing.y - cz * .93, .34, .34, dark, 6);
         } else if (casing.kind === 'mag') {
           const metal = col('#343b3c', 1.8), edge = col('#9ba39c', 1.5), groove = col('#1b2225', 1.35);
           const spin = casing.spin || 0;
@@ -10463,10 +10463,10 @@ button.sec{border-radius:3px}
         // Douille : etui cylindrique, collerette de culot et amorce au centre.
         const spinC = (casing.spin || 0) + ease * 5.5;
         const dxu = Math.cos(spinC), dzu = Math.sin(spinC);
-        cyl(cx - dxu * 1.5, cy, cz - dzu * 1.5, cx + dxu * 1.5, cy, cz + dzu * 1.5, .78, .74, brass, 8);
-        cyl(cx + dxu * 1.5, cy, cz + dzu * 1.5, cx + dxu * 1.78, cy, cz + dzu * 1.78, .95, .95, rim, 8);
-        cyl(cx + dxu * 1.78, cy, cz + dzu * 1.78, cx + dxu * 1.9, cy, cz + dzu * 1.9, .5, .5, shade, 6);
-        cyl(cx - dxu * 1.5, cy, cz - dzu * 1.5, cx - dxu * 1.66, cy, cz - dzu * 1.66, .5, .5, shade, 6);
+        cyl(cx - dxu * .92, cy, cz - dzu * .92, cx + dxu * .92, cy, cz + dzu * .92, .48, .45, brass, 8);
+        cyl(cx + dxu * .92, cy, cz + dzu * .92, cx + dxu * 1.08, cy, cz + dzu * 1.08, .58, .58, rim, 8);
+        cyl(cx + dxu * 1.08, cy, cz + dzu * 1.08, cx + dxu * 1.16, cy, cz + dzu * 1.16, .3, .3, shade, 6);
+        cyl(cx - dxu * .92, cy, cz - dzu * .92, cx - dxu * 1.02, cy, cz - dzu * 1.02, .3, .3, shade, 6);
       }
     }
     // Petite fumée de bouche après chaque tir du joueur : elle gonfle puis
