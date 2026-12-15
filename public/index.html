@@ -2661,7 +2661,7 @@ button.sec{border-radius:3px}
     zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
     gun: { n: 'Gun Game', ent: 12, zs: .58, noZone: true, desc: '12 participants · réapparition automatique · 6 rangs d’armes. Premier au dernier rang : victoire.' },
     confirmed: { n: 'Élimination confirmée', ent: 12, zs: .72, noZone: true, desc: '12 participants · réapparition automatique · premier à 6 plaques : victoire.' },
-    domination: { n: 'Capture de zone', ent: 16, zs: .72, noZone: true, teamMode: true, desc: 'Deux équipes · capture 3 secteurs et accumule 100 points pour gagner.' }
+    domination: { n: 'Capture de zone', ent: 8, zs: .72, noZone: true, teamMode: true, desc: 'Deux équipes de 4 · réapparition illimitée · 2 points par élimination et 1 point/s par secteur contrôlé. Premier à 100.' }
   };
   const MODES = Object.assign({}, MODE_RULES_FALLBACK, window.WASTELAND_MODE_RULES || window.RIVERS_MODE_RULES || {});
   const DIFF = [
@@ -4598,6 +4598,19 @@ button.sec{border-radius:3px}
     }, e === ents[0] ? 1700 : 2100);
   }
 
+  function scheduleDominationRespawn(e) {
+    if (!e || e._dominationRespawnPending) return;
+    e._dominationRespawnPending = true;
+    setTimeout(() => {
+      if (!ents.includes(e) || G.over || G.state !== 'play') { e._dominationRespawnPending=false; return; }
+      const pt=freePoint();e.x=pt.x;e.y=pt.y;e.gx=pt.x;e.gy=pt.y;e.lx=pt.x;e.ly=pt.y;
+      e.lv=0;e.bi=-1;e.a=rnd(0,Math.PI*2);e.alive=true;e.downed=false;e.hp=e.mhp||(e.d?e.d.hp:100);
+      if(window.WASTELAND_BODY)window.WASTELAND_BODY.reset(e);
+      e.ar=0;e.cd=.35;e.rl=0;e.flash=0;e.st=100;e.exh=false;e.tgt=null;e.lastSeen=null;e.lootT=e.chestT=null;e._deathCause=null;
+      collide(e);if(e===ents[0])toast('RÉAPPARITION · REPRENDS LES SECTEURS');e._dominationRespawnPending=false;
+    },1800);
+  }
+
   function scheduleConfirmedRespawn(e) {
     if (!e || e._confirmedRespawnPending) return;
     e._confirmedRespawnPending = true;
@@ -4643,6 +4656,13 @@ button.sec{border-radius:3px}
     for (let i = 0; i < 14; i++) parts.push({ x: e.x, y: e.y, vx: rnd(-160, 160), vy: rnd(-160, 160), life: rnd(.3, .7), col: e.bot ? '#b5473d' : '#6fc3d9' });
     const gunGame = (!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun');
     const confirmedMode = !ONLINE && SAVE.mode === 'confirmed';
+    const dominationMode = (ONLINE && NET.mode === 'domination') || (!ONLINE && SAVE.mode === 'domination');
+    if (dominationMode && by && by !== e && DOMINATION) {
+      const team=by.teamId===1?1:0;
+      DOMINATION.scores[team]=Math.min(100,(DOMINATION.scores[team]||0)+2);
+      updateDominationHud();
+      if(DOMINATION.scores[0]>=100||DOMINATION.scores[1]>=100){const won=DOMINATION.scores[ents[0].teamId===1?1:0]>=100;beginKillcam(by,e);e._deathCause=null;endGame(won);return;}
+    }
     if (confirmedMode) {
       // En Élimination confirmée, les 12 participants réapparaissent en continu.
       e._deathCause = null;
@@ -4658,6 +4678,9 @@ button.sec{border-radius:3px}
         if (!ONLINE) scheduleGunGameRespawn(e);
         else if (e !== ents[0]) scheduleGunGameRespawn(e);
       }
+    } else if (dominationMode) {
+      e._deathCause = null;
+      if(!ONLINE) scheduleDominationRespawn(e);
     } else if (e === ents[0]) { G.place = alive + 1; beginKillcam(by, e); e._deathCause = null; endGame(false); }
     else if (alive === 1 && ents[0].alive && !(!ONLINE && SAVE.mode === 'confirmed')) { beginKillcam(by, e); e._deathCause = null; endGame(true); }
   }
@@ -5470,8 +5493,8 @@ button.sec{border-radius:3px}
         else if(teams.length>1) point.progress=Math.max(0,point.progress-dt*.12);
       }
       const owned=[0,1].map(t=>DOMINATION.points.filter(p=>p.owner===t).length);
-      DOMINATION.scores[0]=Math.min(100,DOMINATION.scores[0]+owned[0]*dt*2.5);
-      DOMINATION.scores[1]=Math.min(100,DOMINATION.scores[1]+owned[1]*dt*2.5);
+      DOMINATION.scores[0]=Math.min(100,DOMINATION.scores[0]+owned[0]*dt);
+      DOMINATION.scores[1]=Math.min(100,DOMINATION.scores[1]+owned[1]*dt);
       if(DOMINATION.scores[0]>=100||DOMINATION.scores[1]>=100){endGame(DOMINATION.scores[0]>=100);toast(DOMINATION.scores[0]>=100?'SECTEURS SÉCURISÉS · VICTOIRE':'SECTEURS PERDUS · DÉFAITE');}
     }
     if (DOMINATION) updateDominationHud();
@@ -7628,6 +7651,7 @@ button.sec{border-radius:3px}
     s.on('party-mode', q => { if (NET.party) { NET.party.mode = q.mode; renderNet(); } });
     s.on('match-start', startOnline);
     s.on('objective-state', q => { if(!NET.inMatch||!q||q.mode!=='domination')return; DOMINATION={mode:q.mode,points:q.points||[],scores:q.scores||[0,0]}; updateDominationHud(); });
+    s.on('domination-respawn', q => { if(!NET.inMatch||NET.mode!=='domination'||!q)return; const e=remById(q.i); if(!e)return; e.x=e.tx=q.x;e.y=e.ty=q.y;e.lv=q.lv||0;e.bi=q.bi??-1;e.alive=true;e.downed=false;e.hp=e.mhp||(e.d?e.d.hp:100);e._deathCause=null;if(window.WASTELAND_BODY)window.WASTELAND_BODY.reset(e);if(e===ents[0])toast('RÉAPPARITION · REPRENDS LES SECTEURS'); });
     s.on('st', onSt); s.on('shot', onShot); s.on('door', onDoor); s.on('pk', onPk); s.on('ba', onBa); s.on('wd', onWeaponDrop); s.on('ch', onCh);
     s.on('dead', onDead); s.on('gun-game-progress', onGunGameProgress); s.on('hit', onHit); s.on('downed', onDowned); s.on('revived', onRevived); s.on('gone', onGone); s.on('match-end', onEnd);
   }
