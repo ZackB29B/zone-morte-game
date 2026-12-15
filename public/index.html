@@ -6767,10 +6767,10 @@ button.sec{border-radius:3px}
   let brSceneStop = null;
   function startBriScene(cv, accent, mode) {
     if(!cv||!cv.getContext)return()=>{};
-    const gl=cv.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});if(!gl)return()=>{};
-    let dead=false,raf=0;const fit=()=>{const d=Math.min(devicePixelRatio||1,1.25);cv.width=Math.max(1,Math.round((cv.clientWidth||innerWidth)*d));cv.height=Math.max(1,Math.round((cv.clientHeight||innerHeight)*d));gl.viewport(0,0,cv.width,cv.height);};fit();addEventListener('resize',fit);
+    const gl=cv.getContext('webgl',{alpha:true,antialias:true,powerPreference:'high-performance'});if(!gl)return()=>{};
+    let dead=false,raf=0;const fit=()=>{const mobile=matchMedia('(pointer:coarse)').matches||innerWidth<=760;const d=Math.min(devicePixelRatio||1,mobile?1.05:1.55);cv.width=Math.max(1,Math.round((cv.clientWidth||innerWidth)*d));cv.height=Math.max(1,Math.round((cv.clientHeight||innerHeight)*d));gl.viewport(0,0,cv.width,cv.height);};fit();addEventListener('resize',fit);
     const compile=(type,src)=>{const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));return sh;};
-    const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec3 n;uniform mat4 mvp;uniform mat4 model;varying float L;void main(){L=.48+.52*max(0.0,dot(normalize(mat3(model)*n),normalize(vec3(-.4,.8,.5))));gl_Position=mvp*vec4(p,1.0);}'));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec4 tint;varying float L;void main(){gl_FragColor=vec4(tint.rgb*L,tint.a);}'));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
+    const p=gl.createProgram();gl.attachShader(p,compile(gl.VERTEX_SHADER,'attribute vec3 p;attribute vec3 n;uniform mat4 mvp;uniform mat4 model;varying float L;void main(){L=.48+.52*max(0.0,dot(normalize(mat3(model)*n),normalize(vec3(-.4,.8,.5))));gl_Position=mvp*vec4(p,1.0);}'));gl.attachShader(p,compile(gl.FRAGMENT_SHADER,'precision mediump float;uniform vec4 tint;varying float L;void main(){vec3 base=tint.rgb;vec3 lit=base*(.62+.58*L);lit+=base*base*.10;lit=mix(lit,lit*vec3(1.08,1.02,.92),.22);gl_FragColor=vec4(lit,tint.a);}'));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
     const faces=[[-1,0,0,0,0,1],[1,0,0,0,0,-1],[0,1,0,0,0,1],[0,-1,0,0,0,-1],[0,0,1,0,1,0],[0,0,-1,0,-1,0]],verts=[];
     const quad=(a,b,c,d,n)=>{[a,b,c,a,c,d].forEach(v=>verts.push(v[0],v[1],v[2],n[0],n[1],n[2]));};
     quad([-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5],[0,0,1]);quad([.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5],[0,0,-1]);quad([-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5],[-1,0,0]);quad([.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5],[1,0,0]);quad([-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5],[0,1,0]);quad([-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5],[0,-1,0]);
@@ -7055,7 +7055,7 @@ button.sec{border-radius:3px}
       }
       // Secousse legere de camera, comme une prise de vue a l'epaule.
       eye[0]+=Math.sin(t*13.1)*.06; eye[1]+=Math.sin(t*17.3)*.045;
-      const view=look(eye,target),proj=persp(1.12-.24*push+.02*Math.sin(t*.2),cv.width/cv.height,.1,180);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
+      const view=look(eye,target),proj=persp(1.08-.22*push+.018*Math.sin(t*.2),cv.width/cv.height,.1,220);gl.clearColor(.009+A[0]*.035+.008*Math.sin(t*.19),.015+A[1]*.035+.012*Math.sin(t*.16),.022+A[2]*.04+.016*Math.sin(t*.14),1);draw(build(t),mul(proj,view));raf=requestAnimationFrame(frame);}raf=requestAnimationFrame(frame);
     return()=>{dead=true;cancelAnimationFrame(raf);removeEventListener('resize',fit);};
   }
   let modeLoadTimer = null, modeLoadDone = null;
@@ -7103,8 +7103,8 @@ button.sec{border-radius:3px}
     brIntroTimer=setTimeout(tick,1000);
   }
   function runBattleIntro(mode, done) {
-    // Plus de cinématique de mode : un écran de chargement court précède la partie.
-    showModeLoading(mode, done);
+    // Nouvelle cinématique 3D de déploiement, dédiée au mode choisi.
+    playModeCinematic(mode, done);
   }
   function beginModeInsertion(mode){
     // Départ direct au sol : plus de cabine d'hélicoptère, de saut ni de parachute.
