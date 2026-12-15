@@ -2672,11 +2672,13 @@ button.sec{border-radius:3px}
     special_grenadelauncher:{ n: 'Lance-grenades MGL', type: 'special', family: 'Explosifs', dmg: 68, rate: 1.35, mag: 4, spd: 600, spread: .015, pel: 1, rng: 900, rel: 2.8, col: '#ff874f', explosiveRadius: 108, fuseTime: 2.5 },
     special_barrett:{ n: 'Barrett M82', type: 'special', family: 'Précision', dmg: 125, rate: 2.8, mag: 5, spd: 1750, spread: .001, pel: 1, rng: 1600, rel: 3.4, col: '#aeb8c2' },
     special_benelli:{ n: 'Benelli M4', type: 'special', family: 'Précision', dmg: 34, rate: .82, mag: 7, spd: 760, spread: .12, pel: 8, rng: 420, rel: 2.8, col: '#b58c70' },
-    special_minimi:{ n: 'FN Minimi', type: 'special', family: 'Armes lourdes', dmg: 28, rate: .105, mag: 100, spd: 980, spread: .075, pel: 1, rng: 900, rel: 3.4, col: '#9da58c' }
+    special_minimi:{ n: 'FN Minimi', type: 'special', family: 'Armes lourdes', dmg: 28, rate: .105, mag: 100, spd: 980, spread: .075, pel: 1, rng: 900, rel: 3.4, col: '#9da58c' },
+    special_ballisticknife:{ n: 'Couteau balistique', type: 'special', family: 'Armes silencieuses', dmg: 85, rate: .9, mag: 1, spd: 1120, spread: .003, pel: 1, rng: 520, rel: 1.15, col: '#d8d1bd' },
+    special_m32:{ n: 'M32 · Lance-grenades rotatif', type: 'special', family: 'Explosifs', dmg: 62, rate: 1.05, mag: 6, spd: 620, spread: .018, pel: 1, rng: 860, rel: 3.6, col: '#e18b55', explosiveRadius: 96, fuseTime: 1.8 }
   };
   const WEAPON_IDS = Object.keys(WP);
   const WEAPON_TYPES = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'special'];
-  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, pistol_glock18: 1150, smg_p90: 1650, rifle_hk416: 1850, shotgun_rem870: 1450, special_rpg: 2850, special_crossbow: 3200, special_grenadelauncher: 3900, special_barrett: 5200, special_benelli: 4400, special_minimi: 4600 };
+  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, pistol_glock18: 1150, smg_p90: 1650, rifle_hk416: 1850, shotgun_rem870: 1450, special_rpg: 2850, special_crossbow: 3200, special_grenadelauncher: 3900, special_barrett: 5200, special_benelli: 4400, special_minimi: 4600, special_ballisticknife: 3400, special_m32: 4850 };
   const ownedWeaponIds = p => Object.keys(p.ws || {}).filter(k => WP[k] && p.ws[k]);
   const firstOwnedOfType = (p, type) => ownedWeaponIds(p).find(k => WP[k].type === type);
   const NAMES = ['Valk','Dren','Orsk','Maren','Thane','Kael','Brix','Ysolde','Garr','Neth','Ruk','Sable','Voss','Iven','Torv','Hale','Zorn','Lyra','Cade','Mord','Pike','Rhen','Skol','Tarn'];
