@@ -2662,11 +2662,12 @@ button.sec{border-radius:3px}
     dmr_scout:{ n: 'Fusil de précision Scout', type: 'sniper', dmg: 68, rate: .72, mag: 10, spd: 1350, spread: .009, pel: 1, rng: 1080, rel: 1.9, col: '#9bc8ff' },
     sniper_dragunov:{ n: 'Sniper Dragunov', type: 'sniper', dmg: 82, rate: .82, mag: 10, spd: 1450, spread: .008, pel: 1, rng: 1180, rel: 2.2, col: '#9bc8ff' },
     special_rpg:{ n: 'RPG · Lance-roquettes', type: 'special', dmg: 92, rate: 1.65, mag: 1, spd: 760, spread: .012, pel: 1, rng: 1050, rel: 2.8, col: '#ff925c', explosiveRadius: 118 },
+    special_crossbow:{ n: 'Arbalète explosive', type: 'special', dmg: 78, rate: 1.15, mag: 1, spd: 690, spread: .006, pel: 1, rng: 920, rel: 2.25, col: '#e7b85c', explosiveRadius: 92, fuseTime: 5 },
     special_batteuse:{ n: 'Batteuse lourde', type: 'special', dmg: 90, rate: .078, mag: 90, spd: 960, spread: .095, pel: 1, rng: 820, rel: 2.7, col: '#ffd36b' }
   };
   const WEAPON_IDS = Object.keys(WP);
   const WEAPON_TYPES = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'special'];
-  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, special_rpg: 1450, special_batteuse: 1250 };
+  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, special_rpg: 1450, special_crossbow: 1650, special_batteuse: 1250 };
   const ownedWeaponIds = p => Object.keys(p.ws || {}).filter(k => WP[k] && p.ws[k]);
   const firstOwnedOfType = (p, type) => ownedWeaponIds(p).find(k => WP[k].type === type);
   const NAMES = ['Valk','Dren','Orsk','Maren','Thane','Kael','Brix','Ysolde','Garr','Neth','Ruk','Sable','Voss','Iven','Torv','Hale','Zorn','Lyra','Cade','Mord','Pike','Rhen','Skol','Tarn'];
@@ -4489,7 +4490,7 @@ button.sec{border-radius:3px}
       const bulletVelocity = w.spd * 1.7;
       const hs = bulletVelocity * Math.cos(pelletPitch);
       bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(mx0, my0) : 0) + (e === P() && dropPhase ? dropPhase.altitude : 0), vz: Math.sin(pelletPitch) * bulletVelocity, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
-        dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, explosiveRadius: w.explosiveRadius || 0, own: e, lv: e.lv || 0, stairBi: Number.isInteger(e._stairShotBi) ? e._stairShotBi : -1, life: w.rng / Math.max(1, hs), col: w.col });
+        dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, explosiveRadius: w.explosiveRadius || 0, fuseLeft: w.fuseTime || 0, crossbowArrow: e.cur === 'special_crossbow', own: e, lv: e.lv || 0, stairBi: Number.isInteger(e._stairShotBi) ? e._stairShotBi : -1, life: w.fuseTime ? w.fuseTime + .15 : w.rng / Math.max(1, hs), col: w.col });
     }
     if (ONLINE && e === ents[0]) netEmit('shot', { x: mx0, y: my0, a: e.a, pitch: aimPitch, w: e.cur });
     if (s.mag <= 0) reload(e);
@@ -5622,6 +5623,11 @@ button.sec{border-radius:3px}
         for (let i = bullets.length - 1; i >= 0; i--) {
           const b = bullets[i];
           if (!b || isNaN(b.vx) || isNaN(b.vy)) { bullets.splice(i, 1); continue; }
+          if (b.fuseLeft > 0) {
+            b.fuseLeft -= dt;
+            if (b.fuseLeft <= 0) { explodeRocketAt(b, b.x, b.y); bullets.splice(i, 1); continue; }
+            if (b.stuck) { b.life -= dt; continue; }
+          }
           let dead = false;
           const ns = Math.max(2, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 5));
           for (let s = 0; s < ns && !dead; s++) {
@@ -5632,11 +5638,12 @@ button.sec{border-radius:3px}
             const ho = hitObs(b.x, b.y, b.lv, b.z, b.vx, b.vy);
             const vehicleHit = !ho && (b.lv||0)===0 && Number.isFinite(b.z) && b.z<=44 && (MAPT.vehicles||[]).find(v=>pointInOrientedBox(b.x,b.y,v.x,v.y,v.a||0,(v.kind==='truck'?114:v.kind==='buggy'?72:90)/2,(v.kind==='truck'?45:v.kind==='buggy'?38:42)/2,0));
             if (ho || vehicleHit || b.x < 0 || b.y < 0 || b.x > MAP || b.y > MAP) {
-              if (b.explosiveRadius) explodeRocketAt(b,b.x,b.y);
+              if (b.fuseLeft > 0) { b.stuck = true; b.vx = b.vy = b.vz = 0; b.gravity = 0; }
+              else if (b.explosiveRadius) explodeRocketAt(b,b.x,b.y);
               else if (ho) impactFx(b.x, b.y, b.z, b.vx, b.vy, !!ho.door, b.lv);
               else if(vehicleHit) impactFx(b.x,b.y,b.z,b.vx,b.vy,false,b.lv);
               if (ho && ho.door && !ho.open && !b.vis) { ho.hp -= (b.dmg || 15); if (ho.hp <= 0) breakDoor(ho, b.own); }
-              dead = true; break;
+              dead = !(b.fuseLeft > 0); break;
             }
             for (const e of ents) {
               if (!e.alive || e === b.own) continue;
@@ -5648,11 +5655,13 @@ button.sec{border-radius:3px}
               if (bulletZ >= targetZ + 3 && bulletZ <= targetZ + 58 && bodyHit) {
                 if (!b.vis) {
                   lastElimShot = { owner: b.own, sx: Number.isFinite(b.sx) ? b.sx : b.x - b.vx * .15, sy: Number.isFinite(b.sy) ? b.sy : b.y - b.vy * .15, ex: b.x, ey: b.y };
-                  if (b.explosiveRadius) explodeRocketAt(b,b.x,b.y);
+                  if (b.fuseLeft > 0) { b.stuck = true; b.vx = b.vy = b.vz = 0; b.gravity = 0; }
+                  else if (b.explosiveRadius) explodeRocketAt(b,b.x,b.y);
                   else hurt(e, b.dmg, b.own, b.weapon, null, classifyHitPart(e, b.x, b.y, bulletZ, targetZ));
                   if (e.alive) lastElimShot = null;
                 }
-                dead = true;
+                dead = !(b.fuseLeft > 0);
+                if (b.fuseLeft > 0) break;
                 // Impact organique : gerbe courte orientée par la trajectoire, fines gouttes et halo sombre.
                 const hitPart = classifyHitPart(e, b.x, b.y, bulletZ, targetZ);
                 const hitAngle = Math.atan2(b.vy || 0, b.vx || 0);
@@ -6226,6 +6235,11 @@ button.sec{border-radius:3px}
           }
         }, 1.9 * th);
         stroke(() => { g.beginPath(); g.arc(hx,hy,1.8*sc,0,TAU); }, 1.3 * th, ACC);
+      // RPG : réticule simple GTA VI, anneau de précision et point central.
+      } else if (p.cur === 'special_rpg') {
+        const R = Math.max(7, Math.min(20, 7 + gap * .34)) * sc;
+        stroke(() => { g.beginPath(); g.arc(hx, hy, R, 0, TAU); }, 1.7 * th);
+        stroke(() => { g.beginPath(); g.arc(hx, hy, 1.9 * sc, 0, TAU); }, 1.35 * th, ACC);
       // Batteuse : anneau segmenté renforcé avec repères cardinaux, adapté au tir soutenu.
       } else if (p.cur === 'special_batteuse') {
         const d = gap + 2.5 * sc, len = 7 * sc;
@@ -7731,7 +7745,7 @@ button.sec{border-radius:3px}
     rifle:'Fusil d’assaut AK', rifle_burst:'Fusil rafale', rifle_scar:'Fusil SCAR', rifle_aug:'Fusil AUG', rifle_lmg:'Mitrailleuse M249',
     smg_vector:'Mitraillette Vector', smg_mp5:'Mitraillette MP5', shotgun:'Pompe M870', shotgun_auto:'Pompe automatique', shotgun_slug:'Pompe slug', shotgun_tactical:'Pompe tactique',
     sniper:'Sniper M24', sniper_heavy:'Sniper lourd', dmr_scout:'Fusil Scout', sniper_dragunov:'Sniper Dragunov',
-    special_rpg:'RPG · Lance-roquettes', special_batteuse:'Batteuse lourde'
+    special_rpg:'RPG · Lance-roquettes', special_crossbow:'Arbalète explosive', special_batteuse:'Batteuse lourde'
   };
   $('adminWeapon').innerHTML = Object.entries(ADMIN_WEAPON_NAMES).map(([id,name]) => '<option value="'+id+'">'+name+'</option>').join('');
   async function checkAdminAccess() {
@@ -8202,7 +8216,7 @@ button.sec{border-radius:3px}
       const pelletPitch = basePitch + (Math.random() - .5) * 2 * verticalSpread;
       const bulletVelocity = w.spd * 1.3;
       const hs = bulletVelocity * Math.cos(pelletPitch);
-      bullets.push({ x: m.x, y: m.y, sx: m.x, sy: m.y, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(m.x, m.y) : 0), vz: Math.sin(pelletPitch) * bulletVelocity, gravity: 90, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs, dmg: 0, weapon: m.w, explosiveRadius: (WP[m.w] && WP[m.w].explosiveRadius) || 0, own: e, lv: e.lv || 0, life: w.rng / Math.max(1, hs), col: w.col, vis: true });
+      bullets.push({ x: m.x, y: m.y, sx: m.x, sy: m.y, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(m.x, m.y) : 0), vz: Math.sin(pelletPitch) * bulletVelocity, gravity: 90, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs, dmg: 0, weapon: m.w, explosiveRadius: (WP[m.w] && WP[m.w].explosiveRadius) || 0, fuseLeft: (WP[m.w] && WP[m.w].fuseTime) || 0, crossbowArrow: m.w === 'special_crossbow', own: e, lv: e.lv || 0, life: (WP[m.w] && WP[m.w].fuseTime) ? WP[m.w].fuseTime + .15 : w.rng / Math.max(1, hs), col: w.col, vis: true });
     }
   }
   function onDoor(m) {
