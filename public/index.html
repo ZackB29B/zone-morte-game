@@ -4198,19 +4198,27 @@ button.sec{border-radius:3px}
       for (let k = 0; k < 30 && spots.some(s => (s.x - pt.x) ** 2 + (s.y - pt.y) ** 2 < 260 * 260); k++) pt = freePoint();
       spots.push(pt);
     }
-    // Escouade rapide : le partenaire du joueur est inséré dans le même secteur,
-    // à proximité immédiate, au lieu d'être dispersé sur la carte.
-    if (!ONLINE && SAVE.mode === 'squad' && spots.length > 1) {
-      const anchor = spots[0]; let mate = null;
-      for (let tries = 0; tries < 90; tries++) {
-        const a = rnd(0, Math.PI * 2), d = rnd(82, 138);
-        const x = clamp(anchor.x + Math.cos(a) * d, 55, MAP - 55);
-        const y = clamp(anchor.y + Math.sin(a) * d, 55, MAP - 55);
-        if (!inObs(x, y, 22) && bldAt(x, y) < 0 && Math.hypot(x-anchor.x,y-anchor.y) >= 70) {
-          mate = {x,y,lv:0,bi:-1}; break;
+    // Les coéquipiers bots apparaissent dans le même secteur que le joueur.
+    if (!ONLINE && ['squad','domination'].includes(SAVE.mode) && spots.length > 1) {
+      const anchor = spots[0];
+      for (let i = 1; i < spots.length; i++) {
+        const isAlly = SAVE.mode === 'squad' ? i === 1 : i % 2 === 0;
+        if (!isAlly) continue;
+        let placed = false;
+        for (let tries = 0; tries < 100; tries++) {
+          const angle = i * 2.399963 + tries * .31;
+          const distance = (SAVE.mode === 'squad' ? 105 : 115) + Math.floor(i / 6) * 48 + tries * 1.5;
+          const x = clamp(anchor.x + Math.cos(angle) * distance, 55, MAP - 55);
+          const y = clamp(anchor.y + Math.sin(angle) * distance, 55, MAP - 55);
+          if (!inObs(x, y, 22) && bldAt(x, y) < 0 && !spots.some((q,j) => j !== i && Math.hypot(q.x-x,q.y-y) < 42)) {
+            spots[i] = {x,y,lv:0,bi:-1}; placed = true; break;
+          }
+        }
+        if (!placed) {
+          const angle = i * 2.399963, distance = 105 + Math.floor(i / 6) * 48;
+          spots[i] = {x:clamp(anchor.x+Math.cos(angle)*distance,55,MAP-55),y:clamp(anchor.y+Math.sin(angle)*distance,55,MAP-55),lv:0,bi:-1};
         }
       }
-      if (mate) spots[1] = mate;
     }
     // En ligne : les coéquipiers démarrent regroupés autour du joueur local.
     if (ONLINE && Array.isArray(NET.players) && spots.length > 1) {
@@ -4231,7 +4239,8 @@ button.sec{border-radius:3px}
       NET.players.forEach((q, i) => {
         if (i === mi) return;
         const e = mkEnt(spots[i].x, spots[i].y, false, q.name, 'pistol');
-        e.rem = true; e.nid = q.id; e.tx = e.x; e.ty = e.y; e.ta = e.a; e.seen = false;
+        e.rem = true; e.nid = q.id; e.teamId = Number.isInteger(q.teamId) ? q.teamId : null;
+        e.tx = e.x; e.ty = e.y; e.ta = e.a; e.seen = false;
         ents.push(e);
       });
     } else {
@@ -4253,7 +4262,14 @@ button.sec{border-radius:3px}
     // Élimination confirmée : chacun joue pour son propre score, bots compris.
     if (!ONLINE && SAVE.mode === 'confirmed') { G.confirmed = 0; G.confirmedTarget = 6; for (const e of ents) e.confirmedScore = 0; }
     // Battle Royale : alliances variables. Escouade rapide : duos fixes, sans trahison.
-    if (!ONLINE && (SAVE.mode === 'br' || SAVE.mode === 'squad')) {
+    if (ONLINE) {
+      const me = NET.players.find(q => q.id === NET.id);
+      if (me && Number.isInteger(me.teamId)) ents[0].teamId = me.teamId;
+      for (const e of ents) if (e && e.rem) {
+        const remote = NET.players.find(q => q.id === e.nid);
+        e.teamId = remote && Number.isInteger(remote.teamId) ? remote.teamId : null;
+      }
+    } else if (SAVE.mode === 'br' || SAVE.mode === 'squad') {
       let teamId = 1, remaining = ents.filter(e => e.bot && e.alive);
       // En Escouade rapide, le joueur reçoit son partenaire en premier :
       // les 24 bots restants forment exactement 12 autres duos.
@@ -6633,16 +6649,18 @@ button.sec{border-radius:3px}
     if (Z.stage === 'wait' && Z.to && Z.to.r > 0) {
       mctx.strokeStyle = '#e7e1d3'; mctx.lineWidth = 1; mctx.beginPath(); mctx.arc(Z.to.cx * k, Z.to.cy * k, Z.to.r * k, 0, 6.283); mctx.stroke();
     }
-    // En Escouade rapide, le second rond bleu indique toujours la position réelle du partenaire.
-    if (SAVE.mode === 'squad' && p.alive) {
-      const ally = ents.find(e => e && e !== p && e.alive && e.teamId === p.teamId);
-      if (ally) {
-        const ax=ally.x*k, ay=ally.y*k, pulse=1+Math.sin(G.time*5)*.8;
-        mctx.save();
-        mctx.fillStyle='rgba(55,166,255,.2)';mctx.strokeStyle='#43a9ff';mctx.lineWidth=1.8;
-        mctx.beginPath();mctx.arc(ax,ay,5.5+pulse,0,6.283);mctx.fill();mctx.stroke();
-        mctx.fillStyle='#43a9ff';mctx.beginPath();mctx.arc(ax,ay,3.1,0,6.283);mctx.fill();
-        mctx.font='bold 7px sans-serif';mctx.textAlign='center';mctx.fillStyle='#d9efff';mctx.fillText('ALLIÉ',ax,ay-8);
+    // Losanges bleus pour tous les coéquipiers, bots comme joueurs en ligne.
+    const showTeamMarkers = ONLINE
+      ? ['squad','domination','ctf','convoy','data','extraction'].includes(NET.mode)
+      : ['squad','domination'].includes(SAVE.mode);
+    if (showTeamMarkers && p.alive && Number.isInteger(p.teamId)) {
+      for (const ally of ents) {
+        if (!ally || ally === p || !ally.alive || ally.teamId !== p.teamId) continue;
+        if ((ally.lv || 0) !== (p.lv || 0) || ((ally.lv || 0) && ally.bi !== p.bi)) continue;
+        const ax=ally.x*k, ay=ally.y*k, pulse=1+Math.sin(G.time*5)*.22;
+        mctx.save(); mctx.translate(ax,ay); mctx.rotate(Math.PI/4);
+        mctx.fillStyle='rgba(55,166,255,.28)';mctx.strokeStyle='#43a9ff';mctx.lineWidth=1.5;
+        mctx.fillRect(-4.5*pulse,-4.5*pulse,9*pulse,9*pulse);mctx.strokeRect(-4.5*pulse,-4.5*pulse,9*pulse,9*pulse);
         mctx.restore();
       }
     }
