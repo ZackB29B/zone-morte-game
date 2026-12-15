@@ -2663,13 +2663,16 @@ button.sec{border-radius:3px}
     shotgun_tactical:{ n: 'Pompe tactique', type: 'shotgun', dmg: 8, rate: .62, mag: 8, spd: 800, spread: .19, pel: 9, rng: 340, rel: 2.0, col: '#ff9f6b' },
     dmr_scout:{ n: 'Fusil de précision Scout', type: 'sniper', dmg: 68, rate: .72, mag: 10, spd: 1350, spread: .009, pel: 1, rng: 1080, rel: 1.9, col: '#9bc8ff' },
     sniper_dragunov:{ n: 'Sniper Dragunov', type: 'sniper', dmg: 82, rate: .82, mag: 10, spd: 1450, spread: .008, pel: 1, rng: 1180, rel: 2.2, col: '#9bc8ff' },
-    special_rpg:{ n: 'RPG · Lance-roquettes', type: 'special', dmg: 92, rate: 1.65, mag: 1, spd: 760, spread: .012, pel: 1, rng: 1050, rel: 2.8, col: '#ff925c', explosiveRadius: 118 },
-    special_crossbow:{ n: 'Arbalète explosive', type: 'special', dmg: 78, rate: 1.15, mag: 1, spd: 690, spread: .006, pel: 1, rng: 920, rel: 2.25, col: '#e7b85c', explosiveRadius: 92, fuseTime: 5 },
-    special_batteuse:{ n: 'Batteuse lourde', type: 'special', dmg: 90, rate: .078, mag: 90, spd: 960, spread: .095, pel: 1, rng: 820, rel: 2.7, col: '#ffd36b' }
+    special_rpg:{ n: 'RPG · Lance-roquettes', type: 'special', family: 'Explosifs', dmg: 92, rate: 1.65, mag: 1, spd: 760, spread: .012, pel: 1, rng: 1050, rel: 2.8, col: '#ff925c', explosiveRadius: 118 },
+    special_crossbow:{ n: 'Arbalète explosive', type: 'special', family: 'Explosifs', dmg: 78, rate: 1.15, mag: 1, spd: 690, spread: .006, pel: 1, rng: 920, rel: 2.25, col: '#e7b85c', explosiveRadius: 92, fuseTime: 5 },
+    special_grenadelauncher:{ n: 'Lance-grenades MGL', type: 'special', family: 'Explosifs', dmg: 68, rate: 1.35, mag: 4, spd: 600, spread: .015, pel: 1, rng: 900, rel: 2.8, col: '#ff874f', explosiveRadius: 108, fuseTime: 2.5 },
+    special_railgun:{ n: 'Railgun — Foudre noire', type: 'special', family: 'Énergie', dmg: 138, rate: 2.4, mag: 3, spd: 1700, spread: .001, pel: 1, rng: 1600, rel: 3.1, col: '#7bdcff' },
+    special_plasma:{ n: 'Fusil plasma — Nébuleuse', type: 'special', family: 'Énergie', dmg: 42, rate: .22, mag: 18, spd: 780, spread: .03, pel: 1, rng: 650, rel: 2.0, col: '#b58cff' },
+    special_batteuse:{ n: 'Batteuse lourde', type: 'special', family: 'Armes lourdes', dmg: 90, rate: .078, mag: 90, spd: 960, spread: .095, pel: 1, rng: 820, rel: 2.7, col: '#ffd36b' }
   };
   const WEAPON_IDS = Object.keys(WP);
   const WEAPON_TYPES = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'special'];
-  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, special_rpg: 1450, special_crossbow: 1650, special_batteuse: 1250 };
+  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, special_rpg: 2850, special_crossbow: 3200, special_grenadelauncher: 3900, special_railgun: 5200, special_plasma: 4400, special_batteuse: 3600 };
   const ownedWeaponIds = p => Object.keys(p.ws || {}).filter(k => WP[k] && p.ws[k]);
   const firstOwnedOfType = (p, type) => ownedWeaponIds(p).find(k => WP[k].type === type);
   const NAMES = ['Valk','Dren','Orsk','Maren','Thane','Kael','Brix','Ysolde','Garr','Neth','Ruk','Sable','Voss','Iven','Torv','Hale','Zorn','Lyra','Cade','Mord','Pike','Rhen','Skol','Tarn'];
@@ -7556,7 +7559,7 @@ button.sec{border-radius:3px}
     rifle:'Fusil d’assaut AK', rifle_burst:'Fusil rafale', rifle_scar:'Fusil SCAR', rifle_aug:'Fusil AUG', rifle_lmg:'Mitrailleuse M249',
     smg_vector:'Mitraillette Vector', smg_mp5:'Mitraillette MP5', shotgun:'Pompe M870', shotgun_auto:'Pompe automatique', shotgun_slug:'Pompe slug', shotgun_tactical:'Pompe tactique',
     sniper:'Sniper M24', sniper_heavy:'Sniper lourd', dmr_scout:'Fusil Scout', sniper_dragunov:'Sniper Dragunov',
-    special_rpg:'RPG · Lance-roquettes', special_crossbow:'Arbalète explosive', special_batteuse:'Batteuse lourde'
+    special_rpg:'RPG · Lance-roquettes', special_crossbow:'Arbalète explosive', special_grenadelauncher:'Lance-grenades MGL', special_railgun:'Railgun — Foudre noire', special_plasma:'Fusil plasma — Nébuleuse', special_batteuse:'Batteuse lourde'
   };
   $('adminWeapon').innerHTML = Object.entries(ADMIN_WEAPON_NAMES).map(([id,name]) => '<option value="'+id+'">'+name+'</option>').join('');
   async function checkAdminAccess() {
@@ -7669,7 +7672,7 @@ button.sec{border-radius:3px}
     const weaponShopPreview = x => '<svg class="weapon-skin-preview" viewBox="0 0 220 86" role="img" aria-label="Aperçu de la finition d’arme '+x.name+'"><ellipse cx="110" cy="74" rx="86" ry="5" fill="#0008"/><path d="M18 34H42L55 26H143L154 32H188V46H151L139 54H86L76 49H55L44 59H30L35 45H18Z" fill="'+x.color+'" stroke="#101719" stroke-width="3" stroke-linejoin="round"/><path d="M57 28H137L145 35H58Z" fill="#ffffff38"/><path d="M82 48L95 48L91 73H77Z" fill="#252d30" stroke="#0a0e10" stroke-width="2"/><path d="M119 28L125 12H144L148 29" fill="#313a3e" stroke="#101719" stroke-width="3"/><path d="M149 35H198V43H149Z" fill="#9ba8a9" stroke="#101719" stroke-width="2"/><path d="M198 37H216V42H198Z" fill="#d4d8d1"/><path d="M36 34V22H49V35M63 27V18H75V27" fill="none" stroke="'+x.color+'" stroke-width="4"/><path d="M105 34H133M105 40H133" stroke="#172126" stroke-width="2"/><circle cx="67" cy="39" r="3" fill="#f3d17a"/></svg>';
     const shopGroups = [
       ['pistol', 'Pistolets'], ['rifle', 'Fusils d’assaut'], ['smg', 'Mitraillettes'],
-      ['shotgun', 'Fusils à pompe'], ['sniper', 'Snipers'], ['special', 'Armes spéciales']
+      ['shotgun', 'Fusils à pompe'], ['sniper', 'Snipers']
     ];
     $('shop').innerHTML = shopGroups.map(([type, title]) => {
       const cards = WEAPON_IDS.filter(k => k !== 'pistol' && WP[k].type === type).map(k => {
@@ -7681,6 +7684,17 @@ button.sec{border-radius:3px}
       }).join('');
       return cards ? '<section class="shop-category"><h3>' + title + '</h3>' + cards + '</section>' : '';
     }).join('');
+    const specialFamilies = ['Explosifs','Énergie','Armes lourdes'];
+    $('shop').insertAdjacentHTML('beforeend', specialFamilies.map(family => {
+      const cards = WEAPON_IDS.filter(k => WP[k].type === 'special' && (WP[k].family || 'Armes lourdes') === family).map(k => {
+        const price = SHOP_PRICES[k], owned = !!s.unlocked[k], equipped = s.loadoutSlots.includes(k);
+        const action = owned
+          ? '<button type="button" class="small" data-slot="' + k + '"' + (!equipped && s.loadoutSlots.length >= 6 ? ' disabled' : '') + '>' + (equipped ? 'Retirer des 6 emplacements' : 'Ajouter aux 6 emplacements') + '</button>'
+          : '<button type="button" class="small" data-buy="' + k + '"' + (s.xp < price ? ' disabled' : '') + '>Acheter · ' + price + ' XP</button>';
+        return '<div class="wcard">' + weaponSvg(k) + '<div><b>' + WP[k].n + '</b><small>' + (owned ? 'Débloquée définitivement' : 'Prix : ' + price + ' XP') + '</small><small>' + WP[k].dmg + ' dégâts · Chargeur ' + WP[k].mag + ' · Portée ' + WP[k].rng + (WP[k].fuseTime ? ' · Détonation ' + WP[k].fuseTime + ' s' : '') + '</small></div><div class="cnt">' + action + '</div></div>';
+      }).join('');
+      return cards ? '<section class="shop-category"><h3>Armes spéciales · ' + family + '</h3>' + cards + '</section>' : '';
+    }).join(''));
     $('shop').insertAdjacentHTML('afterbegin', '<p class="note">Équipe jusqu’à 6 armes. Pendant la partie, utilise la molette pour passer de l’une à l’autre. Emplacements : ' + s.loadoutSlots.length + '/6.</p>');
     $('shop').insertAdjacentHTML('beforeend','<section class="shop-category"><h3>Skins de personnage</h3><div class="cosmetic-grid">'+CHARACTER_SKINS.map(x=>'<div class="cosmetic character-cosmetic '+(s.characterSkin===x.id?'is-equipped':'')+'"><b>'+x.name+'</b><div class="character-preview-stage" style="--skin-color:'+x.color+'">'+characterShopPreview(x)+'</div><small>'+(x.pass?'Récompense du pass gratuit':('Niveau requis : '+x.level))+'</small><button type="button" class="small" data-character-skin="'+x.id+'" '+(!skinUnlocked(CHARACTER_SKINS,x.id)?'disabled':'')+'>'+(s.characterSkin===x.id?'Équipé':!skinUnlocked(CHARACTER_SKINS,x.id)?'À débloquer':'Équiper')+'</button></div>').join('')+'</div></section><section class="shop-category"><h3>Skins d’armes</h3><div class="cosmetic-grid">'+WEAPON_SKINS.map(x=>'<div class="cosmetic weapon-cosmetic '+(s.weaponSkin===x.id?'is-equipped':'')+'"><b>'+x.name+'</b><div class="weapon-preview-stage" style="--skin-color:'+x.color+'">'+weaponShopPreview(x)+'</div><small>'+(x.pass?'Récompense du pass gratuit':('Niveau requis : '+x.level))+'</small><button type="button" class="small" data-weapon-skin="'+x.id+'" '+(!skinUnlocked(WEAPON_SKINS,x.id)?'disabled':'')+'>'+(s.weaponSkin===x.id?'Équipé':!skinUnlocked(WEAPON_SKINS,x.id)?'À débloquer':'Équiper')+'</button></div>').join('')+'</div></section>');
     $('shop').insertAdjacentHTML('beforeend','<section class="shop-category"><h3>Accessoires d’armes</h3><p class="note">Choisis une arme débloquée, puis équipe ou retire ses accessoires. Les effets s’appliquent aux tirs et rechargements de cette arme.</p><div class="cosmetic-grid">'+SAVE.loadoutSlots.filter(k=>WP[k]).map(k=>'<div class="cosmetic"><b>'+WP[k].n+'</b>'+ATTACHMENTS.map(a=>{const on=weaponAttachments(k).includes(a.id);return '<div class="note">'+a.name+' · '+a.desc+'<br><button type="button" class="small" data-attachment="'+k+'|'+a.id+'">'+(on?'Retirer':'Équiper')+'</button></div>';}).join('')+'</div>').join('')+'</div></section>');
