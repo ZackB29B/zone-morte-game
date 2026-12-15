@@ -5247,15 +5247,8 @@ button.sec{border-radius:3px}
   const clearKeys = () => { for (const k in KEYS) KEYS[k] = false; MV.up = MV.down = MV.left = MV.right = false; clearTimeout(tabHoldTimer); tabHoldFired = false; };
   // quand on écrit dans un champ (pseudo, mot de passe, code de salon), Z Q S D servent à taper
   const isTyping = t => !!t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-  // PC : WASD (position physique des touches, QWERTY ou AZERTY) et flèches.
-  // Les raccourcis personnalisés restent également pris en charge.
+  // Toutes les directions PC suivent exclusivement les raccourcis choisis dans les paramètres.
   function moveDir(e) {
-    switch (e.code) {
-      case 'ArrowUp': case 'KeyW': return 'up';
-      case 'ArrowDown': case 'KeyS': return 'down';
-      case 'ArrowLeft': case 'KeyA': return 'left';
-      case 'ArrowRight': case 'KeyD': return 'right';
-    }
     if(keyMatches(e,SETTINGS.keybinds.up))return 'up';
     if(keyMatches(e,SETTINGS.keybinds.down))return 'down';
     if(keyMatches(e,SETTINGS.keybinds.left))return 'left';
@@ -5272,14 +5265,14 @@ button.sec{border-radius:3px}
     }
     const d = moveDir(e);
     if (d) { MV[d] = true; e.preventDefault(); return; }
-    if (e.code === 'Space') {
+    if (keyMatches(e,SETTINGS.keybinds.jump)) {
       if (G.state === 'play' && !G.over && !dropPhase && !activeVehicle) {
         const p = P();
         if (p && p.alive && !p.downed && (p.jumpZ || 0) <= 0.5 && p.stance !== 'prone' && !e.repeat) {
           const moveX = (MV.right ? 1 : 0) - (MV.left ? 1 : 0);
           const moveY = (MV.down ? 1 : 0) - (MV.up ? 1 : 0);
           const moving = Math.hypot(moveX, moveY) > 0 || (T.move && Math.hypot(T.move.dx,T.move.dy) > .25);
-          const sprintHeld = !!(e.shiftKey || KEYS['custom:code:ShiftLeft'] || KEYS['custom:code:ShiftRight'] || KEYS['custom:' + SETTINGS.keybinds.sprint]);
+          const sprintHeld = !!KEYS['custom:' + SETTINGS.keybinds.sprint];
           // La glissade demande une direction + Maj + Espace.
           if (moving && sprintHeld && p.stance === 'stand' && !p.exh && p.st > 0 && (!window.WASTELAND_BODY || window.WASTELAND_BODY.canSprint(p))) {
             p.slideT = 0.88; p.slideSpeed = 470; p.slidePrevStance = p.stance;
