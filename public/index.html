@@ -9216,7 +9216,7 @@ button.sec{border-radius:3px}
         vest: lookPick(LOOK.vest, r(5)), cap: lookPick(LOOK.cap, r(6)),
         head: hr < .42 ? 0 : hr < .62 ? 1 : hr < .82 ? 2 : 3,
         beard: r(7) < .3, gaiter: r(8) < .18,
-        band: e.teamId != null ? lookPick(LOOK.team, lookHash('team' + e.teamId)) : null
+        band: e.teamId != null ? (e.teamId === 0 ? '#4aa3e0' : '#e0524a') : null
       };
     };
     // Cinématique inverse à 2 segments : renvoie la position du coude/genou (pôle = direction de pliage).
