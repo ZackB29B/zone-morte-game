@@ -2729,7 +2729,7 @@ button.sec{border-radius:3px}
   SAVE.loadoutSlots = SAVE.loadoutSlots.slice(0, 6);
   if (!SAVE.loadoutSlots.includes(SAVE.loadout)) SAVE.loadout = SAVE.loadoutSlots[0] || 'pistol';
   SAVE.xp = Math.max(0, Number(SAVE.xp) || 0);
-  if (!SAVE.battlePass || typeof SAVE.battlePass !== 'object') SAVE.battlePass={season:'S1-2026',xp:0,claimed:[],titles:[],cosmetics:[]};
+  if (!SAVE.battlePass || typeof SAVE.battlePass !== 'object') SAVE.battlePass={season:'S1-2027',xp:0,claimed:[],titles:[],cosmetics:[]};
   SAVE.battlePass.proUnlocked = !!SAVE.battlePass.proUnlocked;
   const SEASON_1_START = Date.UTC(2027,0,1,0,0,0);
   const SEASON_1_END = Date.UTC(2027,3,1,0,0,0);
