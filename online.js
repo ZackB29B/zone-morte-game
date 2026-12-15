@@ -13,7 +13,7 @@ const PLAYER_CAPS = {
 const maxPlayers = mode => PLAYER_CAPS[mode] || DEFAULT_MAXP;
 const MINP = 2;            // joueurs min pour lancer
 const START_IN = 5;        // compte à rebours client (secondes)
-const WEAPONS = new Set(["pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov", "special_rpg", "special_crossbow", "special_grenadelauncher", "special_barrett", "special_benelli", "special_minimi"]);
+const WEAPONS = new Set(["pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov", "pistol_glock18", "smg_p90", "rifle_hk416", "shotgun_rem870", "special_rpg", "special_crossbow", "special_grenadelauncher", "special_barrett", "special_benelli", "special_minimi"]);
 const LOOT = new Set(["ammo", "med", "armor", "plate_head", "plate_torso", "plate_armL", "plate_armR", "plate_legL", "plate_legR", "grenade", "incend", "flash", "smoke", "pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov", "special_rpg", "special_crossbow", "special_grenadelauncher", "special_barrett", "special_benelli", "special_minimi"]);
 // Valeurs de référence serveur : elles empêchent un client de choisir librement ses dégâts.
 const WEAPON_RULES = {
@@ -22,7 +22,7 @@ const WEAPON_RULES = {
   smg_vector:[9,.055,460], smg_mp5:[12,.075,540], rifle:[13,.095,700], rifle_burst:[19,.16,760],
   rifle_scar:[17,.11,820], rifle_aug:[18,.105,860], rifle_lmg:[11,.065,760], shotgun:[10,.85,300],
   shotgun_auto:[7,.48,320], shotgun_slug:[62,.95,520], shotgun_tactical:[8,.62,340], sniper:[85,1.25,1250],
-  sniper_heavy:[90,1.8,1500], dmr_scout:[68,.72,1080], sniper_dragunov:[82,.82,1180],
+  sniper_heavy:[90,1.8,1500], dmr_scout:[68,.72,1080], sniper_dragunov:[82,.82,1180], pistol_glock18:[19,.085,520], smg_p90:[10,.062,560], rifle_hk416:[16,.09,840], shotgun_rem870:[11,.92,315],
   special_rpg:[92,1.65,1050], special_crossbow:[78,1.15,920], special_grenadelauncher:[68,1.35,900], special_barrett:[125,2.8,1600], special_benelli:[34,.82,420], special_minimi:[28,.105,900]
 };
 const WEAPON_AMMO = {
@@ -30,7 +30,7 @@ const WEAPON_AMMO = {
   smg_vector:[35,210,1], smg_mp5:[30,180,1], rifle:[30,180,1], rifle_burst:[24,144,1],
   rifle_scar:[36,216,1], rifle_aug:[30,180,1], rifle_lmg:[60,360,1],
   shotgun:[6,36,8], shotgun_auto:[10,60,7], shotgun_slug:[5,30,1], shotgun_tactical:[8,48,9],
-  sniper:[5,30,1], sniper_heavy:[3,18,1], dmr_scout:[10,60,1], sniper_dragunov:[10,60,1],
+  sniper:[5,30,1], sniper_heavy:[3,18,1], dmr_scout:[10,60,1], sniper_dragunov:[10,60,1], pistol_glock18:[33,198,1], smg_p90:[50,300,1], rifle_hk416:[30,180,1], shotgun_rem870:[7,42,8],
   special_rpg:[1,5,1], special_crossbow:[1,8,1], special_grenadelauncher:[4,20,1], special_barrett:[5,20,1], special_benelli:[7,42,8], special_minimi:[100,300,1]
 };
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
