@@ -2663,6 +2663,10 @@ button.sec{border-radius:3px}
     shotgun_tactical:{ n: 'Pompe tactique', type: 'shotgun', dmg: 8, rate: .62, mag: 8, spd: 800, spread: .19, pel: 9, rng: 340, rel: 2.0, col: '#ff9f6b' },
     dmr_scout:{ n: 'Fusil de précision Scout', type: 'sniper', dmg: 68, rate: .72, mag: 10, spd: 1350, spread: .009, pel: 1, rng: 1080, rel: 1.9, col: '#9bc8ff' },
     sniper_dragunov:{ n: 'Sniper Dragunov', type: 'sniper', dmg: 82, rate: .82, mag: 10, spd: 1450, spread: .008, pel: 1, rng: 1180, rel: 2.2, col: '#9bc8ff' },
+    pistol_glock18:{ n: 'Glock 18', type: 'pistol', dmg: 19, rate: .085, mag: 33, spd: 850, spread: .045, pel: 1, rng: 520, rel: 1.35, col: '#f0dc9a' },
+    smg_p90:{ n: 'FN P90', type: 'smg', dmg: 10, rate: .062, mag: 50, spd: 910, spread: .05, pel: 1, rng: 560, rel: 1.55, col: '#ffd36b' },
+    rifle_hk416:{ n: 'HK416', type: 'rifle', dmg: 16, rate: .09, mag: 30, spd: 1010, spread: .028, pel: 1, rng: 840, rel: 1.65, col: '#ffd36b' },
+    shotgun_rem870:{ n: 'Remington 870', type: 'shotgun', dmg: 11, rate: .92, mag: 7, spd: 780, spread: .19, pel: 8, rng: 315, rel: 2.35, col: '#ff9f6b' },
     special_rpg:{ n: 'RPG · Lance-roquettes', type: 'special', family: 'Explosifs', dmg: 92, rate: 1.65, mag: 1, spd: 760, spread: .012, pel: 1, rng: 1050, rel: 2.8, col: '#ff925c', explosiveRadius: 118 },
     special_crossbow:{ n: 'Arbalète explosive', type: 'special', family: 'Explosifs', dmg: 78, rate: 1.15, mag: 1, spd: 690, spread: .006, pel: 1, rng: 920, rel: 2.25, col: '#e7b85c', explosiveRadius: 92, fuseTime: 5 },
     special_grenadelauncher:{ n: 'Lance-grenades MGL', type: 'special', family: 'Explosifs', dmg: 68, rate: 1.35, mag: 4, spd: 600, spread: .015, pel: 1, rng: 900, rel: 2.8, col: '#ff874f', explosiveRadius: 108, fuseTime: 2.5 },
@@ -2672,7 +2676,7 @@ button.sec{border-radius:3px}
   };
   const WEAPON_IDS = Object.keys(WP);
   const WEAPON_TYPES = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'special'];
-  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, special_rpg: 2850, special_crossbow: 3200, special_grenadelauncher: 3900, special_barrett: 5200, special_benelli: 4400, special_minimi: 4600 };
+  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, pistol_glock18: 1150, smg_p90: 1650, rifle_hk416: 1850, shotgun_rem870: 1450, special_rpg: 2850, special_crossbow: 3200, special_grenadelauncher: 3900, special_barrett: 5200, special_benelli: 4400, special_minimi: 4600 };
   const ownedWeaponIds = p => Object.keys(p.ws || {}).filter(k => WP[k] && p.ws[k]);
   const firstOwnedOfType = (p, type) => ownedWeaponIds(p).find(k => WP[k].type === type);
   const NAMES = ['Valk','Dren','Orsk','Maren','Thane','Kael','Brix','Ysolde','Garr','Neth','Ruk','Sable','Voss','Iven','Torv','Hale','Zorn','Lyra','Cade','Mord','Pike','Rhen','Skol','Tarn'];
