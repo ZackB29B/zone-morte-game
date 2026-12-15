@@ -2678,6 +2678,7 @@ button.sec{border-radius:3px}
   const SAVE_KEY = 'zonemorte.v1';
   const SAVE = { weapons: { pistol: 1 }, unlocked: { pistol: true }, loadout: 'pistol', loadoutSlots: ['pistol'], xp: 0, lastXp: 0, games: 0, wins: 0, kills: 0, mode: 'br', diff: 1, online: false, map: 0, characterSkin:'standard', weaponSkin:'standard', weaponAttachments:{}, challengeState:{ dailyKey:'', weeklyKey:'', daily:{}, weekly:{} }, battlePass:{ season:'S1-2026', xp:0, claimed:[], titles:[], cosmetics:[], chanceTokens:{unranked:0,ranked:0}, chanceUnlocked:{unranked:false,ranked:false}, chanceClaimed:{unranked:[],ranked:[]} } };
   try { const r = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (r && typeof r === 'object') Object.assign(SAVE, r); } catch (_) {}
+  window.ZMGetMode = () => SAVE.mode || 'br';
   if (!SAVE.weapons || typeof SAVE.weapons !== 'object') SAVE.weapons = { pistol: 1 };
   if (!SAVE.weaponAttachments || typeof SAVE.weaponAttachments !== 'object') SAVE.weaponAttachments = {};
   const ATTACHMENTS = [
@@ -11357,7 +11358,7 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   };
   const calls={right:'À droite !',left:'À gauche !','sector-a':'Zone A !','sector-b':'Zone B !','sector-c':'Zone C !',capture:'Capturez les zones !',enemy:'Ennemi repéré !',help:'Besoin d’aide !',regroup:'Regroupez-vous !'};
   function configureRadioForMode(){
-    const mode=SAVE.mode, labels=mode==='domination'
+    const mode=window.ZMGetMode?.()||'br', labels=mode==='domination'
       ? {right:'Renforcez le flanc droit',left:'Renforcez le flanc gauche','sector-a':'Défendez la zone A','sector-b':'Défendez la zone B','sector-c':'Défendez la zone C',capture:'Répartissez-vous sur les 3 zones',enemy:'Ennemi près du secteur',help:'Défendez la zone',regroup:'Regroupez-vous'}
       : mode==='squad'
       ? {right:'Flanquez à droite',left:'Flanquez à gauche','sector-a':'Rejoignez la zone A','sector-b':'Rejoignez la zone B','sector-c':'Rejoignez la zone C',capture:'Prenez position',enemy:'Ennemi repéré',help:'Venez me couvrir',regroup:'Restez groupés'}
@@ -11369,7 +11370,7 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   }
   function issueOfflineOrder(id){
     const player=typeof P==='function'?P():null;
-    if(!player||ONLINE||!['squad','domination','br'].includes(SAVE.mode))return;
+    if(!player||ONLINE||!['squad','domination','br'].includes(window.ZMGetMode?.()||'br'))return;
     const a=Number(player.a)||0, forward={x:Math.cos(a),y:Math.sin(a)}, side={x:-Math.sin(a),y:Math.cos(a)};
     let x=player.x,y=player.y;
     if(id==='right'){x+=side.x*190;y+=side.y*190;}
