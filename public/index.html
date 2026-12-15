@@ -2578,7 +2578,7 @@ button.sec{border-radius:3px}
   // absente du HTML ne doit jamais casser le jeu.
   const $id = id => document.getElementById(id);
   const SETTINGS_KEY = 'RIVERS.settings.v1';
-  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',grenade:'c',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',grenade:'mouse:middle',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
   try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
   // Migration : l'ancien raccourci B devient G pour changer de grenade.
@@ -5357,7 +5357,7 @@ button.sec{border-radius:3px}
       try { cv.setPointerCapture(e.pointerId); } catch (_) {}
     } else {
       M.x = x; M.y = y;
-      if (e.button === 1) {
+      if (e.button === 1 && SETTINGS.keybinds.grenade === 'mouse:middle') {
         e.preventDefault();
         window.dispatchEvent(new CustomEvent('zone-morte-grenade', { detail: { x, y } }));
       }
@@ -7527,7 +7527,7 @@ button.sec{border-radius:3px}
   let LOBBY_TAB = 'offline';
   const BIND_LABELS={stance:'Accroupir / s’allonger',up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',grenadeCycle:'Changer de grenade',grenade:'Lancer une grenade',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6'};
   let waitingBind=null;
-  function bindText(value){return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
+  function bindText(value){if(value==='mouse:middle')return 'Clic molette';return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
   function renderSettings(){
     $('settingTimeOfDay').value=SETTINGS.timeOfDay||'auto';
     $('settingQuality').value=SETTINGS.quality;
@@ -7728,6 +7728,7 @@ button.sec{border-radius:3px}
   $('settingTouchScale').addEventListener('input',e=>{SETTINGS.touchScale=Number(e.target.value)/100;$('settingTouchVal').textContent=e.target.value+' %';applySettings();saveSettings();});
   $('settingBinds').addEventListener('click',e=>{const b=e.target.closest('[data-bind]');if(!b)return;waitingBind=b.dataset.bind;b.classList.add('waiting');b.textContent=BIND_LABELS[waitingBind]+' · appuie sur une touche…';$('settingsMessage').textContent='Appuie sur la touche à utiliser, ou Échap pour annuler.';});
   addEventListener('keydown',e=>{if(!waitingBind)return;e.preventDefault();e.stopImmediatePropagation();const id=waitingBind;waitingBind=null;if(e.key==='Escape'){renderSettings();$('settingsMessage').textContent='Modification annulée.';return;}SETTINGS.keybinds[id]=keyToken(e);saveAndRenderSettings();$('settingsMessage').textContent=BIND_LABELS[id]+' : '+bindText(SETTINGS.keybinds[id]);},true);
+  $('settingBinds').addEventListener('pointerdown',e=>{if(!waitingBind||e.pointerType!=='mouse'||e.button!==1)return;e.preventDefault();e.stopPropagation();const id=waitingBind;waitingBind=null;SETTINGS.keybinds[id]='mouse:middle';saveAndRenderSettings();$('settingsMessage').textContent=BIND_LABELS[id]+' : Clic molette';},true);
   $('settingResetBinds').addEventListener('click',()=>{SETTINGS.keybinds={...DEFAULT_SETTINGS.keybinds};saveAndRenderSettings();$('settingsMessage').textContent='Touches par défaut rétablies.';});
   function setPlayerStance(next){const p=P();if(!p||!p.alive||p.downed||G.state!=='play'||G.over)return; p.stance=next;const c=$('tstance'),r=$('tprone');if(c)c.classList.toggle('active',next==='crouch');if(r)r.classList.toggle('active',next==='prone');}
   $('tstance').addEventListener('click',()=>{const p=P();setPlayerStance(p&&p.stance==='crouch'?'stand':'crouch');});
