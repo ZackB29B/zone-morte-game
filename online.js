@@ -746,7 +746,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (me.bleedTimer) clearTimeout(me.bleedTimer);
       me.bleedTimer = setTimeout(() => {
         if (!matches.has(m.id) || !me.alive || !me.downed) return;
-        me.alive = false; me.downed = false; me.bleedTimer = null;
+        me.alive = false; me.downed = false; me.bleedTimer = null;me.streakScore=0;me.streakReady=[];me.streakUsed=[];io.to(me.id).emit('streak-state',{score:0,ready:[],used:[]});
         io.to(m.room).emit("dead", { i: me.id, b: null, dr: [] });
         checkEnd(m);
       }, 45000);
