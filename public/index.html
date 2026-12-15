@@ -2509,6 +2509,8 @@ button.sec{border-radius:3px}
 <script src="/js/modes/gun.js?v=2"></script>
 <script src="/js/modes/confirmed.js?v=2"></script>
 <script src="/js/modes/domination.js?v=2"></script>
+<script src="/js/modes/team-deathmatch.js?v=1"></script>
+<script src="/js/modes/team-gun.js?v=1"></script>
 <script src="/js/modes/ctf.js?v=2"></script>
 <script src="/js/modes/data.js?v=2"></script>
 <script src="/js/modes/convoy.js?v=2"></script>
@@ -2682,7 +2684,9 @@ button.sec{border-radius:3px}
     zombie: { n: 'Survie zombie', ent: 7, zs: .62, noZone: true, desc: 'Survis aux vagues de morts-vivants. Les vagues deviennent plus difficiles.' },
     gun: { n: 'Gun Game', ent: 12, zs: .58, noZone: true, desc: '12 participants · réapparition automatique · 6 rangs d’armes. Premier au dernier rang : victoire.' },
     confirmed: { n: 'Élimination confirmée', ent: 12, zs: .72, noZone: true, desc: '12 participants · réapparition automatique · premier à 6 plaques : victoire.' },
-    domination: { n: 'Capture de zone', ent: 8, zs: .72, noZone: true, teamMode: true, desc: 'Deux équipes de 4 · réapparition illimitée · 2 points par élimination et 1 point/s par secteur contrôlé. Premier à 100.' }
+    domination: { n: 'Capture de zone', ent: 8, zs: .72, noZone: true, teamMode: true, desc: 'Deux équipes de 4 · réapparition illimitée · 2 points par élimination et 1 point/s par secteur contrôlé. Premier à 100.' },
+    'team-deathmatch': { n: 'Match à mort en équipe', ent: 12, zs: .72, noZone: true, teamMode: true, desc: 'Deux équipes équilibrées · réapparition illimitée · 1 point par élimination. Première équipe à 50.' },
+    'team-gun': { n: 'Gun Game en équipe', ent: 12, zs: .68, noZone: true, teamMode: true, desc: 'Deux équipes · progression individuelle de 10 armes · réapparition automatique. Le premier allié à finir la série fait gagner son équipe.' }
   };
   const MODES = Object.assign({}, MODE_RULES_FALLBACK, window.WASTELAND_MODE_RULES || window.RIVERS_MODE_RULES || {});
   const DIFF = [
@@ -4278,7 +4282,7 @@ button.sec{border-radius:3px}
     // Ils rejoignent ensuite les étages en empruntant les escaliers.
     }
     // Gun Game hors ligne : tous les combattants commencent avec la même première arme.
-    if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
+    if ((!ONLINE && ['gun','team-gun'].includes(SAVE.mode)) || (ONLINE && ['gun','team-gun'].includes(NET.mode))) {
       for (const e of ents) { e.gunStage = 0; setGunGameWeapon(e, 0); }
     }
     // Élimination confirmée : chacun joue pour son propre score, bots compris.
@@ -4290,6 +4294,13 @@ button.sec{border-radius:3px}
       for (const e of ents) if (e && e.rem) {
         const remote = NET.players.find(q => q.id === e.nid);
         e.teamId = remote && Number.isInteger(remote.teamId) ? remote.teamId : null;
+      }
+    } else if (SAVE.mode === 'team-deathmatch' || SAVE.mode === 'team-gun') {
+      ents[0].teamId = 0;
+      let nextTeam = 1;
+      for (const member of ents.filter(e => e && e !== ents[0] && e.bot)) {
+        member.teamId = nextTeam; nextTeam = nextTeam === 0 ? 1 : 0;
+        member.allySince = 0; member.betrayAt = Infinity; member.betrayed = false;
       }
     } else if (SAVE.mode === 'br' || SAVE.mode === 'squad') {
       let teamId = 1, remaining = ents.filter(e => e.bot && e.alive);
@@ -4707,7 +4718,7 @@ button.sec{border-radius:3px}
     if (by && by !== e) {
       by.kills++;
       if(by===ents[0]) challengeAdvance('kills',1);
-      if ((!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun')) {
+      if ((!ONLINE && ['gun','team-gun'].includes(SAVE.mode)) || (ONLINE && ['gun','team-gun'].includes(NET.mode))) {
         by.gunStage = (by.gunStage || 0) + 1;
         if (by.gunStage < GUN_GAME_ORDER.length) {
           setGunGameWeapon(by, by.gunStage);
@@ -4728,8 +4739,17 @@ button.sec{border-radius:3px}
     if (ONLINE && e === ents[0] && NET.sock) NET.sock.emit('dead', { b: by && by.nid ? by.nid : null, dr: dl.map(q => ({ x: q.x, y: q.y, k: q.k, lv: Number(q.lv) || 0, bi: q.bi === undefined ? -1 : q.bi, id: q.id })) });
     for (let i = 0; i < 14; i++) parts.push({ x: e.x, y: e.y, vx: rnd(-160, 160), vy: rnd(-160, 160), life: rnd(.3, .7), col: e.bot ? '#b5473d' : '#6fc3d9' });
     const gunGame = (!ONLINE && SAVE.mode === 'gun') || (ONLINE && NET.mode === 'gun');
+    const teamGun = (!ONLINE && SAVE.mode === 'team-gun') || (ONLINE && NET.mode === 'team-gun');
+    const teamDeathmatch = (!ONLINE && SAVE.mode === 'team-deathmatch') || (ONLINE && NET.mode === 'team-deathmatch');
     const confirmedMode = !ONLINE && SAVE.mode === 'confirmed';
     const dominationMode = (ONLINE && NET.mode === 'domination') || (!ONLINE && SAVE.mode === 'domination');
+    if (teamDeathmatch && by && by !== e && by.teamId !== e.teamId && !ONLINE) {
+      G.teamScores = G.teamScores || [0,0];
+      const scoringTeam = by.teamId === 1 ? 1 : 0;
+      G.teamScores[scoringTeam] = (G.teamScores[scoringTeam] || 0) + 1;
+      if (by === ents[0]) toast('BLEU ' + G.teamScores[0] + ' — ' + G.teamScores[1] + ' ROUGE · +1 POINT');
+      if (G.teamScores[scoringTeam] >= 50) { beginKillcam(by,e); e._deathCause=null; endGame(ents[0].teamId === scoringTeam); return; }
+    }
     if (dominationMode && by && by !== e && DOMINATION) {
       const team=by.teamId===1?1:0;
       DOMINATION.scores[team]=Math.min(100,(DOMINATION.scores[team]||0)+2);
@@ -4740,18 +4760,18 @@ button.sec{border-radius:3px}
       // En Élimination confirmée, les 12 participants réapparaissent en continu.
       e._deathCause = null;
       scheduleConfirmedRespawn(e);
-    } else if (gunGame) {
+    } else if (gunGame || teamGun) {
       // En Gun Game, personne n'est éliminé définitivement : tous réapparaissent.
       // La partie se termine uniquement lorsqu'un participant obtient le dernier rang.
       if (by && by !== e && by.gunStage >= GUN_GAME_ORDER.length - 1) {
         if (by === ents[0]) G.place = 1;
-        beginKillcam(by, e); e._deathCause = null; endGame(by === ents[0]);
+        beginKillcam(by, e); e._deathCause = null; endGame(teamGun ? by.teamId === ents[0].teamId : by === ents[0]);
       } else {
         e._deathCause = null;
         if (!ONLINE) scheduleGunGameRespawn(e);
-        else if (e !== ents[0]) scheduleGunGameRespawn(e);
+        else if (e !== ents[0] && !teamGun) scheduleGunGameRespawn(e);
       }
-    } else if (dominationMode) {
+    } else if (dominationMode || teamDeathmatch) {
       e._deathCause = null;
       if(!ONLINE) scheduleDominationRespawn(e);
     } else if (e === ents[0]) { G.place = alive + 1; beginKillcam(by, e); e._deathCause = null; endGame(false); }
@@ -6624,7 +6644,7 @@ button.sec{border-radius:3px}
 
     for (const e of ents) {
       if (!e.alive || !entVis(e, p) || e.x < cx - 40 || e.x > cx + W + 40 || e.y < cy - 40 || e.y > cy + H + 40) continue;
-      const teamMode = ONLINE ? ['squad','domination','ctf','convoy','data','extraction'].includes(NET.mode) : ['squad','domination'].includes(SAVE.mode);
+      const teamMode = ONLINE ? ['squad','domination','ctf','convoy','data','extraction','team-deathmatch','team-gun'].includes(NET.mode) : ['squad','domination','team-deathmatch','team-gun'].includes(SAVE.mode);
       if (teamMode && e !== p && Number.isInteger(p.teamId) && e.teamId === p.teamId) {
         ctx.save(); ctx.translate(e.x, e.y - e.r - 22); ctx.rotate(Math.PI / 4);
         ctx.fillStyle = 'rgba(54,158,255,.96)'; ctx.strokeStyle = 'rgba(225,243,255,.95)'; ctx.lineWidth = 1.5;
@@ -7874,6 +7894,8 @@ button.sec{border-radius:3px}
     s.on('match-start', startOnline);
     s.on('objective-state', q => { if(!NET.inMatch||!q||q.mode!=='domination')return; DOMINATION={mode:q.mode,points:q.points||[],scores:q.scores||[0,0]}; updateDominationHud(); });
     s.on('domination-respawn', q => { if(!NET.inMatch||NET.mode!=='domination'||!q)return; const e=remById(q.i); if(!e)return; e.x=e.tx=q.x;e.y=e.ty=q.y;e.lv=q.lv||0;e.bi=q.bi??-1;e.alive=true;e.downed=false;e.hp=e.mhp||(e.d?e.d.hp:100);e._deathCause=null;if(window.WASTELAND_BODY)window.WASTELAND_BODY.reset(e);if(e===ents[0])toast('RÉAPPARITION · REPRENDS LES SECTEURS'); });
+    s.on('team-respawn', q => { if(!NET.inMatch||!['team-deathmatch','team-gun'].includes(NET.mode)||!q)return; const e=remById(q.i);if(!e)return;e.x=e.tx=q.x;e.y=e.ty=q.y;e.lv=q.lv||0;e.bi=q.bi??-1;e.alive=true;e.downed=false;e.hp=e.mhp||(e.d?e.d.hp:100);e._deathCause=null;if(window.WASTELAND_BODY)window.WASTELAND_BODY.reset(e);if(e===ents[0])toast(NET.mode==='team-gun'?'RÉAPPARITION · GARDE TON RANG':'RÉAPPARITION · RETOUR AU COMBAT'); });
+    s.on('team-score', q => { if(!NET.inMatch||!q||q.mode!=='team-deathmatch')return; if(q.scores)G.teamScores=q.scores; toast('SCORE ÉQUIPE · BLEU '+(q.scores?.[0]||0)+' — '+(q.scores?.[1]||0)+' ROUGE'); });
     s.on('st', onSt); s.on('shot', onShot); s.on('door', onDoor); s.on('pk', onPk); s.on('ba', onBa); s.on('wd', onWeaponDrop); s.on('ch', onCh);
     s.on('quick-call', q => { if(!q||!q.text||q.teamId!==P()?.teamId)return; const line='RADIO · '+String(q.name||'Allié')+' : '+String(q.text); const node=$('radioLast'); if(node)node.textContent=line; feed(line,false); toast(line); }); s.on('dead', onDead); s.on('gun-game-progress', onGunGameProgress); s.on('hit', onHit); s.on('downed', onDowned); s.on('revived', onRevived); s.on('gone', onGone); s.on('match-end', onEnd);
   }
@@ -8058,7 +8080,7 @@ button.sec{border-radius:3px}
     const e = remById(m.i); if (!e) return;
     e.gunStage = Math.max(0, Math.min(GUN_GAME_ORDER.length, +m.s));
     if (e.gunStage < GUN_GAME_ORDER.length) setGunGameWeapon(e, e.gunStage);
-    if (e === ents[0]) toast('Gun Game · arme ' + Math.min(GUN_GAME_ORDER.length, e.gunStage + 1) + '/' + GUN_GAME_ORDER.length + (e.gunStage >= GUN_GAME_ORDER.length ? ' · série terminée !' : ' : ' + WP[e.cur].n));
+    if (e === ents[0]) toast((NET.mode==='team-gun'?'GUN GAME ÉQUIPE · RANG ':'Gun Game · arme ') + Math.min(GUN_GAME_ORDER.length, e.gunStage + 1) + '/' + GUN_GAME_ORDER.length + (e.gunStage >= GUN_GAME_ORDER.length ? (NET.mode==='team-gun'?' · TON ÉQUIPE GAGNE !':' · série terminée !') : ' : ' + WP[e.cur].n));
   }
   function onBa(m) { if (!NET.inMatch || !m || !m.bodyArmor || !window.WASTELAND_BODY) return; window.WASTELAND_BODY.sync(ents[0], null, m.bodyArmor); }
   function onHit(m) {
