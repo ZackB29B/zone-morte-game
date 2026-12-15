@@ -4537,6 +4537,12 @@ button.sec{border-radius:3px}
   function hurtLocal(e, d, by, cause, hitPart) {
     if (cause) e._deathCause = cause;
     if (!e.alive || e.downed || (e.shieldUntil && Date.now() < e.shieldUntil)) return;
+    // Un bot touché identifie immédiatement son agresseur et interrompt brièvement son objectif pour riposter.
+    if (e.bot && by && by !== e && by.alive && (!Number.isInteger(e.teamId) || !Number.isInteger(by.teamId) || e.teamId !== by.teamId)) {
+      e._attackedBy = by; e._underFireUntil = G.time + 7;
+      e.tgt = by; e.lastSeen = {x:by.x,y:by.y,lv:by.lv||0,bi:by.bi??-1,t:7};
+      e.aiT = 0;
+    }
     if (d > 0 && e !== ents[0] && isPlayerDamageSource(by)) showHitMarker(false);
     // Les plaques absorbent tous les dégâts en premier.
     const inflictedDamage = d;
@@ -5056,6 +5062,15 @@ button.sec{border-radius:3px}
           }
         } else if (dd < hear && dd < hdd) { hdd = dd; heard = o; }
       }
+      // Réponse prioritaire à un tir reçu : le bot se retourne et riposte dès qu'il a une ligne de vue.
+      if (b._underFireUntil > G.time && b._attackedBy && b._attackedBy.alive &&
+          b._attackedBy.teamId !== b.teamId &&
+          (b._attackedBy.lv||0) === (b.lv||0) && (!(b.lv||0) || b._attackedBy.bi === b.bi) &&
+          Math.hypot(b._attackedBy.x-b.x,b._attackedBy.y-b.y) < D.view*1.4 &&
+          los(b,b._attackedBy) && !(window.grenadeSmokeBlocks && window.grenadeSmokeBlocks(b,b._attackedBy))) {
+        best = b._attackedBy;
+      }
+      if (b._underFireUntil <= G.time) b._attackedBy = null;
       // Un bot qui a vu l'entrée peut tirer vers le dernier point connu dans la fumée.
       if (!best && b.smokeKnown && b.smokeKnown.t > 0) {
         best = { x: b.smokeKnown.x, y: b.smokeKnown.y, lv: 0, bi: -1, alive: true, _smokeGuess: true };
@@ -5170,7 +5185,7 @@ button.sec{border-radius:3px}
     let mx = 0, my = 0, sp = D.spd;
     const activeRadioOrder = window.ZMOfflineSquadOrder;
     const obeyingRadioOrder = !ONLINE && activeRadioOrder && activeRadioOrder.until > G.time &&
-      human && human.alive && b.teamId === human.teamId &&
+      human && human.alive && b.teamId === human.teamId && b._underFireUntil <= G.time &&
       ['squad','domination','br'].includes(modeNow);
     if (t && t.alive && !obeyingRadioOrder) {
       const crossFloor = (t.lv || 0) !== (b.lv || 0) || ((b.lv || 0) && t.bi !== b.bi);
