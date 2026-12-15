@@ -8693,10 +8693,10 @@ button.sec{border-radius:3px}
   const persp = (f, a, nr, fa) => { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + nr) / (nr - fa), -1, 0, 0, 2 * fa * nr / (nr - fa), 0]; };
   const mul = (a, b) => { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
 
-  const FOVADS = { pistol: 1, pistol_mk2: 1, pistol_heavy: 1, pistol_silenced: 1, smg_vector: .85, smg_mp5: .9, rifle: .8, rifle_burst: .8, rifle_scar: .75, rifle_aug: .6, rifle_lmg: .85, shotgun: .95, shotgun_auto: .95, shotgun_slug: .9, shotgun_tactical: .9, sniper: .22, sniper_heavy: .16, dmr_scout: .38, sniper_dragunov: .3 };
+  const FOVADS = { pistol: 1, pistol_mk2: 1, pistol_heavy: 1, pistol_silenced: 1, smg_vector: .85, smg_mp5: .9, rifle: .68, rifle_burst: .8, rifle_scar: .75, rifle_aug: .6, rifle_lmg: .85, special_batteuse: .74, shotgun: .95, shotgun_auto: .95, shotgun_slug: .9, shotgun_tactical: .9, sniper: .22, sniper_heavy: .16, dmr_scout: .38, sniper_dragunov: .3 };
   const fovFor = (id, t) => FOVADS[id] || ({ pistol: 1, smg: .85, rifle: .8, shotgun: .95, sniper: .3 })[t] || .9;
   const SCOPED = { sniper: 1, sniper_heavy: 1, dmr_scout: 1, sniper_dragunov: 1 };
-  const GI = { pistol: [4.6, -34], smg: [5.2, -46], rifle: [5.6, -70], shotgun: [3.9, -66], sniper: [6.4, -90], pistol_heavy: [5.2, -36], pistol_silenced: [4.6, -54], rifle_aug: [5.6, -58], rifle_lmg: [6.4, -84], smg_vector: [6.6, -48], dmr_scout: [6.4, -76], sniper_dragunov: [6.4, -82], rifle_scar: [6, -72] };
+  const GI = { pistol: [4.6, -34], smg: [5.2, -46], rifle: [5.6, -70], shotgun: [3.9, -66], sniper: [6.4, -90], pistol_heavy: [5.2, -36], pistol_silenced: [4.6, -54], rifle_aug: [5.6, -58], rifle_lmg: [6.4, -84], special_batteuse: [6.2, -82], smg_vector: [6.6, -48], dmr_scout: [6.4, -76], sniper_dragunov: [6.4, -82], rifle_scar: [6, -72] };
   const gInfo = (id, t) => GI[id] || GI[t] || GI.pistol;
   // Palette « Warzone » : béton désaturé et poussiéreux, métal bleuté, accents chauds rares.
   const FOG = [.72, .67, .55];
@@ -10410,7 +10410,10 @@ button.sec{border-radius:3px}
     // Nouvelles teintes de finition.
     const STEEL = col('#9aa4a6', 1.02), STEEL_D = col('#5c6668', .95), POLY = col('#22262a', .92), TAN_GRIP = col('#8d7654', .96), BRASS_C = col('#c9a24e', 1.25);
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
-    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 11.5 * (1 - adsV) + sw * .5 * (1 - adsV), oy = -3.4 * (1 - adsV) - (ay + 2.4) * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4 - 9 * (1 - adsV) - 11 * adsV;
+    const adsWeapon = wid === 'rifle' || wid === 'special_batteuse';
+    const adsDrop = wid === 'rifle' ? 5.5 : wid === 'special_batteuse' ? 8 : 0;
+    const adsSide = wid === 'special_batteuse' ? 2.8 : 1.8;
+    const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 11.5 * (1 - adsV) + sw * .5 * (1 - adsV) + (adsWeapon ? adsSide * adsV : 0), oy = -3.4 * (1 - adsV) - (ay + 2.4) * adsV - adsDrop * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4 - 9 * (1 - adsV) - 11 * adsV;
     // Securite : aucune coordonnee non finie ne doit atteindre la projection.
     if (!Number.isFinite(ox) || !Number.isFinite(oy) || !Number.isFinite(oz)) { ox = 5.2; oy = -3.4; oz = 0; }
     // Pièces de l'arme à arêtes chanfreinées (section octogonale) au lieu de cubes.
@@ -10484,8 +10487,8 @@ button.sec{border-radius:3px}
         B(-1.4, -17 - mg, -21, 1.4, -3, -16, D); B(-2, -12, -12, 2, -3, -8, D); B(-1.5, -1, -6, 1.5, 2.6, -3, D);
         if (mp) { B(-.5, 2.6, -47, .5, 4.6, -46, D); B(-2, 3.6, -12, -.8, 5.2, -11, D); B(.8, 3.6, -12, 2, 5.2, -11, D); } else dot(-14, 7.2);
        
-      } else if (wt === 'rifle') {
-        const aug = wid === 'rifle_aug', lmg = wid === 'rifle_lmg', scar = wid === 'rifle_scar', ak = wid === 'rifle', bz = aug ? -3 : -6;
+      } else if (wt === 'rifle' || wid === 'special_batteuse') {
+        const aug = wid === 'rifle_aug', lmg = wid === 'rifle_lmg' || wid === 'special_batteuse', scar = wid === 'rifle_scar', ak = wid === 'rifle', bz = aug ? -3 : -6;
         const bc = scar ? TN : M, hg = ak ? Wd : (scar ? TN : D);
         B(-2.5, -3.5, aug ? -42 : -30, 2.5, 3.6, bz, bc);
         if (!aug) { B(-2.7, -2.8, lmg ? -52 : -46, 2.7, 2.6, -30, hg); B(-1, .4, tip, 1, 2.4, lmg ? -52 : -46, D); }
@@ -10518,7 +10521,7 @@ button.sec{border-radius:3px}
       // Ces détails sont purement visuels et restent compatibles avec chaque famille d'arme.
       if (wt === 'pistol') tube(0, 1.55, tip, -18, 1.35, 1.25, col('#aeb8bb', .72));
       else if (wt === 'smg') tube(0, 1.55, tip, -25, 1.5, 1.35, col('#aeb8bb', .7));
-      else if (wt === 'rifle') tube(0, 1.7, tip, -30, 1.55, 1.4, col('#aeb8bb', .68));
+      else if (wt === 'rifle' || wid === 'special_batteuse') tube(0, 1.7, tip, -30, 1.55, 1.4, col('#aeb8bb', .68));
       else if (wt === 'shotgun') tube(0, 1.45, tip, -24, 1.7, 1.45, col('#aeb8bb', .68));
       else tube(0, 1.55, tip, -34, 1.45, 1.3, col('#aeb8bb', .68));
       // ---- ARRONDI GÉNÉRAL DU MODÈLE -------------------------------------------
