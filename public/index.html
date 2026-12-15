@@ -5489,8 +5489,12 @@ button.sec{border-radius:3px}
       for (const point of DOMINATION.points) {
         const nearby = ents.filter(e=>e.alive && e.lv===point.lv && (!e.lv || e.bi===point.bi) && Math.hypot(e.x-point.x,e.y-point.y)<115);
         const teams=[...new Set(nearby.map(e=>e.teamId).filter(Number.isInteger))];
-        if (teams.length===1) { const team=teams[0]; if(point.owner!==team){point.team=team;point.progress=Math.min(1,point.progress+dt/7);if(point.progress>=1){point.owner=team;point.progress=0;}} }
-        else if(teams.length>1) point.progress=Math.max(0,point.progress-dt*.12);
+        if (teams.length > 1) { point.contested=true; }
+        else if (teams.length === 1) {
+          point.contested=false; const team=teams[0];
+          if (point.owner===team) { point.team=-1; point.progress=0; }
+          else { if(point.team!==team){point.team=team;point.progress=0;} point.progress=Math.min(1,(point.progress||0)+dt/6); if(point.progress>=1){point.owner=team;point.team=-1;point.progress=0;toast('SECTEUR '+point.name+' CAPTURÉ');} }
+        } else { point.contested=false; if(point.progress>0){point.progress=Math.max(0,point.progress-dt/12);if(point.progress===0)point.team=-1;} }
       }
       const owned=[0,1].map(t=>DOMINATION.points.filter(p=>p.owner===t).length);
       DOMINATION.scores[0]=Math.min(100,DOMINATION.scores[0]+owned[0]*dt);
@@ -7736,8 +7740,16 @@ button.sec{border-radius:3px}
   function updateDominationHud() {
     const h=$('dominationHud'); if(!h)return;
     const d=DOMINATION; if(!d){h.hidden=true;return;} h.hidden=false;
-    const scores=d.scores||[0,0], points=d.points||[];
-    h.innerHTML='<div class="dh-head"><b>CONTRÔLE DES SECTEURS</b><span>OBJECTIF 100</span></div><div class="dh-score"><strong class="dh-blue">BLEU '+Math.floor(scores[0]||0)+'</strong><strong class="dh-red">ROUGE '+Math.floor(scores[1]||0)+'</strong></div><div class="dh-points">'+points.map(p=>'<span class="'+(p.owner===0?'owned-blue':p.owner===1?'owned-red':'')+'">'+p.name+' · '+(p.owner===0?'BLEU':p.owner===1?'ROUGE':p.progress>0?'CAPTURE…':'NEUTRE')+'</span>').join('')+'</div>';
+    const scores=d.scores||[0,0], points=d.points||[], me=ents&&ents[0], team=me&&Number.isInteger(me.teamId)?me.teamId:-1;
+    const cards=points.map(p=>{
+      const pct=Math.max(0,Math.min(100,Math.round((p.progress||0)*100))),owner=p.owner===0?'BLEU':p.owner===1?'ROUGE':'NEUTRE',capturer=p.team===0?'BLEU':p.team===1?'ROUGE':'';
+      const cls=p.owner===0?'owned-blue':p.owner===1?'owned-red':p.team===0?'capturing-blue':p.team===1?'capturing-red':'';
+      const near=me&&me.alive&&me.lv===p.lv&&(!me.lv||me.bi===p.bi)&&Math.hypot(me.x-p.x,me.y-p.y)<115;
+      const status=p.contested?'CONTESTÉ':p.owner===team?'SÉCURISÉ PAR TON ÉQUIPE':p.owner>=0?'CONTRÔLÉ ENNEMI':near?(capturer?'CAPTURE '+pct+'%':'DANS LA ZONE'):(capturer?'CAPTURE '+pct+'%':'À CONQUÉRIR');
+      return '<div class="dh-zone '+cls+(near?' is-near':'')+'"><div class="dh-zone-head"><b>SECTEUR '+p.name+'</b><strong>'+status+'</strong></div><div class="dh-track"><i style="width:'+pct+'%;background:'+(p.team===0?'#55bce8':p.team===1?'#ed756d':p.owner===0?'#55bce8':p.owner===1?'#ed756d':'#b8a477')+'"></i></div><small>'+owner+(capturer?' · '+capturer+' EN CAPTURE':'')+'</small></div>';
+    }).join('');
+    const html='<div class="dh-head"><b>ZONE RÉSERVÉE</b><span>PREMIER À 100</span></div><div class="dh-score"><strong class="dh-blue">BLEU '+Math.floor(scores[0]||0)+'</strong><strong class="dh-red">ROUGE '+Math.floor(scores[1]||0)+'</strong></div><div class="dh-points">'+cards+'</div>';
+    if(h.dataset.lastHtml!==html){h.innerHTML=html;h.dataset.lastHtml=html;}
   }
   function startOnline(m) {
     if(!m||!Array.isArray(m.players))return;
@@ -11080,6 +11092,19 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 #dominationHud .dh-points .owned-red{border-color:#a95a50;background:#351d1b;color:#ffaaa0}
 @media(max-width:600px){#dominationHud{top:calc(env(safe-area-inset-top,0px) + 5px);padding:7px 9px;width:calc(100vw - 16px)}#dominationHud .dh-score{margin:5px 0;font-size:11px}}
 
+#dominationHud{width:min(560px,calc(100vw - 24px));padding:11px 13px}
+#dominationHud .dh-points{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#dominationHud .dh-zone{min-width:0;padding:7px;border:1px solid #46534f;border-radius:5px;background:linear-gradient(145deg,#172225,#0b1215);text-align:left}
+#dominationHud .dh-zone.is-near{border-color:#e4c27a;box-shadow:0 0 12px #e4c27a25}
+#dominationHud .dh-zone.owned-blue{border-color:#438fb1;background:#102832}
+#dominationHud .dh-zone.owned-red{border-color:#a94e49;background:#2c1718}
+#dominationHud .dh-zone-head{display:grid;gap:4px;min-height:28px}
+#dominationHud .dh-zone-head b{font-size:10px;letter-spacing:.12em;color:#eee4ca}
+#dominationHud .dh-zone-head strong{font-size:8px;line-height:1.25;color:#b9c5be}
+#dominationHud .dh-track{height:7px;margin:7px 0 5px;background:#05090b;border:1px solid #59615a;border-radius:8px;overflow:hidden}
+#dominationHud .dh-track i{display:block;height:100%;width:0;transition:width .18s ease;box-shadow:0 0 9px currentColor}
+#dominationHud .dh-zone small{font-size:8px;color:#aab8b0;letter-spacing:.08em}
+@media(max-width:600px){#dominationHud{width:calc(100vw - 12px);padding:7px}#dominationHud .dh-points{gap:4px}#dominationHud .dh-zone{padding:5px}#dominationHud .dh-zone-head b{font-size:9px}#dominationHud .dh-zone-head strong{font-size:7px}}
 </style>
 <style id="lobby-visual-polish-2026">
 /* RIVERS lobby — finition visuelle et hiérarchie des actions */
