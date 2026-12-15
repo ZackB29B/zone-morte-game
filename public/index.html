@@ -4212,6 +4212,19 @@ button.sec{border-radius:3px}
       }
       if (mate) spots[1] = mate;
     }
+    // En ligne : les coéquipiers démarrent regroupés autour du joueur local.
+    if (ONLINE && Array.isArray(NET.players) && spots.length > 1) {
+      const mi = Math.max(0, NET.players.findIndex(q => q.id === NET.id));
+      const anchor = spots[mi];
+      NET.players.forEach((q,i) => {
+        if (i === mi || !Number.isInteger(q.teamId) || q.teamId !== NET.players[mi]?.teamId) return;
+        const a = (i * 2.399963) % (Math.PI * 2), d = 92 + (i % 3) * 28;
+        for (let tries=0; tries<24; tries++) {
+          const ang=a+tries*.47, x=clamp(anchor.x+Math.cos(ang)*d,55,MAP-55), y=clamp(anchor.y+Math.sin(ang)*d,55,MAP-55);
+          if (!inObs(x,y,22) && bldAt(x,y)<0) { spots[i]={x,y,lv:0,bi:-1}; break; }
+        }
+      });
+    }
     if (ONLINE) {
       const mi = Math.max(0, NET.players.findIndex(q => q.id === NET.id));
       ents.push(mkEnt(spots[mi].x, spots[mi].y, false, NET.name || 'Vous', SAVE.loadout || 'pistol'));
@@ -6504,6 +6517,12 @@ button.sec{border-radius:3px}
 
     for (const e of ents) {
       if (!e.alive || !entVis(e, p) || e.x < cx - 40 || e.x > cx + W + 40 || e.y < cy - 40 || e.y > cy + H + 40) continue;
+      const teamMode = ONLINE ? ['squad','domination','ctf','convoy','data','extraction'].includes(NET.mode) : ['squad','domination'].includes(SAVE.mode);
+      if (teamMode && e !== p && Number.isInteger(p.teamId) && e.teamId === p.teamId) {
+        ctx.save(); ctx.translate(e.x, e.y - e.r - 22); ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = 'rgba(54,158,255,.96)'; ctx.strokeStyle = 'rgba(225,243,255,.95)'; ctx.lineWidth = 1.5;
+        ctx.fillRect(-6,-6,12,12); ctx.strokeRect(-6,-6,12,12); ctx.restore();
+      }
       ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.arc(e.x + 3, e.y + 4, e.r, 0, 6.283); ctx.fill();
       ctx.save(); ctx.translate(e.x, e.y); ctx.rotate(e.a);
       const wt = WP[e.cur] ? WP[e.cur].type : 'pistol';
