@@ -7,7 +7,7 @@ const crypto = require("crypto");
 
 const DEFAULT_MAXP = 16;
 const PLAYER_CAPS = {
-  br: 25, squad: 26, duel: 2, train: 6, ranked: 16, gun: 11, confirmed: 9,
+  br: 25, squad: 26, duel: 2, train: 6, ranked: 16, gun: 11, confirmed: 9, "team-deathmatch": 12, "team-gun": 12,
   data: 16, domination: 8, ctf: 16, convoy: 16, extraction: 16
 };
 const maxPlayers = mode => PLAYER_CAPS[mode] || DEFAULT_MAXP;
@@ -32,7 +32,7 @@ const WEAPON_AMMO = {
   sniper:[5,30,1], sniper_heavy:[3,18,1], dmr_scout:[10,60,1], sniper_dragunov:[10,60,1]
 };
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
-const TEAM_MODES = new Set(["confirmed", "data", "domination", "ctf", "convoy", "extraction"]);
+const TEAM_MODES = new Set(["confirmed", "data", "domination", "ctf", "convoy", "extraction", "team-deathmatch", "team-gun"]);
 const MODES = new Set(["br", "squad", "duel", "train", "ranked", "gun", ...TEAM_MODES]);
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -799,18 +799,35 @@ module.exports = function attachOnline(io, opts = {}) {
         },1800);
         io.to(m.room).emit("objective-state",{mode:"domination",points:m.objective.points,scores:m.objective.scores});
       }
-      if (m.mode === "gun" && by) {
+      if ((m.mode === "gun" || m.mode === "team-gun") && by) {
         const killer = m.players.get(by);
-        if (killer && killer.alive) {
+        if (killer && killer.alive && (m.mode !== "team-gun" || killer.teamId !== me.teamId)) {
           killer.gunStage = (killer.gunStage || 0) + 1;
           io.to(m.room).emit("gun-game-progress", { i: killer.id, s: killer.gunStage });
           if (killer.gunStage >= 10) {
             m.over = true;
-            emitMatchEnd(m, { w: killer.id });
+            emitMatchEnd(m, m.mode === "team-gun" ? { w: killer.id, team: killer.teamId, reason: "team-gun-finished" } : { w: killer.id });
             const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
             return;
           }
         }
+      }
+      if (m.mode === "team-deathmatch" || m.mode === "team-gun") {
+        const killer = by && m.players.get(by);
+        if (killer && killer.teamId !== me.teamId && m.mode === "team-deathmatch") {
+          m.objectiveScores[killer.teamId] = (m.objectiveScores[killer.teamId] || 0) + 1;
+          io.to(m.room).emit("team-score", { mode:m.mode, scores:m.objectiveScores });
+          if (m.objectiveScores[killer.teamId] >= 50) { m.over=true; emitMatchEnd(m,{w:killer.id,team:killer.teamId,reason:"team-score"}); const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();return; }
+        }
+        setTimeout(() => {
+          const current=matches.get(m.id), player=current&&current.players.get(socket.id);
+          if(!current||current.over||!player||player.left)return;
+          player.alive=true;player.downed=false;player.bleedTimer=null;
+          const angle=Math.random()*Math.PI*2,dist=100+Math.random()*100;
+          player.x=Math.max(40,Math.min(4960,(player.x||2500)+Math.cos(angle)*dist));
+          player.y=Math.max(40,Math.min(4960,(player.y||2500)+Math.sin(angle)*dist));player.moveAt=Date.now();
+          io.to(current.room).emit("team-respawn",{i:socket.id,x:player.x,y:player.y,lv:player.lv||0,bi:player.bi??-1});
+        },1800);
       }
       checkEnd(m);
     });
