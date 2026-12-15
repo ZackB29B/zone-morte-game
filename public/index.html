@@ -2231,7 +2231,7 @@ button.sec{border-radius:3px}
   </div>
 
   <div id="mapBackdrop" hidden></div>
-  <div class="hud" id="mmwrap"><canvas id="mm" width="150" height="150"></canvas><div id="mapExpandedHint">CARTE TACTIQUE · <span id="mapKeyHint">M</span> POUR FERMER</div></div>
+  <div class="hud" id="mmwrap"><canvas id="mm" width="150" height="150"></canvas><div id="mapExpandedHint">CARTE TACTIQUE · APPUIE SUR LA TOUCHE CONFIGURÉE POUR FERMER</div></div>
   <div class="hud" id="toast"></div>
   <div class="hud" id="ncount" hidden></div>
   <button id="tc" type="button" hidden>Ouvrir</button>
@@ -11314,13 +11314,11 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 
 <script id="expanded-map-controls">
 (function(){
-  const wrap=document.getElementById('mmwrap'),backdrop=document.getElementById('mapBackdrop'),hint=document.getElementById('mapKeyHint');
+  const wrap=document.getElementById('mmwrap'),backdrop=document.getElementById('mapBackdrop');
   if(!wrap||!backdrop)return;
-  function refreshHint(){const v=(window.__ZM_SETTINGS&&window.__ZM_SETTINGS.keybinds&&window.__ZM_SETTINGS.keybinds.map)||'m';if(hint)hint.textContent=v.startsWith('code:')?v.slice(5):v.toUpperCase();}
   window.toggleExpandedMap=function(force){
     const open=typeof force==='boolean'?force:!wrap.classList.contains('map-expanded');
     wrap.classList.toggle('map-expanded',open);backdrop.hidden=!open;
-    refreshHint();
   };
   backdrop.addEventListener('click',()=>window.toggleExpandedMap(false));
 })();
