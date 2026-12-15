@@ -2396,7 +2396,7 @@ button.sec{border-radius:3px}
   </div>
 
 
-  <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">CHARGEMENT DE LA PARTIE · VEUILLEZ PATIENTER (5 S MAXIMUM)</div></div></div>
+  <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p><p><strong>CARTE</strong><span id="mlMap">Sélection en cours…</span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">CHARGEMENT DE LA PARTIE · VEUILLEZ PATIENTER (5 S MAXIMUM)</div></div></div>
   <div id="dropIntro" hidden aria-live="polite">
     <canvas id="dropScene" aria-hidden="true"></canvas>
     <div id="dropSteerZone" aria-label="Glisser pour diriger la descente" role="presentation"></div>
@@ -3446,6 +3446,7 @@ button.sec{border-radius:3px}
   const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', mapIndex: null, matchTime: null, leaderboard: null, spectator: false, spectatorTargetId: null, soloSeed: 0 };
   let dropPhase = null, dropTPS = false;
   let MAPT = { th: null, pat: null, decor: [], sites: [], vehicles: [] };
+  let loadingMapIndex = null;
   let activeVehicle = null;
   let WEATHER = { kind: 'clear', label: 'Temps clair', x: 0, y: 0, strength: 0, rain: false, snow: false, storm: false, time: 0, cycleTime: 0, cycleIndex: 0, nextChange: 95, cycleSeed: 0 };
   let TIME_LIGHT = { brightness: 1, fog: [0.55,0.64,0.66] };
@@ -4012,7 +4013,8 @@ button.sec{border-radius:3px}
   function initGround() {
     const rg = mulberry(Math.floor(Math.random() * 1e9) + 1);
     // Chaque partie reçoit un biome aléatoire ; la graine du salon synchronise le tirage en ligne.
-    const selectedTheme = ONLINE && Number.isInteger(NET.mapIndex) && NET.mapIndex >= 0 && NET.mapIndex < THEMES.length ? NET.mapIndex : Math.floor(rg() * THEMES.length);
+    const selectedTheme = Number.isInteger(loadingMapIndex) && loadingMapIndex >= 0 && loadingMapIndex < THEMES.length ? loadingMapIndex : (ONLINE && Number.isInteger(NET.mapIndex) && NET.mapIndex >= 0 && NET.mapIndex < THEMES.length ? NET.mapIndex : Math.floor(rg() * THEMES.length));
+    loadingMapIndex = null;
     const th = THEMES[selectedTheme];
     MAPT = { th, terrainSeed: Math.floor(rg()*1e9)+1, pat: buildGround(th, rg), decor: genDecor(th, rg), features: genThemeFeatures(th, rg), sites: [], vehicles: [] };
     MAPT.vehicles = genVehicles(rg); activeVehicle = null;
@@ -7068,6 +7070,8 @@ button.sec{border-radius:3px}
     $('mlMission').textContent=cfg.mission||'Prépare-toi à rejoindre le secteur.';
     $('mlOrders').textContent=cfg.orders||cfg.footer;
     $('mlWin').textContent=cfg.win||cfg.footer;
+    loadingMapIndex = ONLINE && Number.isInteger(NET.mapIndex) && NET.mapIndex >= 0 && NET.mapIndex < THEMES.length ? NET.mapIndex : Math.floor(Math.random() * THEMES.length);
+    $('mlMap').textContent = THEMES[loadingMapIndex].n;
     const finish = () => { if (!modeLoadDone) return; clearTimeout(modeLoadTimer); modeLoadTimer=null; panel.hidden=true; const cb=modeLoadDone; modeLoadDone=null; cb(); };
     panel.onclick = null;
     modeLoadTimer = setTimeout(finish, 5000);
