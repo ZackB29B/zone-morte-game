@@ -8052,9 +8052,9 @@ button.sec{border-radius:3px}
     fpsNode.textContent = loopDiagnostic ? fpsText + ' · ' + loopDiagnostic : fpsText;
   }
   function loop(now) {
-    // Cadence de rendu plafonnée à 30 FPS en partie : charge CPU/GPU réduite et rythme régulier.
-    const qualityFps = ({low:30,medium:30,high:45,ultra:60}[SETTINGS.quality] || 30);
-    if (G.state === 'play' && now - lastFramePaint < 1000 / qualityFps) { requestAnimationFrame(loop); return; }
+    // Cadence : celle de l'écran (60, 120, 144 Hz...). Seul le mode mobile reste plafonné à 60 pour ménager la batterie.
+    const qualityFps = window.matchMedia('(pointer:coarse)').matches ? 60 : 0;
+    if (qualityFps && G.state === 'play' && now - lastFramePaint < 1000 / qualityFps - 2.5) { requestAnimationFrame(loop); return; }
     if (G.state === 'play') lastFramePaint = now;
     fpsFrames++;
     if (loopDiagnostic && now - loopDiagnosticT > 4000) { loopDiagnostic = ''; showLoopDiagnostic(); }
@@ -8242,7 +8242,7 @@ button.sec{border-radius:3px}
 (function () {
   let dropPhase = null, SETTINGS = { fovScale: 1 };
   const cv = document.getElementById('c3');
-  const gl = cv && (cv.getContext('webgl', { alpha: true, antialias: true }) || cv.getContext('experimental-webgl'));
+  const gl = cv && (cv.getContext('webgl', { alpha: true, antialias: true, stencil: false, powerPreference: 'high-performance' }) || cv.getContext('experimental-webgl'));
   if (!gl) { window.ZM3D = { on: false }; return; }
   // Sur téléphone, Chrome peut couper le contexte WebGL (mémoire GPU, mise en veille).
   // Sans gestion, l'écran reste blanc : on prévient le joueur puis on recharge la page.
@@ -8286,17 +8286,17 @@ button.sec{border-radius:3px}
     'else{k=vc;}' +
     '}else if(tx>.5){' +
     'if(vm>3.5){if(vc.r>1.){k=vc*(.85+.2*h(floor(vp.xz*.4)));}else{float s=(vp.x+vp.z)*.06-vp.y*.05;k=mix(vc*vl*.55,mix(vec3(.3,.45,.55),vec3(.95,.85,.6),smoothstep(30.,66.,vp.y)),.5)+.32*step(.86,fract(s))+.1*step(.5,fract(s*3.));}}' +
-    'else if(vm>.5&&vm<1.5&&vn<.5){float r=floor(vp.y/6.),u=(vp.x+vp.z)/16.+mod(r,2.)*.5;vec2 f=fract(vec2(u,vp.y/6.));float mo=clamp(step(f.x,.07)+step(f.y,.14),0.,1.);k*=(.8+.35*h(vec2(floor(u),r)))*(1.-.3*mo);k*=.76+.24*smoothstep(.2,.68,vz(vec2((vp.x+vp.z)*.085,vp.y*.008)));}' +
+    'else if(vm>.5&&vm<1.5&&vn<.5){float r=floor(vp.y/6.),u=(vp.x+vp.z)/16.+mod(r,2.)*.5;vec2 f=fract(vec2(u,vp.y/6.));float mo=clamp(step(f.x,.07)+step(f.y,.14),0.,1.);k*=(.8+.35*h(vec2(floor(u),r)))*(1.-.3*mo);if(vd<700.)k*=.76+.24*smoothstep(.2,.68,vz(vec2((vp.x+vp.z)*.085,vp.y*.008)));}' +
     'else if(vm>2.5&&vm<3.5){vec2 f=fract(vp.xz/22.);k*=(1.-.22*clamp(step(f.x,.04)+step(f.y,.04),0.,1.))*(.9+.2*h(floor(vp.xz/22.)));}' +
     'else if(vm>1.5){' +
-    'float broad=vz(vp.xz*.0045);float mid=vz(vp.xz*.026);float fine=h(floor(vp.xz*1.7));float grain=h(floor(vp.xz*5.2));' +
+    'float broad=vz(vp.xz*.0045);float mid=.5,fine=.5,grain=.5;if(vd<650.){mid=vz(vp.xz*.026);fine=h(floor(vp.xz*1.7));grain=h(floor(vp.xz*5.2));}' +
     'float patch=smoothstep(.48,.82,broad*.62+mid*.38);' +
     'k*=mix(.78,1.16,broad)*mix(.88,1.12,mid)*(.96+.08*fine);' +
     'k=mix(k,k*vec3(.86,1.06,.78),patch*.12);k*=.985+.03*grain;' +
     'float nr=1.-smoothstep(120.,620.,vd);' +
-    'float dirt=smoothstep(.52,.72,vz(vp.xz*.012+17.3));k=mix(k,k*vec3(1.22,1.03,.80),dirt*.55);' +
-    'vec2 pc=vp.xz*.34,pi=floor(pc),po=fract(pc)-.5;float ps=h(pi+7.1);float pb=step(.86,ps)*(1.-smoothstep(.14,.34,length(po)));k*=1.+nr*pb*(ps>.93?.55:-.38);' +
-    'float cr=1.-smoothstep(.0,.022,abs(vz(vp.xz*.045)-.5));k*=1.-nr*.34*cr*smoothstep(.45,.65,vz(vp.xz*.008+3.1));' +
+    'if(vd<1100.){float dirt=smoothstep(.52,.72,vz(vp.xz*.012+17.3));k=mix(k,k*vec3(1.22,1.03,.80),dirt*.55);}' +
+    'if(nr>0.){vec2 pc=vp.xz*.34,pi=floor(pc),po=fract(pc)-.5;float ps=h(pi+7.1);float pb=step(.86,ps)*(1.-smoothstep(.14,.34,length(po)));k*=1.+nr*pb*(ps>.93?.55:-.38);' +
+    'float cr=1.-smoothstep(.0,.022,abs(vz(vp.xz*.045)-.5));k*=1.-nr*.34*cr*smoothstep(.45,.65,vz(vp.xz*.008+3.1));}' +
     '}' +
     'else{k*=.9+.14*h(floor(vp.xz*1.3)+floor(vp.y*.4));}' +
     'k*=mix(.72+.28*smoothstep(0.,55.,vp.y),1.,vn);}' +
@@ -8437,7 +8437,7 @@ button.sec{border-radius:3px}
       }
     });
     // Nuages : amas de disques à bords fondus, poussés lentement par le vent.
-    const cloudTop = SKY.storm ? 520 : SKY.rain ? 700 : 900, cloudN = SKY.storm ? 26 : 16;
+    const cloudTop = SKY.storm ? 520 : SKY.rain ? 700 : 900, cloudN = SKY.storm ? 18 : 11;
     const drift = t * (6 + SKY.rain * 16) * (1 + SKY.strength * .9);
     lay('a', () => {
       const shade = SKY.storm ? .52 : SKY.rain ? .72 : 1;
@@ -8462,7 +8462,7 @@ button.sec{border-radius:3px}
         const w = 300 + h1 * 420;
         // Fondu au bord de la zone pour éviter les apparitions brusques.
         const edge = Math.max(0, Math.min(1, (spread / 2 - Math.max(Math.abs(ox), Math.abs(oz))) / 700));
-        for (let k = 0; k < 6; k++) {
+        for (let k = 0; k < 4; k++) {
           const u = fr(i * 17 + k * 2.3) - .5, v = fr(i * 23 + k * 4.1), r = w * (.34 + .3 * fr(i + k * 8.8));
           soft(cx0 + CRX * u * w * 1.8, cy0 + v * r * .5, cz0 + CRZ * u * w * 1.8, r, r * .46, k < 2 ? under : top, dense * edge);
         }
@@ -8525,7 +8525,17 @@ button.sec{border-radius:3px}
   function renderScale() {
     const selected = window.ZMGraphicsQuality || (SETTINGS && SETTINGS.quality);
     const q = ['low','medium','high','ultra'].includes(selected) ? selected : 'medium';
-    return q === 'low' ? .72 : q === 'medium' ? .84 : q === 'high' ? .94 : 1;
+    return (q === 'low' ? .72 : q === 'medium' ? .84 : q === 'high' ? .94 : 1) * dynRes;
+  }
+  // Résolution dynamique : si le jeu passe sous ~50 FPS on baisse un peu l'image interne, et on la remonte quand il y a de la marge.
+  let dynRes = 1, dynMs = 16, dynT = 0, dynLast = 0;
+  function tuneDynRes(now) {
+    const d = dynLast ? now - dynLast : 16; dynLast = now;
+    if (d > 250) return;                          // pause, changement d'onglet : on ignore
+    dynMs += (d - dynMs) * .08;
+    if (now - dynT < 700) return; dynT = now;
+    if (dynMs > 21 && dynRes > .6) dynRes = Math.max(.6, Math.round((dynRes - .05) * 100) / 100);
+    else if (dynMs < 15 && dynRes < 1) dynRes = Math.min(1, Math.round((dynRes + .03) * 100) / 100);
   }
   let zfx = null;
   let vmW = 0, vmR = 0, vmSway = 0, vmLa = null, adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
@@ -8734,6 +8744,7 @@ button.sec{border-radius:3px}
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     // Échelle de rendu liée au réglage « Qualité graphique » : on baisse la résolution
     // interne (puis on l'étire) pour gagner des FPS, ou on la monte pour plus de netteté.
+    tuneDynRes(performance.now());
     const RS = renderScale();
     const pw = Math.max(1, Math.round(W * dpr * RS)), ph = Math.max(1, Math.round(H * dpr * RS));
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
