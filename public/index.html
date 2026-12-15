@@ -749,6 +749,30 @@
   }
   @media(prefers-reduced-motion:reduce) {#lobby *,#lobby *:before,#lobby *:after {transition:none!important;animation:none!important}}
 
+  /* Multijoueur : panneau dédié, séparé de l'accueil solo */
+  #lobby #onl{display:flex;flex-direction:column;gap:14px;padding:clamp(14px,2.2vw,24px);border:1px solid #53666b;border-radius:10px;background:radial-gradient(ellipse at 92% 0%,#b58a3b18,transparent 34%),linear-gradient(145deg,#17272c,#0d171b);box-shadow:inset 0 1px #ffffff0b,0 14px 32px #0005}
+  #lobby #onl[hidden]{display:none}
+  #lobby .mp-heading{padding:0 0 12px;border-bottom:1px solid #3c5056}
+  #lobby .mp-heading h3{margin:5px 0;font-size:clamp(24px,3vw,34px);letter-spacing:.07em;color:#e8d5a5}
+  #lobby .mp-heading p{max-width:680px;margin:0;color:#9eafb1}
+  #lobby .mp-server{padding:9px 12px;border-left:2px solid #b99555;background:#ffffff06}
+  #lobby #onl>.label{margin:8px 0 0;color:#e0c58c;font-size:11px;letter-spacing:.16em}
+  #lobby #onl .in{min-height:44px;border:1px solid #465b61;border-radius:4px;background:#091317;color:#e5ece8}
+  #lobby #onl .opt{min-height:66px;margin:0;padding:13px 16px;text-align:left;border:1px solid #53666b;border-left:3px solid #b18b4d;border-radius:5px;background:linear-gradient(100deg,#20353b,#142126);transition:transform .18s,border-color .18s,background .18s}
+  #lobby #onl .opt:hover{transform:translateY(-1px);border-color:#d0ad68;background:linear-gradient(100deg,#2c454b,#19292e)}
+  #lobby #onl .opt b{display:block;color:#ead8ae;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+  #lobby #onl .opt span{display:block;margin-top:5px;color:#aab9b8;font-size:11px}
+  #lobby #onl #nsearch{padding:12px;border:1px solid #52646a;border-radius:5px;background:#0b171b}
+  #lobby #onl .joinrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  #lobby #onl #njoin,#lobby #onl #ncreate,#lobby #onl #ncancel{min-height:42px}
+  #lobby #onl #ncreate{align-self:flex-start;border-style:solid;border-color:#9c824f}
+  #lobby #onl #nparty{margin-top:4px;padding:clamp(12px,2vw,20px);border:1px solid #8e784d;border-radius:8px;background:linear-gradient(145deg,#242a25,#111c1d);box-shadow:inset 0 1px #ffffff0a}
+  #lobby #onl #nplist{min-height:18px;padding:9px 10px;border:1px solid #405258;border-radius:5px;background:#0b1518}
+  #lobby #onl #npmodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+  #lobby #onl .party-admin-settings{margin-top:12px;padding:14px;border:1px solid #465a5c;border-radius:6px;background:#0d191b}
+  @media(max-width:560px){#lobby #onl .joinrow{grid-template-columns:1fr}#lobby #onl #ncreate{width:100%}#lobby #onl #npmodes{grid-template-columns:1fr}}
+
+
   /* ── Lobby v7 : en-tête compact, progression sous la configuration, barre JOUER toujours visible ── */
   #lobby .lhead{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:'title card' 'stats card';align-items:center;gap:10px 20px;padding:16px 20px}
   #lobby .lhead>div:first-child{grid-area:title}
@@ -2349,7 +2373,8 @@ button.sec{border-radius:3px}
             <p class="note">Hors ligne : tu joues seul contre des bots, sur une carte tirée au hasard à chaque partie.</p>
           </div>
           <div id="onl" hidden>
-            <p class="note" id="nstat">Connexion au serveur…</p>
+            <div class="mp-heading"><div class="tag">RIVERS // RÉSEAU TACTIQUE</div><h3>Multijoueur en ligne</h3><p class="note">Trouve une escouade, lance une recherche de partie ou crée un salon privé pour jouer avec tes amis.</p></div>
+            <p class="note mp-server" id="nstat">Connexion au serveur…</p>
             <label class="label" for="nname">Pseudo en ligne</label>
             <input class="in" id="nname" maxlength="16" autocomplete="nickname" placeholder="Ton pseudo">
             <button type="button" class="opt" id="nfind"><b>Rechercher une partie</b><span>Bataille royale en ligne : recherche classique.</span></button>
@@ -7365,7 +7390,7 @@ button.sec{border-radius:3px}
     } catch(error){$('adminMsg').textContent=error.message;}
   });
 
-  let LOBBY_TAB = SAVE.online ? 'online' : 'offline';
+  let LOBBY_TAB = 'offline';
   const BIND_LABELS={stance:'Accroupir / s’allonger',up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',grenadeCycle:'Changer de grenade',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6'};
   let waitingBind=null;
   function bindText(value){return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
