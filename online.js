@@ -136,7 +136,7 @@ module.exports = function attachOnline(io, opts = {}) {
         const dt = Math.min(1, Math.max(0, (now - (m.objective.lastTick || now)) / 1000));
         m.objective.lastTick = now;
         for (const point of m.objective.points) {
-          const nearby = [...m.players.values()].filter(p => !p.left && p.alive && p.x !== null && p.lv === point.lv && (!p.lv || p.bi === point.bi) && Math.hypot(p.x-point.x,p.y-point.y) < 115);
+          const nearby = [...m.players.values()].filter(p => !p.left && p.alive && p.x !== null && p.lv === point.lv && (!p.lv || p.bi === point.bi) && Math.hypot(p.x-point.x,p.y-point.y) < 150);
           const teams = [...new Set(nearby.map(p => p.teamId).filter(Number.isInteger))];
           if (teams.length > 1) { point.contested = true; point.team = -1; point.progress = 0; }
           else if (teams.length === 1) {
