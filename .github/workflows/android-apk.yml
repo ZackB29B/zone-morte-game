@@ -1,4 +1,4 @@
-name: WASTELAND Android APK
+name: Zone Morte Android APK
 
 on:
   push:
@@ -34,42 +34,41 @@ jobs:
         working-directory: native
         run: npm install
 
-      - name: Copier exactement la version web actuelle
+      - name: Préparer les ressources web de secours
         run: |
           rm -rf native/www
           mkdir -p native/www
           cp -R public/. native/www/
-          mkdir -p native/www/socket.io
-          cp native/node_modules/socket.io-client/dist/socket.io.min.js native/www/socket.io/socket.io.js
 
       - name: Générer le projet Android Capacitor
         working-directory: native
         run: npx cap add android
 
-      - name: Compiler l'APK
+      - name: Compiler l'APK Android
         working-directory: native/android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
       - name: Préparer l'APK
-        run: cp native/android/app/build/outputs/apk/debug/app-debug.apk WASTELAND.apk
+        run: cp native/android/app/build/outputs/apk/debug/app-debug.apk Zone-Morte.apk
 
       - name: Archiver l'APK
         uses: actions/upload-artifact@v4
         with:
-          name: wasteland-android-apk
-          path: WASTELAND.apk
+          name: zone-morte-android-apk
+          path: Zone-Morte.apk
+          retention-days: 90
 
       - name: Publier la dernière version Android
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: wasteland-apk-latest
-          name: "WASTELAND — dernière version Android"
+          tag_name: zone-morte-apk-latest
+          name: "Zone Morte — APK Android"
           body: |
-            APK compilé automatiquement depuis la branche main.
-            Le contenu du jeu est copié directement depuis public/ à chaque compilation.
-          make_latest: true
-          files: WASTELAND.apk
+            APK Android compilé automatiquement depuis la branche main.
+            L'application ouvre la version en ligne hébergée sur Render.
+          make_latest: false
+          files: Zone-Morte.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
