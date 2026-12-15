@@ -4162,6 +4162,7 @@ button.sec{border-radius:3px}
     // Garde-fou : un mode inconnu ne doit jamais interrompre la construction du monde.
     if (!M0 || !Number.isFinite(M0.ent) || M0.ent < 1) Object.assign(M0 || (M0 = {}), MODE_RULES_FALLBACK.br);
     if (!Number.isFinite(M0.zs) || M0.zs <= 0) M0.zs = 1;
+    if (['team-deathmatch','team-gun'].includes(ONLINE ? NET.mode : SAVE.mode)) G.teamScores = [0,0];
     G.zWave = SAVE.mode === 'zombie' && !ONLINE ? 1 : 0; G.zTimer = 0; G.airdropTimer = 35; G.airdropIndex = 0;
     // Une seule heure aléatoire par partie ; identique pour toute la durée du match.
     const chosenTime = ONLINE && NET.matchTime ? NET.matchTime : (SETTINGS.timeOfDay || 'auto');
@@ -4691,7 +4692,7 @@ button.sec{border-radius:3px}
       e.lv=0;e.bi=-1;e.a=rnd(0,Math.PI*2);e.alive=true;e.downed=false;e.hp=e.mhp||(e.d?e.d.hp:100);
       if(window.WASTELAND_BODY)window.WASTELAND_BODY.reset(e);
       e.ar=0;e.cd=.35;e.rl=0;e.flash=0;e.st=100;e.exh=false;e.tgt=null;e.lastSeen=null;e.lootT=e.chestT=null;e._deathCause=null;
-      collide(e);if(e===ents[0])toast('RÉAPPARITION · REPRENDS LES SECTEURS');e._dominationRespawnPending=false;
+      collide(e);if(e===ents[0])toast(SAVE.mode==='team-deathmatch'?'RÉAPPARITION · RETOUR AU COMBAT':'RÉAPPARITION · REPRENDS LES SECTEURS');e._dominationRespawnPending=false;
     },1800);
   }
 
@@ -4722,7 +4723,7 @@ button.sec{border-radius:3px}
         by.gunStage = (by.gunStage || 0) + 1;
         if (by.gunStage < GUN_GAME_ORDER.length) {
           setGunGameWeapon(by, by.gunStage);
-          if (by === ents[0]) toast('GUN GAME · RANG ' + (by.gunStage + 1) + '/' + GUN_GAME_ORDER.length + ' : ' + WP[by.cur].n);
+          if (by === ents[0]) toast((SAVE.mode==='team-gun' || NET.mode==='team-gun' ? 'GUN GAME ÉQUIPE · RANG ' : 'GUN GAME · RANG ') + (by.gunStage + 1) + '/' + GUN_GAME_ORDER.length + ' : ' + WP[by.cur].n);
         }
       }
     }
