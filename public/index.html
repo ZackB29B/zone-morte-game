@@ -2580,7 +2580,7 @@ button.sec{border-radius:3px}
   // absente du HTML ne doit jamais casser le jeu.
   const $id = id => document.getElementById(id);
   const SETTINGS_KEY = 'RIVERS.settings.v1';
-  const DEFAULT_SETTINGS = { quality:'medium', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',jump:'code:Space',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',grenade:'mouse:middle',map:'m',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  const DEFAULT_SETTINGS = { quality:'low', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',jump:'code:Space',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',grenade:'mouse:middle',map:'m',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
   try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
   // Migration : l'ancien raccourci B devient G pour changer de grenade.
@@ -2589,7 +2589,7 @@ button.sec{border-radius:3px}
   const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
   const keyMatches=(e,k)=>keyToken(e)===k;
   function applySettings(){
-    const caps={low:.65,medium:.82,high:1,ultra:1.25};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?Math.min(caps[SETTINGS.quality]||1,.8):(caps[SETTINGS.quality]||1);dpr=Math.min(window.devicePixelRatio||1,pixelCap);
+    const caps={low:.5,medium:.68,high:.88,ultra:1};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?Math.min(caps[SETTINGS.quality]||.5,.62):(caps[SETTINGS.quality]||.5);dpr=Math.min(window.devicePixelRatio||1,pixelCap);
     const wrap=$('mmwrap');if(wrap)wrap.hidden=!SETTINGS.minimap;
     document.documentElement.style.setProperty('--touch-scale',String(Math.max(.75,Math.min(1.35,Number(SETTINGS.touchScale)||1))));
     document.documentElement.style.setProperty('--touch-opacity',String(Math.max(.35,Math.min(1,Number(SETTINGS.touchOpacity)||1))));
@@ -5965,7 +5965,7 @@ button.sec{border-radius:3px}
       snowFx.spr = { sharp: mk(false), soft: mk(true) };
     }
     const storm = !!WEATHER.storm, compact = W < 760 || H < 460;
-    const dens = (compact ? .6 : 1) * (storm ? 1.6 : 1) * ({ low: .55, medium: .8 }[SETTINGS.quality] || 1);
+    const dens = (compact ? .6 : 1) * (storm ? 1.6 : 1) * ({ low: .28, medium: .5, high: .8 }[SETTINGS.quality] || 1);
     const area = W * H, sc = Math.max(.6, H / 1080);
     // Vent : base + rafales lissées, intégré dans le temps pour éviter tout saut.
     const gustW = Math.max(0, Math.sin(t * .35 + Math.sin(t * .13) * 2)); const gust = gustW * gustW;
@@ -8006,7 +8006,7 @@ button.sec{border-radius:3px}
     $('play').focus();
   }
 
-  let last = performance.now(), fpsLast = last, fpsFrames = 0, loopDiagnostic = '', loopDiagnosticT = 0;
+  let last = performance.now(), fpsLast = last, fpsFrames = 0, loopDiagnostic = '', loopDiagnosticT = 0, lastFramePaint = 0;
   function showLoopDiagnostic() {
     const fpsNode = $('fpsCounter');
     if (!fpsNode) return;
@@ -8014,6 +8014,9 @@ button.sec{border-radius:3px}
     fpsNode.textContent = loopDiagnostic ? fpsText + ' · ' + loopDiagnostic : fpsText;
   }
   function loop(now) {
+    // Cadence de rendu plafonnée à 30 FPS en partie : charge CPU/GPU réduite et rythme régulier.
+    if (G.state === 'play' && now - lastFramePaint < 33.3) { requestAnimationFrame(loop); return; }
+    if (G.state === 'play') lastFramePaint = now;
     fpsFrames++;
     if (loopDiagnostic && now - loopDiagnosticT > 4000) { loopDiagnostic = ''; showLoopDiagnostic(); }
     if (now - fpsLast >= 500) {
