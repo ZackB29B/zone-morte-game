@@ -2347,7 +2347,7 @@ button.sec{border-radius:3px}
           <div id="settingsPanel" hidden>
             <div><div class="tag">Configuration · RIVERS</div><h3>Réglages du jeu</h3><p class="note">Les préférences sont enregistrées sur cet appareil et conservées après fermeture du jeu.</p></div>
             <div class="setting-grid">
-              <div class="setting"><h4>Éclairage et heure</h4><label for="settingTimeOfDay">Moment de la journée</label><select id="settingTimeOfDay"><option value="auto">Automatique · éclairage standard</option><option value="morning">Matin · lumière dorée</option><option value="afternoon">Après-midi · ciel lumineux</option><option value="evening">Soir · coucher de soleil</option><option value="night">Nuit · ciel sombre</option></select><span class="setting-note">Ces choix modifient le ciel, la lumière et les effets météo de tes parties sur cet appareil.</span></div><div class="setting"><label for="settingQuality">Qualité graphique</label><select id="settingQuality"><option value="low">Basse · performances</option><option value="medium">Moyenne · équilibrée</option><option value="high">Haute</option><option value="ultra">Très haute · appareil puissant</option></select><span class="setting-note">Ajuste la résolution de rendu pour privilégier la fluidité ou la netteté.</span></div>
+              <div class="setting"><h4>Éclairage et heure</h4><label for="settingTimeOfDay">Moment de la journée</label><select id="settingTimeOfDay"><option value="auto">Automatique · éclairage standard</option><option value="morning">Matin · lumière dorée</option><option value="afternoon">Après-midi · ciel lumineux</option><option value="evening">Soir · coucher de soleil</option><option value="night">Nuit · ciel sombre</option></select><span class="setting-note">Ces choix modifient le ciel, la lumière et les effets météo de tes parties sur cet appareil.</span></div><div class="setting"><label for="settingQuality">Qualité graphique</label><select id="settingQuality"><option value="low">Basse · performances</option><option value="medium">Moyenne · équilibrée</option><option value="high">Haute</option><option value="ultra">Très haute · appareil puissant</option></select><span class="setting-note">Ajuste la résolution, les effets météo et la cadence cible : Basse 30 FPS, Moyenne 30 FPS, Haute 45 FPS, Très haute 60 FPS (selon l’appareil).</span></div>
               <div class="setting"><h4>Viseur</h4><label for="settingCrosshairStyle">Style du viseur</label><select id="settingCrosshairStyle"><option value="auto">Auto · selon l’arme</option><option value="cross">Croix classique</option><option value="gapcross">Croix aérée</option><option value="tshape">Forme en T</option><option value="dot">Point</option><option value="circle">Cercle</option><option value="dotring">Point + anneau</option><option value="chevron">Chevron</option><option value="chevrons">Double chevron</option><option value="diamond">Losange</option><option value="square">Carré</option><option value="brackets">Coins (brackets)</option><option value="xcross">Croix en X</option><option value="triangle">Triangle</option><option value="star">Étoile</option><option value="military">Militaire</option></select><canvas id="crosshairPreview" width="120" height="120" style="display:block;margin:8px auto;background:#1b2224;border-radius:8px"></canvas><label for="settingCrosshairColor">Couleur</label><input id="settingCrosshairColor" type="color" value="#eef7f3"><label for="settingCrosshairScale">Taille · <b id="settingCrosshairScaleVal">100 %</b></label><input id="settingCrosshairScale" type="range" min="50" max="250" step="5"><label for="settingCrosshairThickness">Épaisseur · <b id="settingCrosshairThicknessVal">100 %</b></label><input id="settingCrosshairThickness" type="range" min="50" max="300" step="10"><label for="settingCrosshairOpacity">Opacité · <b id="settingCrosshairOpacityVal">100 %</b></label><input id="settingCrosshairOpacity" type="range" min="20" max="100" step="5"><label class="setting-check"><input id="settingCrosshairDot" type="checkbox"> Point central</label><label class="setting-check"><input id="settingCrosshairOutline" type="checkbox"> Contour sombre</label></div>
               <div class="setting"><label for="settingCamera">Sensibilité horizontale · <b id="settingCameraVal">100 %</b></label><input id="settingCamera" type="range" min="30" max="250" step="5"><label for="settingVertical">Sensibilité verticale · <b id="settingVerticalVal">100 %</b></label><input id="settingVertical" type="range" min="30" max="250" step="5"><label for="settingAim">Sensibilité en visée · <b id="settingAimVal">100 %</b></label><input id="settingAim" type="range" min="40" max="200" step="5"><label for="settingFov">Champ de vision · <b id="settingFovVal">100 %</b></label><input id="settingFov" type="range" min="85" max="120" step="1"></div>
               <div class="setting"><label for="settingMusic">Volume musique · <b id="settingMusicVal">62 %</b></label><input id="settingMusic" type="range" min="0" max="100" step="1"><label for="settingSfx">Volume effets · <b id="settingSfxVal">90 %</b></label><input id="settingSfx" type="range" min="0" max="100" step="1"></div>
@@ -5965,7 +5965,7 @@ button.sec{border-radius:3px}
       snowFx.spr = { sharp: mk(false), soft: mk(true) };
     }
     const storm = !!WEATHER.storm, compact = W < 760 || H < 460;
-    const dens = (compact ? .6 : 1) * (storm ? 1.6 : 1) * ({ low: .28, medium: .5, high: .8 }[SETTINGS.quality] || 1);
+    const dens = (compact ? .6 : 1) * (storm ? 1.6 : 1) * ({ low: .28, medium: .5, high: .8, ultra: 1 }[SETTINGS.quality] ?? .28);
     const area = W * H, sc = Math.max(.6, H / 1080);
     // Vent : base + rafales lissées, intégré dans le temps pour éviter tout saut.
     const gustW = Math.max(0, Math.sin(t * .35 + Math.sin(t * .13) * 2)); const gust = gustW * gustW;
@@ -6174,7 +6174,7 @@ button.sec{border-radius:3px}
       rainFx.seeds = []; for (let i = 0; i < 1400; i++) rainFx.seeds.push([fr(i * 12.9898 + 1.3), fr(i * 78.233 + 4.7), .75 + fr(i * 39.346 + 9.1) * .5]);
     }
     const storm = !!WEATHER.storm, compact = W < 760 || H < 460;
-    const dens = (compact ? .6 : 1) * (storm ? 1.45 : 1) * ({ low: .55, medium: .8 }[SETTINGS.quality] || 1);
+    const dens = (compact ? .6 : 1) * (storm ? 1.45 : 1) * ({ low: .28, medium: .5, high: .8, ultra: 1 }[SETTINGS.quality] ?? .28);
     const area = W * H, sp = storm ? 1.22 : 1;
     const slant = (storm ? .24 : .12) * ((WEATHER.x || 0) < 0 ? -1 : 1);
     const layers = [
@@ -8015,7 +8015,8 @@ button.sec{border-radius:3px}
   }
   function loop(now) {
     // Cadence de rendu plafonnée à 30 FPS en partie : charge CPU/GPU réduite et rythme régulier.
-    if (G.state === 'play' && now - lastFramePaint < 33.3) { requestAnimationFrame(loop); return; }
+    const qualityFps = ({low:30,medium:30,high:45,ultra:60}[SETTINGS.quality] || 30);
+    if (G.state === 'play' && now - lastFramePaint < 1000 / qualityFps) { requestAnimationFrame(loop); return; }
     if (G.state === 'play') lastFramePaint = now;
     fpsFrames++;
     if (loopDiagnostic && now - loopDiagnosticT > 4000) { loopDiagnostic = ''; showLoopDiagnostic(); }
