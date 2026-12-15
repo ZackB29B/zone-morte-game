@@ -5659,7 +5659,7 @@ button.sec{border-radius:3px}
                   else if (b.explosiveRadius) explodeRocketAt(b,b.x,b.y);
                   else hurt(e, b.dmg, b.own, b.weapon, null, classifyHitPart(e, b.x, b.y, bulletZ, targetZ));
                   if (e.alive) lastElimShot = null;
-                }
+                } else if (b.fuseLeft > 0) { b.stuck = true; b.vx = b.vy = b.vz = 0; b.gravity = 0; }
                 dead = !(b.fuseLeft > 0);
                 if (b.fuseLeft > 0) break;
                 // Impact organique : gerbe courte orientée par la trajectoire, fines gouttes et halo sombre.
@@ -9967,10 +9967,15 @@ button.sec{border-radius:3px}
         const tvx = b.vx || 0, tvy = b.vy || 0, tvl = Math.hypot(tvx, tvy) || 1;
         const ux = tvx / tvl, uy = tvy / tvl;
         const explosive = !!(b.grenade || b.explosiveRadius);
-        const bl = explosive ? 3.5 : 3.05;
-        bullet3D(b.x, bz + .5, b.y, ux, 0, uy, bl, explosive ? .5 : .48,
-          col('#b98a3f', 1.28), col('#c77b42', 1.42));
-        puff(b.x + ux * .8, bz + .5, b.y + uy * .8, .12, col('#f0c58a', 1.15), .32, 0);
+        if (b.crossbowArrow) {
+          bullet3D(b.x, bz + .5, b.y, ux, 0, uy, 6.2, .22, col('#8d9695', 1.35), col('#d9e0dc', 1.5));
+          bullet3D(b.x + ux * 2.7, bz + .5, b.y + uy * 2.7, ux, 0, uy, 1.35, .48, col('#4b5150', 1.3), col('#e4e8e4', 1.55));
+        } else {
+          const bl = explosive ? 3.5 : 3.05;
+          bullet3D(b.x, bz + .5, b.y, ux, 0, uy, bl, explosive ? .5 : .48,
+            col('#b98a3f', 1.28), col('#c77b42', 1.42));
+          puff(b.x + ux * .8, bz + .5, b.y + uy * .8, .12, col('#f0c58a', 1.15), .32, 0);
+        }
       });
     }
     YO = 0;
