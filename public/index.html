@@ -4198,6 +4198,20 @@ button.sec{border-radius:3px}
       for (let k = 0; k < 30 && spots.some(s => (s.x - pt.x) ** 2 + (s.y - pt.y) ** 2 < 260 * 260); k++) pt = freePoint();
       spots.push(pt);
     }
+    // Escouade rapide : le partenaire du joueur est inséré dans le même secteur,
+    // à proximité immédiate, au lieu d'être dispersé sur la carte.
+    if (!ONLINE && SAVE.mode === 'squad' && spots.length > 1) {
+      const anchor = spots[0]; let mate = null;
+      for (let tries = 0; tries < 90; tries++) {
+        const a = rnd(0, Math.PI * 2), d = rnd(82, 138);
+        const x = clamp(anchor.x + Math.cos(a) * d, 55, MAP - 55);
+        const y = clamp(anchor.y + Math.sin(a) * d, 55, MAP - 55);
+        if (!inObs(x, y, 22) && bldAt(x, y) < 0 && Math.hypot(x-anchor.x,y-anchor.y) >= 70) {
+          mate = {x,y,lv:0,bi:-1}; break;
+        }
+      }
+      if (mate) spots[1] = mate;
+    }
     if (ONLINE) {
       const mi = Math.max(0, NET.players.findIndex(q => q.id === NET.id));
       ents.push(mkEnt(spots[mi].x, spots[mi].y, false, NET.name || 'Vous', SAVE.loadout || 'pistol'));
@@ -5028,13 +5042,33 @@ button.sec{border-radius:3px}
         b.goingZone = false; b.lootT = b.chestT = null;
         const own = b.ws, rk = WRANK[b.cur];
         let pick = null;
+        // Doctrine par mode : chaque bot choisit un objectif utile à son équipe,
+        // plutôt que de transformer toute la partie en simple chasse à l'ennemi.
         if (SAVE.mode === 'confirmed') pick = findLoot(b, l => l.k === 'dogtag' && l.teamId !== b.teamId, 760);
+        if (!pick && SAVE.mode === 'domination' && DOMINATION && Array.isArray(DOMINATION.points)) {
+          const candidates = DOMINATION.points.map(point => {
+            const distance = Math.hypot(point.x-b.x, point.y-b.y);
+            const ownerBonus = point.owner === b.teamId ? 250 : point.owner < 0 ? 90 : 0;
+            const assigned = ents.filter(other => other !== b && other.bot && other.alive && other.teamId === b.teamId && other._objectivePoint === point.name && Math.hypot(other.x-point.x,other.y-point.y) < 180).length;
+            return {point,score:distance-ownerBonus+assigned*190};
+          }).sort((a,c)=>a.score-c.score);
+          const chosen = candidates[0] && candidates[0].point;
+          if (chosen) {
+            b._objectivePoint = chosen.name;
+            b.gx = chosen.x + (b.teamId===0?-24:24);
+            b.gy = chosen.y + (b.teamId===0?18:-18);
+            b.lootT = b.chestT = null;
+            b.gT = rnd(3.2,4.8);
+            b.goingObjective = true;
+          }
+        }
         if (!pick && b.hp < b.mhp * .65) pick = findLoot(b, l => l.k === 'med', 700);
         if (!pick && b.ar < 40) pick = findLoot(b, l => l.k === 'armor', 650);
         if (!pick && (ONLINE ? NET.mode !== 'gun' : SAVE.mode !== 'gun')) pick = findLoot(b, l => WP[l.k] && (!own[l.k] || WRANK[l.k] > rk), 650);
         if (!pick) { const c = findChest(b, 700); if (c) { b.chestT = c; b.gx = c.x; b.gy = c.y; } }
         if (!pick && !b.chestT && Object.keys(own).some(k => own[k].res < WP[k].mag * 2)) pick = findLoot(b, l => l.k === 'ammo' || l.k === b.cur, 500);
-        if (pick) { b.lootT = pick; b.gx = pick.x; b.gy = pick.y; b.gT = rnd(5, 8); }
+        if (pick) { b.lootT = pick; b.gx = pick.x; b.gy = pick.y; b.gT = rnd(5, 8); b.goingObjective = false; }
+        else if (b.goingObjective && SAVE.mode === 'domination') { b.gT = rnd(3.2,4.8); }
         else if (b.chestT) b.gT = rnd(5, 8);
         else if (b.lv) {
           const bl = blds[b.bi];
