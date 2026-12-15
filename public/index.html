@@ -6688,7 +6688,8 @@ button.sec{border-radius:3px}
     $('slots').innerHTML = Array.from({ length: 6 }, (_, i) => {
       const k = weaponSlots[i], active = !!k && k === p.cur;
       const label = k ? WP[k].n : 'Vide';
-      return '<span class="slot ' + (k ? 'own ' : '') + (active ? 'on' : '') + '" title="' + (k ? WP[k].n.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : 'Emplacement vide') + '"><span class="slotnum">' + (i + 1) + '</span><span class="slotname">' + label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span></span>';
+      const bindLabel = String(SETTINGS.keybinds['weapon' + (i + 1)] || (i + 1)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      return '<span class="slot ' + (k ? 'own ' : '') + (active ? 'on' : '') + '" title="' + (k ? WP[k].n.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : 'Emplacement vide') + '"><span class="slotnum">' + bindLabel + '</span><span class="slotname">' + label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span></span>';
     }).join('');
     $('alive').textContent = ents.filter(e => e.alive).length;
     $('kills').textContent = p.kills;
@@ -7568,7 +7569,7 @@ button.sec{border-radius:3px}
     $('settingBinds').innerHTML=Object.entries(BIND_LABELS).map(([id,label])=>'<button type="button" class="sec" data-bind="'+id+'"><small>'+label+'</small><b>'+bindText(SETTINGS.keybinds[id])+'</b></button>').join('');
     applySettings();
   }
-  function saveAndRenderSettings(){saveSettings();renderSettings();window.dispatchEvent(new CustomEvent('zone-morte-grenade-bind'));$('settingsMessage').textContent='Réglages enregistrés automatiquement.';}
+  function saveAndRenderSettings(){if(typeof clearKeys==='function')clearKeys();saveSettings();renderSettings();window.dispatchEvent(new CustomEvent('zone-morte-grenade-bind'));$('settingsMessage').textContent='Réglages enregistrés automatiquement. Les commandes et leurs indications en jeu sont actualisées.';}
   function renderLobby() {
     const s = SAVE;
     const lvl=playerLevel(), nextXp=levelFloorXp(lvl+1), baseXp=levelFloorXp(lvl), progress=Math.max(0,Math.min(100,(s.xp-baseXp)/Math.max(1,nextXp-baseXp)*100));
