@@ -1,11 +1,13 @@
 {
   "appId": "com.zonemorte.app",
-  "appName": "WASTELAND",
+  "appName": "Zone Morte",
   "webDir": "www",
   "android": {
     "allowMixedContent": false
   },
   "server": {
+    "url": "https://zone-morte-game.onrender.com",
+    "cleartext": false,
     "androidScheme": "https"
   }
 }
