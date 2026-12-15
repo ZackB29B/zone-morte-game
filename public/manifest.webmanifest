@@ -1,0 +1,22 @@
+{
+  "id": "/",
+  "name": "Zone Morte",
+  "short_name": "Zone Morte",
+  "description": "Jeu de tir et de survie multijoueur.",
+  "lang": "fr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "fullscreen"],
+  "background_color": "#0c0e0f",
+  "theme_color": "#0c0e0f",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icons/zone-morte.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
