@@ -3,6 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0e0f">
+<meta name="application-name" content="Zone Morte">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/icons/zone-morte.svg">
+<link rel="apple-touch-icon" href="/icons/zone-morte.svg">
+<script>
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Service worker indisponible:', error));
+    });
+  }
+</script>
 <script>
   // Les deux anciennes adresses Render doivent partager le même serveur multijoueur.
   // Les salons sont conservés en mémoire par serveur : on redirige l'ancienne URL
