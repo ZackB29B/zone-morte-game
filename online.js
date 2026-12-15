@@ -403,13 +403,26 @@ module.exports = function attachOnline(io, opts = {}) {
         }
         const targetSocket = [...candidates].find(q => q.connected && q.data.match && matches.has(q.data.match));
         const match = targetSocket && matches.get(targetSocket.data.match), target = match && match.players.get(targetSocket.id);
-        if (!match || match.over || !target || target.left) { reply({ok:false,error:"Cet ami n'est pas actuellement en partie."}); return; }
-        if (socket.data.watching) { const prev=matches.get(socket.data.watching); if(prev)socket.leave(prev.room); }
-        socket.data.watching=match.id; socket.join(match.room);
-        const players=[...match.players.values()].filter(p=>!p.left).map(p=>({id:p.id,name:p.name,teamId:p.teamId,alive:p.alive,downed:p.downed,x:p.x,y:p.y,lv:p.lv,bi:p.bi}));
-        players.sort((a,b)=>a.id===target.id?-1:b.id===target.id?1:0);
-        socket.emit("match-start",{seed:match.seed,players,startIn:0,mode:match.mode,teamMode:match.teamMode,spectator:true,targetId:target.id,targetName:target.name});
-        reply({ok:true,name:target.name,mode:match.mode});
+        if (match && !match.over && target && !target.left) {
+          if (socket.data.watchingRoom) socket.leave(socket.data.watchingRoom);
+          socket.data.watching=match.id; socket.data.watchingRoom=match.room; socket.join(match.room);
+          const players=[...match.players.values()].filter(p=>!p.left).map(p=>({id:p.id,name:p.name,teamId:p.teamId,alive:p.alive,downed:p.downed,x:p.x,y:p.y,lv:p.lv,bi:p.bi}));
+          players.sort((a,b)=>a.id===target.id?-1:b.id===target.id?1:0);
+          socket.emit("match-start",{seed:match.seed,players,startIn:0,mode:match.mode,teamMode:match.teamMode,spectator:true,targetId:target.id,targetName:target.name});
+          reply({ok:true,name:target.name,mode:match.mode}); return;
+        }
+        // Partie solo : le joueur reste connecté à son compte et publie sa position
+        // dans une salle privée réservée à ses amis confirmés.
+        const soloSocket=[...candidates].find(q=>q.connected&&!q.data.match&&q.data.soloState&&Date.now()-q.data.soloState.at<12000);
+        const solo=soloSocket&&soloSocket.data.soloState;
+        if(!soloSocket||!solo){reply({ok:false,error:"Cet ami ne joue pas actuellement ou sa partie n'est pas encore observable."});return;}
+        const room="solo:"+wantedKey;
+        if(socket.data.watchingRoom)socket.leave(socket.data.watchingRoom);
+        socket.data.watching="solo:"+wantedKey;socket.data.watchingRoom=room;socket.join(room);
+        const targetId=soloSocket.id;
+        const players=[{id:targetId,name:soloSocket.data.name,teamId:0,alive:true,downed:!!solo.d,x:solo.x,y:solo.y,lv:solo.l,bi:solo.b}];
+        socket.emit("match-start",{seed:solo.seed,players,startIn:0,mode:solo.mode,timeOfDay:solo.timeOfDay,spectator:true,targetId,targetName:soloSocket.data.name});
+        reply({ok:true,name:soloSocket.data.name,mode:solo.mode});
       } catch(err) { console.error("Erreur observation ami:",err); reply({ok:false,error:"Impossible de rejoindre l'observation."}); }
     });
     socket.on("hello", (p, cb) => { setName(p); if (typeof cb === "function") cb({ id: socket.id, name: socket.data.name, account: !!acc, pop: online }); rankInfo(socket).then(r => socket.emit("ranked-info", r)).catch(err => { console.error("Erreur informations classées:", err); socket.emit("ranked-error", { message: "Informations de classement momentanément indisponibles." }); }); });
@@ -516,10 +529,21 @@ module.exports = function attachOnline(io, opts = {}) {
     const cur = () => { const m = matches.get(socket.data.match); return m && !m.over ? m : null; };
     socket.on("st", p => {
       if (!allow() || !p) return;
-      const m = cur(); if (!m) return;
-      const me = m.players.get(socket.id); if (!me || !me.alive) return;
+      const m = cur();
       const x = num(p.x, -1e4, 1e5), y = num(p.y, -1e4, 1e5); if (x === null || y === null) return;
       const now = Date.now();
+      if (!m) {
+        const account=getAccount(socket);
+        if(!account||p.solo!==1||!Number.isInteger(p.seed)||p.seed<1||p.seed>2147483647)return;
+        const mode=typeof p.mode==="string"&&["br","squad","duel","train","ranked","gun","confirmed","data","domination","ctf","convoy","extraction","zombie"].includes(p.mode)?p.mode:"br";
+        const solo={x,y,a:num(p.a,-10,10)||0,d:p.d?1:0,l:int(p.l,0,2)??0,b:int(p.b,-1,500)??-1,c:WEAPONS.has(p.c)?p.c:"pistol",r:p.r?1:0,ar:num(p.ar,0,100)||0,seed:p.seed,mode,timeOfDay:["auto","morning","afternoon","evening","night"].includes(p.timeOfDay)?p.timeOfDay:"auto",at:now};
+        socket.data.soloState=solo;
+        const room="solo:"+String(account).toLowerCase();
+        socket.join(room);
+        socket.to(room).volatile.emit("st",{i:socket.id,x,y,d:solo.d,a:solo.a,l:solo.l,b:solo.b,c:solo.c,r:solo.r,ar:solo.ar});
+        return;
+      }
+      const me = m.players.get(socket.id); if (!me || !me.alive) return;
       if (me.x !== null && me.y !== null && me.moveAt) {
         const elapsed = Math.min(1.25, Math.max(.016, (now - me.moveAt) / 1000));
         // Le jeu autorise 215 unités/s en marche et 300 en sprint. Une marge
@@ -780,11 +804,11 @@ module.exports = function attachOnline(io, opts = {}) {
       }
       checkEnd(m);
     });
-    socket.on("stop-watching", () => { const id=socket.data.watching, m=id&&matches.get(id); if(m)socket.leave(m.room); socket.data.watching=null; });
+    socket.on("stop-watching", () => { if(socket.data.watchingRoom)socket.leave(socket.data.watchingRoom); socket.data.watching=null; socket.data.watchingRoom=null; });
     socket.on("leave-match", () => leaveMatch(socket));
     socket.on("disconnect", () => {
       { const key=socket.data.accountSocketKey || accountKey; if(key){const set=accountSockets.get(key);if(set){set.delete(socket);if(!set.size)accountSockets.delete(key);}} }
-      if(socket.data.watching){const m=matches.get(socket.data.watching);if(m)socket.leave(m.room);socket.data.watching=null;}
+      if(socket.data.watchingRoom)socket.leave(socket.data.watchingRoom);socket.data.watching=null;socket.data.watchingRoom=null;
       online = Math.max(0, online - 1); io.emit("pop", { n: online });
       const i = queue.indexOf(socket); if (i >= 0) { queue.splice(i, 1); qUpdate(); }
       leaveParty(socket, true); leaveMatch(socket);
