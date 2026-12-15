@@ -6176,7 +6176,9 @@ button.sec{border-radius:3px}
     const moving = Math.min(1, Math.hypot(p.vx || 0, p.vy || 0) / 230);
     const base = p.sprint ? 13 : (p.stance === 'crouch' ? 6 : p.stance === 'prone' ? 3 : 8);
     const wf = Math.max(.8, Math.min(2.1, .72 + (wp.spread || .04) * 7));
-    let tgt = (base + moving * 5 + Math.min(5, (p.kflash || 0) * 2.2)) * wf;
+    // Profils de viseur dédiés : AK-47 plus précis, batteuse plus large et lisible.
+    const weaponGap = p.cur === 'rifle' ? .84 : (p.cur === 'special_batteuse' ? 1.18 : 1);
+    let tgt = (base + moving * 5 + Math.min(5, (p.kflash || 0) * 2.2)) * wf * weaponGap;
     if ((p.flash || 0) > 0) tgt += 3.5 * wf;
     chFx.gap += (tgt - chFx.gap) * Math.min(1, dt * 16);
     const gap = chFx.gap * sc;
@@ -6197,8 +6199,36 @@ button.sec{border-radius:3px}
       if (!noBottom) { g.moveTo(hx, hy + gp); g.lineTo(hx, hy + gp + len); }
     }, w);
     if (!style) {
-      // Comportement d'origine : un style propre à chaque famille d'arme.
-      if (type === 'shotgun') {
+      // AK-47 : croix tactique fine à quatre branches, avec une ouverture resserrée.
+      if (p.cur === 'rifle') {
+        const d = gap + 2.5 * sc, len = 7 * sc;
+        stroke(() => {
+          g.beginPath();
+          g.moveTo(hx - d - len, hy); g.lineTo(hx - d, hy);
+          g.moveTo(hx + d, hy); g.lineTo(hx + d + len, hy);
+          g.moveTo(hx, hy - d - len); g.lineTo(hx, hy - d);
+          g.moveTo(hx, hy + d); g.lineTo(hx, hy + d + len);
+        }, 1.65 * th);
+      // Batteuse : anneau segmenté renforcé avec repères cardinaux, adapté au tir soutenu.
+      } else if (p.cur === 'special_batteuse') {
+        const R = gap + 9 * sc;
+        stroke(() => {
+          g.beginPath();
+          for (let k = 0; k < 4; k++) {
+            const a = k * Math.PI / 2 + .24;
+            g.arc(hx, hy, R, a, a + Math.PI / 2 - .48);
+          }
+        }, 1.9 * th);
+        stroke(() => {
+          g.beginPath();
+          for (let k = 0; k < 4; k++) {
+            const a = k * Math.PI / 2;
+            g.moveTo(hx + Math.cos(a) * (R + 2 * sc), hy + Math.sin(a) * (R + 2 * sc));
+            g.lineTo(hx + Math.cos(a) * (R + 7 * sc), hy + Math.sin(a) * (R + 7 * sc));
+          }
+        }, 1.8 * th);
+      // Comportement d'origine pour les autres familles d'armes.
+      } else if (type === 'shotgun') {
         const R = gap * 1.45 + 10 * sc;
         stroke(() => { g.beginPath(); for (let k = 0; k < 4; k++) { const c = Math.PI / 4 + k * Math.PI / 2; g.moveTo(hx + Math.cos(c - .52) * R, hy + Math.sin(c - .52) * R); g.arc(hx, hy, R, c - .52, c + .52); } }, 1.9 * th);
       } else {
