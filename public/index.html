@@ -6481,7 +6481,41 @@ button.sec{border-radius:3px}
         // Micro-rayures décoratives sur le bord de la lentille.
         ctx.strokeStyle = 'rgba(207,221,218,.22)'; ctx.lineWidth = 1;
         for (let j=0;j<7;j++){const a=-2.7+j*.19;ctx.beginPath();ctx.moveTo(cx0+Math.cos(a)*RR*.91,cy0+Math.sin(a)*RR*.91);ctx.lineTo(cx0+Math.cos(a)*RR*.95,cy0+Math.sin(a)*RR*.95);ctx.stroke();}
-      } else if (!ZM3D.ads) {
+      } else if (ZM3D.ads) {
+        // Viseur optique dédié en ADS pour l'AK-47 et la batteuse.
+        // Double contour sombre + tracé lumineux pour rester lisible sur tous les décors.
+        const ax = W / 2, ay = H / 2;
+        const isBatteuse = p.cur === 'special_batteuse';
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        const drawAdsMark = (color, width) => {
+          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
+          if (isBatteuse) {
+            const r = Math.min(19, Math.max(13, W * .014));
+            for (let k = 0; k < 4; k++) {
+              const a = k * Math.PI / 2 + .22;
+              ctx.arc(ax, ay, r, a, a + Math.PI / 2 - .44);
+            }
+            const arm = r + 5;
+            ctx.moveTo(ax-arm-5,ay);ctx.lineTo(ax-arm,ay);
+            ctx.moveTo(ax+arm,ay);ctx.lineTo(ax+arm+5,ay);
+            ctx.moveTo(ax,ay-arm-5);ctx.lineTo(ax,ay-arm);
+            ctx.moveTo(ax,ay+arm);ctx.lineTo(ax,ay+arm+5);
+          } else {
+            const r = Math.min(15, Math.max(11, W * .011));
+            ctx.arc(ax, ay, r, -.72, .72);
+            ctx.arc(ax, ay, r, Math.PI-.72, Math.PI+.72);
+            ctx.moveTo(ax-5,ay+7);ctx.lineTo(ax,ay+13);ctx.lineTo(ax+5,ay+7);
+          }
+          ctx.stroke();
+        };
+        drawAdsMark('rgba(0,0,0,.96)', 5);
+        drawAdsMark(isBatteuse ? 'rgba(255,205,92,.98)' : 'rgba(255,91,76,.98)', 2);
+        ctx.fillStyle = 'rgba(0,0,0,.95)'; ctx.beginPath(); ctx.arc(ax, ay, 4.2, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = isBatteuse ? '#ffe19a' : '#ff7668'; ctx.beginPath(); ctx.arc(ax, ay, 2.1, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+      } else {
         drawCrosshair(ctx, p);
       }    } else { ctx.fillStyle = '#0b0d0e'; ctx.fillRect(0, 0, W, H); }
     const cx = p.x - W / 2, cy = p.y - H / 2;
