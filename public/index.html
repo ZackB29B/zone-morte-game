@@ -1360,7 +1360,7 @@ body:not(.zm-playing) #tswap {
 }
 
 /* Écrans de chargement des modes et séquence de largage */
-#modeLoading{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#26343a 0,#0a1116 55%,#020406 100%);color:#e8e4d8;text-align:center;padding:24px}#modeLoading .ml-frame{max-height:92%;overflow:auto}#modeLoading .ml-brief{max-width:620px;margin:18px auto 0;text-align:left;display:grid;gap:10px}#modeLoading .ml-brief p{margin:0;padding:10px 12px;border-left:2px solid #c49b43;background:#ffffff09;color:#d9e0df;font:12px/1.55 monospace}#modeLoading .ml-brief strong{display:block;color:#e5c27b;font-size:10px;letter-spacing:.15em;margin-bottom:3px}#modeLoading .ml-progress i{animation-duration:2s}@media(max-width:600px){#modeLoading{padding:10px}#modeLoading .ml-frame{padding:22px 16px}#modeLoading .ml-brief{gap:6px}#modeLoading .ml-brief p{font-size:11px;padding:8px}}
+#modeLoading{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#26343a 0,#0a1116 55%,#020406 100%);color:#e8e4d8;text-align:center;padding:24px}#modeLoading .ml-frame{max-height:92%;overflow:auto}#modeLoading .ml-brief{max-width:620px;margin:18px auto 0;text-align:left;display:grid;gap:10px}#modeLoading .ml-brief p{margin:0;padding:10px 12px;border-left:2px solid #c49b43;background:#ffffff09;color:#d9e0df;font:12px/1.55 monospace}#modeLoading .ml-brief strong{display:block;color:#e5c27b;font-size:10px;letter-spacing:.15em;margin-bottom:3px}#modeLoading .ml-progress i{animation-duration:5s}@media(max-width:600px){#modeLoading{padding:10px}#modeLoading .ml-frame{padding:22px 16px}#modeLoading .ml-brief{gap:6px}#modeLoading .ml-brief p{font-size:11px;padding:8px}}
 #modeLoading[hidden],#dropIntro[hidden]{display:none!important}
 .ml-frame{width:min(720px,92vw);border:1px solid #a88a4d;padding:clamp(22px,5vw,52px);background:linear-gradient(135deg,#111a1fdf,#05090deF);box-shadow:0 20px 90px #000b;position:relative}
 .ml-frame:before,.ml-frame:after{content:'';position:absolute;width:34px;height:34px;border-color:#c49b43;border-style:solid}.ml-frame:before{left:8px;top:8px;border-width:2px 0 0 2px}.ml-frame:after{right:8px;bottom:8px;border-width:0 2px 2px 0}
@@ -2396,7 +2396,7 @@ button.sec{border-radius:3px}
   </div>
 
 
-  <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">DÉPLOIEMENT DANS 2 SECONDES · TOUCHER POUR PASSER</div></div></div>
+  <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-map-preview" id="mlMapPreview"><div class="ml-map-art"><span>ZONE 09</span><b>☣</b></div><div class="ml-map-meta"><small>ZONE D’OPÉRATION · CARTE SÉLECTIONNÉE</small><strong id="mlMapName">GÉNÉRATION DE LA CARTE…</strong><span id="mlMapBiome">ENVIRONNEMENT EN PRÉPARATION</span></div></div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">CHARGEMENT DE LA ZONE · VEUILLEZ PATIENTER</div></div></div>
   <div id="dropIntro" hidden aria-live="polite">
     <canvas id="dropScene" aria-hidden="true"></canvas>
     <div id="dropSteerZone" aria-label="Glisser pour diriger la descente" role="presentation"></div>
@@ -3446,6 +3446,7 @@ button.sec{border-radius:3px}
   const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', mapIndex: null, matchTime: null, leaderboard: null, spectator: false, spectatorTargetId: null };
   let dropPhase = null, dropTPS = false;
   let MAPT = { th: null, pat: null, decor: [], sites: [], vehicles: [] };
+  let NEXT_THEME_INDEX = null;
   let activeVehicle = null;
   let WEATHER = { kind: 'clear', label: 'Temps clair', x: 0, y: 0, strength: 0, rain: false, snow: false, storm: false, time: 0, cycleTime: 0, cycleIndex: 0, nextChange: 95, cycleSeed: 0 };
   let TIME_LIGHT = { brightness: 1, fog: [0.55,0.64,0.66] };
@@ -4012,7 +4013,8 @@ button.sec{border-radius:3px}
   function initGround() {
     const rg = mulberry(Math.floor(Math.random() * 1e9) + 1);
     // Chaque partie reçoit un biome aléatoire ; la graine du salon synchronise le tirage en ligne.
-    const selectedTheme = ONLINE && Number.isInteger(NET.mapIndex) && NET.mapIndex >= 0 && NET.mapIndex < THEMES.length ? NET.mapIndex : Math.floor(rg() * THEMES.length);
+    const selectedTheme = Number.isInteger(NEXT_THEME_INDEX) && NEXT_THEME_INDEX >= 0 && NEXT_THEME_INDEX < THEMES.length ? NEXT_THEME_INDEX : (ONLINE && Number.isInteger(NET.mapIndex) && NET.mapIndex >= 0 && NET.mapIndex < THEMES.length ? NET.mapIndex : Math.floor(rg() * THEMES.length));
+    NEXT_THEME_INDEX = null;
     const th = THEMES[selectedTheme];
     MAPT = { th, terrainSeed: Math.floor(rg()*1e9)+1, pat: buildGround(th, rg), decor: genDecor(th, rg), features: genThemeFeatures(th, rg), sites: [], vehicles: [] };
     MAPT.vehicles = genVehicles(rg); activeVehicle = null;
@@ -7061,16 +7063,24 @@ button.sec{border-radius:3px}
     const cfg = MODE_INTROS[mode] || MODE_INTROS.br, panel = $('modeLoading');
     if (!panel) { done(); return; }
     if (modeLoadTimer) clearTimeout(modeLoadTimer);
-    modeLoadDone = done; panel.hidden = false;
+    modeLoadDone = done;
+    const mapIndex = ONLINE && Number.isInteger(NET.mapIndex) && NET.mapIndex >= 0 && NET.mapIndex < THEMES.length ? NET.mapIndex : Math.floor(Math.random() * THEMES.length);
+    NEXT_THEME_INDEX = mapIndex;
+    const theme = THEMES[mapIndex];
+    panel.style.setProperty('--map-base', theme.base); panel.style.setProperty('--map-a', theme.a); panel.style.setProperty('--map-b', theme.b);
+    $('mlMapName').textContent = theme.n;
+    $('mlMapBiome').textContent = 'BIOME · ' + String(theme.env || 'ZONE').toUpperCase() + ' · TERRAIN 3D';
+    panel.hidden = false;
     $('mlKicker').textContent = cfg.kicker;
-    $('mlTitle').innerHTML = cfg.title.replace(/<br>/g,' ');
+    $('mlTitle').textContent = cfg.title.replace(/<br>/g,' ');
     $('mlSub').textContent = cfg.sub;
     $('mlMission').textContent=cfg.mission||'Prépare-toi à rejoindre le secteur.';
     $('mlOrders').textContent=cfg.orders||cfg.footer;
     $('mlWin').textContent=cfg.win||cfg.footer;
+    const bar = panel.querySelector('.ml-progress i');
+    if (bar) { bar.style.animation='none'; bar.style.transform='scaleX(0)'; void bar.offsetWidth; bar.style.animation='mlLoad 5s linear forwards'; }
     const finish = () => { if (!modeLoadDone) return; clearTimeout(modeLoadTimer); modeLoadTimer=null; panel.hidden=true; const cb=modeLoadDone; modeLoadDone=null; cb(); };
-    panel.onclick = finish;
-    modeLoadTimer = setTimeout(finish, 2000);
+    modeLoadTimer = setTimeout(finish, 5000);
   }
   function playModeCinematic(mode, done) {
     const panel = $('brIntro');
@@ -7099,7 +7109,7 @@ button.sec{border-radius:3px}
     brIntroTimer=setTimeout(tick,1000);
   }
   function runBattleIntro(mode, done) {
-    showModeLoading(mode, () => playModeCinematic(mode, done));
+    showModeLoading(mode, done);
   }
   function beginModeInsertion(mode){
     // Départ direct au sol : plus de cabine d'hélicoptère, de saut ni de parachute.
@@ -11073,6 +11083,14 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 @media(prefers-reduced-motion:reduce){
  #lobby *,#lobby *:before,#lobby *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+</style>
+<style id="map-briefing-loading">
+#modeLoading .ml-map-preview{display:grid;grid-template-columns:145px minmax(0,1fr);gap:14px;align-items:center;max-width:620px;margin:20px auto 0;padding:10px;border:1px solid #65746b;background:linear-gradient(110deg,#182629,#0b1316);text-align:left}
+.ml-map-art{height:104px;position:relative;overflow:hidden;display:grid;place-items:center;border:1px solid #829087;background:radial-gradient(ellipse at 30% 25%,var(--map-a,#52615b),transparent 48%),linear-gradient(145deg,var(--map-base,#303a35),var(--map-b,#101719))}
+.ml-map-art:before,.ml-map-art:after{content:'';position:absolute;width:150%;height:1px;background:#d9d4b355;transform:rotate(-28deg);box-shadow:0 18px #d9d4b322,0 -18px #d9d4b322}
+.ml-map-art:after{transform:rotate(34deg)}.ml-map-art span{position:absolute;left:8px;top:7px;z-index:1;font:8px monospace;letter-spacing:.15em;color:#e4dfc9}.ml-map-art b{z-index:1;font-size:42px;color:#e5d2a355;text-shadow:0 0 18px #d9b96a88}
+.ml-map-meta{display:grid;gap:7px;min-width:0}.ml-map-meta small{color:#c6a76c;font:9px monospace;letter-spacing:.13em}.ml-map-meta strong{color:#f0e8d7;font:800 clamp(16px,3vw,23px) var(--display);overflow-wrap:anywhere}.ml-map-meta span{color:#aab9b5;font:10px monospace;letter-spacing:.08em}
+@media(max-width:600px){#modeLoading .ml-map-preview{grid-template-columns:95px minmax(0,1fr);gap:9px;margin:12px auto;padding:7px}.ml-map-art{height:82px}.ml-map-meta small{font-size:7px}.ml-map-meta span{font-size:8px}}
 </style>
 </body>
 </html>
