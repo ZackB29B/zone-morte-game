@@ -528,7 +528,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (!allow() || !p || typeof p.id !== "string") return;
       const m = cur(); if (!m) return;
       const me = m.players.get(socket.id); if (!me || !me.alive || !Number.isInteger(me.teamId)) return;
-      const phrases = { right: "À droite !", left: "À gauche !", "sector-a": "Secteur A !", "sector-b": "Secteur B !", capture: "Capturez la zone !", enemy: "Ennemi repéré !", help: "Besoin d’aide !", regroup: "Regroupez-vous !" };
+      const phrases = { right: "À droite !", left: "À gauche !", "sector-a": "Zone A !", "sector-b": "Zone B !", "sector-c": "Zone C !", capture: "Capturez les zones !", enemy: "Ennemi repéré !", help: "Besoin d’aide !", regroup: "Regroupez-vous !" };
       const text = phrases[p.id]; if (!text) return;
       const now = Date.now(); if (now - (socket.data.lastQuickCall || 0) < 900) return; socket.data.lastQuickCall = now;
       for (const peer of m.players.values()) if (!peer.left && peer.teamId === me.teamId && peer.id !== socket.id) io.to(peer.id).emit("quick-call", { name: me.name, teamId: me.teamId, text, id: p.id });
