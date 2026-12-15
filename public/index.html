@@ -11439,7 +11439,7 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   if(mapCanvas){
     mapCanvas.addEventListener('pointerup',function(e){
       if(e.pointerType!=='touch'||wrap.classList.contains('map-expanded'))return;
-      if(typeof G!=='undefined'&&G.state==='play'&&!G.over){
+      if(document.body.classList.contains('zm-playing')){
         e.preventDefault();e.stopPropagation();window.toggleExpandedMap(true);
       }
     });
