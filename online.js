@@ -141,8 +141,12 @@ module.exports = function attachOnline(io, opts = {}) {
           if (teams.length > 1) { point.contested = true; point.team = -1; point.progress = 0; }
           else if (teams.length === 1) {
             point.contested = false; const team = teams[0];
-            if (point.owner !== team) { point.owner = team; point.team = -1; point.progress = 1; }
-            else { point.team = -1; point.progress = 0; }
+            if (point.owner === team) { point.team = -1; point.progress = 0; }
+            else {
+              if (point.team !== team) { point.team = team; point.progress = 0; }
+              point.progress = Math.min(1, (point.progress || 0) + dt / 6);
+              if (point.progress >= 1) { point.owner = team; point.team = -1; }
+            }
           } else { point.contested = false; point.team = -1; point.progress = 0; }
         }
         const owned = [0,1].map(team => m.objective.points.filter(p => p.owner === team).length);
