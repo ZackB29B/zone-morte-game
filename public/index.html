@@ -4296,7 +4296,7 @@ button.sec{border-radius:3px}
         const remote = NET.players.find(q => q.id === e.nid);
         e.teamId = remote && Number.isInteger(remote.teamId) ? remote.teamId : null;
       }
-    } else if (SAVE.mode === 'team-deathmatch' || SAVE.mode === 'team-gun') {
+    } else if (['team-deathmatch','team-gun','ctf','data','convoy','extraction'].includes(SAVE.mode)) {
       ents[0].teamId = 0;
       let nextTeam = 1;
       for (const member of ents.filter(e => e && e !== ents[0] && e.bot)) {
@@ -6645,7 +6645,7 @@ button.sec{border-radius:3px}
 
     for (const e of ents) {
       if (!e.alive || !entVis(e, p) || e.x < cx - 40 || e.x > cx + W + 40 || e.y < cy - 40 || e.y > cy + H + 40) continue;
-      const teamMode = ONLINE ? ['squad','domination','ctf','convoy','data','extraction','team-deathmatch','team-gun'].includes(NET.mode) : ['squad','domination','team-deathmatch','team-gun'].includes(SAVE.mode);
+      const teamMode = ONLINE ? ['squad','domination','ctf','convoy','data','extraction','team-deathmatch','team-gun'].includes(NET.mode) : ['squad','domination','team-deathmatch','team-gun','ctf','data','convoy','extraction'].includes(SAVE.mode);
       if (teamMode && e !== p && Number.isInteger(p.teamId) && e.teamId === p.teamId) {
         ctx.save(); ctx.translate(e.x, e.y - e.r - 22); ctx.rotate(Math.PI / 4);
         ctx.fillStyle = 'rgba(54,158,255,.96)'; ctx.strokeStyle = 'rgba(225,243,255,.95)'; ctx.lineWidth = 1.5;
