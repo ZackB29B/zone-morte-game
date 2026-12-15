@@ -11351,14 +11351,16 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   if(!wrap||!backdrop)return;
   window.toggleExpandedMap=function(force){
     const open=typeof force==='boolean'?force:!wrap.classList.contains('map-expanded');
-    if(open)configureRadioForMode();
+    if(open)configureRadioLabelsSafe();
     if(open&&document.pointerLockElement){try{document.exitPointerLock();}catch(_){}}
     if(open){document.getElementById('stage')?.style.setProperty('cursor','default');if(typeof clearKeys==='function')clearKeys();}
     wrap.classList.toggle('map-expanded',open);backdrop.hidden=!open;
   };
   const calls={right:'À droite !',left:'À gauche !','sector-a':'Zone A !','sector-b':'Zone B !','sector-c':'Zone C !',capture:'Capturez les zones !',enemy:'Ennemi repéré !',help:'Besoin d’aide !',regroup:'Regroupez-vous !'};
-  function configureRadioForMode(){
-    const mode=window.ZMGetMode?.()||'br', labels=mode==='domination'
+  function configureRadioLabelsSafe(){
+    let mode='br';
+    try { if(typeof window.ZMGetMode==='function') mode=window.ZMGetMode()||'br'; } catch(_) {}
+    const labels=mode==='domination'
       ? {right:'Renforcez le flanc droit',left:'Renforcez le flanc gauche','sector-a':'Défendez la zone A','sector-b':'Défendez la zone B','sector-c':'Défendez la zone C',capture:'Répartissez-vous sur les 3 zones',enemy:'Ennemi près du secteur',help:'Défendez la zone',regroup:'Regroupez-vous'}
       : mode==='squad'
       ? {right:'Flanquez à droite',left:'Flanquez à gauche','sector-a':'Rejoignez la zone A','sector-b':'Rejoignez la zone B','sector-c':'Rejoignez la zone C',capture:'Prenez position',enemy:'Ennemi repéré',help:'Venez me couvrir',regroup:'Restez groupés'}
