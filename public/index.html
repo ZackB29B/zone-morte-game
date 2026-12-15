@@ -4377,6 +4377,14 @@ button.sec{border-radius:3px}
       }
       $('dominationHud').hidden = false;
     } else $('dominationHud').hidden = true;
+    G.objectives = null;
+    const offlineObjectiveMode = !ONLINE ? SAVE.mode : null;
+    if (['ctf','data','convoy','extraction'].includes(offlineObjectiveMode)) {
+      const a=freePoint(), b=freePoint(), c=freePoint(), d=freePoint();
+      G.objectives = {mode:offlineObjectiveMode,scores:[0,0],flags:[{x:a.x,y:a.y,lv:a.lv||0,bi:a.bi??-1,team:0,home:true},{x:b.x,y:b.y,lv:b.lv||0,bi:b.bi??-1,team:1,home:true}],chips:[0,1,2].map((_,i)=>({x:[a,b,c][i].x,y:[a,b,c][i].y,lv:[a,b,c][i].lv||0,bi:[a,b,c][i].bi??-1,team:1,done:false})),base0:{x:a.x,y:a.y,lv:a.lv||0,bi:a.bi??-1},base1:{x:b.x,y:b.y,lv:b.lv||0,bi:b.bi??-1},start:{x:a.x,y:a.y},end:{x:b.x,y:b.y},item:{x:c.x,y:c.y,lv:c.lv||0,bi:c.bi??-1},evac:{x:d.x,y:d.y,lv:d.lv||0,bi:d.bi??-1},carrier:null,progress:0,hold:0,lastNotice:0};
+      if(offlineObjectiveMode==='data') G.objectives.chips=Array.from({length:3},(_,i)=>{const q=freePoint();return{x:q.x,y:q.y,lv:q.lv||0,bi:q.bi??-1,done:false};});
+      if(offlineObjectiveMode==='convoy'){G.objectives.start={x:a.x,y:a.y};G.objectives.end={x:b.x,y:b.y};G.objectives.convoy={x:a.x,y:a.y};}
+    }
     bullets = []; parts = []; shells = [];
     G.hurt = 0; G.over = false; G.endT = 0; G.win = false; G.time = 0; G.place = 1;
     $('feed').innerHTML = '';
@@ -4772,7 +4780,7 @@ button.sec{border-radius:3px}
         if (!ONLINE) scheduleGunGameRespawn(e);
         else if (e !== ents[0] && !teamGun) scheduleGunGameRespawn(e);
       }
-    } else if (dominationMode || teamDeathmatch) {
+    } else if (dominationMode || teamDeathmatch || (!ONLINE && ['ctf','data','convoy','extraction'].includes(SAVE.mode))) {
       e._deathCause = null;
       if(!ONLINE) scheduleDominationRespawn(e);
     } else if (e === ents[0]) { G.place = alive + 1; beginKillcam(by, e); e._deathCause = null; endGame(false); }
@@ -5646,6 +5654,33 @@ button.sec{border-radius:3px}
         }
   }
 
+  function updateOfflineObjectives(dt) {
+    const o=G.objectives, p=ents[0]; if(!o||!p||!p.alive)return;
+    const near=(e,q,r=54)=>e&&e.alive&&(e.lv||0)===(q.lv||0)&&(!(e.lv||0)||e.bi===q.bi)&&Math.hypot(e.x-q.x,e.y-q.y)<r;
+    const team=e=>e&&e.teamId===1?1:0;
+    const finish=t=>{o.scores[t]=(o.scores[t]||0)+1;toast((t===0?'BLEU':'ROUGE')+' · OBJECTIF VALIDÉ · '+o.scores[t]+' — '+o.scores[1-t]);if(o.scores[t]>=3)endGame(team(p)===t);};
+    if(o.mode==='ctf'){
+      for(const flag of o.flags){const carrier=ents.find(e=>e.alive&&near(e,flag,30)&&team(e)!==flag.team);if(carrier&&flag.home){flag.home=false;flag.carrier=carrier;toast(carrier===p?'DRAPEAU ENNEMI RÉCUPÉRÉ · RETOURNE À TA BASE':'DRAPEAU ENNEMI VOLÉ');}}
+      for(const flag of o.flags){if(!flag.home&&flag.carrier&&near(flag.carrier,o.flags[team(flag.carrier)],48)){if(flag.carrier===p)toast('DRAPEAU RAMENÉ · CAPTURE !');finish(team(flag.carrier));flag.home=true;flag.carrier=null;}}
+      for(const flag of o.flags)if(!flag.home&&flag.carrier&&!flag.carrier.alive){flag.x=flag.carrier.x;flag.y=flag.carrier.y;flag.carrier=null;}
+    } else if(o.mode==='data'){
+      for(const chip of o.chips)if(!chip.done){const e=ents.find(x=>near(x,chip,28));if(e){chip.done=true;chip.carrier=e; if(e===p)toast('MODULE RÉCUPÉRÉ · RAMÈNE-LE À TA BASE');}}
+      for(const chip of o.chips)if(chip.done&&chip.carrier&&near(chip.carrier,team(chip.carrier)===0?o.base0:o.base1,52)){finish(team(chip.carrier));chip.done=false;chip.carrier=null;const q=freePoint();chip.x=q.x;chip.y=q.y;chip.lv=q.lv||0;chip.bi=q.bi??-1;}
+    } else if(o.mode==='convoy'){
+      const q=o.convoy, escorts=ents.filter(e=>e.alive&&team(e)===0&&Math.hypot(e.x-q.x,e.y-q.y)<190).length, blockers=ents.filter(e=>e.alive&&team(e)===1&&Math.hypot(e.x-q.x,e.y-q.y)<190).length;
+      if(escorts>blockers)q.x=Math.min(o.end.x,q.x+dt*24);
+      if(blockers>0&&blockers>=escorts)o.hold+=dt;
+      if(o.hold>0&&o.hold%8<dt){o.hold=0;toast('CONVOI BLOQUÉ · DÉGAGEZ LA ROUTE');}
+      if(Math.hypot(q.x-o.end.x,q.y-o.end.y)<55){toast('CONVOI ARRIVÉ · VICTOIRE BLEUE');endGame(team(p)===0);}
+      if(G.time-o.lastNotice>12){o.lastNotice=G.time;toast('CONVOI · '+Math.round(100*Math.abs(q.x-o.start.x)/Math.max(1,Math.abs(o.end.x-o.start.x)))+'%');}
+    } else if(o.mode==='extraction'){
+      if(!o.carrier){const e=ents.find(x=>near(x,o.item,34));if(e){o.carrier=e;if(e===p)toast('MALLETTE RÉCUPÉRÉE · REJOINS LA ZONE D’EXTRACTION');}}
+      if(o.carrier&&near(o.carrier,o.evac,65)){const enemies=ents.some(e=>e.alive&&team(e)!==team(o.carrier)&&Math.hypot(e.x-o.evac.x,e.y-o.evac.y)<90);o.hold=enemies?0:o.hold+dt;if(o.hold>=5){toast('EXTRACTION RÉUSSIE');endGame(team(o.carrier)===team(p));}}
+      else o.hold=0;
+      if(o.carrier&&!o.carrier.alive){o.item.x=o.carrier.x;o.item.y=o.carrier.y;o.carrier=null;o.hold=0;}
+    }
+  }
+
   function update(dt) {
     const p = ents[0];
     updateRevive(dt);
@@ -5687,6 +5722,8 @@ button.sec{border-radius:3px}
       if(DOMINATION.scores[0]>=100||DOMINATION.scores[1]>=100){endGame(DOMINATION.scores[0]>=100);toast(DOMINATION.scores[0]>=100?'SECTEURS SÉCURISÉS · VICTOIRE':'SECTEURS PERDUS · DÉFAITE');}
     }
     if (DOMINATION) updateDominationHud();
+    if (G.objectives && !ONLINE && !G.over) updateOfflineObjectives(dt);
+
 
     // zone
     if (Z.p < PH.length) {
