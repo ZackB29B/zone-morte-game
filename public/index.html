@@ -2515,6 +2515,7 @@ button.sec{border-radius:3px}
   function armorState(e){if(!e)return emptyArmor();if(!e.bodyArmor)e.bodyArmor=emptyArmor();for(const k in PARTS)if(!Number.isFinite(e.bodyArmor[k]))e.bodyArmor[k]=0;return e.bodyArmor;}
   function addArmor(e,part,amount=50){if(!e||!PARTS[part])return 0;const a=armorState(e),before=a[part];a[part]=Math.min(100,before+Math.max(0,Number(amount)||0));render(e);return a[part]-before;}
   function absorb(e,part,amount){if(!e||!PARTS[part])return {absorbed:0,remaining:amount};const a=armorState(e),absorbed=Math.min(a[part],Math.max(0,Number(amount)||0));a[part]=Math.max(0,a[part]-absorbed);if(absorbed)render(e);return {absorbed,remaining:Math.max(0,amount-absorbed),armor:a[part]};}
+  function heal(e,amount=50){if(!e)return 0;const hp=state(e),gain=Math.max(0,Number(amount)||0);let restored=0;for(const k of Object.keys(PARTS)){const before=hp[k];hp[k]=Math.min(100,before+gain);restored+=hp[k]-before;}if(restored>0)render(e);return restored;}
   function lost(e,part){return state(e)[part]<=0;}
   function render(e){
     if(!e||e!==root.__zm?.ents?.[0])return;
@@ -2568,7 +2569,7 @@ button.sec{border-radius:3px}
   function staminaRecovery(e){const v=state(e).torso;return v<30?.48:v<60?.68:v<85?.84:1;}
   function jump(e){const hp=state(e);if(hp.legL<=0&&hp.legR<=0)return 0;let m=1;for(const k of ['legL','legR']){const v=hp[k];m*=v<=0?.72:v<35?.78:v<65?.88:1;}return Math.max(.35,m);}
   function reset(e){if(!e)return; e.bodyHealth=initial(); e.bodyArmor=emptyArmor(); render(e); return e.bodyHealth;}
-  root.WASTELAND_BODY={parts:PARTS,state,armorState,addArmor,absorb,applyDamage,sync,reset,speed,stability,focus,damage,reload,staminaMax,staminaRecovery,jump,canSprint,render,lost};
+  root.WASTELAND_BODY={parts:PARTS,state,armorState,addArmor,absorb,heal,applyDamage,sync,reset,speed,stability,focus,damage,reload,staminaMax,staminaRecovery,jump,canSprint,render,lost};
 })(window);
 
 </script>
@@ -4777,7 +4778,7 @@ button.sec{border-radius:3px}
     if (l.k === 'chance_token_unranked' || l.k === 'chance_token_ranked') { const kind=l.k==='chance_token_ranked'?'ranked':'unranked'; if(SAVE.battlePass.chanceUnlocked[kind]||SAVE.battlePass.chanceTokens[kind])return false; SAVE.battlePass.chanceTokens[kind]=1; persist(); renderChancePass(); toast(kind==='ranked'?'JETON PASS CHANCE CLASSÉ trouvé !':'JETON PASS CHANCE NON CLASSÉ trouvé !'); return true; }
     if (WP[l.k] && !ONLINE && SAVE.mode === 'gun') return false;
     if (WP[l.k]) { SAVE.weapons[l.k] = (SAVE.weapons[l.k] || 0) + 1; persist(); }
-    if (l.k === 'med') { if (p.hp >= 100) return false; p.hp = Math.min(100, p.hp + 35); toast('+ Soins'); return true; }
+    if (l.k === 'med') { const bodyGain=window.WASTELAND_BODY?window.WASTELAND_BODY.heal(p,50):0; const hpBefore=Number(p.hp)||0; if(bodyGain<=0&&hpBefore>=100)return false; p.hp=Math.min(100,hpBefore+50); toast('+50 PV · soins'); return true; }
     const platePart = l.k === 'armor' ? 'torso' : (l.k.startsWith('plate_') ? l.k.slice(6) : null);
     if (platePart && window.WASTELAND_BODY) { const gained=window.WASTELAND_BODY.addArmor(p,platePart,50); if(!gained)return false; toast('+ PLAQUE ' + (DAMAGE_PART_LABELS[platePart]||platePart).toUpperCase() + ' · ' + gained + ' BLINDAGE'); return true; }
     if (l.k === 'ammo') { for (const k in p.ws) p.ws[k].res = Math.min(WP[k].mag * 6, p.ws[k].res + WP[k].mag); toast('+ Munitions'); return true; }
@@ -4912,7 +4913,7 @@ button.sec{border-radius:3px}
       return true;
     }
     if (k !== 'med' && k !== 'armor' && k !== 'ammo' && !WP[k]) return false;   // grenades & co : réservées au joueur
-    if (k === 'med') { if (b.hp >= b.mhp * .95) return false; b.hp = Math.min(b.mhp, b.hp + 35); return true; }
+    if (k === 'med') { const bodyGain=window.WASTELAND_BODY?window.WASTELAND_BODY.heal(b,50):0; const hpBefore=Number(b.hp)||0; if(bodyGain<=0&&hpBefore>=100)return false; b.hp=Math.min(100,hpBefore+50); return true; }
     const platePart = k === 'armor' ? 'torso' : (k.startsWith('plate_') ? k.slice(6) : null);
     if (platePart && window.WASTELAND_BODY) return window.WASTELAND_BODY.addArmor(b,platePart,50)>0;
     if (k === 'ammo') {
