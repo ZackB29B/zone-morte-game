@@ -2580,16 +2580,17 @@ button.sec{border-radius:3px}
   // absente du HTML ne doit jamais casser le jeu.
   const $id = id => document.getElementById(id);
   const SETTINGS_KEY = 'RIVERS.settings.v1';
-  const DEFAULT_SETTINGS = { quality:'low', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',jump:'code:Space',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',grenade:'mouse:middle',map:'m',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  const DEFAULT_SETTINGS = { quality:'medium', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',jump:'code:Space',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',grenade:'mouse:middle',map:'m',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
   try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
   // Migration : l'ancien raccourci B devient G pour changer de grenade.
+  if (!['low','medium','high','ultra'].includes(SETTINGS.quality)) SETTINGS.quality = DEFAULT_SETTINGS.quality;
   if (SETTINGS.keybinds.grenadeCycle === 'b') SETTINGS.keybinds.grenadeCycle = 'g';
   const saveSettings=()=>{try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(_){}};
   const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
   const keyMatches=(e,k)=>keyToken(e)===k;
   function applySettings(){
-    const caps={low:.5,medium:.68,high:.88,ultra:1};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?Math.min(caps[SETTINGS.quality]||.5,.62):(caps[SETTINGS.quality]||.5);dpr=Math.min(window.devicePixelRatio||1,pixelCap);
+    const quality=({low:'low',medium:'medium',high:'high',ultra:'ultra'})[SETTINGS.quality]||'medium';const caps={low:.5,medium:.68,high:.88,ultra:1};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?Math.min(caps[quality],.62):caps[quality];dpr=Math.min(window.devicePixelRatio||1,pixelCap);
     const wrap=$('mmwrap');if(wrap)wrap.hidden=!SETTINGS.minimap;
     document.documentElement.style.setProperty('--touch-scale',String(Math.max(.75,Math.min(1.35,Number(SETTINGS.touchScale)||1))));
     document.documentElement.style.setProperty('--touch-opacity',String(Math.max(.35,Math.min(1,Number(SETTINGS.touchOpacity)||1))));
@@ -8485,7 +8486,7 @@ button.sec{border-radius:3px}
   // Netteté de l'image 3D selon la qualité choisie dans les réglages (1 = netteté native).
   // La densité de pixels de l'écran est déjà gérée par le réglage qualité global (dpr).
   function renderScale() {
-    const q = (SETTINGS && SETTINGS.quality) || 'high';
+    const q = (SETTINGS && ['low','medium','high','ultra'].includes(SETTINGS.quality)) ? SETTINGS.quality : 'medium';
     return q === 'low' ? .72 : q === 'medium' ? .84 : q === 'high' ? .94 : 1;
   }
   let zfx = null;
