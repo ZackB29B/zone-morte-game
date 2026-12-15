@@ -11433,8 +11433,17 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 
 <script id="expanded-map-controls">
 (function(){
-  const wrap=document.getElementById('mmwrap'),backdrop=document.getElementById('mapBackdrop');
+  const wrap=document.getElementById('mmwrap'),backdrop=document.getElementById('mapBackdrop'),mapCanvas=document.getElementById('mm');
   if(!wrap||!backdrop)return;
+  // Sur téléphone, un appui sur la mini-carte ouvre directement la carte tactique.
+  if(mapCanvas){
+    mapCanvas.addEventListener('pointerup',function(e){
+      if(e.pointerType!=='touch'||wrap.classList.contains('map-expanded'))return;
+      if(typeof G!=='undefined'&&G.state==='play'&&!G.over){
+        e.preventDefault();e.stopPropagation();window.toggleExpandedMap(true);
+      }
+    });
+  }
   window.toggleExpandedMap=function(force){
     const open=typeof force==='boolean'?force:!wrap.classList.contains('map-expanded');
     if(open)configureRadioLabelsSafe();
