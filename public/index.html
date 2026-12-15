@@ -2594,7 +2594,7 @@ button.sec{border-radius:3px}
   const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
   const keyMatches=(e,k)=>keyToken(e)===k;
   function applySettings(){
-    const quality=({low:'low',medium:'medium',high:'high',ultra:'ultra'})[SETTINGS.quality]||'medium';const caps={low:.6,medium:.85,high:.95,ultra:1};const mobileCaps={low:.5,medium:.72,high:.84,ultra:.92};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?mobileCaps[quality]:caps[quality];dpr=Math.min(window.devicePixelRatio||1,pixelCap);
+    const quality=({low:'low',medium:'medium',high:'high',ultra:'ultra'})[SETTINGS.quality]||'medium';const caps={low:.6,medium:.85,high:.95,ultra:1};const mobileCaps={low:.42,medium:.56,high:.68,ultra:.76};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?mobileCaps[quality]:caps[quality];dpr=Math.min(window.devicePixelRatio||1,pixelCap);
     const wrap=$('mmwrap');if(wrap)wrap.hidden=!SETTINGS.minimap;
     document.documentElement.style.setProperty('--touch-scale',String(Math.max(.75,Math.min(1.35,Number(SETTINGS.touchScale)||1))));
     document.documentElement.style.setProperty('--touch-opacity',String(Math.max(.35,Math.min(1,Number(SETTINGS.touchOpacity)||1))));
@@ -2611,7 +2611,7 @@ button.sec{border-radius:3px}
   let W = 800, H = 600, dpr = 1;
   function resize() {
     const r = $('stage').getBoundingClientRect();
-    const caps={low:.6,medium:.85,high:.95,ultra:1},mobileCaps={low:.5,medium:.72,high:.84,ultra:.92};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const selected=mobilePerf?mobileCaps[SETTINGS.quality]:caps[SETTINGS.quality];dpr=Math.min(window.devicePixelRatio||1,selected||caps.medium);
+    const caps={low:.6,medium:.85,high:.95,ultra:1},mobileCaps={low:.42,medium:.56,high:.68,ultra:.76};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const selected=mobilePerf?mobileCaps[SETTINGS.quality]:caps[SETTINGS.quality];dpr=Math.min(window.devicePixelRatio||1,selected||caps.medium);
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
@@ -8095,7 +8095,7 @@ button.sec{border-radius:3px}
   }
   function loop(now) {
     // Cadence : celle de l'écran (60, 120, 144 Hz...). Seul le mode mobile reste plafonné à 60 pour ménager la batterie.
-    const qualityFps = window.matchMedia('(pointer:coarse)').matches ? 60 : 0;
+    const qualityFps = window.matchMedia('(pointer:coarse)').matches ? 50 : 0;
     if (qualityFps && G.state === 'play' && now - lastFramePaint < 1000 / qualityFps - 2.5) { requestAnimationFrame(loop); return; }
     if (G.state === 'play') lastFramePaint = now;
     fpsFrames++;
@@ -8284,7 +8284,8 @@ button.sec{border-radius:3px}
 (function () {
   let dropPhase = null, SETTINGS = { fovScale: 1 };
   const cv = document.getElementById('c3');
-  const gl = cv && (cv.getContext('webgl', { alpha: true, antialias: true, stencil: false, powerPreference: 'high-performance' }) || cv.getContext('experimental-webgl'));
+  const mobileGPU = window.matchMedia('(pointer:coarse)').matches || window.innerWidth <= 760;
+  const gl = cv && (cv.getContext('webgl', { alpha: true, antialias: !mobileGPU, stencil: false, powerPreference: mobileGPU ? 'low-power' : 'high-performance' }) || cv.getContext('experimental-webgl'));
   if (!gl) { window.ZM3D = { on: false }; return; }
   // Sur téléphone, Chrome peut couper le contexte WebGL (mémoire GPU, mise en veille).
   // Sans gestion, l'écran reste blanc : on prévient le joueur puis on recharge la page.
@@ -8567,7 +8568,9 @@ button.sec{border-radius:3px}
   function renderScale() {
     const selected = window.ZMGraphicsQuality || (SETTINGS && SETTINGS.quality);
     const q = ['low','medium','high','ultra'].includes(selected) ? selected : 'medium';
-    return (q === 'low' ? .85 : q === 'medium' ? .95 : 1) * dynRes;
+    const mobile = window.matchMedia('(pointer:coarse)').matches || window.innerWidth <= 760;
+    const base = mobile ? (q === 'low' ? .78 : q === 'medium' ? .84 : q === 'high' ? .9 : .95) : (q === 'low' ? .85 : q === 'medium' ? .95 : 1);
+    return base * dynRes;
   }
   // Résolution dynamique : si le jeu passe sous ~50 FPS on baisse un peu l'image interne, et on la remonte quand il y a de la marge.
   let dynRes = 1, dynMs = 16, dynT = 0, dynLast = 0;
@@ -8577,9 +8580,10 @@ button.sec{border-radius:3px}
     dynMs += (d - dynMs) * .08;
     if (now - dynT < 700) return; dynT = now;
     const q = (SETTINGS && SETTINGS.quality) || 'medium';
-    const minScale = q === 'low' ? .7 : q === 'medium' ? .88 : q === 'high' ? .94 : .97;
-    if (dynMs > 21 && dynRes > minScale) dynRes = Math.max(minScale, Math.round((dynRes - .025) * 100) / 100);
-    else if (dynMs < 15 && dynRes < 1) dynRes = Math.min(1, Math.round((dynRes + .03) * 100) / 100);
+    const mobile = window.matchMedia('(pointer:coarse)').matches || window.innerWidth <= 760;
+    const minScale = mobile ? (q === 'low' ? .48 : q === 'medium' ? .55 : q === 'high' ? .62 : .7) : (q === 'low' ? .7 : q === 'medium' ? .88 : q === 'high' ? .94 : .97);
+    if (dynMs > (mobile ? 19 : 21) && dynRes > minScale) dynRes = Math.max(minScale, Math.round((dynRes - (mobile ? .045 : .025)) * 100) / 100);
+    else if (dynMs < (mobile ? 14.5 : 15) && dynRes < 1) dynRes = Math.min(1, Math.round((dynRes + (mobile ? .025 : .03)) * 100) / 100);
   }
   let zfx = null;
   let vmW = 0, vmR = 0, vmSway = 0, vmLa = null, adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
