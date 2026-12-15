@@ -2608,7 +2608,7 @@ button.sec{border-radius:3px}
   const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
   const keyMatches=(e,k)=>keyToken(e)===k;
   function applySettings(){
-    const quality=({low:'low',medium:'medium',high:'high',ultra:'ultra'})[SETTINGS.quality]||'medium';const caps={low:.6,medium:.85,high:.95,ultra:1};const mobileCaps={low:.42,medium:.56,high:.68,ultra:.76};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?mobileCaps[quality]:caps[quality];dpr=Math.min(window.devicePixelRatio||1,pixelCap);
+    const qualityScale={low:.6,medium:.8,high:1,ultra:1.15}[SETTINGS.quality]||.8;dpr=(window.devicePixelRatio||1)*qualityScale;
     const wrap=$('mmwrap');if(wrap)wrap.hidden=!SETTINGS.minimap;
     document.documentElement.style.setProperty('--touch-scale',String(Math.max(.75,Math.min(1.35,Number(SETTINGS.touchScale)||1))));
     document.documentElement.style.setProperty('--touch-opacity',String(Math.max(.35,Math.min(1,Number(SETTINGS.touchOpacity)||1))));
@@ -2625,7 +2625,7 @@ button.sec{border-radius:3px}
   let W = 800, H = 600, dpr = 1;
   function resize() {
     const r = $('stage').getBoundingClientRect();
-    const caps={low:.6,medium:.85,high:.95,ultra:1},mobileCaps={low:.42,medium:.56,high:.68,ultra:.76};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const selected=mobilePerf?mobileCaps[SETTINGS.quality]:caps[SETTINGS.quality];dpr=Math.min(window.devicePixelRatio||1,selected||caps.medium);
+    const qualityScale={low:.6,medium:.8,high:1,ultra:1.15}[SETTINGS.quality]||.8;dpr=(window.devicePixelRatio||1)*qualityScale;
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
@@ -7819,7 +7819,7 @@ button.sec{border-radius:3px}
   crosshairBind('settingCrosshairOpacity','crosshairOpacity',t=>Number(t.value)/100);
   crosshairBind('settingCrosshairDot','crosshairDot',t=>t.checked);
   crosshairBind('settingCrosshairOutline','crosshairOutline',t=>t.checked);
-  $('settingQuality').addEventListener('change',e=>{const selected=['low','medium','high','ultra'].includes(e.target.value)?e.target.value:'medium';SETTINGS.quality=selected;window.ZMGraphicsQuality=selected;document.documentElement.dataset.graphicsQuality=selected;dynRes=1;dynMs=16;dynT=0;dynLast=0;saveSettings();applySettings();resize();lastFramePaint=0;fpsFrames=0;$('settingsMessage').textContent='Qualité '+({low:'Basse',medium:'Moyenne',high:'Haute',ultra:'Très haute'}[selected])+' appliquée et enregistrée sur cet appareil.';});
+  $('settingQuality').addEventListener('change',e=>{const selected=['low','medium','high','ultra'].includes(e.target.value)?e.target.value:'medium';SETTINGS.quality=selected;window.ZMGraphicsQuality=selected;document.documentElement.dataset.graphicsQuality=selected;saveSettings();applySettings();resize();lastFramePaint=0;fpsFrames=0;$('settingsMessage').textContent='Qualité '+({low:'Basse',medium:'Moyenne',high:'Haute',ultra:'Très haute'}[selected])+' appliquée et enregistrée sur cet appareil.';});
   $('settingCamera').addEventListener('input',e=>{SETTINGS.cameraSensitivity=Number(e.target.value)/100;$('settingCameraVal').textContent=e.target.value+' %';saveSettings();});
   $('settingVertical').addEventListener('input',e=>{SETTINGS.verticalSensitivity=Number(e.target.value)/100;$('settingVerticalVal').textContent=e.target.value+' %';saveSettings();});
   $('settingFov').addEventListener('input',e=>{SETTINGS.fovScale=Number(e.target.value)/100;$('settingFovVal').textContent=e.target.value+' %';saveSettings();});
@@ -8579,28 +8579,8 @@ button.sec{border-radius:3px}
   // Palette « Warzone » : béton désaturé et poussiéreux, métal bleuté, accents chauds rares.
   const FOG = [.72, .67, .55];
   const WALL = col('#6d6862'), DOOR = col('#6f5230'), CRATE = col('#5c4b34'), ROOF = col('#33383a'), FLOOR = col('#55585a'), SLAB = col('#474b4c'), FRAME = col('#2b2926'), PLINTH = col('#37342f'), GLASS = col('#7497a6', 1.3), WARM = col('#ffc870', 1.4), SILL = col('#8b867c'), RIM = col('#454c4f'), LIGHT = col('#fff2c0', 2.4), STEP = col('#6d5a43'), HANDLE = col('#d6b34a', 1.4), AC = col('#767c80');
-  // Netteté de l'image 3D selon la qualité choisie dans les réglages (1 = netteté native).
-  // La densité de pixels de l'écran est déjà gérée par le réglage qualité global (dpr).
-  function renderScale() {
-    const selected = window.ZMGraphicsQuality || (SETTINGS && SETTINGS.quality);
-    const q = ['low','medium','high','ultra'].includes(selected) ? selected : 'medium';
-    const mobile = window.matchMedia('(pointer:coarse)').matches || window.innerWidth <= 760;
-    const base = mobile ? (q === 'low' ? .78 : q === 'medium' ? .84 : q === 'high' ? .9 : .95) : (q === 'low' ? .85 : q === 'medium' ? .95 : 1);
-    return base * dynRes;
-  }
-  // Résolution dynamique : si le jeu passe sous ~50 FPS on baisse un peu l'image interne, et on la remonte quand il y a de la marge.
-  let dynRes = 1, dynMs = 16, dynT = 0, dynLast = 0;
-  function tuneDynRes(now) {
-    const d = dynLast ? now - dynLast : 16; dynLast = now;
-    if (d > 250) return;                          // pause, changement d'onglet : on ignore
-    dynMs += (d - dynMs) * .08;
-    if (now - dynT < 700) return; dynT = now;
-    const q = (SETTINGS && SETTINGS.quality) || 'medium';
-    const mobile = window.matchMedia('(pointer:coarse)').matches || window.innerWidth <= 760;
-    const minScale = mobile ? (q === 'low' ? .48 : q === 'medium' ? .55 : q === 'high' ? .62 : .7) : (q === 'low' ? .7 : q === 'medium' ? .88 : q === 'high' ? .94 : .97);
-    if (dynMs > (mobile ? 19 : 21) && dynRes > minScale) dynRes = Math.max(minScale, Math.round((dynRes - (mobile ? .045 : .025)) * 100) / 100);
-    else if (dynMs < (mobile ? 14.5 : 15) && dynRes < 1) dynRes = Math.min(1, Math.round((dynRes + (mobile ? .025 : .03)) * 100) / 100);
-  }
+  // La résolution suit strictement le niveau choisi dans les paramètres via dpr.
+  function renderScale() { return 1; }
   let zfx = null;
   let vmW = 0, vmR = 0, vmSway = 0, vmLa = null, adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
 
@@ -8808,7 +8788,6 @@ button.sec{border-radius:3px}
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     // Échelle de rendu liée au réglage « Qualité graphique » : on baisse la résolution
     // interne (puis on l'étire) pour gagner des FPS, ou on la monte pour plus de netteté.
-    tuneDynRes(performance.now());
     const RS = renderScale();
     const pw = Math.max(1, Math.round(W * dpr * RS)), ph = Math.max(1, Math.round(H * dpr * RS));
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
