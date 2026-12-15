@@ -2666,13 +2666,13 @@ button.sec{border-radius:3px}
     special_rpg:{ n: 'RPG · Lance-roquettes', type: 'special', family: 'Explosifs', dmg: 92, rate: 1.65, mag: 1, spd: 760, spread: .012, pel: 1, rng: 1050, rel: 2.8, col: '#ff925c', explosiveRadius: 118 },
     special_crossbow:{ n: 'Arbalète explosive', type: 'special', family: 'Explosifs', dmg: 78, rate: 1.15, mag: 1, spd: 690, spread: .006, pel: 1, rng: 920, rel: 2.25, col: '#e7b85c', explosiveRadius: 92, fuseTime: 5 },
     special_grenadelauncher:{ n: 'Lance-grenades MGL', type: 'special', family: 'Explosifs', dmg: 68, rate: 1.35, mag: 4, spd: 600, spread: .015, pel: 1, rng: 900, rel: 2.8, col: '#ff874f', explosiveRadius: 108, fuseTime: 2.5 },
-    special_railgun:{ n: 'Railgun — Foudre noire', type: 'special', family: 'Énergie', dmg: 138, rate: 2.4, mag: 3, spd: 1700, spread: .001, pel: 1, rng: 1600, rel: 3.1, col: '#7bdcff' },
-    special_plasma:{ n: 'Fusil plasma — Nébuleuse', type: 'special', family: 'Énergie', dmg: 42, rate: .22, mag: 18, spd: 780, spread: .03, pel: 1, rng: 650, rel: 2.0, col: '#b58cff' },
-    special_batteuse:{ n: 'Batteuse lourde', type: 'special', family: 'Armes lourdes', dmg: 90, rate: .078, mag: 90, spd: 960, spread: .095, pel: 1, rng: 820, rel: 2.7, col: '#ffd36b' }
+    special_barrett:{ n: 'Barrett M82', type: 'special', family: 'Précision', dmg: 125, rate: 2.8, mag: 5, spd: 1750, spread: .001, pel: 1, rng: 1600, rel: 3.4, col: '#aeb8c2' },
+    special_benelli:{ n: 'Benelli M4', type: 'special', family: 'Précision', dmg: 34, rate: .82, mag: 7, spd: 760, spread: .12, pel: 8, rng: 420, rel: 2.8, col: '#b58c70' },
+    special_minimi:{ n: 'FN Minimi', type: 'special', family: 'Armes lourdes', dmg: 28, rate: .105, mag: 100, spd: 980, spread: .075, pel: 1, rng: 900, rel: 3.4, col: '#9da58c' }
   };
   const WEAPON_IDS = Object.keys(WP);
   const WEAPON_TYPES = ['pistol', 'smg', 'rifle', 'shotgun', 'sniper', 'special'];
-  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, special_rpg: 2850, special_crossbow: 3200, special_grenadelauncher: 3900, special_railgun: 5200, special_plasma: 4400, special_batteuse: 3600 };
+  const SHOP_PRICES = { pistol_mk2: 180, pistol_heavy: 300, rifle: 250, rifle_burst: 420, rifle_scar: 600, shotgun: 400, shotgun_auto: 560, sniper: 700, sniper_heavy: 950, pistol_silenced: 260, smg_vector: 520, smg_mp5: 480, rifle_aug: 680, rifle_lmg: 850, shotgun_slug: 620, shotgun_tactical: 720, dmr_scout: 780, sniper_dragunov: 900, special_rpg: 2850, special_crossbow: 3200, special_grenadelauncher: 3900, special_barrett: 5200, special_benelli: 4400, special_minimi: 4600 };
   const ownedWeaponIds = p => Object.keys(p.ws || {}).filter(k => WP[k] && p.ws[k]);
   const firstOwnedOfType = (p, type) => ownedWeaponIds(p).find(k => WP[k].type === type);
   const NAMES = ['Valk','Dren','Orsk','Maren','Thane','Kael','Brix','Ysolde','Garr','Neth','Ruk','Sable','Voss','Iven','Torv','Hale','Zorn','Lyra','Cade','Mord','Pike','Rhen','Skol','Tarn'];
@@ -6338,7 +6338,7 @@ button.sec{border-radius:3px}
         // Viseur optique dédié en ADS pour l'AK-47 et la batteuse.
         // Double contour sombre + tracé lumineux pour rester lisible sur tous les décors.
         const ax = W / 2, ay = H / 2;
-        const isBatteuse = p.cur === 'special_batteuse';
+        const isBatteuse = p.cur === 'special_minimi';
         ctx.save();
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
@@ -7560,7 +7560,7 @@ button.sec{border-radius:3px}
     rifle:'Fusil d’assaut AK', rifle_burst:'Fusil rafale', rifle_scar:'Fusil SCAR', rifle_aug:'Fusil AUG', rifle_lmg:'Mitrailleuse M249',
     smg_vector:'Mitraillette Vector', smg_mp5:'Mitraillette MP5', shotgun:'Pompe M870', shotgun_auto:'Pompe automatique', shotgun_slug:'Pompe slug', shotgun_tactical:'Pompe tactique',
     sniper:'Sniper M24', sniper_heavy:'Sniper lourd', dmr_scout:'Fusil Scout', sniper_dragunov:'Sniper Dragunov',
-    special_rpg:'RPG · Lance-roquettes', special_crossbow:'Arbalète explosive', special_grenadelauncher:'Lance-grenades MGL', special_railgun:'Railgun — Foudre noire', special_plasma:'Fusil plasma — Nébuleuse', special_batteuse:'Batteuse lourde'
+    special_rpg:'RPG · Lance-roquettes', special_crossbow:'Arbalète explosive', special_grenadelauncher:'Lance-grenades MGL', special_barrett:'Barrett M82', special_benelli:'Benelli M4', special_minimi:'FN Minimi'
   };
   $('adminWeapon').innerHTML = Object.entries(ADMIN_WEAPON_NAMES).map(([id,name]) => '<option value="'+id+'">'+name+'</option>').join('');
   async function checkAdminAccess() {
@@ -7681,11 +7681,11 @@ button.sec{border-radius:3px}
         const action = owned
           ? '<button type="button" class="small" data-slot="' + k + '"' + (!equipped && s.loadoutSlots.length >= 6 ? ' disabled' : '') + '>' + (equipped ? 'Retirer des 6 emplacements' : 'Ajouter aux 6 emplacements') + '</button>'
           : '<button type="button" class="small" data-buy="' + k + '"' + (s.xp < price ? ' disabled' : '') + '>Acheter · ' + price + ' XP</button>';
-        return '<div class="wcard">' + weaponSvg(k) + '<div><b>' + WP[k].n + '</b><small>' + (owned ? 'Débloquée définitivement' : 'Prix : ' + price + ' XP') + '</small><small>' + (k === 'special_batteuse' ? '90 dégâts / balle' : 'Dégâts ' + WP[k].dmg + ' / balle') + ' · Chargeur ' + WP[k].mag + ' · Portée ' + WP[k].rng + '</small></div><div class="cnt">' + action + '</div></div>';
+        return '<div class="wcard">' + weaponSvg(k) + '<div><b>' + WP[k].n + '</b><small>' + (owned ? 'Débloquée définitivement' : 'Prix : ' + price + ' XP') + '</small><small>' + (k === 'special_minimi' ? '90 dégâts / balle' : 'Dégâts ' + WP[k].dmg + ' / balle') + ' · Chargeur ' + WP[k].mag + ' · Portée ' + WP[k].rng + '</small></div><div class="cnt">' + action + '</div></div>';
       }).join('');
       return cards ? '<section class="shop-category"><h3>' + title + '</h3>' + cards + '</section>' : '';
     }).join('');
-    const specialFamilies = ['Explosifs','Énergie','Armes lourdes'];
+    const specialFamilies = ['Explosifs','Précision','Armes lourdes'];
     $('shop').insertAdjacentHTML('beforeend', specialFamilies.map(family => {
       const cards = WEAPON_IDS.filter(k => WP[k].type === 'special' && (WP[k].family || 'Armes lourdes') === family).map(k => {
         const price = SHOP_PRICES[k], owned = !!s.unlocked[k], equipped = s.loadoutSlots.includes(k);
@@ -8591,10 +8591,10 @@ button.sec{border-radius:3px}
   const persp = (f, a, nr, fa) => { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + nr) / (nr - fa), -1, 0, 0, 2 * fa * nr / (nr - fa), 0]; };
   const mul = (a, b) => { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
 
-  const FOVADS = { pistol: 1, pistol_mk2: 1, pistol_heavy: 1, pistol_silenced: 1, smg_vector: .85, smg_mp5: .9, rifle: .68, rifle_burst: .8, rifle_scar: .75, rifle_aug: .6, rifle_lmg: .85, special_batteuse: .74, shotgun: .95, shotgun_auto: .95, shotgun_slug: .9, shotgun_tactical: .9, sniper: .22, sniper_heavy: .16, dmr_scout: .38, sniper_dragunov: .3 };
+  const FOVADS = { pistol: 1, pistol_mk2: 1, pistol_heavy: 1, pistol_silenced: 1, smg_vector: .85, smg_mp5: .9, rifle: .68, rifle_burst: .8, rifle_scar: .75, rifle_aug: .6, rifle_lmg: .85, special_minimi: .74, shotgun: .95, shotgun_auto: .95, shotgun_slug: .9, shotgun_tactical: .9, sniper: .22, sniper_heavy: .16, dmr_scout: .38, sniper_dragunov: .3 };
   const fovFor = (id, t) => FOVADS[id] || ({ pistol: 1, smg: .85, rifle: .8, shotgun: .95, sniper: .3 })[t] || .9;
   const SCOPED = { sniper: 1, sniper_heavy: 1, dmr_scout: 1, sniper_dragunov: 1 };
-  const GI = { pistol: [4.6, -34], smg: [5.2, -46], rifle: [5.6, -70], shotgun: [3.9, -66], sniper: [6.4, -90], pistol_heavy: [5.2, -36], pistol_silenced: [4.6, -54], rifle_aug: [5.6, -58], rifle_lmg: [6.4, -84], special_batteuse: [6.2, -82], smg_vector: [6.6, -48], dmr_scout: [6.4, -76], sniper_dragunov: [6.4, -82], rifle_scar: [6, -72] };
+  const GI = { pistol: [4.6, -34], smg: [5.2, -46], rifle: [5.6, -70], shotgun: [3.9, -66], sniper: [6.4, -90], pistol_heavy: [5.2, -36], pistol_silenced: [4.6, -54], rifle_aug: [5.6, -58], rifle_lmg: [6.4, -84], special_minimi: [6.2, -82], smg_vector: [6.6, -48], dmr_scout: [6.4, -76], sniper_dragunov: [6.4, -82], rifle_scar: [6, -72] };
   const gInfo = (id, t) => GI[id] || GI[t] || GI.pistol;
   // Palette « Warzone » : béton désaturé et poussiéreux, métal bleuté, accents chauds rares.
   const FOG = [.72, .67, .55];
@@ -10316,9 +10316,9 @@ button.sec{border-radius:3px}
     // Nouvelles teintes de finition.
     const STEEL = col('#9aa4a6', 1.02), STEEL_D = col('#5c6668', .95), POLY = col('#22262a', .92), TAN_GRIP = col('#8d7654', .96), BRASS_C = col('#c9a24e', 1.25);
     const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
-    const adsWeapon = wid === 'rifle' || wid === 'special_batteuse';
-    const adsDrop = wid === 'rifle' ? 5.5 : wid === 'special_batteuse' ? 8 : 0;
-    const adsSide = wid === 'special_batteuse' ? 2.8 : 1.8;
+    const adsWeapon = wid === 'rifle' || wid === 'special_minimi';
+    const adsDrop = wid === 'rifle' ? 5.5 : wid === 'special_minimi' ? 8 : 0;
+    const adsSide = wid === 'special_minimi' ? 2.8 : 1.8;
     const reloadPhaseView = reloadAnim && reloadAnim.weapon === wid ? reloadAnimT : 0, reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 11.5 * (1 - adsV) + sw * .5 * (1 - adsV) + (adsWeapon ? adsSide * adsV : 0), oy = -3.4 * (1 - adsV) - (ay + 2.4) * adsV - adsDrop * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4 - 9 * (1 - adsV) - 11 * adsV;
     // Securite : aucune coordonnee non finie ne doit atteindre la projection.
     if (!Number.isFinite(ox) || !Number.isFinite(oy) || !Number.isFinite(oz)) { ox = 5.2; oy = -3.4; oz = 0; }
@@ -10393,8 +10393,8 @@ button.sec{border-radius:3px}
         B(-1.4, -17 - mg, -21, 1.4, -3, -16, D); B(-2, -12, -12, 2, -3, -8, D); B(-1.5, -1, -6, 1.5, 2.6, -3, D);
         if (mp) { B(-.5, 2.6, -47, .5, 4.6, -46, D); B(-2, 3.6, -12, -.8, 5.2, -11, D); B(.8, 3.6, -12, 2, 5.2, -11, D); } else dot(-14, 7.2);
        
-      } else if (wt === 'rifle' || wid === 'special_batteuse') {
-        const aug = wid === 'rifle_aug', lmg = wid === 'rifle_lmg' || wid === 'special_batteuse', scar = wid === 'rifle_scar', ak = wid === 'rifle', bz = aug ? -3 : -6;
+      } else if (wt === 'rifle' || wid === 'special_minimi') {
+        const aug = wid === 'rifle_aug', lmg = wid === 'rifle_lmg' || wid === 'special_minimi', scar = wid === 'rifle_scar', ak = wid === 'rifle', bz = aug ? -3 : -6;
         const bc = scar ? TN : M, hg = ak ? Wd : (scar ? TN : D);
         B(-2.5, -3.5, aug ? -42 : -30, 2.5, 3.6, bz, bc);
         if (!aug) { B(-2.7, -2.8, lmg ? -52 : -46, 2.7, 2.6, -30, hg); B(-1, .4, tip, 1, 2.4, lmg ? -52 : -46, D); }
@@ -10427,7 +10427,7 @@ button.sec{border-radius:3px}
       // Ces détails sont purement visuels et restent compatibles avec chaque famille d'arme.
       if (wt === 'pistol') tube(0, 1.55, tip, -18, 1.35, 1.25, col('#aeb8bb', .72));
       else if (wt === 'smg') tube(0, 1.55, tip, -25, 1.5, 1.35, col('#aeb8bb', .7));
-      else if (wt === 'rifle' || wid === 'special_batteuse') tube(0, 1.7, tip, -30, 1.55, 1.4, col('#aeb8bb', .68));
+      else if (wt === 'rifle' || wid === 'special_minimi') tube(0, 1.7, tip, -30, 1.55, 1.4, col('#aeb8bb', .68));
       else if (wt === 'shotgun') tube(0, 1.45, tip, -24, 1.7, 1.45, col('#aeb8bb', .68));
       else tube(0, 1.55, tip, -34, 1.45, 1.3, col('#aeb8bb', .68));
       // ---- ARRONDI GÉNÉRAL DU MODÈLE -------------------------------------------
@@ -10612,6 +10612,21 @@ button.sec{border-radius:3px}
           limb3D(ox + 8, oy - 11, oz - 6, ox + handX * .42, oy + handY * .42 - 3, oz - 8, 2.3, SKC, 1.1);
           mitt(ox + handX * .42, oy + handY * .42 - 3, oz - 8, -1);
         } else {
+        if (wid === 'special_benelli') {
+          // Benelli M4 : chargement tubulaire, cartouches insérées une par une.
+          const reach = smooth(Math.max(0, Math.min(1, reloadPhase / .16))), insert = smooth(Math.max(0, Math.min(1, (reloadPhase - .18) / .32))), returnGrip = smooth(Math.max(0, Math.min(1, (reloadPhase - .72) / .28)));
+          const hx = -8 + reach * 2 - insert * 3 + returnGrip * 9, hy = -24 + reach * 5 + insert * 12 - returnGrip * 12;
+          limb3D(ox - 15, oy - 26, oz - 2, ox - 8, oy - 11, oz - 13, 2.5, SKC, 1.16); limb3D(ox - 8, oy - 11, oz - 13, ox - 4, oy - 3, oz - 24, 2.2, SKC, 1.1); mitt(ox - 4, oy - 3, oz - 24, 1);
+          limb3D(ox + 15, oy - 26, oz - 2, ox + 8, oy - 12, oz - 6, 2.6, SKC, 1.16); limb3D(ox + 8, oy - 12, oz - 6, ox + hx, oy + hy, oz - 15, 2.3, SKC, 1.1); mitt(ox + hx, oy + hy, oz - 15, -1);
+          if (reloadPhase > .18 && reloadPhase < .68) { const cx = 5 - insert * 4, cy = -15 + insert * 7; B(cx - 1.2, cy - 3.5, -24, cx + 1.2, cy + 3.5, -21, col('#b9a16e',1)); B(cx - 1.1, cy + 2.8, -24.4, cx + 1.1, cy + 3.7, -21, col('#d8c28c',1)); }
+        } else if (wid === 'special_barrett') {
+          // Barrett M82 : main gauche au garde-main, main droite actionne la culasse.
+          const bolt = smooth(Math.max(0, Math.min(1, (reloadPhase - .22) / .28))), returnGrip = smooth(Math.max(0, Math.min(1, (reloadPhase - .58) / .32)));
+          limb3D(ox - 15, oy - 26, oz - 2, ox - 8, oy - 11, oz - 13, 2.5, SKC, 1.16); limb3D(ox - 8, oy - 11, oz - 13, ox - 4, oy - 3, oz - 24, 2.2, SKC, 1.1); mitt(ox - 4, oy - 3, oz - 24, 1);
+          const bx = 17 + bolt * 10 - returnGrip * 10, by = -25 + bolt * 3;
+          limb3D(ox + 15, oy - 26, oz - 2, ox + 9, oy - 12, oz - 6, 2.6, SKC, 1.16); limb3D(ox + 9, oy - 12, oz - 6, ox + bx, oy + by, oz - 12, 2.3, SKC, 1.1); mitt(ox + bx, oy + by, oz - 12, -1);
+          B(7 + bolt * 8, -20, -17, 10 + bolt * 8, -17, -13, col('#aeb8c2',1));
+        } else {
         const reach = smooth(Math.max(0, Math.min(1, reloadPhase / .20)));
         const pull = smooth(Math.max(0, Math.min(1, (reloadPhase - .16) / .18)));
         const hold = smooth(Math.max(0, Math.min(1, (reloadPhase - .34) / .12)));
@@ -10639,6 +10654,7 @@ button.sec{border-radius:3px}
           B(magX - 2.5, magY - 5, -25, magX + 2.5, magY + 5, -19, D);
           B(magX - 2, magY - 4, -25.6, magX + 2, magY + 3.5, -25, GL);
           B(magX - 1.5, magY + 5, -24, magX + 1.5, magY + 6.5, -19, col('#777d78',1));
+        }
         }
         }
       }
