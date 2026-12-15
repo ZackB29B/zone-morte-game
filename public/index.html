@@ -3443,7 +3443,7 @@ button.sec{border-radius:3px}
   }
   const P = () => ents[0];
   let ONLINE = false;
-  const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', mapIndex: null, matchTime: null, leaderboard: null, spectator: false, spectatorTargetId: null };
+  const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', mapIndex: null, matchTime: null, leaderboard: null, spectator: false, spectatorTargetId: null, soloSeed: 0 };
   let dropPhase = null, dropTPS = false;
   let MAPT = { th: null, pat: null, decor: [], sites: [], vehicles: [] };
   let activeVehicle = null;
@@ -4099,8 +4099,8 @@ button.sec{border-radius:3px}
   }
   function init() {
     killSnaps = []; killReplay = null; lastKillCapture = 0; lastElimShot = null; killActionHistory = []; $('killcam').hidden = true;
-    if (!ONLINE) return initWorld();
-    const o = Math.random; Math.random = mulberry(NET.seed);
+    if (!ONLINE && !NET.soloSeed) return initWorld();
+    const o = Math.random; Math.random = mulberry(ONLINE ? NET.seed : NET.soloSeed);
     try { initWorld(); } finally { Math.random = o; }
   }
   function initWorld() {
@@ -7133,6 +7133,8 @@ button.sec{border-radius:3px}
         duelSeries = null;
       }
       const beginMatch = () => {
+        // Graine partagée avec les amis qui observent cette partie solo.
+        NET.soloSeed = (Math.random() * 0x7ffffffe + 1) | 0;
         init(); G.state = 'play';
         $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true;
         cv.focus(); toast('Carte : ' + MAPT.th.n); beginModeInsertion(ONLINE ? NET.mode : SAVE.mode);
@@ -7666,7 +7668,7 @@ button.sec{border-radius:3px}
   function startOnline(m) {
     if(!m||!Array.isArray(m.players))return;
     ONLINE=true;NET.inMatch=true;NET.spectator=!!m.spectator;NET.spectatorTargetId=NET.spectator?m.targetId:null;
-    NET.players=m.players;NET.seed=m.seed|0;NET.mm=null;NET.party=null;NET.cd=m.startIn||5;NET.mode=m.mode&&MODES[m.mode]?m.mode:'br';NET.mapIndex=Number.isInteger(m.mapIndex)?m.mapIndex:null;NET.matchTime=m.timeOfDay||null;
+    NET.players=m.players;NET.seed=m.seed|0;NET.soloSeed=NET.spectator?NET.seed:0;NET.mm=null;NET.party=null;NET.cd=m.startIn||5;NET.mode=m.mode&&MODES[m.mode]?m.mode:'br';NET.mapIndex=Number.isInteger(m.mapIndex)?m.mapIndex:null;NET.matchTime=m.timeOfDay||null;
     ZR=mulberry((NET.seed^0x5bd1e995)|0);
     const me=m.players.find(q=>q.id===NET.id);NET.name=NET.spectator?(m.targetName||m.players[0]?.name||'Ami'):(me?me.name:NET.name);
     const launch=()=>{init();
@@ -7709,7 +7711,7 @@ button.sec{border-radius:3px}
     const p = ents[0];
     if (!NET.spectator && NET.sendT <= 0 && p.alive && NET.sock && NET.ok) {
       NET.sendT = .066;
-      NET.sock.volatile.emit('st', { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, d: p.downed ? 1 : 0, a: Math.round(p.a * 100) / 100, l: p.lv || 0, b: p.lv ? p.bi : -1, c: p.cur, r: p.noisy ? 1 : 0, ar: Math.round(p.ar) });
+      NET.sock.volatile.emit('st', { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, d: p.downed ? 1 : 0, a: Math.round(p.a * 100) / 100, l: p.lv || 0, b: p.lv ? p.bi : -1, c: p.cur, r: p.noisy ? 1 : 0, ar: Math.round(p.ar), solo: !NET.inMatch && NET.soloSeed ? 1 : 0, seed: NET.soloSeed || 0, mode: SAVE.mode, timeOfDay: SETTINGS.timeOfDay || 'auto' });
     }
   }
   function onSt(m) {
