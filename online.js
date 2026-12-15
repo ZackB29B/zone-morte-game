@@ -50,7 +50,10 @@ module.exports = function attachOnline(io, opts = {}) {
   const saveRank = opts.saveRank || (async () => false);
   const getLeaderboard = opts.getLeaderboard || (async () => []);
   const areFriends = opts.areFriends || (async () => false);
+  const SEASON_1_START = Date.UTC(2027, 0, 1, 0, 0, 0);
+  const SEASON_1_END = Date.UTC(2027, 3, 1, 0, 0, 0);
   const seasonId = () => { const d = new Date(); return d.getUTCFullYear() + "-S" + (Math.floor(d.getUTCMonth() / 3) + 1); };
+  const seasonOneActive = () => Date.now() >= SEASON_1_START && Date.now() < SEASON_1_END;
   const divisionFor = score => score >= 2200 ? "Élite" : score >= 1800 ? "Diamant" : score >= 1500 ? "Or" : score >= 1200 ? "Argent" : "Bronze";
   const seasonPrize = division => ({
     "Bronze": { title: "Survivant Bronze", cosmeticToken: "season_bronze" },
@@ -434,6 +437,8 @@ module.exports = function attachOnline(io, opts = {}) {
       setName(p); leaveParty(socket);
       const mode = p && ["ranked", "squad"].includes(p.mode) ? p.mode : "br";
       if (mode === "ranked" && !getAccount(socket)) { socket.emit("ranked-error", { message: "Le matchmaking classé exige un compte connecté." }); return; }
+      if (mode === "ranked" && Date.now() < SEASON_1_START) { socket.emit("ranked-error", { message: "La Saison 1 de Zone Morte ouvre le 1er janvier 2027 à 00:00 UTC. Le classé est encore en pré-saison." }); return; }
+      if (mode === "ranked" && Date.now() >= SEASON_1_END) { socket.emit("ranked-error", { message: "La Saison 1 est terminée. La prochaine saison arrive bientôt." }); return; }
       qRemove(socket);
       socket.data.mmMode = mode;
       socket.data.mmJoinedAt = Date.now();
