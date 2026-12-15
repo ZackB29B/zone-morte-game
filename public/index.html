@@ -5614,7 +5614,7 @@ button.sec{border-radius:3px}
     if (ONLINE) netStep(dt);
     if (DOMINATION && !ONLINE && !G.over) {
       for (const point of DOMINATION.points) {
-        const nearby = ents.filter(e=>e.alive && e.lv===point.lv && (!e.lv || e.bi===point.bi) && Math.hypot(e.x-point.x,e.y-point.y)<115);
+        const nearby = ents.filter(e=>e.alive && e.lv===point.lv && (!e.lv || e.bi===point.bi) && Math.hypot(e.x-point.x,e.y-point.y)<150);
         const teams=[...new Set(nearby.map(e=>e.teamId).filter(Number.isInteger))];
         if (teams.length > 1) { point.contested=true; point.team=-1; point.progress=0; }
         else if (teams.length === 1) {
