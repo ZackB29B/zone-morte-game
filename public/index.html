@@ -4904,7 +4904,7 @@ button.sec{border-radius:3px}
     if (!b.ws || typeof b.ws !== 'object') b.ws = {};
     if (!WP[b.cur]) b.cur = 'pistol';
     if (!b.ws[b.cur]) { const st = weaponStats(b.cur); b.ws[b.cur] = { mag: st.mag, res: st.mag * 4 }; }
-    const D = b.d, tz = Z.to || zone;
+    const D = b.d, tz = Z.to || zone, modeNow = ONLINE ? NET.mode : SAVE.mode;
     // IA dédiée au mode Survie zombie : poursuite et attaque au contact, sans armes.
     if (b.zombie && SAVE.mode === 'zombie' && !ONLINE) {
       const target = ents[0];
@@ -4990,7 +4990,6 @@ button.sec{border-radius:3px}
 
       // perception : vue (cône), bruit des pas et des tirs, même sans ligne de vue
       let best = null, bd = D.view * D.view, bestScore = Infinity, heard = null, hdd = 1e9;
-      const modeNow = ONLINE ? NET.mode : SAVE.mode;
       for (const o of ents) {
         if (o === b || !o.alive) continue;
         const sameFloor = (o.lv || 0) === (b.lv || 0) && (!(b.lv || o.lv) || o.bi === b.bi);
