@@ -5240,7 +5240,7 @@ button.sec{border-radius:3px}
       // temporairement un déplacement tactique avant de reprendre leur IA normale.
       const radioOrder = window.ZMOfflineSquadOrder;
       if (!ONLINE && radioOrder && radioOrder.until > G.time && human && human.alive &&
-          b.teamId === human.teamId && (modeNow === 'squad' || modeNow === 'domination')) {
+          b.teamId === human.teamId && (modeNow === 'squad' || modeNow === 'domination' || modeNow === 'br')) {
         let orderDest = null;
         if (radioOrder.id === 'regroup' || radioOrder.id === 'help') {
           orderDest = {x:human.x,y:human.y,lv:human.lv||0,bi:human.bi??-1};
@@ -11348,7 +11348,7 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   const calls={right:'À droite !',left:'À gauche !','sector-a':'Secteur A !','sector-b':'Secteur B !',capture:'Capturez la zone !',enemy:'Ennemi repéré !',help:'Besoin d’aide !',regroup:'Regroupez-vous !'};
   function issueOfflineOrder(id){
     const player=typeof P==='function'?P():null;
-    if(!player||ONLINE||!['squad','domination'].includes(SAVE.mode))return;
+    if(!player||ONLINE||!['squad','domination','br'].includes(SAVE.mode))return;
     const a=Number(player.a)||0, forward={x:Math.cos(a),y:Math.sin(a)}, side={x:-Math.sin(a),y:Math.cos(a)};
     let x=player.x,y=player.y;
     if(id==='right'){x+=side.x*190;y+=side.y*190;}
