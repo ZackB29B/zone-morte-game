@@ -7893,7 +7893,15 @@ button.sec{border-radius:3px}
     s.on('party', q => { NET.party = q; renderNet(); });
     s.on('party-mode', q => { if (NET.party) { NET.party.mode = q.mode; renderNet(); } });
     s.on('match-start', startOnline);
-    s.on('objective-state', q => { if(!NET.inMatch||!q||q.mode!=='domination')return; DOMINATION={mode:q.mode,points:q.points||[],scores:q.scores||[0,0]}; updateDominationHud(); });
+    s.on('objective-state', q => {
+      if(!NET.inMatch||!q)return;
+      if(q.mode==='domination'){DOMINATION={mode:q.mode,points:q.points||[],scores:q.scores||[0,0]};updateDominationHud();return;}
+      G.objectiveState=q;
+      if(q.mode==='ctf'&&Array.isArray(q.scores))toast('DRAPEAUX · BLEU '+q.scores[0]+' — '+q.scores[1]+' ROUGE');
+      else if(q.mode==='data'&&Array.isArray(q.collected))toast('DONNÉES · BLEU '+q.collected[0]+'/3 — ROUGE '+q.collected[1]+'/3');
+      else if(q.mode==='convoy'&&q.convoy)toast(q.convoy.paused?'CONVOI BLOQUÉ · REPRENDS L’ESCORTE':'CONVOI EN MOUVEMENT · PROGRESSION '+Math.floor(100*q.convoy.progress/Math.max(1,q.convoy.length))+'%');
+      else if(q.mode==='extraction'&&q.extraction)toast(q.extraction.carrier?'MALLETTE RÉCUPÉRÉE · DIRECTION EXTRACTION':'MALLETTE AU SOL · RÉCUPÉRATION PRIORITAIRE');
+    });
     s.on('domination-respawn', q => { if(!NET.inMatch||NET.mode!=='domination'||!q)return; const e=remById(q.i); if(!e)return; e.x=e.tx=q.x;e.y=e.ty=q.y;e.lv=q.lv||0;e.bi=q.bi??-1;e.alive=true;e.downed=false;e.hp=e.mhp||(e.d?e.d.hp:100);e._deathCause=null;if(window.WASTELAND_BODY)window.WASTELAND_BODY.reset(e);if(e===ents[0])toast('RÉAPPARITION · REPRENDS LES SECTEURS'); });
     s.on('team-respawn', q => { if(!NET.inMatch||!['team-deathmatch','team-gun'].includes(NET.mode)||!q)return; const e=remById(q.i);if(!e)return;e.x=e.tx=q.x;e.y=e.ty=q.y;e.lv=q.lv||0;e.bi=q.bi??-1;e.alive=true;e.downed=false;e.hp=e.mhp||(e.d?e.d.hp:100);e._deathCause=null;if(window.WASTELAND_BODY)window.WASTELAND_BODY.reset(e);if(e===ents[0])toast(NET.mode==='team-gun'?'RÉAPPARITION · GARDE TON RANG':'RÉAPPARITION · RETOUR AU COMBAT'); });
     s.on('team-score', q => { if(!NET.inMatch||!q||q.mode!=='team-deathmatch')return; if(q.scores)G.teamScores=q.scores; toast('SCORE ÉQUIPE · BLEU '+(q.scores?.[0]||0)+' — '+(q.scores?.[1]||0)+' ROUGE'); });
@@ -7984,10 +7992,16 @@ button.sec{border-radius:3px}
     ZR=mulberry((NET.seed^0x5bd1e995)|0);
     const me=m.players.find(q=>q.id===NET.id);NET.name=NET.spectator?(m.targetName||m.players[0]?.name||'Ami'):(me?me.name:NET.name);
     const launch=()=>{init();
-      if(!NET.spectator && ONLINE && NET.mode==='domination' && NET.sock){
+      if(!NET.spectator && ONLINE && NET.sock && ['domination','ctf','data','convoy','extraction'].includes(NET.mode)){
         const oldRandom=Math.random; Math.random=mulberry((NET.seed^0x2f6e2b1)|0);
-        const points=[]; for(let i=0;i<3;i++){const q=freePoint();points.push({x:q.x,y:q.y,lv:q.lv||0,bi:q.bi??-1});}
-        Math.random=oldRandom; NET.sock.emit('objective-init',{points});
+        const point=()=>{const q=freePoint();return{x:q.x,y:q.y,lv:q.lv||0,bi:q.bi??-1};};
+        let setup=null;
+        if(NET.mode==='domination'){const points=[];for(let i=0;i<3;i++)points.push(point());setup={points};}
+        else if(NET.mode==='ctf'){const a=point(),b=point();if(Math.hypot(a.x-b.x,a.y-b.y)<500)b.x=Math.min(MAP-100,a.x+650);setup={flags:[a,b]};}
+        else if(NET.mode==='data'){const a=point(),b=point();if(Math.hypot(a.x-b.x,a.y-b.y)<500)b.y=Math.min(MAP-100,a.y+650);setup={chips:[point(),point(),point()],bases:[a,b]};}
+        else if(NET.mode==='convoy'){const a=point(),b=point();b.x=Math.min(MAP-100,a.x+700);b.y=a.y;setup={start:a,end:b};}
+        else if(NET.mode==='extraction'){const a=point(),b=point();b.x=Math.min(MAP-100,a.x+600);b.y=a.y;setup={item:a,evac:b};}
+        Math.random=oldRandom;if(setup)NET.sock.emit('objective-init',setup);
       }
       G.state='play';$('menu').hidden=true;$('over').hidden=true;$('lobby').hidden=true;$('auth').hidden=true;$('ncount').hidden=true;cv.focus();
       if(NET.spectator){dropPhase=null;const p=ents[0],t=m.players.find(q=>q.id===NET.spectatorTargetId);if(p&&t&&Number.isFinite(t.x)){p.x=p.tx=t.x;p.y=p.ty=t.y;p.lv=t.lv||0;p.bi=t.bi??-1;p.seen=true;}toast('OBSERVATION · '+NET.name+' · Échap pour quitter');}
