@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111713">
+<title>Zone Morte — Front blindé</title>
+<style>
+:root{color-scheme:dark;--bg:#101612;--panel:#1a241d;--line:#465447;--acid:#c3df75;--muted:#aab5a5;--red:#e46d5c}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#29382a,#101612 70%);color:#edf2e8;font:15px system-ui, sans-serif;min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(14px,4vw,36px);border-bottom:1px solid #39483a;background:#111a14d9}
+a{color:var(--acid);text-decoration:none}a:hover{text-decoration:underline}.brand{font-weight:900;letter-spacing:.13em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.2em}
+main{width:min(1200px,96vw);margin:22px auto}.intro{display:flex;align-items:end;justify-content:space-between;gap:18px;margin-bottom:14px}.eyebrow{color:var(--acid);font-size:11px;letter-spacing:.22em;font-weight:800}h1{font-size:clamp(26px,4vw,42px);line-height:1;margin:7px 0}.intro p{color:var(--muted);margin:0;max-width:620px}
+.hud{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stat{background:#1b261e;border:1px solid var(--line);border-radius:8px;padding:8px 13px;min-width:105px}.stat span{display:block;color:var(--muted);font-size:10px;letter-spacing:.12em;text-transform:uppercase}.stat b{font-size:19px}
+.game{position:relative;border:1px solid #586653;border-radius:12px;overflow:hidden;background:#182019;box-shadow:0 20px 70px #0008}canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;cursor:crosshair;touch-action:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#0b100dcc;padding:20px;text-align:center}.overlay.hidden{display:none}.modal{max-width:460px;padding:26px;background:#1a241d;border:1px solid #617052;border-radius:12px;box-shadow:0 18px 60px #0009}.modal h2{margin:0 0 8px;font-size:28px}.modal p{color:var(--muted);line-height:1.5}.btn{border:0;border-radius:7px;background:var(--acid);color:#182014;font-weight:900;padding:12px 20px;cursor:pointer}.btn:hover{filter:brightness(1.1)}
+.below{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:12px}.keys{display:flex;gap:12px;flex-wrap:wrap}.keys b{color:#f3f5ed;background:#303b30;border:1px solid #53614f;border-radius:4px;padding:2px 6px}
+@media(max-width:650px){.intro{display:block}.intro p{margin-top:8px}canvas{aspect-ratio:4/3}.below{font-size:12px}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/">ZONE MORTE<small>FRONT BLINDÉ</small></a><a href="/">← Retour au jeu principal</a></header>
+<main>
+<section class="intro"><div><div class="eyebrow">SECTEUR 07 / OPÉRATION SURVIE</div><h1>Front blindé</h1><p>Prends les commandes d'un blindé dans les terres mortes. Détruis les véhicules hostiles, récupère les zones et tiens le plus longtemps possible.</p></div></section>
+<div class="hud">
+ <div class="stat"><span>Blindage</span><b id="hp">100%</b></div><div class="stat"><span>Éliminations</span><b id="kills">0</b></div><div class="stat"><span>Vague</span><b id="wave">1</b></div><div class="stat"><span>Score</span><b id="score">0</b></div>
+</div>
+<div class="game">
+<canvas id="field" width="960" height="540" aria-label="Arène de combat de chars"></canvas>
+<div class="overlay" id="overlay"><div class="modal"><div class="eyebrow">ZONE MORTE — MODE ARCADE</div><h2 id="modalTitle">Prêt au déploiement ?</h2><p id="modalText">Survis aux vagues de blindés ennemis. Oriente ta tourelle avec la souris et tire pour protéger le secteur.</p><button class="btn" id="start">DÉPLOYER LE CHAR</button></div></div>
+</div>
+<div class="below"><div class="keys"><span><b>ZQSD</b> / <b>WASD</b> déplacer</span><span><b>Souris</b> viser</span><span><b>Clic</b> / <b>Espace</b> tirer</span></div><span>Prototype original — aucun code ou modèle de Tank Arena réutilisé.</span></div>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('field'),ctx=canvas.getContext('2d'),W=960,H=540;
+const $=id=>document.getElementById(id);
+const keys=new Set(),mouse={x:480,y:270,down:false};
+let player,enemies=[],shots=[],particles=[],walls=[],running=false,kills=0,score=0,wave=1,spawned=0,last=0,spawnTimer=0;
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function buildArena(){walls=[];for(let i=0;i<15;i++){let x=rand(80,850),y=rand(65,465),w=rand(35,90),h=rand(25,65);if(Math.hypot(x-480,y-270)>120)walls.push({x,y,w,h});}}
+function reset(){player={x:480,y:270,a:0,hp:100,cool:0,r:19,speed:175};enemies=[];shots=[];particles=[];kills=0;score=0;wave=1;spawned=0;spawnTimer=.5;buildArena();updateHud();}
+function circleRect(x,y,r,o){let px=clamp(x,o.x,o.x+o.w),py=clamp(y,o.y,o.y+o.h);return (x-px)**2+(y-py)**2<r*r;}
+function blocked(x,y,r){return x<r||x>W-r||y<r||y>H-r||walls.some(o=>circleRect(x,y,r,o));}
+function move(obj,dx,dy){if(!blocked(obj.x+dx,obj.y,obj.r))obj.x+=dx;if(!blocked(obj.x,obj.y+dy,obj.r))obj.y+=dy;}
+function spawnEnemy(){let side=Math.floor(rand(0,4)),x=side===0?25:side===1?W-25:rand(30,W-30),y=side===2?25:side===3?H-25:rand(30,H-30);if(Math.hypot(x-player.x,y-player.y)<190){x=x<480?25:W-25;y=rand(30,H-30);}enemies.push({x,y,a:0,hp:2+Math.floor(wave/3),r:18,speed:rand(48,68)+wave*2,cool:rand(.5,1.8),flash:0});}
+function fire(owner,angle,enemy=false){let speed=enemy?280:410;shots.push({x:owner.x+Math.cos(angle)*23,y:owner.y+Math.sin(angle)*23,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,life:1.7,enemy,r:4});}
+function burst(x,y,color,n=8){for(let i=0;i<n;i++){let a=rand(0,Math.PI*2),s=rand(35,170);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.2,.55),color});}}
+function update(dt){if(!running)return;
+let dx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('q')||keys.has('a')||keys.has('arrowleft')?1:0),dy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('z')||keys.has('w')||keys.has('arrowup')?1:0);
+let mag=Math.hypot(dx,dy)||1;move(player,dx/mag*player.speed*dt,dy/mag*player.speed*dt);
+player.a=Math.atan2(mouse.y-player.y,mouse.x-player.x);player.cool-=dt;if((mouse.down||keys.has(' '))&&player.cool<=0){fire(player,player.a);player.cool=.27;}
+spawnTimer-=dt;if(spawnTimer<=0&&spawned<Math.min(4+wave,12)){spawnEnemy();spawned++;spawnTimer=1.5;}
+if(spawned>=Math.min(4+wave,12)&&enemies.length===0){wave++;spawned=0;spawnTimer=2;score+=wave*100;}
+for(let e of enemies){let a=Math.atan2(player.y-e.y,player.x-e.x),d=Math.hypot(player.x-e.x,player.y-e.y);e.a=a;e.cool-=dt;e.flash=Math.max(0,e.flash-dt);if(d>155)move(e,Math.cos(a)*e.speed*dt,Math.sin(a)*e.speed*dt);if(d<390&&e.cool<=0){fire(e,a,true);e.cool=rand(1.4,2.1)-Math.min(.5,wave*.025);}}
+for(let s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.life-=dt;if(s.x<0||s.x>W||s.y<0||s.y>H||walls.some(o=>s.x>o.x&&s.x<o.x+o.w&&s.y>o.y&&s.y<o.y+o.h))s.life=0;
+if(s.enemy){if(Math.hypot(s.x-player.x,s.y-player.y)<player.r){s.life=0;player.hp-=12;burst(s.x,s.y,'#e46d5c',4);}}
+else for(let e of enemies){if(e.hp>0&&Math.hypot(s.x-e.x,s.y-e.y)<e.r){s.life=0;e.hp--;e.flash=.12;burst(s.x,s.y,'#d7c58a',5);if(e.hp<=0){kills++;score+=100;burst(e.x,e.y,'#e46d5c',16);}}}}
+shots=shots.filter(s=>s.life>0);enemies=enemies.filter(e=>e.hp>0);
+for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);
+if(player.hp<=0){player.hp=0;running=false;$('modalTitle').textContent='Blindé détruit';$('modalText').textContent='Éliminations : '+kills+' — Score : '+score+'. Relance une opération pour reprendre le secteur.';$('start').textContent='RECOMMENCER';$('overlay').classList.remove('hidden');}
+updateHud();}
+function updateHud(){$('hp').textContent=Math.ceil(player?.hp??100)+'%';$('kills').textContent=kills;$('wave').textContent=wave;$('score').textContent=score;}
+function drawTank(x,y,a,color,enemy=false,flash=0){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=flash?'#fff':color;ctx.fillRect(-18,-15,36,30);ctx.fillStyle='#182019';ctx.fillRect(-16,-18,32,7);ctx.fillRect(-16,11,32,7);ctx.fillStyle=flash?'#fff':(enemy?'#d89b83':'#a9c66c');ctx.fillRect(-8,-10,17,20);ctx.fillStyle='#d5d9c8';ctx.fillRect(2,-3,26,6);ctx.restore();}
+function render(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#273329';ctx.fillRect(0,0,W,H);
+ctx.strokeStyle='#344336';ctx.lineWidth=1;for(let x=0;x<W;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}for(let y=0;y<H;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+for(let i=0;i<75;i++){let x=(i*137)%W,y=(i*83)%H;ctx.fillStyle='#46544455';ctx.fillRect(x,y,2,2);}
+for(let o of walls){ctx.fillStyle='#59614d';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillStyle='#73765c';ctx.fillRect(o.x+4,o.y+4,o.w-8,5);ctx.strokeStyle='#252e25';ctx.strokeRect(o.x,o.y,o.w,o.h);}
+for(let s of shots){ctx.fillStyle=s.enemy?'#ef8268':'#e9edb4';ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fill();}
+for(let p of particles){ctx.globalAlpha=clamp(p.life*2,0,1);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3);}ctx.globalAlpha=1;
+for(let e of enemies)drawTank(e.x,e.y,e.a,'#a45f4d',true,e.flash);if(player)drawTank(player.x,player.y,player.a,'#8ba95c');
+if(player){ctx.strokeStyle='#d6e5a5';ctx.globalAlpha=.35;ctx.beginPath();ctx.arc(player.x,player.y,player.r+7,0,Math.PI*2);ctx.stroke();ctx.globalAlpha=1;}
+}
+function frame(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;update(dt);render();requestAnimationFrame(frame);}
+canvas.addEventListener('pointermove',e=>{let r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)/r.width*W;mouse.y=(e.clientY-r.top)/r.height*H;});
+canvas.addEventListener('pointerdown',e=>{mouse.down=true;canvas.setPointerCapture?.(e.pointerId);});window.addEventListener('pointerup',()=>mouse.down=false);
+window.addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys.add(k);if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(k))e.preventDefault();});window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+$('start').addEventListener('click',()=>{reset();running=true;$('overlay').classList.add('hidden');});
+reset();requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
