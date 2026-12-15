@@ -2817,6 +2817,10 @@ button.sec{border-radius:3px}
     if(!Array.isArray(SAVE.battlePass.rankedFreeClaimed)) SAVE.battlePass.rankedFreeClaimed=[];
     if(!Array.isArray(SAVE.battlePass.claimed)) SAVE.battlePass.claimed=[];
     const level=battlePassLevel(), xp=SAVE.battlePass.xp||0, rankedFree=ACTIVE_PASS_TAB==='rankedFree', claimedList=rankedFree?SAVE.battlePass.rankedFreeClaimed:SAVE.battlePass.claimed;
+    if(Date.now()>=SEASON_1_END){
+      host.innerHTML='<div class="bp-hero"><div><span class="bp-season">ZONE MORTE · SAISON 1</span><h3>OPÉRATION AUBE MORTE</h3><p>La Saison 1 est terminée. Les récompenses déjà obtenues restent dans ton inventaire.</p></div><div class="bp-level"><small>SAISON</small><strong>01</strong></div></div><p class="note">La saison 2 sera annoncée prochainement.</p>';
+      return;
+    }
     if(!SEASON_1_LIVE()){
       const days=Math.max(0,Math.ceil((SEASON_1_START-Date.now())/86400000));
       host.innerHTML='<div class="bp-hero"><div><span class="bp-season">ZONE MORTE · SAISON 1</span><h3>OPÉRATION AUBE MORTE</h3><p>Le Passe de combat et le classement de la Saison 1 ouvriront le 1er janvier 2027. Prépare ton équipement.</p></div><div class="bp-level"><small>OUVERTURE</small><strong>01<i>/01</i></strong></div></div><div class="bp-progress-head"><b>SAISON 1 · 2027</b><span>Du 1 janvier au 31 mars 2027</span></div><p class="note">Début dans '+days+' jour'+(days>1?'s':'')+'. 30 paliers gratuits, parcours classé et non classé, récompenses cosmétiques exclusives.</p><div class="bp-lane-title"><b>🎁 APERÇU DES RÉCOMPENSES</b><span>Déblocage le 01/01/2027</span></div><div class="bp-grid">'+BATTLE_PASS_REWARDS.slice(0,6).map(r=>'<div class="bp-tier locked"><div class="bp-reward-icon">'+(r.cosmetic?(r.cosmetic.type==='arme'?'🔫':'🧥'):'🏅')+'</div><b>PALIER '+r.tier+'</b><strong>À DÉBLOQUER</strong><small>'+(r.cosmetic?'Skin '+r.cosmetic.name:r.title||'Récompense de saison')+'</small><button type="button" class="small" disabled>🔒 OUVRE LE 01/01</button></div>').join('')+'</div>';
