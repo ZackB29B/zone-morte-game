@@ -148,7 +148,7 @@ module.exports = function attachOnline(io, opts = {}) {
         m.objective.scores[1] = Math.min(100, m.objective.scores[1] + owned[1] * dt * 2.5);
         io.to(m.room).emit("objective-state", { mode:"domination", points:m.objective.points, scores:m.objective.scores });
         const winnerTeam = m.objective.scores[0] >= 100 ? 0 : m.objective.scores[1] >= 100 ? 1 : null;
-        if (winnerTeam !== null) { m.over = true; io.to(m.room).emit("match-end", { w:null, team:winnerTeam, reason:"domination-score" }); const timer=setTimeout(()=>matches.delete(m.id),60000); if(timer.unref)timer.unref(); }
+        if (winnerTeam !== null) { m.over = true; emitMatchEnd(m, { w:null, team:winnerTeam, reason:"domination-score" }); const timer=setTimeout(()=>matches.delete(m.id),60000); if(timer.unref)timer.unref(); }
       }
       if (m.mode === "extraction" && m.objective && m.objective.item && m.objective.evac) {
         const o=m.objective,dt=Math.min(.5,Math.max(0,(now-(o.lastTick||now))/1000));o.lastTick=now;
@@ -165,7 +165,7 @@ module.exports = function attachOnline(io, opts = {}) {
             inside=same&&Math.hypot(carrier.x-o.evac.x,carrier.y-o.evac.y)<95;
             contested=[...m.players.values()].some(p=>!p.left&&p.alive&&p.teamId!==carrier.teamId&&p.lv===carrier.lv&&(!p.lv||p.bi===carrier.bi)&&Math.hypot(p.x-carrier.x,p.y-carrier.y)<145);
             if(inside&&!contested)o.timer+=dt;else if(o.timer>0)o.timer=Math.max(0,o.timer-dt*1.5);
-            if(o.timer>=5){m.over=true;io.to(m.room).emit("match-end",{w:null,team:carrier.teamId,reason:"extraction-complete"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+            if(o.timer>=5){m.over=true;emitMatchEnd(m, {w:null,team:carrier.teamId,reason:"extraction-complete"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
           }
         }
         o.contested=contested;
@@ -178,7 +178,7 @@ module.exports = function attachOnline(io, opts = {}) {
         o.paused=!escort||contested;
         if(!o.paused){o.progress=Math.min(o.length,o.progress+dt*34);const t=o.length?o.progress/o.length:1;o.x=o.start.x+(o.end.x-o.start.x)*t;o.y=o.start.y+(o.end.y-o.start.y)*t;}
         io.to(m.room).emit("objective-state",{mode:"convoy",convoy:o});
-        if(o.progress>=o.length){m.over=true;io.to(m.room).emit("match-end",{w:null,team:0,reason:"convoy-arrived"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+        if(o.progress>=o.length){m.over=true;emitMatchEnd(m, {w:null,team:0,reason:"convoy-arrived"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
       }
       if (m.mode === "data" && m.objective && Array.isArray(m.objective.chips)) {
         const dt = Math.min(1, Math.max(0, (now - (m.objective.lastTick || now)) / 1000));
@@ -192,7 +192,7 @@ module.exports = function attachOnline(io, opts = {}) {
           const base=m.objective.bases[team];
           if (m.objective.collected[team] >= 3 && base) {
             const extractor=[...m.players.values()].find(p=>!p.left&&p.alive&&p.teamId===team&&p.x!==null&&p.lv===base.lv&&(!p.lv||p.bi===base.bi)&&Math.hypot(p.x-base.x,p.y-base.y)<82);
-            if(extractor){m.over=true;io.to(m.room).emit("match-end",{w:null,team,reason:"data-extracted"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+            if(extractor){m.over=true;emitMatchEnd(m, {w:null,team,reason:"data-extracted"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
           }
         }
         io.to(m.room).emit("objective-state",{mode:"data",chips:m.objective.chips,collected:m.objective.collected,bases:m.objective.bases});
@@ -219,7 +219,7 @@ module.exports = function attachOnline(io, opts = {}) {
           if (carrier&&carrier.alive&&carrier.teamId===team&&own&&!own.carrier&&!own.dropped&&carrier.lv===own.home.lv&&(!carrier.lv||carrier.bi===own.home.bi)&&Math.hypot(carrier.x-own.home.x,carrier.y-own.home.y)<70) {
             enemy.carrier=null;enemy.x=enemy.home.x;enemy.y=enemy.home.y;enemy.lv=enemy.home.lv;enemy.bi=enemy.home.bi;enemy.dropped=false;
             m.objective.scores[team]++;
-            if(m.objective.scores[team]>=3){m.over=true;io.to(m.room).emit("match-end",{w:null,team,reason:"ctf-score"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+            if(m.objective.scores[team]>=3){m.over=true;emitMatchEnd(m, {w:null,team,reason:"ctf-score"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
           }
         }
         io.to(m.room).emit("objective-state",{mode:"ctf",flags,scores:m.objective.scores});
@@ -233,9 +233,18 @@ module.exports = function attachOnline(io, opts = {}) {
 
   // ---- salons entre amis
   const hostOf = p => p.members.find(s => s.data.cid === p.hostCid) || p.members[0] || null;
-  const pubParty = p => { const h = hostOf(p); return { code: p.code, mode: p.mode || "br", host: h ? h.id : null, members: p.members.map(s => ({ id: s.id, name: s.data.name })) }; };
+  const pubParty = p => { const h = hostOf(p); return { code: p.code, mode: p.mode || "br", options: p.options || { mapIndex: null, timeOfDay: "auto" }, host: h ? h.id : null, members: p.members.map(s => ({ id: s.id, name: s.data.name })) }; };
   function dropParty(code) { const p = parties.get(code); if (p && p.expire) clearTimeout(p.expire); parties.delete(code); }
   function pBroadcast(p) { const d = pubParty(p); for (const s of p.members) s.emit("party", d); }
+  function restorePartyAfterMatch(m) {
+    if (!m || !m.partyCode) return;
+    const party = parties.get(m.partyCode);
+    if (party) { party.inMatch = false; pBroadcast(party); }
+  }
+  function emitMatchEnd(m, result) {
+    io.to(m.room).emit("match-end", result);
+    restorePartyAfterMatch(m);
+  }
   // soft = déconnexion réseau (téléphone en veille, changement d'appli) : le salon de l'hôte est gardé 4 min
   // pour qu'il puisse revenir (party-resume) avec le même code.
   function leaveParty(s, soft) {
@@ -263,16 +272,19 @@ module.exports = function attachOnline(io, opts = {}) {
   function newCode() { for (;;) { let c = ""; for (let i = 0; i < 5; i++) c += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]; if (!parties.has(c)) return c; } }
 
   // ---- parties
-  function launch(list, mode) {
-    const dropped = new Set();
+  function launch(list, mode, roomOptions = {}) {
+    const partyCode = list.length && list[0].data.party && parties.has(list[0].data.party) ? list[0].data.party : null;
     for (const s of list) {
       const i = queue.indexOf(s); if (i >= 0) queue.splice(i, 1);
-      if (s.data.party && !dropped.has(s.data.party)) { dropped.add(s.data.party); dropParty(s.data.party); }
+      s.data.mmMode = null; s.data.mmJoinedAt = 0; s.emit("mm", null);
     }
-    for (const s of list) { s.data.party = null; s.data.mmMode = null; s.data.mmJoinedAt = 0; s.emit("mm", null); s.emit("party", null); }
+    const party = partyCode && parties.get(partyCode);
+    if (party) party.inMatch = true;
     const id = crypto.randomBytes(5).toString("hex");
     const gameMode = MODES.has(mode) ? mode : "br";
-    const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
+    const mapIndex = Number.isInteger(roomOptions.mapIndex) && roomOptions.mapIndex >= 0 && roomOptions.mapIndex < 13 ? roomOptions.mapIndex : null;
+    const timeOfDay = ["auto", "morning", "afternoon", "evening", "night"].includes(roomOptions.timeOfDay) ? roomOptions.timeOfDay : "auto";
+    const m = { id, room: "m:" + id, mode: gameMode, mapIndex, timeOfDay, partyCode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
       m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 }, bodyArmor: { head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0 },
@@ -281,7 +293,7 @@ module.exports = function attachOnline(io, opts = {}) {
     }
     matches.set(id, m);
     const players = [...m.players.values()].map(p => ({ id: p.id, name: p.name, teamId: p.teamId }));
-    for (const s of list) s.emit("match-start", { seed: m.seed, players, startIn: START_IN, mode: gameMode, teamMode: m.teamMode });
+    for (const s of list) s.emit("match-start", { seed: m.seed, players, startIn: START_IN, mode: gameMode, teamMode: m.teamMode, mapIndex: m.mapIndex, timeOfDay: m.timeOfDay });
   }
   function checkEnd(m) {
     if (m.over) return;
@@ -294,7 +306,7 @@ module.exports = function attachOnline(io, opts = {}) {
       m.over = true;
       const winnerTeam = aliveTeams.length ? aliveTeams[0][0].teamId : null;
       const winner = aliveTeams.length ? ((aliveTeams[0].find(p => p.alive) || {}).id || null) : null;
-      io.to(m.room).emit("match-end", { w: winner, team: winnerTeam, reason: "last-duo-standing" });
+      emitMatchEnd(m, { w: winner, team: winnerTeam, reason: "last-duo-standing" });
       const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
       return;
     }
@@ -304,14 +316,14 @@ module.exports = function attachOnline(io, opts = {}) {
       m.over = true;
       const winnerTeam = teams[0].some(p => p.alive) ? 0 : teams[1].some(p => p.alive) ? 1 : null;
       const winner = winnerTeam === null ? null : ((teams[winnerTeam].find(p => p.alive) || {}).id || null);
-      io.to(m.room).emit("match-end", { w: winner, team: winnerTeam, reason: "team-elimination" });
+      emitMatchEnd(m, { w: winner, team: winnerTeam, reason: "team-elimination" });
       const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
       return;
     }
     if (m.mode === "gun") {
       if (alive.length > 1) return;
       m.over = true;
-      io.to(m.room).emit("match-end", { w: alive.length ? alive[0].id : null });
+      emitMatchEnd(m, { w: alive.length ? alive[0].id : null });
       const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
       return;
     }
@@ -340,7 +352,7 @@ module.exports = function attachOnline(io, opts = {}) {
         return { id: p.id, rating, seasonRating, delta, division: rating >= 2200 ? "Élite" : rating >= 1800 ? "Diamant" : rating >= 1500 ? "Or" : rating >= 1200 ? "Argent" : "Bronze" };
       })).then(results => io.to(m.room).emit("ranked-result", { results })).catch(err => console.error("Classement non sauvegardé:", err));
     }
-    io.to(m.room).emit("match-end", { w: winner });
+    emitMatchEnd(m, { w: winner });
     const t = setTimeout(() => matches.delete(m.id), 60000); if (t.unref) t.unref();
   }
   function leaveMatch(s) {
@@ -352,7 +364,7 @@ module.exports = function attachOnline(io, opts = {}) {
     const wasAlive = me.alive; me.alive = false;
     s.leave(m.room);
     if (wasAlive) s.to(m.room).emit("gone", { i: s.id });
-    if ([...m.players.values()].every(p => p.left)) { matches.delete(m.id); return; }
+    if ([...m.players.values()].every(p => p.left)) { matches.delete(m.id); restorePartyAfterMatch(m); return; }
     checkEnd(m);
   }
 
@@ -432,7 +444,7 @@ module.exports = function attachOnline(io, opts = {}) {
       const reply = typeof cb === "function" ? cb : () => {};
       if (!allow() || socket.data.match) return reply({ ok: false, error: "Action impossible." });
       setName(p); qRemove(socket); leaveParty(socket);
-      const party = { code: newCode(), mode: "br", members: [socket], hostCid: socket.data.cid, expire: null };
+      const party = { code: newCode(), mode: "br", options: { mapIndex: null, timeOfDay: "auto" }, members: [socket], hostCid: socket.data.cid, expire: null };
       parties.set(party.code, party); socket.data.party = party.code;
       console.log("[salon] créé " + party.code + " pid=" + process.pid);
       reply({ ok: true, party: pubParty(party) }); pBroadcast(party);
@@ -470,18 +482,33 @@ module.exports = function attachOnline(io, opts = {}) {
       if (!allow()) return;
       const party = parties.get(socket.data.party);
       if (!party || hostOf(party) !== socket || party.members.length < MINP) return;
+      if (party.inMatch || party.members.some(s => s.data.match)) { socket.emit("party-error", { message: "Tous les joueurs doivent être revenus au salon avant de relancer une partie." }); return; }
       if (party.members.length > maxPlayers(party.mode)) { socket.emit("party-error", { message: "Le salon dépasse la limite de ce mode." }); return; }
       if (party.mode === "ranked" && party.members.some(s => !getAccount(s))) { socket.emit("ranked-error", { message: "Le mode classé exige un compte connecté pour chaque joueur." }); return; }
-      launch(party.members.slice(), party.mode);
+      launch(party.members.slice(), party.mode, party.options);
     });
     socket.on("party-set-mode", p => {
       if (!allow() || !p) return;
       const party = parties.get(socket.data.party);
       if (!party || hostOf(party) !== socket || !MODES.has(p.mode)) return;
+      if (party.inMatch || party.members.some(s => s.data.match)) { socket.emit("party-error", { message: "Attends que tous les joueurs soient revenus au salon pour changer de mode." }); return; }
       if (party.members.length > maxPlayers(p.mode)) { socket.emit("party-error", { message: "Ce mode accepte au maximum " + maxPlayers(p.mode) + " joueurs. Réduis le salon avant de changer de mode." }); return; }
       if (p.mode === "ranked" && party.members.some(s => !getAccount(s))) { socket.emit("ranked-error", { message: "Le mode classé exige un compte connecté pour chaque joueur." }); return; }
       party.mode = p.mode;
       for (const s of party.members) s.emit("party-mode", { mode: party.mode });
+      pBroadcast(party);
+    });
+    socket.on("party-set-options", p => {
+      if (!allow() || !p) return;
+      const party = parties.get(socket.data.party);
+      if (!party || hostOf(party) !== socket) return;
+      if (party.inMatch || party.members.some(s => s.data.match)) { socket.emit("party-error", { message: "Attends que tous les joueurs soient revenus au salon pour modifier les réglages." }); return; }
+      const rawMap = p.mapIndex;
+      const mapIndex = rawMap === null || rawMap === "random" || rawMap === "" ? null : int(rawMap, 0, 12);
+      const timeOfDay = ["auto", "morning", "afternoon", "evening", "night"].includes(p.timeOfDay) ? p.timeOfDay : null;
+      if (rawMap !== undefined && rawMap !== null && rawMap !== "random" && rawMap !== "" && mapIndex === null) return;
+      if (timeOfDay === null) return;
+      party.options = { ...(party.options || {}), mapIndex, timeOfDay };
       pBroadcast(party);
     });
 
@@ -578,7 +605,7 @@ module.exports = function attachOnline(io, opts = {}) {
         io.to(m.room).emit("objective-score", { mode: "confirmed", scores: m.objectiveScores, by: socket.id, denied });
         if (m.objectiveScores[me.teamId] >= 6) {
           m.over = true;
-          io.to(m.room).emit("match-end", { w: null, team: me.teamId, reason: "confirmed-score" });
+          emitMatchEnd(m, { w: null, team: me.teamId, reason: "confirmed-score" });
           const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
         }
         return;
@@ -745,7 +772,7 @@ module.exports = function attachOnline(io, opts = {}) {
           io.to(m.room).emit("gun-game-progress", { i: killer.id, s: killer.gunStage });
           if (killer.gunStage >= 10) {
             m.over = true;
-            io.to(m.room).emit("match-end", { w: killer.id });
+            emitMatchEnd(m, { w: killer.id });
             const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
             return;
           }
