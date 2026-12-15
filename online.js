@@ -304,7 +304,7 @@ module.exports = function attachOnline(io, opts = {}) {
       s.data.match = id; s.join(m.room);
       m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : gameMode === "domination" ? Math.floor(m.players.size / 4) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 }, bodyArmor: { head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0 },
       ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
-      lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
+      lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set(), streakScore:0, streakReady:[], streakUsed:[], streakLoadout:['deathmachine','warmachine','dogs'], streakDogsUntil:0 });
     }
     matches.set(id, m);
     const players = [...m.players.values()].map(p => ({ id: p.id, name: p.name, teamId: p.teamId }));
@@ -702,12 +702,41 @@ module.exports = function attachOnline(io, opts = {}) {
         bodyHealth: tg.bodyHealth, bodyArmor: tg.bodyArmor, lost, fatal
       });
       if (fatal) {
+        me.streakScore=(me.streakScore||0)+100;
+        me.streakReady=me.streakReady||[];me.streakUsed=me.streakUsed||[];
+        for(const sid of (me.streakLoadout||[])){const cost=({uav:375,rcxd:325,hunter:400,deathmachine:600,warmachine:700,dogs:1275})[sid];if(cost&&me.streakScore>=cost&&!me.streakReady.includes(sid)&&!me.streakUsed.includes(sid))me.streakReady.push(sid);}
+        io.to(me.id).emit('streak-state',{score:me.streakScore,ready:me.streakReady,used:me.streakUsed});
+        tg.streakScore=0;tg.streakReady=[];tg.streakUsed=[];io.to(tg.id).emit('streak-state',{score:0,ready:[],used:[]});
         tg.alive = false;
         tg.downed = false;
         if (tg.bleedTimer) { clearTimeout(tg.bleedTimer); tg.bleedTimer = null; }
         io.to(m.room).emit("dead", { i: tg.id, b: me.id, dr: [] });
         checkEnd(m);
       }
+    });
+    socket.on("streak-loadout", p => {
+      if(!allow()||!p||!Array.isArray(p.ids))return;const m=cur();if(!m)return;const me=m.players.get(socket.id);if(!me||!me.alive)return;
+      const valid=new Set(["uav","rcxd","hunter","deathmachine","warmachine","dogs"]);const ids=p.ids.slice(0,3);
+      if(ids.length!==3||new Set(ids).size!==3||ids.some(id=>!valid.has(id)))return;
+      me.streakLoadout=ids;me.streakScore=0;me.streakReady=[];me.streakUsed=[];io.to(me.id).emit('streak-state',{score:0,ready:[],used:[]});
+    });
+    socket.on("streak-activate", p => {
+      if(!allow()||!p||typeof p.id!=="string")return;const m=cur();if(!m||m.over)return;const me=m.players.get(socket.id);
+      const id=p.id,cost=({uav:375,rcxd:325,hunter:400,deathmachine:600,warmachine:700,dogs:1275})[id];
+      if(!me||!me.alive||!cost||!(me.streakLoadout||[]).includes(id)||!(me.streakReady||[]).includes(id)||(me.streakUsed||[]).includes(id))return;
+      me.streakUsed.push(id);me.streakReady=me.streakReady.filter(q=>q!==id);
+      const enemies=[...m.players.values()].filter(q=>q.alive&&!q.left&&q.id!==me.id&&(!Number.isInteger(me.teamId)||q.teamId!==me.teamId));
+      const targets=enemies.map(q=>({x:q.x,y:q.y})).filter(q=>Number.isFinite(q.x)&&Number.isFinite(q.y));
+      io.to(m.room).emit('streak-fired',{i:me.id,id,x:me.x,y:me.y,targets:id==='uav'?targets:[]});
+      io.to(me.id).emit('streak-state',{score:me.streakScore||0,ready:me.streakReady,used:me.streakUsed});
+      const strike=target=>{
+        if(!target||!target.alive)return;target.bodyHealth=target.bodyHealth||{head:100,torso:100,armL:100,armR:100,legL:100,legR:100};target.bodyArmor=target.bodyArmor||{head:0,torso:0,armL:0,armR:0,legL:0,legR:0};
+        const damage=id==='rcxd'?68:id==='hunter'?95:38;const absorbed=Math.min(target.bodyArmor.torso||0,damage);target.bodyArmor.torso=Math.max(0,(target.bodyArmor.torso||0)-absorbed);target.bodyHealth.torso=Math.max(0,target.bodyHealth.torso-(damage-absorbed));
+        const fatal=target.bodyHealth.torso<=0;io.to(target.id).emit('hit',{f:me.id,d:damage,absorbed,k:0,p:'torso',bodyHealth:target.bodyHealth,bodyArmor:target.bodyArmor,lost:fatal,fatal});
+        if(fatal){target.alive=false;target.downed=false;if(target.bleedTimer)clearTimeout(target.bleedTimer);target.bleedTimer=null;io.to(m.room).emit('dead',{i:target.id,b:me.id,dr:[]});checkEnd(m);}
+      };
+      if(id==="rcxd"||id==="hunter"){const range=id==="rcxd"?520:780;const target=enemies.filter(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)).map(q=>({q,d:Math.hypot(q.x-me.x,q.y-me.y)})).filter(q=>q.d<=range).sort((a,b)=>a.d-b.d)[0]?.q;if(target)strike(target);}
+      if(id==="dogs"){me.streakDogsUntil=Date.now()+12000;let hits=0;const timer=setInterval(()=>{if(!matches.has(m.id)||m.over||!me.alive||Date.now()>me.streakDogsUntil||hits>=5){clearInterval(timer);return;}const target=[...m.players.values()].filter(q=>q.alive&&!q.left&&q.id!==me.id&&(!Number.isInteger(me.teamId)||q.teamId!==me.teamId)&&Number.isFinite(q.x)&&Number.isFinite(q.y)).map(q=>({q,d:Math.hypot(q.x-me.x,q.y-me.y)})).filter(q=>q.d<650).sort((a,b)=>a.d-b.d)[0]?.q;if(target){hits++;strike(target);}},2100);if(timer.unref)timer.unref();}
     });
     socket.on("down", () => {
       if (!allow()) return;
@@ -776,6 +805,7 @@ module.exports = function attachOnline(io, opts = {}) {
       me.alive = false; me.downed = false;
       if (me.bleedTimer) clearTimeout(me.bleedTimer); me.bleedTimer = null;
       const by = p && typeof p.b === "string" && p.b !== socket.id && m.players.has(p.b) ? p.b : null;
+      me.streakScore=0;me.streakReady=[];me.streakUsed=[];io.to(me.id).emit('streak-state',{score:0,ready:[],used:[]});
       const dr = [];
       if (p && Array.isArray(p.dr)) for (const d of p.dr.slice(0, 4)) {
         if (!d || !LOOT.has(d.k) || !ID_RE.test(String(d.id))) continue;
