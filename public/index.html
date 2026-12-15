@@ -2579,7 +2579,7 @@ button.sec{border-radius:3px}
   // absente du HTML ne doit jamais casser le jeu.
   const $id = id => document.getElementById(id);
   const SETTINGS_KEY = 'RIVERS.settings.v1';
-  const DEFAULT_SETTINGS = { quality:'high', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',jump:'code:Space',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',grenade:'mouse:middle',map:'m',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  const DEFAULT_SETTINGS = { quality:'medium', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',jump:'code:Space',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',grenade:'mouse:middle',map:'m',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
   try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
   // Migration : l'ancien raccourci B devient G pour changer de grenade.
@@ -2588,7 +2588,7 @@ button.sec{border-radius:3px}
   const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
   const keyMatches=(e,k)=>keyToken(e)===k;
   function applySettings(){
-    const caps={low:.85,medium:1,high:1.5,ultra:2};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?Math.min(caps[SETTINGS.quality]||1.5,.85):(caps[SETTINGS.quality]||1.5);dpr=Math.min(window.devicePixelRatio||1,pixelCap);
+    const caps={low:.65,medium:.82,high:1,ultra:1.25};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?Math.min(caps[SETTINGS.quality]||1,.8):(caps[SETTINGS.quality]||1);dpr=Math.min(window.devicePixelRatio||1,pixelCap);
     const wrap=$('mmwrap');if(wrap)wrap.hidden=!SETTINGS.minimap;
     document.documentElement.style.setProperty('--touch-scale',String(Math.max(.75,Math.min(1.35,Number(SETTINGS.touchScale)||1))));
     document.documentElement.style.setProperty('--touch-opacity',String(Math.max(.35,Math.min(1,Number(SETTINGS.touchOpacity)||1))));
@@ -2605,7 +2605,7 @@ button.sec{border-radius:3px}
   let W = 800, H = 600, dpr = 1;
   function resize() {
     const r = $('stage').getBoundingClientRect();
-    const caps={low:.85,medium:1,high:1.5,ultra:2};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?Math.min(caps[SETTINGS.quality]||1.5,.85):(caps[SETTINGS.quality]||1.5);dpr=Math.min(window.devicePixelRatio||1,pixelCap);
+    const caps={low:.65,medium:.82,high:1,ultra:1.25};const mobilePerf=window.matchMedia('(pointer:coarse)').matches||window.innerWidth<=760;const pixelCap=mobilePerf?Math.min(caps[SETTINGS.quality]||1,.8):(caps[SETTINGS.quality]||1);dpr=Math.min(window.devicePixelRatio||1,pixelCap);
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
@@ -6464,13 +6464,13 @@ button.sec{border-radius:3px}
         ctx.font='700 10px "IBM Plex Mono", monospace'; ctx.textAlign='center'; ctx.fillStyle=col; ctx.fillText(ranked?'JETON PASS CLASSÉ · 1 %':'JETON PASS NON CLASSÉ · 1 %',l.x,l.y-25); ctx.textAlign='left'; continue;
       }
       if (l.k === 'armor' || l.k.startsWith('plate_')) {
-        ctx.save(); ctx.translate(l.x, l.y + Math.sin(t * 2 + l.x) * 1.5);
-        ctx.beginPath(); ctx.moveTo(-12, -12); ctx.lineTo(12, -12); ctx.lineTo(12, 2); ctx.quadraticCurveTo(12, 12, 0, 17); ctx.quadraticCurveTo(-12, 12, -12, 2); ctx.closePath();
-        ctx.fillStyle = '#4f6b78'; ctx.fill(); ctx.strokeStyle = '#9fd4e6'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.strokeStyle = 'rgba(231,225,211,.55)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, -10); ctx.lineTo(0, 12); ctx.moveTo(-8, -3); ctx.lineTo(8, -3); ctx.stroke();
-        ctx.fillStyle = '#e7e1d3'; for (const rx of [-8, 8]) { ctx.beginPath(); ctx.arc(rx, -8, 1.6, 0, 6.283); ctx.fill(); }
-        ctx.restore();
-        ctx.font = '700 10px "IBM Plex Mono", monospace'; ctx.fillStyle = '#9fd4e6'; const plateNames={head:'TÊTE',torso:'TORSE',armL:'BRAS G.',armR:'BRAS D.',legL:'JAMBE G.',legR:'JAMBE D.'}; ctx.fillText('PLAQUE '+(plateNames[l.k.slice(6)]||'TORSE'), l.x, l.y - 26);
+        // Petit étui de blindage au sol, sans plaque dressée devant le personnage.
+        ctx.save(); ctx.translate(l.x, l.y + Math.sin(t * 2 + l.x) * 1);
+        ctx.fillStyle = 'rgba(0,0,0,.32)'; ctx.beginPath(); ctx.ellipse(0,7,10,4,0,0,6.283); ctx.fill();
+        ctx.fillStyle = '#263b43'; ctx.strokeStyle = '#8bc8d8'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(-9,-4,18,11,3); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#b9e8f2'; ctx.fillRect(-5,0,10,2); ctx.restore();
+        ctx.font = '700 9px "IBM Plex Mono", monospace'; ctx.textAlign='center'; ctx.fillStyle = '#9fd4e6'; const plateNames={head:'TÊTE',torso:'TORSE',armL:'BRAS G.',armR:'BRAS D.',legL:'JAMBE G.',legR:'JAMBE D.'}; ctx.fillText('BLINDAGE '+(plateNames[l.k.slice(6)]||'TORSE'), l.x, l.y - 17); ctx.textAlign='left';
         continue;
       }
       const c = l.k === 'dogtag' ? (l.teamId === p.teamId ? '#6fc3d9' : '#f0d36a') : lootCol(l.k), pulse = 14 + Math.sin(t * 3 + l.x) * 2;
@@ -8481,7 +8481,7 @@ button.sec{border-radius:3px}
   // La densité de pixels de l'écran est déjà gérée par le réglage qualité global (dpr).
   function renderScale() {
     const q = (SETTINGS && SETTINGS.quality) || 'high';
-    return q === 'low' ? .8 : q === 'medium' ? .92 : q === 'ultra' ? 1 : 1;
+    return q === 'low' ? .72 : q === 'medium' ? .84 : q === 'high' ? .94 : 1;
   }
   let zfx = null;
   let vmW = 0, vmR = 0, vmSway = 0, vmLa = null, adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
@@ -8981,16 +8981,11 @@ button.sec{border-radius:3px}
           rbox(l.x, bob + 7, l.y + 3.3, .7, 3.4, .7, rot, col('#a9a58b'));
         }
       } else if (l.k === 'armor' || l.k.startsWith('plate_')) {
-        // Plaque balistique stylisée : face biseautée, épaules et renfort central.
-        const yaw = ang + Math.PI / 2, steel = col('#657b86',1.3), edge = col('#303c43',1.3);
-        rbox(l.x, .6, l.y, 11, 1.1, 8, yaw, col('#080a0b',.8));
-        rbox(l.x, bobY + 1, l.y, 8.5, 2.2, 6.5, yaw, edge);
-        rbox(l.x, bobY + 2.6, l.y, 7.3, 2.1, 5.7, yaw, steel);
-        rbox(l.x, bobY + 4.2, l.y, 5.4, 1.4, 4.6, yaw, col('#91a4aa',1.25));
-        rbox(l.x, bobY + 5.3, l.y, 3.5, 1.1, 3.2, yaw, col('#4b626b',1.25));
-        rbox(l.x, bobY + 3.1, l.y - 5.7, 3.1, 1.4, 2.1, yaw, steel);
-        rbox(l.x, bobY + 3.1, l.y + 5.7, 3.1, 1.4, 2.1, yaw, steel);
-        rbox(l.x, bobY + 4.1, l.y, 1.2, .8, 4.3, yaw, col('#c2c9c6',1.4));
+        // Petit étui de blindage posé à plat, beaucoup moins encombrant.
+        const yaw = ang + Math.PI / 2;
+        rbox(l.x, bobY + .35, l.y, 5.2, .8, 3.8, yaw, col('#263b43',1.1));
+        rbox(l.x, bobY + .82, l.y, 3.8, .35, 2.8, yaw, col('#78aebd',1.2));
+        rbox(l.x, bobY + 1.05, l.y, .8, .18, 2.1, yaw, col('#d0e4e6',1.1));
       } else if (l.k === 'ammo') {
         // Lot de chargeurs factices de plusieurs familles d'armes (visuel uniquement).
         const yaw = ang + Math.PI / 2, m1 = col('#303b3d',1.35), m2 = col('#65716d',1.3), brass = col('#b49a62',1.25);
