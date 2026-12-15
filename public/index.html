@@ -4989,20 +4989,33 @@ button.sec{border-radius:3px}
       if (b.stT > 1.1) { b.stT = 0; b.sd = -(b.sd || 1); unstuck = true; b.escT = .9 + Math.random() * .6; b.escA = (b.hd || 0) + (Math.random() < .5 ? 1 : -1) * (1.3 + Math.random() * .9); }
 
       // perception : vue (cône), bruit des pas et des tirs, même sans ligne de vue
-      let best = null, bd = D.view * D.view, heard = null, hdd = 1e9;
+      let best = null, bd = D.view * D.view, bestScore = Infinity, heard = null, hdd = 1e9;
+      const modeNow = ONLINE ? NET.mode : SAVE.mode;
       for (const o of ents) {
         if (o === b || !o.alive) continue;
         const sameFloor = (o.lv || 0) === (b.lv || 0) && (!(b.lv || o.lv) || o.bi === b.bi);
         const sharedStairBuilding = (o.lv || 0) !== (b.lv || 0) && blds.some(bl => bl.st && insideB(b, bl) && insideB(o, bl));
-
-        if (b.bot && o === human && b.teamId === 0) continue;
-        if (o.bot && b.bot && o.teamId !== undefined && o.teamId === b.teamId) continue;
+        // Règle universelle d'équipe : un bot ne prend jamais un allié pour une cible,
+        // qu'il s'agisse du joueur ou d'un autre bot.
+        if (b.bot && b.teamId !== undefined && o.teamId !== undefined && b.teamId === o.teamId) continue;
         const d = (o.x - b.x) ** 2 + (o.y - b.y) ** 2, dd = Math.sqrt(d);
         const hear = o.noisy ? D.hear : (o.shotT > 0 ? D.hear * 2.3 : 0);
         const hiddenBySmoke = window.grenadeSmokeBlocks && window.grenadeSmokeBlocks(b, o);
         if (d < bd && (sameFloor || sharedStairBuilding) && los(b, o) && !hiddenBySmoke) {
           const seen = Math.abs(angDiff(Math.atan2(o.y - b.y, o.x - b.x), b.a)) < D.cone;
-          if (seen || dd < hear || o === b.tgt) { bd = d; best = o; }
+          if (seen || dd < hear || o === b.tgt) {
+            let score = d;
+            // Gun Game : casser la progression du joueur le plus avancé.
+            if (modeNow === 'gun') score -= Math.max(0, (o.gunStage || 0) - (b.gunStage || 0)) * 15000;
+            // Élimination confirmée : neutraliser les adversaires proches de leur 6e plaque.
+            if (modeNow === 'confirmed') score -= Math.max(0, o.confirmedScore || 0) * 9000;
+            // Escouade : protéger le partenaire en priorisant la menace la plus proche de lui.
+            if (modeNow === 'squad' && human && human.alive && b.teamId === 0) {
+              const allyThreat = Math.hypot(o.x-human.x,o.y-human.y);
+              score -= Math.max(0, 260-allyThreat) * 180;
+            }
+            if (score < bestScore) { bestScore = score; best = o; }
+          }
         } else if (dd < hear && dd < hdd) { hdd = dd; heard = o; }
       }
       // Un bot qui a vu l'entrée peut tirer vers le dernier point connu dans la fumée.
@@ -5045,12 +5058,14 @@ button.sec{border-radius:3px}
         // Doctrine par mode : chaque bot choisit un objectif utile à son équipe,
         // plutôt que de transformer toute la partie en simple chasse à l'ennemi.
         if (SAVE.mode === 'confirmed') pick = findLoot(b, l => l.k === 'dogtag' && l.teamId !== b.teamId, 760);
-        if (!pick && SAVE.mode === 'domination' && DOMINATION && Array.isArray(DOMINATION.points)) {
+        let objectiveChosen = false;
+        if (!pick && modeNow === 'domination' && DOMINATION && Array.isArray(DOMINATION.points)) {
           const candidates = DOMINATION.points.map(point => {
             const distance = Math.hypot(point.x-b.x, point.y-b.y);
-            const ownerBonus = point.owner === b.teamId ? 250 : point.owner < 0 ? 90 : 0;
-            const assigned = ents.filter(other => other !== b && other.bot && other.alive && other.teamId === b.teamId && other._objectivePoint === point.name && Math.hypot(other.x-point.x,other.y-point.y) < 180).length;
-            return {point,score:distance-ownerBonus+assigned*190};
+            const assigned = ents.filter(other => other !== b && other.bot && other.alive && other.teamId === b.teamId && other._objectivePoint === point.name && Math.hypot(other.x-point.x,other.y-point.y) < 210).length;
+            const threatened = point.team === (1-b.teamId) && (point.progress||0) > 0;
+            const priority = threatened ? 330 : point.owner < 0 ? 230 : point.owner !== b.teamId ? 170 : -170;
+            return {point,score:distance-priority+assigned*260};
           }).sort((a,c)=>a.score-c.score);
           const chosen = candidates[0] && candidates[0].point;
           if (chosen) {
@@ -5060,13 +5075,14 @@ button.sec{border-radius:3px}
             b.lootT = b.chestT = null;
             b.gT = rnd(3.2,4.8);
             b.goingObjective = true;
+            objectiveChosen = true;
           }
         }
         if (!pick && b.hp < b.mhp * .65) pick = findLoot(b, l => l.k === 'med', 700);
         if (!pick && b.ar < 40) pick = findLoot(b, l => l.k === 'armor', 650);
-        if (!pick && (ONLINE ? NET.mode !== 'gun' : SAVE.mode !== 'gun')) pick = findLoot(b, l => WP[l.k] && (!own[l.k] || WRANK[l.k] > rk), 650);
-        if (!pick) { const c = findChest(b, 700); if (c) { b.chestT = c; b.gx = c.x; b.gy = c.y; } }
-        if (!pick && !b.chestT && Object.keys(own).some(k => own[k].res < WP[k].mag * 2)) pick = findLoot(b, l => l.k === 'ammo' || l.k === b.cur, 500);
+        if (!pick && !objectiveChosen && modeNow !== 'gun') pick = findLoot(b, l => WP[l.k] && (!own[l.k] || WRANK[l.k] > rk), 650);
+        if (!pick && !objectiveChosen) { const c = findChest(b, 700); if (c) { b.chestT = c; b.gx = c.x; b.gy = c.y; } }
+        if (!pick && !objectiveChosen && !b.chestT && Object.keys(own).some(k => own[k].res < WP[k].mag * 2)) pick = findLoot(b, l => l.k === 'ammo' || l.k === b.cur, 500);
         if (pick) { b.lootT = pick; b.gx = pick.x; b.gy = pick.y; b.gT = rnd(5, 8); b.goingObjective = false; }
         else if (b.goingObjective && SAVE.mode === 'domination') { b.gT = rnd(3.2,4.8); }
         else if (b.chestT) b.gT = rnd(5, 8);
@@ -5175,12 +5191,17 @@ button.sec{border-radius:3px}
       let dest = { x: b.gx, y: b.gy };
       if (!b.rush && b.lastSeen && !b.lootT) dest = b.lastSeen;      // va voir d'où vient le bruit
       // Les membres d'une alliance restent à portée les uns des autres.
-      if (!b.rush && !b.lastSeen && !b.lootT && b.teamId !== undefined) {
-        let mate = null, mateDist = 240 * 240;
+      if (!b.rush && !b.lastSeen && !b.lootT && b.teamId !== undefined && (modeNow === 'squad' || modeNow === 'br')) {
+        let mate = null, mateDist = 260 * 260;
+        // En escouade rapide, le joueur est le chef de duo : le bot reste à portée.
+        if (modeNow === 'squad' && human && human.alive && human !== b && human.teamId === b.teamId) {
+          const d2 = (human.x-b.x)**2+(human.y-b.y)**2;
+          if (d2 > 155*155) { mate = human; mateDist = d2; }
+        }
         for (const ally of ents) {
-          if (ally === b || !ally.alive || !ally.bot || ally.teamId !== b.teamId) continue;
+          if (ally === b || !ally.alive || ally.teamId !== b.teamId || (ally.lv||0)!==(b.lv||0) || ((b.lv||0)&&ally.bi!==b.bi)) continue;
           const d2 = (ally.x - b.x) ** 2 + (ally.y - b.y) ** 2;
-          if (d2 > 240 * 240 && d2 < mateDist) { mate = ally; mateDist = d2; }
+          if (d2 > 190 * 190 && d2 < mateDist) { mate = ally; mateDist = d2; }
         }
         if (mate) dest = { x: mate.x, y: mate.y };
       }
