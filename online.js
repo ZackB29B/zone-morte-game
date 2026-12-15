@@ -438,7 +438,6 @@ module.exports = function attachOnline(io, opts = {}) {
       const mode = p && ["ranked", "squad"].includes(p.mode) ? p.mode : "br";
       if (mode === "ranked" && !getAccount(socket)) { socket.emit("ranked-error", { message: "Le matchmaking classé exige un compte connecté." }); return; }
       if (mode === "ranked" && Date.now() < SEASON_1_START) { socket.emit("ranked-error", { message: "La Saison 1 de Zone Morte ouvre le 1er janvier 2027 à 00:00 UTC. Le classé est encore en pré-saison." }); return; }
-      if (mode === "ranked" && Date.now() >= SEASON_1_END) { socket.emit("ranked-error", { message: "La Saison 1 est terminée. La prochaine saison arrive bientôt." }); return; }
       qRemove(socket);
       socket.data.mmMode = mode;
       socket.data.mmJoinedAt = Date.now();
