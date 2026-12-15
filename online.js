@@ -136,12 +136,14 @@ module.exports = function attachOnline(io, opts = {}) {
         const dt = Math.min(1, Math.max(0, (now - (m.objective.lastTick || now)) / 1000));
         m.objective.lastTick = now;
         for (const point of m.objective.points) {
-          const nearby = [...m.players.values()].filter(p => !p.left && p.alive && p.x !== null && p.lv === point.lv && (!p.lv || p.bi === point.bi) && Math.hypot(p.x-point.x,p.y-point.y) < 105);
+          const nearby = [...m.players.values()].filter(p => !p.left && p.alive && p.x !== null && p.lv === point.lv && (!p.lv || p.bi === point.bi) && Math.hypot(p.x-point.x,p.y-point.y) < 115);
           const teams = [...new Set(nearby.map(p => p.teamId).filter(Number.isInteger))];
-          if (teams.length === 1) {
-            const team = teams[0];
-            if (point.owner !== team) { point.team = team; point.progress = Math.min(1, point.progress + dt / 7); if (point.progress >= 1) { point.owner = team; point.progress = 0; } }
-          } else if (teams.length > 1) point.progress = Math.max(0, point.progress - dt * .12);
+          if (teams.length > 1) { point.contested = true; }
+          else if (teams.length === 1) {
+            point.contested = false; const team = teams[0];
+            if (point.owner === team) { point.team = -1; point.progress = 0; }
+            else { if (point.team !== team) { point.team = team; point.progress = 0; } point.progress = Math.min(1, (point.progress || 0) + dt / 6); if (point.progress >= 1) { point.owner = team; point.team = -1; point.progress = 0; } }
+          } else { point.contested = false; if (point.progress > 0) { point.progress = Math.max(0, point.progress - dt / 12); if (point.progress === 0) point.team = -1; } }
         }
         const owned = [0,1].map(team => m.objective.points.filter(p => p.owner === team).length);
         m.objective.scores[0] = Math.min(100, m.objective.scores[0] + owned[0] * dt);
