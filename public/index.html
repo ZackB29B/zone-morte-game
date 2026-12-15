@@ -5665,7 +5665,7 @@ button.sec{border-radius:3px}
       for(const flag of o.flags)if(!flag.home&&flag.carrier&&!flag.carrier.alive){flag.x=flag.carrier.x;flag.y=flag.carrier.y;flag.carrier=null;}
     } else if(o.mode==='data'){
       for(const chip of o.chips)if(!chip.done){const e=ents.find(x=>near(x,chip,28));if(e){chip.done=true;chip.carrier=e; if(e===p)toast('MODULE RÉCUPÉRÉ · RAMÈNE-LE À TA BASE');}}
-      for(const chip of o.chips)if(chip.done&&chip.carrier&&near(chip.carrier,team(chip.carrier)===0?o.base0:o.base1,52)){finish(team(chip.carrier));chip.done=false;chip.carrier=null;const q=freePoint();chip.x=q.x;chip.y=q.y;chip.lv=q.lv||0;chip.bi=q.bi??-1;}
+      for(const chip of o.chips){if(chip.done&&chip.carrier&&!chip.carrier.alive){chip.x=chip.carrier.x;chip.y=chip.carrier.y;chip.lv=chip.carrier.lv||0;chip.bi=chip.carrier.bi??-1;chip.done=false;chip.carrier=null;}else if(chip.done&&chip.carrier&&near(chip.carrier,team(chip.carrier)===0?o.base0:o.base1,52)){finish(team(chip.carrier));chip.done=false;chip.carrier=null;const q=freePoint();chip.x=q.x;chip.y=q.y;chip.lv=q.lv||0;chip.bi=q.bi??-1;}}
     } else if(o.mode==='convoy'){
       const q=o.convoy, escorts=ents.filter(e=>e.alive&&team(e)===0&&Math.hypot(e.x-q.x,e.y-q.y)<190).length, blockers=ents.filter(e=>e.alive&&team(e)===1&&Math.hypot(e.x-q.x,e.y-q.y)<190).length;
       if(escorts>blockers){q.progress=Math.min(1,(q.progress||0)+dt/Math.max(1,Math.hypot(o.end.x-o.start.x,o.end.y-o.start.y)/24));q.x=o.start.x+(o.end.x-o.start.x)*q.progress;q.y=o.start.y+(o.end.y-o.start.y)*q.progress;}
