@@ -7809,7 +7809,7 @@ button.sec{border-radius:3px}
     s.on('objective-state', q => { if(!NET.inMatch||!q||q.mode!=='domination')return; DOMINATION={mode:q.mode,points:q.points||[],scores:q.scores||[0,0]}; updateDominationHud(); });
     s.on('domination-respawn', q => { if(!NET.inMatch||NET.mode!=='domination'||!q)return; const e=remById(q.i); if(!e)return; e.x=e.tx=q.x;e.y=e.ty=q.y;e.lv=q.lv||0;e.bi=q.bi??-1;e.alive=true;e.downed=false;e.hp=e.mhp||(e.d?e.d.hp:100);e._deathCause=null;if(window.WASTELAND_BODY)window.WASTELAND_BODY.reset(e);if(e===ents[0])toast('RÉAPPARITION · REPRENDS LES SECTEURS'); });
     s.on('st', onSt); s.on('shot', onShot); s.on('door', onDoor); s.on('pk', onPk); s.on('ba', onBa); s.on('wd', onWeaponDrop); s.on('ch', onCh);
-    s.on('quick-call', q => { if(!q||!q.text||q.teamId!==P()?.teamId)return; const line='RADIO · '+String(q.name||'Allié')+' : '+String(q.text); const node=$('radioLast'); if(node)node.textContent=line; toast(line); }); s.on('dead', onDead); s.on('gun-game-progress', onGunGameProgress); s.on('hit', onHit); s.on('downed', onDowned); s.on('revived', onRevived); s.on('gone', onGone); s.on('match-end', onEnd);
+    s.on('quick-call', q => { if(!q||!q.text||q.teamId!==P()?.teamId)return; const line='RADIO · '+String(q.name||'Allié')+' : '+String(q.text); const node=$('radioLast'); if(node)node.textContent=line; feed(line,false); toast(line); }); s.on('dead', onDead); s.on('gun-game-progress', onGunGameProgress); s.on('hit', onHit); s.on('downed', onDowned); s.on('revived', onRevived); s.on('gone', onGone); s.on('match-end', onEnd);
   }
   function renderNet() {
     if ($('onl').hidden) return;
@@ -11383,7 +11383,7 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     else if(id==='enemy'&&player.lastSeen){x=player.lastSeen.x;y=player.lastSeen.y;}
     window.ZMOfflineSquadOrder={id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:G.time+(id==='capture'?45:18)};
   }
-  wrap.querySelectorAll('[data-call]').forEach(button=>button.addEventListener('click',()=>{const id=button.dataset.call,text=calls[id];if(!text||G.state!=='play'||G.over)return;const line='VOUS · '+text;const node=document.getElementById('radioLast');if(node)node.textContent=line;if(typeof toast==='function')toast('RADIO · '+line);if(ONLINE&&NET.sock&&NET.inMatch)NET.sock.emit('quick-call',{id});else{issueOfflineOrder(id);const allies=ents.filter(e=>e.bot&&e.alive&&e.teamId===P()?.teamId);if(allies.length){const reply=document.getElementById('radioLast');if(reply)reply.textContent='ESCOUADE IA · Ordre reçu : '+text;}}}));
+  wrap.querySelectorAll('[data-call]').forEach(button=>button.addEventListener('click',()=>{const id=button.dataset.call,text=calls[id];if(!text||G.state!=='play'||G.over)return;const line='VOUS · '+text;const node=document.getElementById('radioLast');if(node)node.textContent=line;feed('RADIO · '+line,true);if(typeof toast==='function')toast('RADIO · '+line);if(ONLINE&&NET.sock&&NET.inMatch)NET.sock.emit('quick-call',{id});else{issueOfflineOrder(id);const allies=ents.filter(e=>e.bot&&e.alive&&e.teamId===P()?.teamId);if(allies.length){const reply=document.getElementById('radioLast');if(reply)reply.textContent='ESCOUADE IA · Ordre reçu : '+text;feed('ESCOUADE IA · Ordre reçu : '+text,false);}}}));
   backdrop.addEventListener('click',()=>window.toggleExpandedMap(false));
 })();
 </script>
