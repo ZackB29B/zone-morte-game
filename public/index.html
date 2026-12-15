@@ -2231,7 +2231,7 @@ button.sec{border-radius:3px}
   </div>
 
   <div id="mapBackdrop" hidden></div>
-  <div class="hud" id="mmwrap"><canvas id="mm" width="150" height="150"></canvas><div id="mapExpandedHint">CARTE TACTIQUE · APPUIE SUR LA TOUCHE CONFIGURÉE POUR FERMER</div><section id="mapRadio" aria-label="Communication escouade"><div class="radio-head"><b>RADIO ESCOUADE</b><span>Messages rapides</span></div><div class="radio-grid"><button type="button" data-call="right">À droite !</button><button type="button" data-call="left">À gauche !</button><button type="button" data-call="sector-a">Secteur A !</button><button type="button" data-call="sector-b">Secteur B !</button><button type="button" data-call="capture">Capturez la zone !</button><button type="button" data-call="enemy">Ennemi repéré !</button><button type="button" data-call="help">Besoin d’aide !</button><button type="button" data-call="regroup">Regroupez-vous !</button></div><div id="radioLast" aria-live="polite">Sélectionne un message pour prévenir ton escouade.</div></section></div>
+  <div class="hud" id="mmwrap"><canvas id="mm" width="150" height="150"></canvas><div id="mapExpandedHint">CARTE TACTIQUE · APPUIE SUR LA TOUCHE CONFIGURÉE POUR FERMER</div><section id="mapRadio" aria-label="Communication escouade"><div class="radio-head"><b>RADIO ESCOUADE</b><span>Messages rapides</span></div><div class="radio-grid"><button type="button" data-call="right">À droite !</button><button type="button" data-call="left">À gauche !</button><button type="button" data-call="sector-a">Zone A !</button><button type="button" data-call="sector-b">Zone B !</button><button type="button" data-call="sector-c">Zone C !</button><button type="button" data-call="capture">Capturez les zones !</button><button type="button" data-call="enemy">Ennemi repéré !</button><button type="button" data-call="help">Besoin d’aide !</button><button type="button" data-call="regroup">Regroupez-vous !</button></div><div id="radioLast" aria-live="polite">Sélectionne un message pour prévenir ton escouade.</div></section></div>
   <div class="hud" id="toast"></div>
   <div class="hud" id="ncount" hidden></div>
   <button id="tc" type="button" hidden>Ouvrir</button>
@@ -5244,11 +5244,12 @@ button.sec{border-radius:3px}
         let orderDest = null;
         if (radioOrder.id === 'regroup' || radioOrder.id === 'help') {
           orderDest = {x:human.x,y:human.y,lv:human.lv||0,bi:human.bi??-1};
-        } else if (['capture','sector-a','sector-b'].includes(radioOrder.id) && modeNow === 'domination' && DOMINATION && Array.isArray(DOMINATION.points) && DOMINATION.points.length) {
+        } else if (['capture','sector-a','sector-b','sector-c'].includes(radioOrder.id) && modeNow === 'domination' && DOMINATION && Array.isArray(DOMINATION.points) && DOMINATION.points.length) {
           const points=DOMINATION.points.slice().sort((a,c)=>a.name.localeCompare(c.name));
           let point=null;
           if(radioOrder.id==='sector-a') point=points.find(p=>p.name==='A')||points[0];
           else if(radioOrder.id==='sector-b') point=points.find(p=>p.name==='B')||points[1]||points[0];
+          else if(radioOrder.id==='sector-c') point=points.find(p=>p.name==='C')||points[2]||points[0];
           else {
             const allies=ents.filter(e=>e&&e.bot&&e.alive&&e.teamId===human.teamId).sort((a,c)=>ents.indexOf(a)-ents.indexOf(c));
             const slot=Math.max(0,allies.indexOf(b))%points.length;
@@ -11354,13 +11355,13 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     if(open){document.getElementById('stage')?.style.setProperty('cursor','default');if(typeof clearKeys==='function')clearKeys();}
     wrap.classList.toggle('map-expanded',open);backdrop.hidden=!open;
   };
-  const calls={right:'À droite !',left:'À gauche !','sector-a':'Secteur A !','sector-b':'Secteur B !',capture:'Capturez la zone !',enemy:'Ennemi repéré !',help:'Besoin d’aide !',regroup:'Regroupez-vous !'};
+  const calls={right:'À droite !',left:'À gauche !','sector-a':'Zone A !','sector-b':'Zone B !','sector-c':'Zone C !',capture:'Capturez les zones !',enemy:'Ennemi repéré !',help:'Besoin d’aide !',regroup:'Regroupez-vous !'};
   function configureRadioForMode(){
     const mode=SAVE.mode, labels=mode==='domination'
-      ? {right:'Renforcez le flanc droit',left:'Renforcez le flanc gauche','sector-a':'Priorité secteur A','sector-b':'Priorité secteur B',capture:'Répartissez-vous sur A / B / C',enemy:'Ennemi près du secteur',help:'Défendez la zone',regroup:'Regroupez-vous'}
+      ? {right:'Renforcez le flanc droit',left:'Renforcez le flanc gauche','sector-a':'Défendez la zone A','sector-b':'Défendez la zone B','sector-c':'Défendez la zone C',capture:'Répartissez-vous sur les 3 zones',enemy:'Ennemi près du secteur',help:'Défendez la zone',regroup:'Regroupez-vous'}
       : mode==='squad'
-      ? {right:'Flanquez à droite',left:'Flanquez à gauche','sector-a':'Avancez vers le secteur A','sector-b':'Avancez vers le secteur B',capture:'Prenez position',enemy:'Ennemi repéré',help:'Venez me couvrir',regroup:'Restez groupés'}
-      : {right:'À droite !',left:'À gauche !','sector-a':'Déplacement secteur A','sector-b':'Déplacement secteur B',capture:'Prenez position',enemy:'Ennemi repéré',help:'Besoin de renfort',regroup:'Regroupez-vous'};
+      ? {right:'Flanquez à droite',left:'Flanquez à gauche','sector-a':'Rejoignez la zone A','sector-b':'Rejoignez la zone B','sector-c':'Rejoignez la zone C',capture:'Prenez position',enemy:'Ennemi repéré',help:'Venez me couvrir',regroup:'Restez groupés'}
+      : {right:'À droite !',left:'À gauche !','sector-a':'Zone A !','sector-b':'Zone B !','sector-c':'Zone C !',capture:'Prenez position',enemy:'Ennemi repéré',help:'Besoin de renfort',regroup:'Regroupez-vous'};
     for(const button of wrap.querySelectorAll('[data-call]')){
       const id=button.dataset.call;
       button.textContent=labels[id]||calls[id]||id;
@@ -11375,6 +11376,7 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     else if(id==='left'){x-=side.x*190;y-=side.y*190;}
     else if(id==='sector-a'){x+=forward.x*260+side.x*120;y+=forward.y*260+side.y*120;}
     else if(id==='sector-b'){x+=forward.x*260-side.x*120;y+=forward.y*260-side.y*120;}
+    else if(id==='sector-c'){x+=forward.x*340;y+=forward.y*340;}
     else if(id==='enemy'&&player.lastSeen){x=player.lastSeen.x;y=player.lastSeen.y;}
     window.ZMOfflineSquadOrder={id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:G.time+(id==='capture'?45:18)};
   }
