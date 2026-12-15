@@ -11003,6 +11003,76 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 #dominationHud .dh-points .owned-blue{border-color:#4b9db6;background:#15313a;color:#8ce2fa}
 #dominationHud .dh-points .owned-red{border-color:#a95a50;background:#351d1b;color:#ffaaa0}
 @media(max-width:600px){#dominationHud{top:calc(env(safe-area-inset-top,0px) + 5px);padding:7px 9px;width:calc(100vw - 16px)}#dominationHud .dh-score{margin:5px 0;font-size:11px}}
+
+</style>
+<style id="lobby-visual-polish-2026">
+/* RIVERS lobby — finition visuelle et hiérarchie des actions */
+#lobby .lhead,#lobby .lobby-hero,#lobby .lobby-nav,#lobby .cols>section,
+#lobby .progress-zone .progress-card,#lobby .progress-zone #challengePanel{
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+#lobby .lhead{overflow:hidden;isolation:isolate}
+#lobby .lhead:before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:linear-gradient(180deg,#e7cb8d,#8c7046 65%,transparent);z-index:-1}
+#lobby .lhead h2{letter-spacing:.08em}
+#lobby .lstats>div{transition:border-color .2s,background .2s,transform .2s}
+#lobby .lstats>div:hover{transform:translateY(-2px);border-color:#b99b68;background:#172629}
+#lobby .lobby-hero{isolation:isolate}
+#lobby .lobby-hero:after{opacity:.72;filter:drop-shadow(0 10px 24px #d5a74a25)}
+#lobby .hero-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:13px}
+#lobby .hero-chips span{padding:5px 8px;border:1px solid #87978b55;border-radius:3px;background:#08131577;color:#d4d7c8;font:700 8px var(--mono);letter-spacing:.1em}
+#lobby .lobby-nav button{position:relative;overflow:hidden;transition:transform .2s,border-color .2s,background .2s,box-shadow .2s}
+#lobby .lobby-nav button:after{content:"";position:absolute;inset:auto 12px 0;height:2px;background:#d1b477;transform:scaleX(0);transform-origin:left;transition:transform .2s}
+#lobby .lobby-nav button[aria-pressed="true"]:after{transform:scaleX(1)}
+#lobby .cols>section{overflow:hidden}
+#lobby .cols>section>h3{display:flex;align-items:center;gap:10px}
+#lobby .cols>section>h3:before{content:"";width:4px;height:22px;border-radius:2px;background:linear-gradient(#e0c58c,#786341);box-shadow:0 0 12px #d2b57944}
+#lobby #onl{display:grid;gap:11px}
+#lobby #onl>.label{margin-top:5px;color:#d5bd8a;font-size:10px;letter-spacing:.16em}
+#lobby #nfind,#lobby #nfindranked{position:relative;min-height:66px;padding:13px 15px;border:1px solid #50645e;border-radius:7px;background:linear-gradient(105deg,#203438,#121f23);text-align:left;transition:transform .18s,border-color .18s,filter .18s}
+#lobby #nfind:hover,#lobby #nfindranked:hover{transform:translateY(-2px);border-color:#c4a66f;filter:brightness(1.12)}
+#lobby #nfind b,#lobby #nfindranked b{display:block;color:#f0dfbd;font:700 13px var(--mono);letter-spacing:.06em}
+#lobby #nfind span,#lobby #nfindranked span{display:block;margin-top:5px;color:#aebdb6;font-size:10px;line-height:1.45}
+#lobby #nfindranked{border-color:#765b54;background:linear-gradient(105deg,#382a2a,#182125)}
+#lobby #nfindranked b{color:#edb3a5}
+#lobby .joinrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+#lobby #ncode{font-weight:800;letter-spacing:.2em;text-align:center}
+#lobby #ncreate{min-height:42px;border:1px dashed #7d8c7d;border-radius:5px;background:#172528;color:#d7c79f}
+#lobby #nparty{padding:14px;border:1px solid #7d6a48;border-radius:8px;background:linear-gradient(145deg,#282a23,#111a1d);box-shadow:inset 0 1px #fff1,0 12px 25px #0004}
+#lobby #nparty>.label{color:#e2c78e}
+#lobby #npcode{display:inline-block;margin-left:7px;padding:4px 9px;border:1px solid #9a8052;border-radius:4px;background:#0b1415;color:#f4d99e;font-size:15px;letter-spacing:.2em}
+#lobby #nplist{padding:8px;border-radius:6px}
+#lobby #nstart{min-height:46px;width:100%;border-radius:5px;background:linear-gradient(180deg,#e5c27c,#a77b42);color:#171a18;font-weight:900;letter-spacing:.12em;box-shadow:0 3px 0 #634725}
+#lobby #nstart:hover{filter:brightness(1.1);transform:translateY(-1px)}
+#lobby .party-admin-settings{display:grid;gap:7px;padding:12px;border:1px solid #48564e;border-radius:6px;background:#0d1719}
+#lobby .party-admin-settings>.label{color:#d8bc82}
+#lobby .party-admin-settings label{margin-top:4px;color:#aebbb2;font:10px var(--mono);letter-spacing:.08em}
+#lobby .map-gallery{gap:10px}
+#lobby .map-gallery>*{border-radius:7px;overflow:hidden;transition:transform .18s,border-color .18s,box-shadow .18s}
+#lobby .map-gallery>*:hover{transform:translateY(-3px);border-color:#c6a66c;box-shadow:0 10px 22px #0007}
+#lobby .social-box{padding:13px!important;box-shadow:inset 0 1px #ffffff08}
+#lobby .social-box h4{color:#e5d4ae;letter-spacing:.04em}
+#lobby .social-user{transition:border-color .18s,background .18s}
+#lobby .social-user:hover{border-color:#b99b68;background:#1c3035}
+#lobby .playbar{position:relative;overflow:hidden;border:1px solid #5b6250!important;border-radius:10px!important;background:linear-gradient(100deg,#172528,#10191b 65%,#30271d)!important;box-shadow:0 15px 34px #0007,inset 0 1px #ffffff0b!important}
+#lobby .playbar:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#c5a66c}
+#lobby .play-kicker{color:#c6b58c;font:700 9px var(--mono);letter-spacing:.16em}
+#lobby #play{position:relative;overflow:hidden}
+#lobby #play:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#fff5 48%,transparent 70%);transform:translateX(-120%);transition:transform .55s}
+#lobby #play:hover:after{transform:translateX(120%)}
+#lobby .music-select{max-width:260px}
+#lobby button:disabled{cursor:not-allowed;filter:grayscale(.55);opacity:.5}
+@media(max-width:900px){#lobby .lobby-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media(max-width:600px){
+ #lobby .hero-chips{gap:4px;margin-top:9px}
+ #lobby .hero-chips span{font-size:7px;padding:4px 6px}
+ #lobby #nparty{padding:10px}
+ #lobby .joinrow{grid-template-columns:minmax(0,1fr) auto}
+ #lobby .playbar{gap:8px!important}
+ #lobby .music-select{max-width:100%;width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+ #lobby *,#lobby *:before,#lobby *:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
 </style>
 </body>
 </html>
