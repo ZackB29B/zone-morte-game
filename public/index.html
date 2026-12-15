@@ -124,6 +124,7 @@
   #feed { display: grid; gap: 3px; margin-top: 10px; justify-items: end; font-size: 11px; }
   #feed div { background: rgba(12,14,15,.75); padding: 2px 8px; border-right: 2px solid var(--steel); animation: fade 5s forwards; }
   #feed div.me { border-right-color: var(--brass); color: var(--brass); }
+  #feed.radio-visible { display:grid!important; }
   @keyframes fade { 0%, 80% { opacity: 1 } 100% { opacity: 0 } }
 
   #mmwrap { right: 16px; bottom: 16px; border: 1px solid var(--steel); background: rgba(12,14,15,.7); }
@@ -2586,6 +2587,8 @@ button.sec{border-radius:3px}
   // Migration : l'ancien raccourci B devient G pour changer de grenade.
   if (!['low','medium','high','ultra'].includes(SETTINGS.quality)) SETTINGS.quality = DEFAULT_SETTINGS.quality;
   if (SETTINGS.keybinds.grenadeCycle === 'b') SETTINGS.keybinds.grenadeCycle = 'g';
+  window.ZMGraphicsQuality = SETTINGS.quality;
+  document.documentElement.dataset.graphicsQuality = SETTINGS.quality;
   const saveSettings=()=>{try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(_){}};
   const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
   const keyMatches=(e,k)=>keyToken(e)===k;
@@ -4582,9 +4585,11 @@ button.sec{border-radius:3px}
     }
   }
   function feed(text, me) {
-    const d = document.createElement('div'); d.textContent = text; if (me) d.className = 'me';
-    $('feed').prepend(d); while ($('feed').children.length > 5) $('feed').lastChild.remove();
-    setTimeout(() => d.remove(), 5000);
+    const box = $('feed'), isRadio = /^(RADIO ·|ESCOUADE IA ·)/.test(String(text));
+    const d = document.createElement('div'); d.textContent = text; if (me) d.classList.add('me'); if (isRadio) d.classList.add('radio-log');
+    if (isRadio) box.classList.add('radio-visible');
+    box.prepend(d); while (box.children.length > 5) box.lastChild.remove();
+    setTimeout(() => { d.remove(); if (!box.querySelector('.radio-log')) box.classList.remove('radio-visible'); }, 5000);
   }
   function askBotTeamUp(bot) {
     if (!bot || !bot.bot || bot._teamUpAsked || !bot.alive || ONLINE || SAVE.mode !== 'br') return;
@@ -5162,7 +5167,11 @@ button.sec{border-radius:3px}
     // déplacement
     const t = b.tgt;
     let mx = 0, my = 0, sp = D.spd;
-    if (t && t.alive) {
+    const activeRadioOrder = window.ZMOfflineSquadOrder;
+    const obeyingRadioOrder = !ONLINE && activeRadioOrder && activeRadioOrder.until > G.time &&
+      human && human.alive && b.teamId === human.teamId &&
+      ['squad','domination','br'].includes(modeNow);
+    if (t && t.alive && !obeyingRadioOrder) {
       const crossFloor = (t.lv || 0) !== (b.lv || 0) || ((b.lv || 0) && t.bi !== b.bi);
       const stairBuilding = crossFloor ? blds.find(bl => bl.st && insideB(b, bl) && insideB(t, bl)) : null;
       const stairFlight = stairBuilding ? (b.lv === 0 ? stairBuilding.st : ((b.lv === 2 || t.lv === 2) ? stairBuilding.st2 : stairBuilding.st)) : null;
@@ -7753,7 +7762,7 @@ button.sec{border-radius:3px}
   crosshairBind('settingCrosshairOpacity','crosshairOpacity',t=>Number(t.value)/100);
   crosshairBind('settingCrosshairDot','crosshairDot',t=>t.checked);
   crosshairBind('settingCrosshairOutline','crosshairOutline',t=>t.checked);
-  $('settingQuality').addEventListener('change',e=>{const selected=['low','medium','high','ultra'].includes(e.target.value)?e.target.value:'medium';SETTINGS.quality=selected;saveSettings();applySettings();resize();lastFramePaint=0;fpsFrames=0;$('settingsMessage').textContent='Qualité '+({low:'Basse',medium:'Moyenne',high:'Haute',ultra:'Très haute'}[selected])+' appliquée et enregistrée sur cet appareil.';});
+  $('settingQuality').addEventListener('change',e=>{const selected=['low','medium','high','ultra'].includes(e.target.value)?e.target.value:'medium';SETTINGS.quality=selected;window.ZMGraphicsQuality=selected;document.documentElement.dataset.graphicsQuality=selected;saveSettings();applySettings();resize();lastFramePaint=0;fpsFrames=0;$('settingsMessage').textContent='Qualité '+({low:'Basse',medium:'Moyenne',high:'Haute',ultra:'Très haute'}[selected])+' appliquée et enregistrée sur cet appareil.';});
   $('settingCamera').addEventListener('input',e=>{SETTINGS.cameraSensitivity=Number(e.target.value)/100;$('settingCameraVal').textContent=e.target.value+' %';saveSettings();});
   $('settingVertical').addEventListener('input',e=>{SETTINGS.verticalSensitivity=Number(e.target.value)/100;$('settingVerticalVal').textContent=e.target.value+' %';saveSettings();});
   $('settingFov').addEventListener('input',e=>{SETTINGS.fovScale=Number(e.target.value)/100;$('settingFovVal').textContent=e.target.value+' %';saveSettings();});
@@ -8513,7 +8522,8 @@ button.sec{border-radius:3px}
   // Netteté de l'image 3D selon la qualité choisie dans les réglages (1 = netteté native).
   // La densité de pixels de l'écran est déjà gérée par le réglage qualité global (dpr).
   function renderScale() {
-    const q = (SETTINGS && ['low','medium','high','ultra'].includes(SETTINGS.quality)) ? SETTINGS.quality : 'medium';
+    const selected = window.ZMGraphicsQuality || (SETTINGS && SETTINGS.quality);
+    const q = ['low','medium','high','ultra'].includes(selected) ? selected : 'medium';
     return q === 'low' ? .72 : q === 'medium' ? .84 : q === 'high' ? .94 : 1;
   }
   let zfx = null;
