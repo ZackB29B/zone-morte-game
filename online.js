@@ -8,7 +8,7 @@ const crypto = require("crypto");
 const DEFAULT_MAXP = 16;
 const PLAYER_CAPS = {
   br: 25, squad: 26, duel: 2, train: 6, ranked: 16, gun: 11, confirmed: 9,
-  data: 16, domination: 16, ctf: 16, convoy: 16, extraction: 16
+  data: 16, domination: 8, ctf: 16, convoy: 16, extraction: 16
 };
 const maxPlayers = mode => PLAYER_CAPS[mode] || DEFAULT_MAXP;
 const MINP = 2;            // joueurs min pour lancer
@@ -144,8 +144,8 @@ module.exports = function attachOnline(io, opts = {}) {
           } else if (teams.length > 1) point.progress = Math.max(0, point.progress - dt * .12);
         }
         const owned = [0,1].map(team => m.objective.points.filter(p => p.owner === team).length);
-        m.objective.scores[0] = Math.min(100, m.objective.scores[0] + owned[0] * dt * 2.5);
-        m.objective.scores[1] = Math.min(100, m.objective.scores[1] + owned[1] * dt * 2.5);
+        m.objective.scores[0] = Math.min(100, m.objective.scores[0] + owned[0] * dt);
+        m.objective.scores[1] = Math.min(100, m.objective.scores[1] + owned[1] * dt);
         io.to(m.room).emit("objective-state", { mode:"domination", points:m.objective.points, scores:m.objective.scores });
         const winnerTeam = m.objective.scores[0] >= 100 ? 0 : m.objective.scores[1] >= 100 ? 1 : null;
         if (winnerTeam !== null) { m.over = true; emitMatchEnd(m, { w:null, team:winnerTeam, reason:"domination-score" }); const timer=setTimeout(()=>matches.delete(m.id),60000); if(timer.unref)timer.unref(); }
@@ -287,7 +287,7 @@ module.exports = function attachOnline(io, opts = {}) {
     const m = { id, room: "m:" + id, mode: gameMode, mapIndex, timeOfDay, partyCode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
-      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 }, bodyArmor: { head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0 },
+      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : gameMode === "domination" ? Math.floor(m.players.size / 4) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 }, bodyArmor: { head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0 },
       ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
       lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
     }
@@ -765,6 +765,21 @@ module.exports = function attachOnline(io, opts = {}) {
         dr.push({ x: me.x, y: me.y, k: "dogtag", lv: me.lv, bi: me.bi, id: tagId, teamId: me.teamId });
       }
       io.to(m.room).emit("dead", { i: socket.id, b: by, dr });
+      if (m.mode === "domination" && m.objective) {
+        if (by) { const killer=m.players.get(by); if (killer && Number.isInteger(killer.teamId)) m.objective.scores[killer.teamId]=Math.min(100,(m.objective.scores[killer.teamId]||0)+2); }
+        const winnerTeam=m.objective.scores[0]>=100?0:m.objective.scores[1]>=100?1:null;
+        if(winnerTeam!==null){m.over=true;emitMatchEnd(m,{w:null,team:winnerTeam,reason:"domination-score"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();return;}
+        setTimeout(()=>{
+          const current=matches.get(m.id),player=current&&current.players.get(socket.id);
+          if(!current||current.over||!player||player.left)return;
+          player.alive=true;player.downed=false;player.bleedTimer=null;
+          const angle=Math.random()*Math.PI*2,dist=100+Math.random()*100;
+          player.x=Math.max(40,Math.min(4960,(player.x||2500)+Math.cos(angle)*dist));
+          player.y=Math.max(40,Math.min(4960,(player.y||2500)+Math.sin(angle)*dist));player.moveAt=Date.now();
+          io.to(current.room).emit("domination-respawn",{i:socket.id,x:player.x,y:player.y,lv:player.lv||0,bi:player.bi??-1});
+        },1800);
+        io.to(m.room).emit("objective-state",{mode:"domination",points:m.objective.points,scores:m.objective.scores});
+      }
       if (m.mode === "gun" && by) {
         const killer = m.players.get(by);
         if (killer && killer.alive) {
