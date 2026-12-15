@@ -7940,6 +7940,8 @@ button.sec{border-radius:3px}
 
   function updateDominationHud() {
     const h=$('dominationHud'); if(!h)return;
+    // Le HUD des secteurs ne doit être visible que pendant une partie active.
+    if (G.state !== 'play' || G.over) { h.hidden=true; return; }
     const d=DOMINATION; if(!d){h.hidden=true;return;} h.hidden=false;
     const scores=d.scores||[0,0], points=d.points||[], me=ents&&ents[0], team=me&&Number.isInteger(me.teamId)?me.teamId:-1;
     const cards=points.map(p=>{
