@@ -5614,7 +5614,7 @@ button.sec{border-radius:3px}
     if (ONLINE) netStep(dt);
     if (DOMINATION && !ONLINE && !G.over) {
       for (const point of DOMINATION.points) {
-        const nearby = ents.filter(e=>e.alive && e.lv===point.lv && (!e.lv || e.bi===point.bi) && Math.hypot(e.x-point.x,e.y-point.y)<150);
+        const nearby = ents.filter(e=>e.alive && e.lv===point.lv && (!e.lv || e.bi===point.bi) && Math.hypot(e.x-point.x,e.y-point.y)<360);
         const teams=[...new Set(nearby.map(e=>e.teamId).filter(Number.isInteger))];
         if (teams.length > 1) { point.contested=true; point.team=-1; point.progress=0; }
         else if (teams.length === 1) {
@@ -6362,6 +6362,33 @@ button.sec{border-radius:3px}
     for (let x = Math.floor(cx / 100) * 100; x < cx + W; x += 100) if (x >= 0 && x <= MAP) { ctx.moveTo(x, Math.max(0, cy)); ctx.lineTo(x, Math.min(MAP, cy + H)); }
     for (let y = Math.floor(cy / 100) * 100; y < cy + H; y += 100) if (y >= 0 && y <= MAP) { ctx.moveTo(Math.max(0, cx), y); ctx.lineTo(Math.min(MAP, cx + W), y); }
     ctx.stroke();
+    // Cercle au sol des secteurs : son rayon correspond exactement à la zone de capture.
+    const dominationGroundActive = (ONLINE && NET.mode === 'domination') || (!ONLINE && SAVE.mode === 'domination');
+    if (dominationGroundActive && DOMINATION && Array.isArray(DOMINATION.points)) {
+      for (let i=0;i<DOMINATION.points.length;i++) {
+        const point=DOMINATION.points[i];
+        if ((point.lv||0)!==(p.lv||0) || ((p.lv||0)>0 && point.bi!==p.bi)) continue;
+        const color=point.owner===0?'#42baff':point.owner===1?'#ff6259':'#e9c66d';
+        const active=point.team===0?'#42baff':point.team===1?'#ff6259':color;
+        const pulse=.72+.12*Math.sin((G.time||0)*3+i);
+        ctx.save();
+        ctx.globalAlpha=.12;
+        ctx.fillStyle=color;
+        ctx.beginPath();ctx.arc(point.x,point.y,360,0,Math.PI*2);ctx.fill();
+        ctx.globalAlpha=.88;
+        ctx.strokeStyle=color;ctx.lineWidth=4;
+        ctx.setLineDash([18,10]);
+        ctx.beginPath();ctx.arc(point.x,point.y,360,0,Math.PI*2);ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha=.5*pulse;
+        ctx.strokeStyle=active;ctx.lineWidth=2;
+        ctx.beginPath();ctx.arc(point.x,point.y,348,0,Math.PI*2);ctx.stroke();
+        ctx.globalAlpha=1;
+        ctx.fillStyle=color;ctx.font='700 18px "IBM Plex Mono", monospace';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText(String.fromCharCode(65+i),point.x,point.y);
+        ctx.restore();
+      }
+    }
     ctx.strokeStyle = '#3b454b'; ctx.lineWidth = 4; ctx.strokeRect(0, 0, MAP, MAP);
     for (const site of MAPT.sites || []) {
       if (site.x > cx + W || site.x + site.w < cx || site.y > cy + H || site.y + site.h < cy) continue;
