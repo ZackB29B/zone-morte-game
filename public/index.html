@@ -2919,7 +2919,7 @@ button.sec{border-radius:3px}
   const STREAK_DEFS={uav:{name:'UAV',cost:375},rcxd:{name:'RC-XD',cost:325},hunter:{name:'Hunter Killer',cost:400},deathmachine:{name:'Machine de mort',cost:600},warmachine:{name:'Machine de guerre',cost:700},dogs:{name:'Chiens K9',cost:1275}};
   const STREAK={score:0,ready:[],used:[],dogsT:0,dogsHits:0,activeUntil:0,restoreWeapon:null,activeWeapon:null,radarUntil:0,radar:[]};
   const selectedStreaks=()=>{const a=Array.isArray(SETTINGS.streakLoadout)?SETTINGS.streakLoadout:['deathmachine','warmachine','dogs'];return a.length===3&&new Set(a).size===3&&a.every(k=>STREAK_DEFS[k])?a:['deathmachine','warmachine','dogs'];};
-  function resetStreaks(){STREAK.score=0;STREAK.ready=[];STREAK.used=[];STREAK.dogsT=0;STREAK.dogsHits=0;STREAK.activeUntil=0;STREAK.restoreWeapon=null;STREAK.activeWeapon=null;STREAK.radar=[];STREAK.radarUntil=0;}
+  function resetStreaks(){const p=typeof P==='function'?P():null;const weapon=STREAK.activeWeapon,restore=STREAK.restoreWeapon;if(p&&weapon){if(p.cur===weapon&&restore&&p.ws&&p.ws[restore])switchTo(p,restore);if(p.ws)delete p.ws[weapon];}STREAK.score=0;STREAK.ready=[];STREAK.used=[];STREAK.dogsT=0;STREAK.dogsHits=0;STREAK.activeUntil=0;STREAK.restoreWeapon=null;STREAK.activeWeapon=null;STREAK.radar=[];STREAK.radarUntil=0;}
   function updateStreakState(q){if(!q)return;STREAK.score=Math.max(0,Number(q.score)||0);STREAK.ready=Array.isArray(q.ready)?q.ready.filter(k=>STREAK_DEFS[k]):[];STREAK.used=Array.isArray(q.used)?q.used.filter(k=>STREAK_DEFS[k]):[];}
   function awardStreakKill(){if(ONLINE)return;STREAK.score+=100;for(const id of selectedStreaks()){if(STREAK.score>=STREAK_DEFS[id].cost&&!STREAK.ready.includes(id)&&!STREAK.used.includes(id)){STREAK.ready.push(id);toast('SÉRIE DISPONIBLE · '+STREAK_DEFS[id].name);}}}
   function nearestStreakTarget(range){const p=P();return (ents||[]).filter(e=>e&&e!==p&&e.alive&&!e.rem&&(!Number.isInteger(p.teamId)||!Number.isInteger(e.teamId)||e.teamId!==p.teamId)).map(e=>({e,d:Math.hypot(e.x-p.x,e.y-p.y)})).filter(q=>q.d<=range).sort((a,b)=>a.d-b.d)[0]?.e||null;}
@@ -6781,6 +6781,7 @@ button.sec{border-radius:3px}
         mctx.restore();
       }
     }
+    if(STREAK.radarUntil>G.time){mctx.save();mctx.fillStyle='#ff5a4f';mctx.strokeStyle='#ffb0a7';mctx.lineWidth=1.5;for(const q of STREAK.radar){if(!q||!Number.isFinite(q.x)||!Number.isFinite(q.y))continue;mctx.beginPath();mctx.arc(q.x*k,q.y*k,4,0,6.283);mctx.fill();mctx.stroke();}mctx.restore();}
     mctx.fillStyle = '#6fc3d9'; mctx.beginPath(); mctx.arc(p.x * k, p.y * k, 3, 0, 6.283); mctx.fill();
     mctx.strokeStyle = '#6fc3d9'; mctx.beginPath(); mctx.moveTo(p.x * k, p.y * k); mctx.lineTo(p.x * k + Math.cos(p.a) * 8, p.y * k + Math.sin(p.a) * 8); mctx.stroke();
   }
