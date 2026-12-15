@@ -2396,7 +2396,7 @@ button.sec{border-radius:3px}
   </div>
 
 
-  <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">DÉPLOIEMENT DANS 2 SECONDES · TOUCHER POUR PASSER</div></div></div>
+  <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">CHARGEMENT DE LA PARTIE · TOUCHER POUR CONTINUER</div></div></div>
   <div id="dropIntro" hidden aria-live="polite">
     <canvas id="dropScene" aria-hidden="true"></canvas>
     <div id="dropSteerZone" aria-label="Glisser pour diriger la descente" role="presentation"></div>
@@ -7099,7 +7099,8 @@ button.sec{border-radius:3px}
     brIntroTimer=setTimeout(tick,1000);
   }
   function runBattleIntro(mode, done) {
-    showModeLoading(mode, () => playModeCinematic(mode, done));
+    // Plus de cinématique de mode : un écran de chargement court précède la partie.
+    showModeLoading(mode, done);
   }
   function beginModeInsertion(mode){
     // Départ direct au sol : plus de cabine d'hélicoptère, de saut ni de parachute.
