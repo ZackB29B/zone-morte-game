@@ -308,7 +308,7 @@ module.exports = function attachOnline(io, opts = {}) {
   function checkEnd(m) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
-    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf" || m.mode === "data" || m.mode === "convoy" || m.mode === "extraction") return; // Ces modes se terminent par leur objectif, pas par élimination.
+    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf" || m.mode === "data" || m.mode === "convoy" || m.mode === "extraction" || m.mode === "team-deathmatch" || m.mode === "team-gun") return; // Ces modes se terminent par leur objectif, pas par élimination.
     if (m.mode === "squad") {
       const teams = [...new Set([...m.players.values()].filter(p => !p.left).map(p => p.teamId))].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
       const aliveTeams = teams.filter(team => team.some(p => p.alive));
@@ -804,7 +804,7 @@ module.exports = function attachOnline(io, opts = {}) {
         if (killer && killer.alive && (m.mode !== "team-gun" || killer.teamId !== me.teamId)) {
           killer.gunStage = (killer.gunStage || 0) + 1;
           io.to(m.room).emit("gun-game-progress", { i: killer.id, s: killer.gunStage });
-          if (killer.gunStage >= 10) {
+          if (killer.gunStage >= (m.mode === "team-gun" ? 9 : 10)) {
             m.over = true;
             emitMatchEnd(m, m.mode === "team-gun" ? { w: killer.id, team: killer.teamId, reason: "team-gun-finished" } : { w: killer.id });
             const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
