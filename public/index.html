@@ -9220,7 +9220,8 @@ button.sec{border-radius:3px}
       const tw = gait * (z ? .2 : .1 + run * .08) * mvK, ua = ya + tw;
       const ufx = Math.cos(ua), ufz = Math.sin(ua), uax = -Math.sin(ua), uaz = Math.cos(ua);
       const lean = z ? 4 : 1.2 + run * 5 + cr * 2.2 - kick * 1.5 - st.fl * 1.8;
-      const hipY = 23 + bob * .6 - cd * .4, chY = 40.5 + bob - run, shY = 39.5 + bob - run;
+      const crouchPose = e.stance === 'prone' ? 2 : e.stance === 'crouch' ? 1 : 0;
+      const hipY = 23 + bob * .6 - crouchPose * .4, chY = 40.5 + bob - run, shY = 39.5 + bob - run;
       const at = (f, y, sd) => [e.x + ufx * f + uax * (sd + swayS), y, e.y + ufz * f + uaz * (sd + swayS)];
       const seg = (A, B, r, c, bulge) => limb3D(A[0], A[1], A[2], B[0], B[1], B[2], r, c, bulge);
       const knob = (A, r, c, sq) => ball(A[0], A[1], A[2], r, c, sq);
