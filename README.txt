@@ -1,3 +1,22 @@
+PASSE 46 · FLUIDITÉ ET NUAGES SUR TOUTE LA CARTE
+- Ombres de nuages repensées : elles ne sont plus générées autour du joueur
+  mais posées sur une grille monde fixe couvrant TOUTE la carte (placement
+  déterministe, ~70 nuages), dérivent avec le vent et s'enroulent aux bords
+  de la map comme dans un vrai monde 3D. Seules celles proches du joueur et
+  devant la caméra sont dessinées (7 à 12 à l'écran), le reste de la carte
+  garde ses nuages sans coût de rendu.
+- Résolution adaptative : quand le GPU peine (frames longues en moyenne),
+  la résolution interne baisse par paliers invisibles (jusqu'à -38 % de
+  pixels) puis remonte dès que le framerate récupère. Très efficace sur
+  téléphone, aucun réglage à toucher.
+- Barils en flammes avec LOD : au-delà de 900 unités, seul le fût statique
+  est dessiné (flammes, lueur et fumée réservées aux barils proches).
+- Poussière en suspension allégée en qualité « basse » (10 particules au
+  lieu de 24).
+- Vérifié : syntaxe 0 erreur, harness 3D OK (6 rendus), couverture nuages
+  simulée sur toute la carte (t = 0 et t = 10 min, plusieurs positions),
+  serveur testé.
+
 PASSE 45 · ATMOSPHÈRE DE CHAMP DE BATAILLE
 - Barils rouillés en flammes disséminés sur toutes les cartes (placement
   déterministe, identique chez tous les joueurs) : fût cerclé posé sur une

@@ -7390,7 +7390,20 @@ button.sec{border-radius:3px}
   // La densité de pixels de l'écran est déjà gérée par le réglage qualité global (dpr).
   function renderScale() {
     const q = (SETTINGS && SETTINGS.quality) || 'high';
-    return q === 'low' ? .8 : q === 'medium' ? .92 : q === 'ultra' ? 1 : 1;
+    return (q === 'low' ? .8 : q === 'medium' ? .92 : 1) * adaptScale;
+  }
+  // Résolution adaptative : si le GPU peine (frames longues en moyenne), on
+  // baisse la résolution interne par paliers, puis on remonte dès que ça respire.
+  // Invisible à l'œil (paliers de 8-12 %) et très efficace sur mobile.
+  let adaptScale = 1, adaptAcc = 0, adaptN = 0, adaptCool = 0;
+  function adaptResolution(rawDtMs) {
+    adaptAcc += rawDtMs; adaptN++;
+    if (adaptCool > 0) adaptCool -= rawDtMs;
+    if (adaptN < 45) return;
+    const avg = adaptAcc / adaptN; adaptAcc = 0; adaptN = 0;
+    if (adaptCool > 0) return;
+    if (avg > 26 && adaptScale > .62) { adaptScale = Math.max(.62, adaptScale - .12); adaptCool = 2600; }
+    else if (avg < 15.5 && adaptScale < 1) { adaptScale = Math.min(1, adaptScale + .08); adaptCool = 2600; }
   }
   let zfx = null;
   let vmW = 0, vmR = 0, vmSway = 0, vmLa = null, adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
@@ -7613,7 +7626,10 @@ button.sec{border-radius:3px}
     const RS = renderScale();
     const pw = Math.max(1, Math.round(W * dpr * RS)), ph = Math.max(1, Math.round(H * dpr * RS));
     if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; }
-    const now = performance.now(), dt = Math.min(.05, (now - tPrev) / 1000); tPrev = now;
+    const now = performance.now();
+    const rawDt = Math.max(0, now - tPrev);
+    const dt = Math.min(.05, rawDt / 1000); tPrev = now;
+    adaptResolution(rawDt);
     adsV += ((api.ads ? 1 : 0) - adsV) * Math.min(1, dt * 12);
     const sp = Math.hypot(p.x - lx, p.y - ly); lx = p.x; ly = p.y;
     if (sp < 40) bob += sp * .09;
@@ -7781,25 +7797,30 @@ button.sec{border-radius:3px}
           const drumC = col('#5f4127', 1.05), drumD = col('#453020', 1), bandC = col('#33241a', 1.05);
           const flameC = col('#ff8a32', 1.75), flameC2 = col('#ffc94a', 2), emberC = col('#ff7a2a', 2.3);
           const br = 5.2, bh = 13;
-          YO = g; lay('a', () => blob(wx, wz, 21, .38)); YO = 0;
+          // LOD : au-delà de 900 unités, seul le fût statique est dessiné
+          // (flammes, lueur et fumée réservées aux barils proches).
+          const bNear = (wx - p.x) * (wx - p.x) + (wz - p.y) * (wz - p.y) < 810000;
+          YO = g; lay('a', () => blob(wx, wz, bNear ? 21 : 14, .38)); YO = 0;
           cyl(wx, g, wz, wx, g + 1.2, wz, br + .5, br + .5, drumD, 9);
           cyl(wx, g + 1, wz, wx, g + bh - 1, wz, br, br, drumC, 9);
           cyl(wx, g + 3, wz, wx, g + 4.1, wz, br + .55, br + .55, bandC, 9);
           cyl(wx, g + 8.6, wz, wx, g + 9.6, wz, br + .55, br + .55, bandC, 9);
           cyl(wx, g + bh - 1.4, wz, wx, g + bh, wz, br * .92, br * .92, emberC, 9);
-          for (let fi = 0; fi < 5; fi++) {
-            const aa = fi * 1.25 + now / 160, fw2 = (fi % 2 ? 2.1 : 3.1) * .5;
-            rbox(wx + Math.cos(aa) * 2.3, g + bh - 1.6, wz + Math.sin(aa) * 2.3, fw2,
-              g + bh + 3 + 9 * Math.abs(Math.sin(now / 120 + fi * 1.9)), fw2, aa, fi % 2 ? flameC : flameC2);
-          }
-          lay('e', () => {
-            puff(wx, g + 4, wz, 15 + 2 * Math.sin(now / 90), col('#ff9a3a', 1.5), .38, 0);
-            puff(wx, g + bh + 2, wz, 9, col('#ffd24a', 1.8), .46, 0);
-          });
-          for (let sf = 0; sf < 3; sf++) {
-            const st = ((now / 1500) + sf * .37) % 1;
-            puff(wx + Math.sin(st * 8 + sf * 2.2) * 3.5, g + bh + 2 + st * 30, wz + Math.cos(st * 6.4 + sf * 1.7) * 3.5,
-              3.5 + st * 10, col('#26221f', 1), .32 * (1 - st), 0);
+          if (bNear) {
+            for (let fi = 0; fi < 5; fi++) {
+              const aa = fi * 1.25 + now / 160, fw2 = (fi % 2 ? 2.1 : 3.1) * .5;
+              rbox(wx + Math.cos(aa) * 2.3, g + bh - 1.6, wz + Math.sin(aa) * 2.3, fw2,
+                g + bh + 3 + 9 * Math.abs(Math.sin(now / 120 + fi * 1.9)), fw2, aa, fi % 2 ? flameC : flameC2);
+            }
+            lay('e', () => {
+              puff(wx, g + 4, wz, 15 + 2 * Math.sin(now / 90), col('#ff9a3a', 1.5), .38, 0);
+              puff(wx, g + bh + 2, wz, 9, col('#ffd24a', 1.8), .46, 0);
+            });
+            for (let sf = 0; sf < 3; sf++) {
+              const st = ((now / 1500) + sf * .37) % 1;
+              puff(wx + Math.sin(st * 8 + sf * 2.2) * 3.5, g + bh + 2 + st * 30, wz + Math.cos(st * 6.4 + sf * 1.7) * 3.5,
+                3.5 + st * 10, col('#26221f', 1), .32 * (1 - st), 0);
+            }
           }
         }
       }
@@ -7829,14 +7850,17 @@ button.sec{border-radius:3px}
         });
       }
       if (!dropPhase) lay('e', () => {
-        for (let i = 0; i < 24; i++) {
+        for (let i = 0; i < ((SETTINGS && SETTINGS.quality) === 'low' ? 10 : 24); i++) {
           const wx = p.x + Math.sin(i * 61.7) * 760 + Math.sin(now / 2600 + i) * 110, wz = p.y + Math.cos(i * 47.3) * 760 + Math.cos(now / 2300 + i * 1.7) * 110;
           const g = Ht2(wx, wz);
           puff(wx, g + 16 + (i % 5) * 13 + Math.sin(now / 1700 + i * 2.4) * 7, wz, 1.7 + (i % 3), col('#cdbd96', 1.1), .07 + .04 * Math.sin(now / 900 + i), 0);
         }
       });
-      // Ombres de nuages dérivantes : vastes taches sombres et douces qui glissent
-      // lentement au sol et passent sur le terrain, les bâtiments n'étant pas concernés.
+      // Ombres de nuages : disposées sur TOUTE la carte (grille monde fixe et
+      // déterministe, indépendante du joueur), elles dérivent avec le vent et
+      // s'enroulent aux bords de la map comme dans un vrai monde 3D. Seules
+      // celles proches du joueur et devant la caméra sont dessinées : couverture
+      // uniforme partout, coût de rendu minime.
       if (!dropPhase) {
         const shC = col('#0e1118', 1);
         const patch = (cx, cz, r, a) => {
@@ -7851,15 +7875,21 @@ button.sec{border-radius:3px}
           }
         };
         lay('a', () => {
-          const span = 3400, drx = now * .02, drz = now * .013;
-          for (let ci = 0; ci < 5; ci++) {
-            const sx = ci * 7.13 + 2.1, sz = ci * 5.71 + 9.4;
-            const cx = p.x + (((h2(sx, sz) * span + drx * (30 + ci * 9)) % span) + span) % span - span / 2;
-            const cz = p.y + (((h2(sz, sx) * span + drz * (22 + ci * 7)) % span) + span) % span - span / 2;
-            if (!inR(cx, cz)) continue;
-            const rr = 260 + h2(sx + 3, sz) * 320;
-            patch(cx, cz, rr, .12);
-            patch(cx + rr * .55, cz - rr * .32, rr * .68, .09);
+          const CS = 1500, NC = Math.ceil(MAP / CS), drx = now * .022, drz = now * .014;
+          for (let cgx = 0; cgx < NC; cgx++) for (let cgz = 0; cgz < NC; cgz++) {
+            const hp = h2(cgx * 1.7 + 11.3, cgz * 2.3 - 7.9); if (hp < .48) continue;
+            const bx = ((cgx * CS + h2(cgx + 3.1, cgz) * CS + drx * (14 + h2(cgx, cgz + 5) * 16)) % MAP + MAP) % MAP;
+            const bz = ((cgz * CS + h2(cgx + 9.7, cgz + 2.9) * CS + drz * (10 + h2(cgx + 5, cgz + 8) * 14)) % MAP + MAP) % MAP;
+            let dx = Math.abs(bx - p.x); if (dx > MAP / 2) dx = MAP - dx;
+            if (dx > R + 640) continue;
+            let dz = Math.abs(bz - p.y); if (dz > MAP / 2) dz = MAP - dz;
+            if (dz > R + 640) continue;
+            const nx = bx + (p.x - bx > MAP / 2 ? MAP : bx - p.x > MAP / 2 ? -MAP : 0);
+            const nz = bz + (p.y - bz > MAP / 2 ? MAP : bz - p.y > MAP / 2 ? -MAP : 0);
+            const rr = 240 + hp * 300;
+            if (((nx - ex) * ca + (nz - ez) * sa) < -(rr + 260)) continue;  // entièrement derrière la caméra
+            patch(nx, nz, rr, .12);
+            patch(nx + rr * .55, nz - rr * .32, rr * .68, .09);
           }
         });
       }
