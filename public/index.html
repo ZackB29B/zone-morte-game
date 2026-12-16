@@ -1344,68 +1344,13 @@ body:not(.zm-playing) #tswap {
   display: none !important;
 }
 
-/* Écrans de chargement des modes et séquence de largage */
+/* Écran de chargement des modes */
 #modeLoading{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 42%,#26343a 0,#0a1116 55%,#020406 100%);color:#e8e4d8;text-align:center;padding:24px}#modeLoading .ml-frame{max-height:92%;overflow:auto}#modeLoading .ml-brief{max-width:620px;margin:18px auto 0;text-align:left;display:grid;gap:10px}#modeLoading .ml-brief p{margin:0;padding:10px 12px;border-left:2px solid #c49b43;background:#ffffff09;color:#d9e0df;font:12px/1.55 monospace}#modeLoading .ml-brief strong{display:block;color:#e5c27b;font-size:10px;letter-spacing:.15em;margin-bottom:3px}#modeLoading .ml-progress i{animation-duration:2s}@media(max-width:600px){#modeLoading{padding:10px}#modeLoading .ml-frame{padding:22px 16px}#modeLoading .ml-brief{gap:6px}#modeLoading .ml-brief p{font-size:11px;padding:8px}}
-#modeLoading[hidden],#dropIntro[hidden]{display:none!important}
+#modeLoading[hidden]{display:none!important}
 .ml-frame{width:min(720px,92vw);border:1px solid #a88a4d;padding:clamp(22px,5vw,52px);background:linear-gradient(135deg,#111a1fdf,#05090deF);box-shadow:0 20px 90px #000b;position:relative}
 .ml-frame:before,.ml-frame:after{content:'';position:absolute;width:34px;height:34px;border-color:#c49b43;border-style:solid}.ml-frame:before{left:8px;top:8px;border-width:2px 0 0 2px}.ml-frame:after{right:8px;bottom:8px;border-width:0 2px 2px 0}
 .ml-kicker{font:700 11px monospace;letter-spacing:.24em;color:#c8a75d}.ml-title{font:900 clamp(34px,8vw,72px)/.95 Impact,'Arial Narrow',sans-serif;letter-spacing:.03em;margin:20px 0;text-transform:uppercase}.ml-sub{font:600 11px monospace;letter-spacing:.14em;color:#aab4b6}.ml-progress{height:3px;background:#354148;margin:28px auto 12px;max-width:380px;overflow:hidden}.ml-progress i{display:block;width:100%;height:100%;background:#c49b43;transform-origin:left;animation:mlLoad 1.65s linear forwards}@keyframes mlLoad{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-#dropIntro{position:absolute;inset:0;z-index:38;background:linear-gradient(115deg,#050a0edc,#111c24ee);color:#f1eee5;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:clamp(12px,3vw,34px);font-family:monospace}
-.drop-left{min-width:0;flex:1;display:flex;flex-direction:column;gap:12px}.drop-kicker{font-size:11px;letter-spacing:.2em;color:#c7a65b}.drop-title{font:900 clamp(28px,6vw,58px)/.95 Impact,'Arial Narrow',sans-serif;letter-spacing:.04em}.drop-desc{font-size:12px;color:#c1cbd0;line-height:1.6;max-width:520px}.drop-plane-scene{position:relative;height:clamp(100px,24vh,210px);overflow:hidden;border:1px solid #53616a;background:linear-gradient(#172832,#7a8990 62%,#263238 63%,#11191e);border-radius:8px}.drop-cloud{position:absolute;left:-15%;top:20%;width:130%;height:2px;background:#d7e1e4;opacity:.28;box-shadow:0 28px 0 #d7e1e4,0 62px 0 #d7e1e4,0 95px 0 #d7e1e4;transform:rotate(-8deg)}.drop-plane{position:absolute;top:38%;left:0;font-size:clamp(36px,6vw,62px);filter:drop-shadow(0 5px 5px #0008);transform:translateX(-20%);animation:dropPlane 5s linear infinite}.drop-plane.drop-falling{left:48%;top:20%;animation:dropFall 1.3s ease-in infinite alternate}.drop-plane.parachute-open{left:46%;top:10%;font-size:clamp(54px,8vw,82px);animation:dropFloat 2.8s ease-in-out infinite alternate}@keyframes dropPlane{to{left:88%;transform:translateX(0)}}@keyframes dropFall{to{top:68%;transform:translateX(10px) rotate(12deg)}}@keyframes dropFloat{to{top:15%;transform:translateX(9px) rotate(4deg)}}.drop-map-wrap{width:min(42vw,390px);flex:0 0 min(42vw,390px);display:flex;flex-direction:column;gap:8px}.drop-map-label{font-size:11px;letter-spacing:.12em;color:#d4bd80}.drop-map{width:100%;aspect-ratio:1;border:1px solid #a78c53;background:#10171b;touch-action:manipulation;border-radius:6px;cursor:crosshair}.drop-actions{display:flex;gap:10px;flex-wrap:wrap}.drop-btn{border:1px solid #c49b43;background:#202b30;color:#f6e5b7;padding:12px 18px;font:800 13px monospace;letter-spacing:.08em;border-radius:4px;cursor:pointer}.drop-btn.primary{background:#b18a3d;color:#101417}.drop-btn:disabled{opacity:.45}.drop-hint{font-size:10px;color:#b8c2c6;line-height:1.5}.drop-status{font-size:12px;color:#e3c77f;min-height:18px}
-@media(max-width:650px){#dropIntro{flex-direction:column;justify-content:center;overflow:auto}.drop-left{width:100%;gap:8px}.drop-plane-scene{height:90px}.drop-map-wrap{width:min(68vw,300px);flex-basis:auto}.drop-desc{font-size:10px}.drop-btn{padding:10px 13px}}
 
-/* Nouvelle insertion aérienne en perspective, sans carte de destination */
-#dropIntro{display:block!important;overflow:hidden;padding:0;background:#111b23;color:#f4f1e8;touch-action:none}
-#dropIntro[hidden]{display:none!important}#drop3D{position:absolute;inset:0;width:100%;height:100%;display:block}
-.drop-hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(10px,2.4vw,28px);font-family:monospace;text-shadow:0 2px 5px #000}
-.drop-top{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:clamp(10px,1.6vw,14px);letter-spacing:.13em;color:#e7d6a5}.drop-top strong{color:#fff;font-size:clamp(10px,1.5vw,13px);text-align:right}
-.drop-controls{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}.drop-pad{pointer-events:auto;position:relative;width:clamp(126px,19vw,174px);height:clamp(126px,19vw,174px);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:4px;touch-action:none;user-select:none}
-.drop-pad button{border:1px solid #d5bd7b;background:#18242dcc;color:#fff4d1;border-radius:10px;font-size:clamp(18px,3vw,26px);font-weight:900;touch-action:none}.drop-pad button:active,.drop-pad button.active{background:#b18a3d;color:#101417}.pad-up{grid-area:1/2}.pad-left{grid-area:2/1}.pad-right{grid-area:2/3}.pad-down{grid-area:3/2}.pad-center{grid-area:2/2;display:grid;place-items:center;color:#e0c47e;font-size:10px}
-.drop-main{pointer-events:auto;align-self:center;justify-self:center;min-width:clamp(130px,19vw,210px);min-height:clamp(54px,9vw,76px);font-size:clamp(15px,2.2vw,21px);border-radius:50px;box-shadow:0 5px 25px #0009}.drop-hint{grid-column:3;justify-self:end;align-self:end;max-width:230px;text-align:right;font-size:10px;color:#e0e6e8;line-height:1.5}
-@media(max-width:650px){.drop-hud{padding:10px}.drop-controls{grid-template-columns:1fr auto 1fr;gap:5px}.drop-pad{width:clamp(112px,27vw,150px);height:clamp(112px,27vw,150px)}.drop-main{min-width:108px;min-height:58px;padding:10px;font-size:13px}.drop-hint{font-size:9px;max-width:105px}.drop-top{align-items:flex-start}.drop-top strong{max-width:48%}}
-
-/* Largage intégré à la vraie vue de jeu : HUD léger, sans scène séparée */
-#dropIntro{background:transparent!important;display:block!important;overflow:hidden;padding:0!important;pointer-events:none}
-#drop3D{display:none!important}.drop-hud{padding:clamp(10px,2vw,24px)!important}
-.drop-top{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:min(92%,680px);pointer-events:none;background:#0710169c;border:1px solid #ffffff35;padding:8px 12px;border-radius:5px}
-.drop-controls{position:absolute;inset:0;display:block!important;pointer-events:none}
-.drop-pad{position:absolute;left:clamp(12px,3vw,34px);bottom:clamp(16px,4vh,42px);pointer-events:auto}
-.drop-main{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;justify-self:auto;align-self:auto;min-width:clamp(132px,19vw,210px);min-height:clamp(58px,9vw,76px);font-size:clamp(17px,2.4vw,23px);box-shadow:0 5px 25px #000b;border:2px solid #f1d58d}
-.drop-hint{position:absolute;right:14px;bottom:18px;max-width:180px;pointer-events:none;text-align:right;background:#0710169c;padding:7px;border-radius:4px}
-.drop-altitude{position:absolute;left:12px;top:50%;transform:translateY(-50%);height:min(46vh,330px);width:38px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px 5px;background:#071016b8;border:1px solid #d5bd7b;border-radius:5px;color:#f5e8c5;font:9px monospace;letter-spacing:.08em;pointer-events:none}
-.drop-altitude strong{font-size:10px;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
-.drop-altitude i{position:relative;display:block;flex:1;width:8px;border:1px solid #aeb8b7;background:#263238;overflow:hidden;border-radius:5px}
-.drop-altitude i b{position:absolute;left:0;right:0;bottom:0;height:100%;background:linear-gradient(#e7c66e,#bd8d37);transition:height .12s linear}
-.drop-altitude small{font-size:8px;color:#f0d48e}
-body.drop-active .hud{opacity:.55}
-body.drop-plane-active #c3{visibility:visible!important;opacity:1!important}
-.drop-main[hidden]{display:none!important}
-.drop-hud{z-index:2}
-.drop-pad[hidden]{display:none!important}
-#dropLookZone{position:absolute;z-index:1;right:0;top:0;width:48%;height:100%;pointer-events:auto;touch-action:none;background:transparent;cursor:grab}
-#dropLookZone:active{cursor:grabbing}
-.drop-pad{transform:scale(var(--touch-scale,1));transform-origin:bottom left}
-@media(max-width:650px){.drop-top{top:7px;width:calc(100% - 78px);font-size:9px;padding:6px}.drop-pad{left:8px;bottom:12px;width:clamp(108px,29vw,140px);height:clamp(108px,29vw,140px)}.drop-main{min-width:116px;min-height:54px;font-size:15px}.drop-hint{right:7px;bottom:12px;max-width:100px;font-size:8px}.drop-altitude{left:5px;height:40vh;width:30px;padding:6px 3px}}
-
-/* Commandes de déplacement : clavier sur PC, pad tactile uniquement sur mobile. */
-body:not(.touch) .drop-pad{display:none!important}
-body:not(.touch) .drop-controls{grid-template-columns:1fr auto;justify-items:center}
-body:not(.touch) .drop-main{grid-column:1;justify-self:center}
-body:not(.touch) .drop-hint{grid-column:2;max-width:260px;text-align:right}
-body.touch .drop-pad{display:none!important} #dropSteerZone{position:absolute;z-index:2;left:0;top:0;width:48%;height:100%;pointer-events:auto;touch-action:none;background:transparent;cursor:grab}
-  /* Repère visuel du joystick de chute sur téléphone. */
-  body.touch:not(.drop-plane-active) #dropSteerZone::before{
-    content:"";position:absolute;left:50%;top:50%;width:min(27vw,150px);height:min(27vw,150px);
-    transform:translate(-50%,-50%);border:2px solid #e6d3a0a8;border-radius:50%;
-    background:radial-gradient(circle,#d6bd7822 0 42%,#07101630 68%,#07101672 100%);
-    box-shadow:0 0 0 1px #0008,inset 0 0 18px #0008;pointer-events:none;
-  }
-  body.touch:not(.drop-plane-active) #dropSteerZone::after{
-    content:"";position:absolute;left:50%;top:50%;width:min(9vw,48px);height:min(9vw,48px);
-    transform:translate(calc(-50% + var(--stick-x,0px)),calc(-50% + var(--stick-y,0px)));
-    border:2px solid #f3d991;border-radius:50%;background:#c49b4380;
-    box-shadow:0 2px 12px #000b,inset 0 0 10px #fff4;pointer-events:none;
-  }
 
 
 
@@ -2164,11 +2109,11 @@ button.sec{border-radius:3px}
     <div class="bt-kicker">DOSSIER OPÉRATIONNEL · SECTEUR 09</div>
     <div class="bt-title">RIVERS</div>
     <div class="bt-tag">SURVIVAL · SURVIVRE · DOMINER</div>
-    <p class="bt-brief">La caméra traverse les rues du secteur, prend de l’altitude et rejoint l’hélicoptère d’insertion.<br>Unité en approche · zone hostile.</p>
+    <p class="bt-brief">La caméra traverse les rues du secteur vers la zone de déploiement.<br>Unité en approche · zone hostile.</p>
     <div class="bt-bar"><i></i></div>
     <div class="bt-press" id="btPress">CINÉMATIQUE EN COURS · PASSAGE AUTOMATIQUE À L’ACCUEIL</div>
   </div>
-  <div class="bt-bottomline"><span>INSERTION AÉRIENNE · CANAL 04</span><span>PROTOCOLE D’INSERTION // EN ATTENTE</span></div>
+  <div class="bt-bottomline"><span>DÉPLOIEMENT · CANAL 04</span><span>PROTOCOLE DE DÉPLOIEMENT // EN ATTENTE</span></div>
 </div>
 
 
@@ -2418,25 +2363,6 @@ button.sec{border-radius:3px}
 
 
   <div id="modeLoading" hidden aria-live="polite"><div class="ml-frame"><div class="ml-kicker" id="mlKicker">BASTION 9 · BRIEFING</div><div class="ml-title" id="mlTitle">BATTLE ROYALE</div><div class="ml-sub" id="mlSub">PRÉPARATION DE LA ZONE · CHARGEMENT</div><div class="ml-brief"><p><strong>MISSION</strong><span id="mlMission"></span></p><p><strong>ORDRES</strong><span id="mlOrders"></span></p><p><strong>VICTOIRE</strong><span id="mlWin"></span></p></div><div class="ml-progress"><i></i></div><div class="ml-sub">DÉPLOIEMENT DANS 2 SECONDES · TOUCHER POUR PASSER</div></div></div>
-  <div id="dropIntro" hidden aria-live="polite">
-    <div id="dropSteerZone" aria-label="Glisser pour diriger la descente" role="presentation"></div>
-    <div id="dropLookZone" aria-label="Glisser pour orienter la caméra" role="presentation"></div>
-    <div class="drop-altitude" aria-label="Altitude restante"><span>ALTITUDE</span><strong id="dropAltitude">1000 m</strong><i><b id="dropAltitudeFill"></b></i><small>SOL</small></div>
-    <div class="drop-hud">
-      <div class="drop-top"><span class="drop-kicker">BASTION 9 · INSERTION AÉRIENNE</span><strong id="dropStatus">AVION EN APPROCHE</strong></div>
-      <div class="drop-controls">
-        <div class="drop-pad" id="dropPad" aria-label="Commandes de direction">
-          <button type="button" class="pad-up" data-dir="up" aria-label="Avancer">▲</button>
-          <button type="button" class="pad-left" data-dir="left" aria-label="Aller à gauche">◀</button>
-          <button type="button" class="pad-right" data-dir="right" aria-label="Aller à droite">▶</button>
-          <button type="button" class="pad-down" data-dir="down" aria-label="Reculer">▼</button>
-          <span class="pad-center">DIR.</span>
-        </div>
-        <button class="drop-btn primary drop-main" id="dropJump" type="button">SAUTER</button>
-        <div class="drop-hint" id="dropHint">Glisse ou maintiens une direction pour piloter · Espace pour sauter / ouvrir le parachute</div>
-      </div>
-    </div>
-  </div>
 
   <div id="killcam" hidden aria-live="polite">
     <div class="kc-vignette"></div>
@@ -2473,7 +2399,6 @@ button.sec{border-radius:3px}
       <div class="modes"><button id="again" type="button">Rejouer</button><button id="quit" class="sec" type="button">Quitter</button></div>
     </div>
   </div>
-</div>
 
 <script src="/native-config.js"></script>
 <script src="/socket.io/socket.io.js"></script>
@@ -2490,6 +2415,7 @@ button.sec{border-radius:3px}
 <script src="/js/modes/data.js?v=2"></script>
 <script src="/js/modes/convoy.js?v=2"></script>
 <script src="/js/modes/extraction.js?v=2"></script>
+</div>
 <script>
 /* WASTELAND — anatomie, intégrité des membres et amputations */
 (function(root){
@@ -3236,7 +3162,6 @@ button.sec{border-radius:3px}
   const P = () => ents[0];
   let ONLINE = false;
   const NET = { sock: null, id: null, name: '', ok: false, err: '', players: [], seed: 0, cd: 0, inMatch: false, mm: null, party: null, pop: 0, sendT: 0, applying: false, mode: 'br', leaderboard: null, spectator: false, spectatorTargetId: null };
-  let dropPhase = null, dropTPS = false;
   let MAPT = { th: null, decor: [], sites: [], vehicles: [] };
   let activeVehicle = null;
   let WEATHER = { kind: 'clear', label: 'Temps clair', x: 0, y: 0, strength: 0, rain: false, snow: false, storm: false, time: 0, cycleTime: 0, cycleIndex: 0, nextChange: 95, cycleSeed: 0 };
@@ -3843,7 +3768,6 @@ button.sec{border-radius:3px}
     try { initWorld(); } finally { Math.random = o; }
   }
   function initWorld() {
-    dropPhase=null;$('dropIntro').hidden=true;
     let M0 = ONLINE ? onlineMode() : (MODES[SAVE.mode] || MODES.br || MODE_RULES_FALLBACK.br);
     // Garde-fou : un mode inconnu ne doit jamais interrompre la construction du monde.
     if (!M0 || !Number.isFinite(M0.ent) || M0.ent < 1) Object.assign(M0 || (M0 = {}), MODE_RULES_FALLBACK.br);
@@ -4075,7 +3999,7 @@ button.sec{border-radius:3px}
     let mx0 = e.x + Math.cos(e.a) * 22, my0 = e.y + Math.sin(e.a) * 22;
     for (const f of [.35, .7, 1]) if (inObs(e.x + (mx0 - e.x) * f, e.y + (my0 - e.y) * f, 0, e.lv)) { mx0 = e.x; my0 = e.y; break; }
     for (let i = 0; i < w.pel; i++) {
-      const parachuteAimPenalty = e === P() && ((dropPhase && ['fall','parachute'].includes(dropPhase.stage)) || activeVehicle) ? (dropPhase && dropPhase.stage === 'parachute' ? 2.15 : 1.65) : 1;
+      const parachuteAimPenalty = e === P() && activeVehicle ? 1.65 : 1;
       const injurySpread = window.WASTELAND_BODY ? window.WASTELAND_BODY.stability(e) * window.WASTELAND_BODY.focus(e) : 1;
       const spreadScale = (e.d ? e.d.spread : 1) * parachuteAimPenalty * injurySpread;
       const a = e.a + (Math.random() - .5) * 2 * w.spread * spreadScale;
@@ -4086,7 +4010,7 @@ button.sec{border-radius:3px}
       const pelletPitch = aimPitch + (Math.random() - .5) * 2 * verticalSpread;
       const bulletVelocity = w.spd * 1.7;
       const hs = bulletVelocity * Math.cos(pelletPitch);
-      bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(mx0, my0) : 0) + (e === P() && dropPhase ? dropPhase.altitude : 0), vz: Math.sin(pelletPitch) * bulletVelocity, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
+      bullets.push({ x: mx0, y: my0, z: 46 + stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(mx0, my0) : 0), vz: Math.sin(pelletPitch) * bulletVelocity, gravity: 90, sx: mx0, sy: my0, vx: Math.cos(a) * hs, vy: Math.sin(a) * hs,
         dmg: w.dmg * (e.bot ? e.d.dmg : 1), weapon: e.cur, explosiveRadius: w.explosiveRadius || 0, own: e, lv: e.lv || 0, stairBi: Number.isInteger(e._stairShotBi) ? e._stairShotBi : -1, life: w.rng / Math.max(1, hs), col: w.col });
     }
     if (ONLINE && e === ents[0]) netEmit('shot', { x: mx0, y: my0, a: e.a, pitch: aimPitch, w: e.cur });
@@ -4866,7 +4790,7 @@ button.sec{border-radius:3px}
       toast('Véhicule quitté');
       return true;
     }
-    if (p.downed || (dropPhase && dropPhase.stage)) return false;
+    if (p.downed) return false;
     let best = null, bd = 1e9;
     for (const v of (MAPT.vehicles || [])) {
       const d = Math.hypot(v.x - p.x, v.y - p.y);
@@ -4907,7 +4831,7 @@ button.sec{border-radius:3px}
     const d = moveDir(e);
     if (d) { MV[d] = true; e.preventDefault(); return; }
     if (e.code === 'Space') {
-      if (G.state === 'play' && !G.over && !dropPhase && !activeVehicle) {
+      if (G.state === 'play' && !G.over && !activeVehicle) {
         const p = P();
         if (p && p.alive && !p.downed && (p.jumpZ || 0) <= 0.5 && p.stance !== 'prone' && !e.repeat) {
           const moving = !!(MV.up || MV.down || MV.left || MV.right || (T.move && Math.hypot(T.move.dx,T.move.dy) > .25));
@@ -4958,7 +4882,7 @@ button.sec{border-radius:3px}
   const T = { move: null, aim: null, look: null, fire: false }, SR = 55;
   let LOOKSIDE = 'left'; try { LOOKSIDE = localStorage.getItem('zm3dLook') || 'left'; } catch (_) {}
   const is3 = () => !!(window.ZM3D && ZM3D.on);
-  function look3(dx, dy) { const airborne = !!(dropPhase && ['fall','parachute'].includes(dropPhase.stage)), control = airborne ? .68 : 1, aim = ZM3D.ads ? SETTINGS.aimSensitivity : 1, sx = SETTINGS.cameraSensitivity * aim * control, sy = SETTINGS.verticalSensitivity * aim * (SETTINGS.invertY ? -1 : 1) * control; ents[0].a += dx * sx; ZM3D.pitch = Math.max(airborne ? -1.15 : -.75, Math.min(.75, (ZM3D.pitch || 0) - dy * sy)); }
+  function look3(dx, dy) { const aim = ZM3D.ads ? SETTINGS.aimSensitivity : 1, sx = SETTINGS.cameraSensitivity * aim, sy = SETTINGS.verticalSensitivity * aim * (SETTINGS.invertY ? -1 : 1); ents[0].a += dx * sx; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - dy * sy)); }
   let touchMode = false;
   function setTouch() { if (!touchMode) { touchMode = true; document.body.classList.add('touch'); } }
   function setMode(b) {
@@ -5060,7 +4984,7 @@ button.sec{border-radius:3px}
     p.downedTime = Math.max(0, (p.downedTime == null ? 45 : p.downedTime) - dt);
     if (p.downedHP <= 0 || p.downedTime <= 0) { kill(p, null); toast('ÉQUIPE ÉLIMINÉE'); return; }
     const ally = ents.find(e => e && e.bot && e.alive && !e.downed && e.teamId === 0);
-    if (!ally || ally.airDrop) return;
+    if (!ally) return;
     const sameFloor = (ally.lv || 0) === (p.lv || 0) && (!(ally.lv || p.lv) || ally.bi === p.bi);
     if (!sameFloor) { ally.reviveProgress = 0; return; }
     const d = Math.hypot(p.x - ally.x, p.y - ally.y);
@@ -5285,27 +5209,7 @@ button.sec{border-radius:3px}
 
     for (const e of ents) {
       if (!e.alive) continue;
-      if (e.airDrop){
-        const a=e.airDrop;a.elapsed+=dt;
-        if(a.stage==='plane'){
-          a.delay-=dt;
-          if(a.delay<=0){a.stage='fall';a.vx=Math.cos(a.heading)*rnd(110,210);a.vy=Math.sin(a.heading)*rnd(110,210);}
-        }else{
-          if(a.stage==='fall'){
-            a.vx*=Math.pow(.997,dt*60);a.vy*=Math.pow(.997,dt*60);
-            e.x=clamp(e.x+a.vx*dt,45,MAP-45);e.y=clamp(e.y+a.vy*dt,45,MAP-45);
-            a.altitude=Math.max(0,a.altitude-dt*205);
-            if(a.altitude<=260){a.stage='parachute';a.altitude=260;a.vx*=.25;a.vy*=.25;}
-          }else if(a.stage==='parachute'){
-            const speed=Math.hypot(a.vx,a.vy),drag=Math.pow(.985,dt*60);a.vx*=drag;a.vy*=drag;
-            a.vx += WEATHER.x * WEATHER.strength * 18 * dt; a.vy += WEATHER.y * WEATHER.strength * 18 * dt;
-            if(speed>115){a.vx*=115/speed;a.vy*=115/speed;}
-            e.x=clamp(e.x+a.vx*dt,45,MAP-45);e.y=clamp(e.y+a.vy*dt,45,MAP-45);
-            a.altitude=Math.max(0,a.altitude-dt*DROP_PARACHUTE_SPEED);
-          }
-          if(a.altitude<=0){const land=safeDropLanding(e.x,e.y);e.x=land.x;e.y=land.y;e.a=a.heading;collide(e);e.airDrop=null;}
-        }
-      } else if (e.bot) {
+      if (e.bot) {
         try { ai(e, dt); }
         catch (botErr) { console.error('IA bot isolée, simulation poursuivie:', e.name, botErr); e.aiT = .25; }
       }
@@ -5324,7 +5228,7 @@ button.sec{border-radius:3px}
           rs.mag = (rs.mag || 0) + amount; rs.res = Math.max(0, (rs.res || 0) - amount);
         }
       }
-      if (!e.airDrop && Math.hypot(e.x - zone.cx, e.y - zone.cy) > zone.r) hurt(e, ZDMG[Math.min(Z.p, ZDMG.length - 1)] * dt, null);
+      if (Math.hypot(e.x - zone.cx, e.y - zone.cy) > zone.r) hurt(e, ZDMG[Math.min(Z.p, ZDMG.length - 1)] * dt, null);
     }
 
     // Gestion des vagues du mode Survie zombie (solo uniquement).
@@ -5403,7 +5307,7 @@ button.sec{border-radius:3px}
       el.classList.add('show');
       return;
     }
-    if (p.downed || (dropPhase && dropPhase.stage)) { el.classList.remove('show'); return; }
+    if (p.downed) { el.classList.remove('show'); return; }
     let best = null, bd = 110;
     for (const v of (MAPT.vehicles || [])) { const d = Math.hypot(v.x - p.x, v.y - p.y); if (d < bd) { bd = d; best = v; } }
     if (best) { el.querySelector('b').textContent = names[best.kind] || 'VÉHICULE'; el.querySelector('small').textContent = 'E POUR MONTER'; el.classList.add('show'); }
@@ -5477,7 +5381,7 @@ button.sec{border-radius:3px}
     const p = ents[0];
     updateWeaponPickupHint(p);
     updateVehicleHint(p);
-    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, craters, inVehicle: !!activeVehicle, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, craters, inVehicle: !!activeVehicle, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, SETTINGS, weather: WEATHER, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu est exclusivement 3D (WebGL) : sans moteur disponible, on affiche
     // l'ecran d'erreur plutot que de retomber sur un quelconque calque 2D.
     if (!R3) {
@@ -6226,25 +6130,11 @@ button.sec{border-radius:3px}
     showModeLoading(mode, () => playModeCinematic(mode, done));
   }
   function beginModeInsertion(mode){
-    // Départ direct au sol : plus de cabine d'hélicoptère, de saut ni de parachute.
-    dropPhase=null;
-    dropInput.x=dropInput.y=0;dropInput.keys.clear();
-    $('dropIntro').hidden=true;$('dropPad').hidden=true;
-    $('dropJump').hidden=true;
-    document.body.classList.remove('drop-active','drop-plane-active');
+    // Départ direct au sol : l'insertion aérienne (avion, hélicoptère, saut et
+    // parachute) a été entièrement supprimée — les soldats commencent au sol.
     if(window.ZM3D&&ZM3D.on){ZM3D.pitch=0;ZM3D.ads=false;}
-    // Annule également les séquences aériennes des bots et des alliés.
-    for(const e of ents){
-      if(!e)continue;
-      e.airDrop=null;
-      e.dropPack=null;
-      if(e.alive&&e.lv===undefined)e.lv=0;
-    }
     const p=P();
-    if(p&&p.alive){
-      p.dropPack=null;p.stance=p.stance||'stand';
-      if(window.ZM3D&&ZM3D.on)ZM3D.pitch=0;
-    }
+    if(p&&p.alive){p.stance=p.stance||'stand';if(window.ZM3D&&ZM3D.on)ZM3D.pitch=0;}
   }
 
   function start() {
@@ -6759,24 +6649,13 @@ button.sec{border-radius:3px}
     ZR=mulberry((NET.seed^0x5bd1e995)|0);
     const me=m.players.find(q=>q.id===NET.id);NET.name=NET.spectator?(m.targetName||m.players[0]?.name||'Ami'):(me?me.name:NET.name);
     const launch=()=>{init();G.state='play';$('menu').hidden=true;$('over').hidden=true;$('lobby').hidden=true;$('auth').hidden=true;$('ncount').hidden=true;tl.focus();
-      if(NET.spectator){dropPhase=null;const p=ents[0],t=m.players.find(q=>q.id===NET.spectatorTargetId);if(p&&t&&Number.isFinite(t.x)){p.x=p.tx=t.x;p.y=p.ty=t.y;p.lv=t.lv||0;p.bi=t.bi??-1;p.seen=true;}toast('OBSERVATION · '+NET.name+' · Échap pour quitter');}
+      if(NET.spectator){const p=ents[0],t=m.players.find(q=>q.id===NET.spectatorTargetId);if(p&&t&&Number.isFinite(t.x)){p.x=p.tx=t.x;p.y=p.ty=t.y;p.lv=t.lv||0;p.bi=t.bi??-1;p.seen=true;}toast('OBSERVATION · '+NET.name+' · Échap pour quitter');}
       else{toast('Carte : '+MAPT.th.n);beginModeInsertion(ONLINE?NET.mode:SAVE.mode);}
     };
     $('menu').hidden=true;$('over').hidden=true;$('lobby').hidden=true;$('auth').hidden=true;
     if(NET.spectator)launch();else runBattleIntro(NET.mode,launch);
   }
 
-  // Descente pilotable : trajectoire libre dans le monde, avec rendu en perspective.
-  const dropInput={x:0,y:0,keys:new Set()};
-  function dropDirection(){
-    let x=0,y=0;const k=dropInput.keys;
-    const has=(bind,dir,arrow)=>k.has(dir)||k.has(SETTINGS.keybinds[bind])||k.has('code:'+arrow);
-    if(has('left','left','ArrowLeft'))x--;
-    if(has('right','right','ArrowRight'))x++;
-    if(has('up','up','ArrowUp'))y--;
-    if(has('down','down','ArrowDown'))y++;
-    x+=dropInput.x;y+=dropInput.y;const m=Math.hypot(x,y)||1;return{x:x/m,y:y/m,active:Math.hypot(x,y)>.08};
-  }
 
 
   window.addEventListener('keydown',e=>{if(NET.spectator&&(e.key==='Escape'||e.key==='Backspace')){e.preventDefault();leaveMatch();}});
@@ -6983,14 +6862,14 @@ button.sec{border-radius:3px}
   const adsUi = () => { const on = !!(window.ZM3D && ZM3D.ads); ta.setAttribute('aria-pressed',String(on)); ta.style.background = on ? '#c49b43' : '#1b2428cc'; ta.style.color = on ? '#1b2428' : '#f3d17a'; };
   ta.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ZM3D.ads = !ZM3D.ads; adsUi(); });
   ts.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); LOOKSIDE = LOOKSIDE === 'left' ? 'right' : 'left'; try { localStorage.setItem('zm3dLook', LOOKSIDE); } catch (_) {} T.look = null; T.move = null; sw(); });
-  setInterval(() => { const on = is3() && touchMode && G.state === 'play' && !G.over; tfc.style.display = on ? 'flex' : 'none'; ts.style.display = on ? 'block' : 'none'; const airborne = !!(dropPhase && (dropPhase.stage === 'fall' || dropPhase.stage === 'parachute')); tfc.style.zIndex = airborne ? '50' : '25'; if (!on && window.ZM3D && ZM3D.ads && touchMode) ZM3D.ads = false; adsUi(); }, 250);
+  setInterval(() => { const on = is3() && touchMode && G.state === 'play' && !G.over; tfc.style.display = on ? 'flex' : 'none'; ts.style.display = on ? 'block' : 'none'; tfc.style.zIndex = '25'; if (!on && window.ZM3D && ZM3D.ads && touchMode) ZM3D.ads = false; adsUi(); }, 250);
   const locked = () => is3() && !touchMode && document.pointerLockElement === $('stage');
   document.addEventListener('mousedown', e => { if (!locked() || G.state !== 'play') return; e.preventDefault(); if (e.button === 0) M.down = true; else if (e.button === 2) ZM3D.ads = true; });
   document.addEventListener('mouseup', e => { if (e.button === 0) M.down = false; else if (e.button === 2) ZM3D.ads = false; });
   document.addEventListener('contextmenu', e => { if (is3() && !touchMode) e.preventDefault(); });
   document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement) { M.down = false; if (window.ZM3D) ZM3D.ads = false; } });
   document.addEventListener('wheel', e => { if (locked() && G.state === 'play' && !G.over) cycleW(e.deltaY > 0 ? 1 : -1); }, { passive: true });
-  document.addEventListener('mousemove', e => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && document.pointerLockElement) { const ss = ZM3D.sens || 1; ents[0].a += e.movementX * .0024 * ss; ZM3D.pitch = Math.max(dropPhase ? -1.15 : -.75, Math.min(.75, (ZM3D.pitch || 0) - e.movementY * .0022 * ss)); } });
+  document.addEventListener('mousemove', e => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && document.pointerLockElement) { const ss = ZM3D.sens || 1; ents[0].a += e.movementX * .0024 * ss; ZM3D.pitch = Math.max(-.75, Math.min(.75, (ZM3D.pitch || 0) - e.movementY * .0022 * ss)); } });
   $('stage').addEventListener('click', () => { if (window.ZM3D && ZM3D.on && !touchMode && G.state === 'play' && !document.pointerLockElement && $('stage').requestPointerLock) $('stage').requestPointerLock(); });
   (function bootCinematic() {
     const el = $('bootIntro'); if (!el) return;
@@ -7090,7 +6969,7 @@ button.sec{border-radius:3px}
 <script>
 /* RIVERS - rendu 3D première personne (WebGL). Lit l'état du jeu 2D, ne le modifie pas. */
 (function () {
-  let dropPhase = null, SETTINGS = { fovScale: 1 };
+  let SETTINGS = { fovScale: 1 };
   const cv = document.getElementById('c3');
   const gl = cv && (cv.getContext('webgl', { alpha: true, antialias: true }) || cv.getContext('experimental-webgl'));
   if (!gl) { window.ZM3D = { on: false }; return; }
@@ -7626,7 +7505,7 @@ button.sec{border-radius:3px}
 
 
   function renderInner(S) {
-    dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
+    if (S.SETTINGS) SETTINGS = S.SETTINGS;
     const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null, craters = null } = S;
     const renderTimeLight = timeLight || { brightness: 1, fog: [0.55, 0.64, 0.66] };
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
@@ -7654,9 +7533,7 @@ button.sec{border-radius:3px}
     // Le ciel reste fixe dans le canvas : le défilement des anciens calques créait des plaques visibles.
     gl.viewport(0, 0, pw, ph); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
-    const dp3 = dropPhase && dropPhase.stage !== 'plane' ? dropPhase : null, tps = !!(dp3 && S.dropTps);
-    const sj = dp3 && dp3.stage === 'fall' ? Math.min(1, dp3.jumpT / 1.7) : 1, sm = sj * sj * (3 - 2 * sj);
-    const a = dropPhase && dropPhase.stage === 'plane' ? (dropPhase.heading + Math.PI / 2) : p.a + (dp3 && dp3.stage === 'fall' ? (1 - sm) * (tps ? -.95 : 1.15) : 0), ca = Math.cos(a), sa = Math.sin(a), dropHeight = dropPhase ? Math.max(0, dropPhase.altitude || 0) : 0;
+    const a = p.a, ca = Math.cos(a), sa = Math.sin(a);
     // Glissade : on abaisse réellement la caméra, sans changer la posture
     // logique du joueur. La remontée est interpolée à la fin de la glissade.
     const sliding = Math.max(0, Math.min(1, (p.slideT || 0) / .78));
@@ -7665,17 +7542,14 @@ button.sec{border-radius:3px}
     const normalEyeTarget = (p.stance === 'prone' ? 17 : p.stance === 'crouch' ? 31 : 46) + (S.inVehicle ? 62 : 0);
     const stanceEyeTarget = normalEyeTarget + (23 - normalEyeTarget) * slideEase;
     p._stanceEye = Number.isFinite(p._stanceEye) ? p._stanceEye + (stanceEyeTarget - p._stanceEye) * Math.min(1, dt * 12) : 46;
-    const groundY = heightAt ? heightAt(p.x,p.y) : 0; const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + groundY + dropHeight + (p.jumpZ || 0); CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
-    const fov = ((1.3 + (fovFor(wid, wt) - 1.3) * adsV) + (dp3 && dp3.stage === 'fall' ? Math.min(.28, Math.max(0, dp3.vz) / 1200) : 0)) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale));
-    // En insertion aérienne, garde toujours une partie du terrain dans le champ :
-    // une caméra trop horizontale ne montre que le ciel à haute altitude.
-    const aerialPitch = dropPhase ? (dropPhase.stage === 'plane' ? -.72 : dropPhase.stage === 'parachute' ? -.78 : -.62) : 0;
-    const pit = dropPhase ? Math.max(-1.15, Math.min(-.35, api.pitch || aerialPitch)) : (api.pitch || 0), cp = Math.cos(pit), sp2 = Math.sin(pit);
+    const groundY = heightAt ? heightAt(p.x,p.y) : 0; const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + zOf(p) + groundY + (p.jumpZ || 0); CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
+    const fov = (1.3 + (fovFor(wid, wt) - 1.3) * adsV) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale));
+    const pit = api.pitch || 0, cp = Math.cos(pit), sp2 = Math.sin(pit);
     let ex = p.x, ez = p.y, eyy = ey;
     // Glissade : la caméra est attachée à la tête du personnage qui glisse (yeux du corps dessiné),
     // avec transition lissée. Tête, casque et torse sont masqués plus bas pour ne pas boucher la vue.
     {
-      const slideTarget = (!dropPhase && (p.slideT || 0) > 0) ? 1 : 0;
+      const slideTarget = ((p.slideT || 0) > 0) ? 1 : 0;
       p._slideCam = Number.isFinite(p._slideCam) ? p._slideCam + (slideTarget - p._slideCam) * Math.min(1, dt * 10) : slideTarget;
       if (p._slideCam > .002) {
         const sdirC = p.slideDir != null ? p.slideDir : p.a, k = p._slideCam;
@@ -7685,34 +7559,12 @@ button.sec{border-radius:3px}
         ex = p.x + Math.cos(sdirC) * 13 * k; ez = p.y + Math.sin(sdirC) * 13 * k; eyy = ey + (eyeY - ey) * k;
       }
     }
-    if(dropPhase&&dropPhase.stage==='plane'){
-      // Vue subjective attachée au soldat : la caméra suit ses pas jusqu'à la porte.
-      const hd=dropPhase.heading,fx=Math.cos(hd),fz=Math.sin(hd),rx=-fz,rz=fx;
-      const walk=dropPhase.exitWalk||0,along=-112+walk*165,side=walk*91,cx=dropPhase.cabinX??p.x,cz=dropPhase.cabinY??p.y;
-      ex=cx+fx*along+rx*side;ez=cz+fz*along+rz*side;eyy=dropHeight+84;
-    }
-    let rollA = 0;
-    if (dp3 && !tps) {
-      const tt = now / 1000, shk = dp3.stage === 'fall' ? Math.min(1.6, Math.max(0, dp3.vz) / 200) : (dp3.shock || 0) * 3.5;
-      ex += Math.sin(tt * 53) * shk; ez += Math.cos(tt * 47) * shk; eyy += Math.sin(tt * 61) * shk;
-      if (dp3.stage === 'fall') rollA = (1 - sm) * -.45 + Math.sin(tt * 1.7) * .02 * Math.min(1, Math.max(0, dp3.vz) / 250);
-      else if (dp3.stage === 'parachute') rollA = (dp3.bank || 0) * .14 + Math.sin(tt * 1.4) * .012;
-      else { const lq = Math.sin(Math.min(1, dp3.landT / .45) * Math.PI); eyy -= 13 * lq; ez += 0; rollA = Math.sin(dp3.landT * 14) * .035 * lq; }
-    }
-    if (tps) {
-      const dist = dp3.stage === 'parachute' ? 150 : dp3.stage === 'land' ? 120 : 55 + 120 * sm, tt = now / 1000;
-      const shk = dp3.stage === 'fall' ? Math.min(2.4, Math.max(0, dp3.vz) / 140) : (dp3.shock || 0) * 5;
-      ex = p.x - ca * cp * dist + Math.sin(tt * 53) * shk; ez = p.y - sa * cp * dist + Math.cos(tt * 47) * shk;
-      eyy = Math.max(10, dropHeight + 34 - sp2 * dist + Math.sin(tt * 61) * shk);
-    }
-    const cr = Math.cos(rollA), sr = Math.sin(rollA);
+    const cr = 1, sr = 0;
     const view = mul([cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * ex + ca * ez), -eyy, ca * ex + sa * ez, 1]));
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
     { const skyShift = Math.max(-H * .08, Math.min(H * .08, hy)); const by = (Math.round(skyShift * 2) / 2) + 'px'; if (by !== lastSkyBy) { lastSkyBy = by; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; } }
-    const dropFar = !!(dropPhase && dropPhase.stage !== 'plane');
-    const proj = persp(fov, W / H, 2, dropPhase ? (dropFar ? 12000 : 10500) : 5200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
-    // Rayon élargi pendant l'insertion pour que le sol reste visible sous l'hélicoptère et le parachute.
-    const R = dropPhase ? 6800 : 2300, inR = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
+    const proj = persp(fov, W / H, 2, 5200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
+    const R = 2300, inR = (x, y) => Math.abs(x - p.x) < R && Math.abs(y - p.y) < R;
 
     const base = (MAPT && MAPT.th && MAPT.th.base) || '#2d312d';
     YO = 0; let ins = false;
@@ -7725,8 +7577,7 @@ button.sec{border-radius:3px}
     LAMPSUN.sun = skyNow.sun; LAMPSUN.amb = skyNow.amb;
     // La brume prend la couleur du ciel (plus chaude au couchant, plus grise sous la pluie).
     FOGC[0] = FOGC[0] * .35 + skyNow.fog[0] * .65; FOGC[1] = FOGC[1] * .35 + skyNow.fog[1] * .65; FOGC[2] = FOGC[2] * .35 + skyNow.fog[2] * .65;
-    if (dropPhase) { FOGC[0] = FOGC[0] * .6 + skyNow.cloud[0] * .4; FOGC[1] = FOGC[1] * .6 + skyNow.cloud[1] * .4; FOGC[2] = FOGC[2] * .6 + skyNow.cloud[2] * .4; }
-    paintSky(skyNow, dropPhase ? .35 : (dropFar ? .5 : 1), ins); paintGrade(skyNow);
+    paintSky(skyNow, 1, ins); paintGrade(skyNow);
     if (!zfx) { zfx = document.createElement('div'); zfx.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(130,40,190,0) 30%,rgba(140,45,200,.6) 100%)'; cv.parentNode.insertBefore(zfx, cv.nextSibling); }
     { const zo = (zOut * (.6 + .25 * Math.sin(now / 240))).toFixed(3); if (zo !== lastZfxO) { lastZfxO = zo; zfx.style.opacity = zo; } }
     // Maillage de terrain 3D : 48 x 48 cellules, adapté au mobile.
@@ -7750,7 +7601,7 @@ button.sec{border-radius:3px}
         // (le terrain est reconstruit à chaque image, aucun risque de géométrie
         // stale). Désactivé en insertion aérienne : caméra trop haute, le sol
         // "derrière" horizontalement reste visible en plongée.
-        if (!dropPhase && ((ccx - ex) * ca + (ccz - ez) * sa) < -step * 1.5) continue;
+        if (((ccx - ex) * ca + (ccz - ez) * sa) < -step * 1.5) continue;
         const a=[x,Ht(x,z),z],b=[x1,Ht(x1,z),z],c=[x1,Ht(x1,z1),z1],d=[x,Ht(x,z1),z1];
         tri(a,c,b);tri(a,d,c);
       }
@@ -7788,7 +7639,7 @@ button.sec{border-radius:3px}
         if (!inR(wx, wz)) continue;
         // Cellule d'éparses entièrement derrière la caméra : on saute (et la
         // boucle de test des bâtiments avec). Désactivé en insertion aérienne.
-        if (!dropPhase && ((wx - ex) * ca + (wz - ez) * sa) < -460) continue;
+        if (((wx - ex) * ca + (wz - ez) * sa) < -460) continue;
         let inBld = false;
         for (const b of blds) { if (wx > b.x - 34 && wx < b.x + b.w + 34 && wz > b.y - 34 && wz < b.y + b.h + 34) { inBld = true; break; } }
         if (inBld) continue;
@@ -7843,7 +7694,7 @@ button.sec{border-radius:3px}
         }
       }
       // Sous la pluie : flaques sombres et brillantes, avec un reflet de ciel.
-      if (weather && weather.rain && !dropPhase) {
+      if (weather && weather.rain) {
         const pud = (px, pz, py, r, c, a) => {
           for (let i = 0; i < 8; i++) {
             const t0 = i * .7854, t1 = t0 + .7854;
@@ -7867,7 +7718,7 @@ button.sec{border-radius:3px}
           }
         });
       }
-      if (!dropPhase) lay('e', () => {
+      lay('e', () => {
         for (let i = 0; i < ((SETTINGS && SETTINGS.quality) === 'low' ? 10 : 24); i++) {
           const wx = p.x + Math.sin(i * 61.7) * 760 + Math.sin(now / 2600 + i) * 110, wz = p.y + Math.cos(i * 47.3) * 760 + Math.cos(now / 2300 + i * 1.7) * 110;
           const g = Ht2(wx, wz);
@@ -7879,7 +7730,7 @@ button.sec{border-radius:3px}
       // s'enroulent aux bords de la map comme dans un vrai monde 3D. Seules
       // celles proches du joueur et devant la caméra sont dessinées : couverture
       // uniforme partout, coût de rendu minime.
-      if (!dropPhase) {
+      {
         const shC = col('#0e1118', 1);
         const patch = (cx, cz, r, a) => {
           const cy0 = Ht2(cx, cz) + .35;
@@ -7913,14 +7764,14 @@ button.sec{border-radius:3px}
       }
       // Lueur du tir projetée au sol devant le canon, synchronisée sur le recul.
       {
-        const fkG = dropPhase ? 0 : kick * kick;
+        const fkG = kick * kick;
         if (fkG > .04) {
           const gx2 = ex + ca * 45, gz2 = ez + sa * 45;
           lay('e', () => puff(gx2, Ht2(gx2, gz2) + 2, gz2, 26 + fkG * 30, col('#ffca7a', 1.6), .3 * Math.min(1, fkG), 0));
         }
       }
     }
-    const nearB = new Uint8Array(blds.length), NEARD = dropPhase ? 420 : 650;
+    const nearB = new Uint8Array(blds.length), NEARD = 650;
     blds.forEach((b, bi) => {
       if (!inR(b.x + b.w / 2, b.y + b.h / 2)) return;
       const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h, two = !!b.st, s = b.st;
@@ -8233,7 +8084,7 @@ button.sec{border-radius:3px}
     }
     YO = 0;
     if (MAPT && MAPT.decor) for (const d of MAPT.decor) {
-      if (!inR(d.x, d.y) || (dropPhase && Math.hypot(d.x - p.x, d.y - p.y) > 700)) continue;
+      if (!inR(d.x, d.y)) continue;
       // Rochers, touffes, débris et éléments de décor prennent la hauteur locale du sol.
       YO = heightAt ? heightAt(d.x,d.y) : 0;
       const q = d.s || 6;
@@ -8662,7 +8513,7 @@ button.sec{border-radius:3px}
       }
       YO = 0;
     }
-    if (!dropPhase) {
+    {
       // Corps du joueur visible en vue subjective : pendant la glissade, il se trouve
       // DEVANT la caméra (jambes tendues, buste incliné) et non derrière elle, et le
       // corps suit la direction de la glissade pour rester dans l'axe du regard.
@@ -8710,8 +8561,8 @@ button.sec{border-radius:3px}
       return [sx + ux * a + qx / ql * h, sy + uy * a + qy / ql * h, sz + uz * a + qz / ql * h];
     };
     for (const e of ents) {
-      if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0) || (e.airDrop && e.airDrop.stage === 'plane')) continue;
-      YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0) + (e.airDrop ? e.airDrop.altitude : 0);
+      if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0)) continue;
+      YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0);
       const z = e.zombie, ya = e.a || 0;
       // Animation pilotée par le déplacement réel : immobile = jambes au repos, course = grandes foulées.
       const st = e._r || (e._r = { x: e.x, y: e.y, t: now, spd: 0, run: 0, ph: (e.x + e.y) % 6.28 });
@@ -8731,7 +8582,7 @@ button.sec{border-radius:3px}
       // soleil venant de l'est) et resserrée quand le soldat est en l'air. On
       // redescend YO à la hauteur du sol pour que l'ombre ne s'envole pas avec lui.
       {
-        const alt = (e.airDrop && e.airDrop.altitude) || (e.jumpZ || 0), shK = Math.max(.2, 1 - alt / 500);
+        const alt = e.jumpZ || 0, shK = Math.max(.2, 1 - alt / 500);
         const yKeep = YO; YO = Math.max(0, YO - alt);
         lay('a', () => blob(e.x - alt * .72, e.y - alt * .08, 15 * (.55 + .45 * shK), .46 * shK));
         YO = yKeep;
@@ -8868,39 +8719,7 @@ button.sec{border-radius:3px}
         knob(H3(-.8, 3.2, 0), 4.9, col('#3b4a2a'), .55);
         if (near) knob(H3(3.4, 3.6, 2.2), 1.6, col('#5a1410'), .7);
       }
-      if(e.airDrop && e.airDrop.stage==='parachute'){
-        const canopyY=132,ca=e.airDrop.heading,fx=Math.cos(ca),fz=Math.sin(ca),rx=-fz,rz=fx;
-        for(let panel=0;panel<7;panel++){
-          const t=(panel-3)*.29,px=e.x+fx*58+rx*t*34,pz=e.y+fz*58+rz*t*34;
-          rbox(px,canopyY,pz,18,3.2,28,ca,col(panel%2?'#b9b29d':'#d2c9ae'));
-        }
-        for(const side of [-1,1])for(const lane of [-1,1]){
-          const lx=e.x+fx*10+rx*side*7,pz=e.y+fz*10+rz*side*7;
-          rbox((lx+e.x+fx*48+rx*side*24)/2,canopyY*.53,(pz+e.y+fz*48+rz*side*24)/2,1,.8,1,0,col('#e4ddc9'));
-        }
-        rbox(e.x,86,e.y,9,13,7,ca,col('#293b38'));
-      }
       if (e.hp != null && e.mhp) { const f = Math.max(0, e.hp / e.mhp); rbox(e.x, 62, e.y, 1.2, 64, 8 * f, p.a + 1.5708 - 1.5708, col(f > .5 ? '#6fb36a' : f > .25 ? '#d5ad61' : '#c4473d', 1.4)); }
-    }
-    // Sac de largage retiré automatiquement à l'atterrissage et laissé au sol derrière le joueur.
-    if (p.dropPack && inR(p.dropPack.x, p.dropPack.y)) {
-      const pack=p.dropPack, age=Math.max(0,(now-pack.at)/1000), fade=age<.45?Math.min(1,age/.45):1;
-      const bx=pack.x, by=pack.y, backX=bx-Math.cos(pack.a)*15, backY=by-Math.sin(pack.a)*15;
-      YO=0;
-      rbox(bx,1,by,9,16,5,pack.a,col('#202a2d'));
-      rbox(bx,5,by,7.8,19,4.5,pack.a,col('#46564c'));
-      rbox(bx+Math.cos(pack.a+1.5708)*5,3,by+Math.sin(pack.a+1.5708)*5,2,13,1.5,pack.a,col('#b18b4d'));
-      rbox(bx-Math.cos(pack.a+1.5708)*5,3,by-Math.sin(pack.a+1.5708)*5,2,13,1.5,pack.a,col('#b18b4d'));
-      // Toile pliée/étalée au sol, reliée au sac par des suspentes visibles.
-      const cloth=col('#c9c1a8',.95*fade), cord=col('#d8d0bc',1.2);
-      rbox(backX,1,backY,17,2,9,pack.a,cloth);
-      for(const side of [-1,1]) for(const lane of [-1,1]) {
-        const sx=bx-Math.cos(pack.a)*5+Math.cos(pack.a+1.5708)*side*4;
-        const sy=by-Math.sin(pack.a)*5+Math.sin(pack.a+1.5708)*side*4;
-        const ex=backX+Math.cos(pack.a+1.5708)*side*lane*8;
-        const ey=backY+Math.sin(pack.a+1.5708)*side*lane*8;
-        rbox((sx+ex)/2,2,(sy+ey)/2,Math.max(1,Math.hypot(ex-sx,ey-sy)/2),.65,.45,Math.atan2(ey-sy,ex-sx),cord);
-      }
     }
     for (const b of bullets) {
       if (!b.vis && b.own !== p || !inR(b.x, b.y)) continue;
@@ -8924,7 +8743,7 @@ button.sec{border-radius:3px}
     }
     YO = 0;
     // Partant en 3D : éclair au bout du canon + volutes de fumée, vu depuis la caméra.
-    if (!dropPhase && p.kflash > 0) {
+    if (p.kflash > 0) {
       const fw = 1 - p.kflash / .18, fi = fw > .5 ? (fw - .5) * 2 : 0, mx = ex + Math.cos(a) * 42, mz = ez + Math.sin(a) * 42, my = eyy - 1.5;
       if (fi > 0) {
         lay('e', () => {
@@ -8953,226 +8772,6 @@ button.sec{border-radius:3px}
         puff(mx2, my2, mz2, 6 + 5 * ef, col('#ffe6a0', 2.1), .8 * ef, 0);
         puff(mx2, my2, mz2, 3 + 2.5 * ef, col('#fff6d8', 2.5), .9 * ef, 0);
       });
-    }
-
-    // Séquence d'embarquement : cabine d'hélicoptère et soldat entièrement modélisés en 3D.
-    if(dropPhase&&dropPhase.stage==='plane'){
-      const d=dropPhase,hd=d.heading,fx=Math.cos(hd),fz=Math.sin(hd),rx=-fz,rz=fx,cx=d.cabinX??p.x,cz=d.cabinY??p.y;
-      const at=(along,side)=>({x:cx+fx*along+rx*side,z:cz+fz*along+rz*side});
-      const walk=d.exitWalk||0,px=-112+walk*165,pz=walk*91,person=at(px,pz),face=hd+Math.PI/2,step=Math.sin(now/115)*walk;
-      YO=dropHeight;
-      const metal=col('#303a40',1.05),edge=col('#77848a',1.15),floor=col('#1a242a'),seat=col('#30383b'),olive=col('#4b5a4a'),dark=col('#20282b'),skinTone=col('#b99478'),glass=col('#536b73',.9),skid=col('#1d2224');
-      // Structure extérieure de l'hélicoptère : fuselage, cockpit, poutre de queue,
-      // patins et rotor animé. Le toit reste ouvert pour garder la cinématique lisible.
-      // Fuselage évidé : conserver uniquement le ventre bas pour que la caméra voie réellement l'intérieur.
-       // Fuselage central et nez profilé, avec cockpit vitré en plusieurs panneaux.
-      rbox(cx-12,27,cz,300,48,142,hd,col('#263239',1.1));
-      rbox(cx+119,82,cz,112,72,122,hd,col('#35464b',1.12));
-      rbox(cx+177,111,cz,70,62,110,hd,col('#35464b',1.12));
-      rbox(cx+211,125,cz,8,49,94,hd,glass);
-      rbox(cx+177,151,cz-38,53,4,43,hd,glass);
-      rbox(cx+177,151,cz+38,53,4,43,hd,glass);
-      rbox(cx+151,105,cz-57,4,68,4,hd,edge);
-      rbox(cx+151,105,cz+57,4,68,4,hd,edge);
-      rbox(cx+218,91,cz,8,5,102,hd,edge);
-      // Capot moteur, échappements et panneaux de maintenance.
-      rbox(cx-48,65,cz,128,31,104,hd,col('#354047',1.12));
-      rbox(cx-70,84,cz-37,62,9,28,hd,metal);
-      rbox(cx-70,84,cz+37,62,9,28,hd,metal);
-      for(let vent=0;vent<5;vent++){
-        rbox(cx-91+vent*10,82,cz-54,3,13,3,hd,edge);
-        rbox(cx-91+vent*10,82,cz+54,3,13,3,hd,edge);
-      }
-      rbox(cx-210,105,cz,250,42,30,hd,col('#39464a',1.05));
-      rbox(cx-284,112,cz,105,22,22,hd,col('#303a40',1.05));
-      rbox(cx-331,108,cz,36,100,14,hd,metal);
-      rbox(cx-331,160,cz,5,5,90,hd,edge);
-      rbox(cx-333,160,cz,5,5,90,hd,edge);
-      // Dérive, stabilisateur horizontal et rotor anticouple stylisé.
-      rbox(cx-349,143,cz,38,128,12,hd,col('#303a40',1.1));
-      rbox(cx-347,143,cz,8,118,58,hd,metal);
-      rbox(cx-329,190,cz,78,8,82,hd,edge);
-      const tailSpin=now*.035;
-      rbox(cx-356,151,cz,9,57,8,hd+tailSpin,skid);
-      rbox(cx-356,151,cz,57,9,8,hd+tailSpin+1.5708,skid);
-      // Mât, tête de rotor et quatre pales épaisses animées.
-      rbox(cx,174,cz,18,42,18,hd,metal);
-      rbox(cx,190,cz,34,13,34,hd,edge);
-      const rotorA=now*.018;
-      rbox(cx,198,cz,290,8,18,rotorA,skid);
-      rbox(cx,198,cz,290,8,18,rotorA+1.5708,skid);
-      // Patins d'atterrissage avec quatre jambes de liaison.
-      for(const side of [-1,1]){
-        rbox(cx-5,7,cz+side*76,278,8,12,hd,skid);
-        rbox(cx-108,19,cz+side*72,12,29,12,hd,metal);
-        rbox(cx+104,19,cz+side*72,12,29,12,hd,metal);
-        rbox(cx-5,12,cz+side*76,270,3,3,hd,edge);
-      }
-      // Projecteur avant et antennes discrètes.
-      rbox(cx+224,73,cz,13,12,18,hd,col('#d8c99a',1.25));
-      rbox(cx-114,104,cz-58,3,28,3,hd,edge);
-      rbox(cx-114,104,cz+58,3,28,3,hd,edge);
-      // Plancher antidérapant, longerons et plafond partiel.
-      rbox(cx,0,cz,258,7,132,hd,floor);rbox(cx,7,cz,252,9,3,hd,edge);
-      for(let j=-3;j<=3;j++)rbox(cx+j*68,9,cz,1,10,122,hd,col('#59656a',.75));
-      // Relief antidérapant du plancher : plaques et lignes de fixation.
-      for(let j=-5;j<=5;j++){
-        rbox(cx+j*21,4,cz,2,1.2,116,hd,col('#39464a',.95));
-        for(const side of [-1,1])rbox(cx+j*21,5,cz+side*56,3,2,3,hd,col('#a28f68',1.05));
-      }
-      // Panneaux intérieurs matelassés sur la paroi fermée.
-      for(const along of [-172,-112,-52,8,68,128]){
-        const q=at(along,-123);
-        rbox(q.x,112,q.z,48,54,3,hd,col('#39464a',1.05));
-        rbox(q.x,112,q.z+2,39,43,2,hd,col('#27343a',1.05));
-        rbox(q.x,139,q.z+3,42,3,3,hd,edge);
-        rbox(q.x,85,q.z+3,42,3,3,hd,edge);
-      }
-      // Poignées de maintien et éclairages de cabine.
-      for(const side of [-1,1])for(const along of [-155,-35,85]){
-        const q=at(along,side*103);
-        rbox(q.x,177,q.z,3,28,3,hd,edge);
-        rbox(q.x,163,q.z,19,3,3,hd,col('#d8c99a',1.15));
-      }
-      // Arceaux supérieurs et éclairage intérieur, sans fermer le champ de caméra.
-      for(const side of [-1,1]){
-        const q=at(-116,side*124),q2=at(118,side*124);
-        rbox(q.x,202,q.z,5,210,5,hd,edge);rbox(q2.x,202,q2.z,5,210,5,hd,edge);
-        rbox((q.x+q2.x)/2,207,(q.z+q2.z)/2,230,4,4,hd,col('#d4bd83',1.3));
-      }
-      rbox(cx,214,cz-128,258,220,5,hd,metal);rbox(cx,214,cz-128,258,222,2,hd,edge);
-      // Cloison arrière et nez de cabine.
-      {const a0=at(-255,0),a1=at(255,0);rbox(a0.x,0,a0.z,5,218,132,hd,metal);rbox(a1.x,0,a1.z,5,218,132,hd,metal);}
-      // Paroi gauche continue, paroi droite avec grande porte latérale ouverte.
-      {const l=at(0,-128),r1=at(-165,128),r2=at(220,128);rbox(l.x,0,l.z,258,218,5,hd,metal);rbox(r1.x,0,r1.z,91,218,5,hd,metal);rbox(r2.x,0,r2.z,38,218,5,hd,metal);}
-      // Cadre épais de la porte ouverte et marche extérieure.
-      for(const along of [-72,146]){const q=at(along,128);rbox(q.x,0,q.z,5,218,7,hd,edge);}
-      const sill=at(38,128);rbox(sill.x,3,sill.z,112,8,7,hd,col('#b39a62',1.2));
-      // Banquette, harnais, poignées et instruments.
-      const bench=at(-92,-83);rbox(bench.x,34,bench.z,88,37,29,hd,seat);rbox(bench.x,70,bench.z-23,88,139,7,hd,metal);
-      // Assises segmentées, coussins et sangles visibles.
-      for(const along of [-125,-65,-5]){
-        const q=at(along,-82);
-        rbox(q.x,57,q.z,48,8,28,hd,col('#46534a',1.08));
-        rbox(q.x,78,q.z-18,48,31,7,hd,col('#3a4541',1.08));
-        rbox(q.x,83,q.z-22,42,3,2,hd,edge);
-        rbox(q.x-13,63,q.z+2,3,4,31,hd,col('#b29a68',1.12));
-        rbox(q.x+13,63,q.z+2,3,4,31,hd,col('#b29a68',1.12));
-      }
-      // Ceintures de maintien repliées sur la banquette.
-      for(const along of [-111,-71,-31]){
-        const q=at(along,-82);
-        rbox(q.x,62,q.z+5,4,3,25,hd+0.38,col('#b39a62',1.15));
-        rbox(q.x+8,61,q.z+7,7,4,7,hd,metal);
-      }
-      // Filet et casiers de transport à l'arrière, hors du passage central.
-      const rack=at(-224,-72);
-      rbox(rack.x,86,rack.z,46,5,48,hd,metal);
-      for(const side of [-1,1]){
-        const q=at(-224,-72+side*22);
-        rbox(q.x,111,q.z,4,49,4,hd,edge);
-        rbox(q.x,61,q.z,4,49,4,hd,edge);
-      }
-      for(let n=0;n<4;n++){
-        const q=at(-244+n*13,-72);
-        rbox(q.x,91,q.z,2,57,2,hd,col('#82908a',.9));
-      }
-      // Tableau de bord secondaire, commandes et écrans rétroéclairés.
-      for(const side of [-1,0,1]){
-        const q=at(205,side*34);
-        rbox(q.x,86,q.z,31,24,7,hd,dark);
-        rbox(q.x,92,q.z-4,23,11,2,hd,col('#477b78',1.3));
-        rbox(q.x,74,q.z-4,8,3,2,hd,col('#c2a15b',1.2));
-      }
-      // Plafonnier de cabine diffus et balisage discret de la porte.
-      rbox(cx-12,203,cz-48,92,3,18,hd,col('#b9c9b0',1.18));
-      rbox(cx-12,203,cz+48,92,3,18,hd,col('#b9c9b0',1.18));
-      for(const along of [-68,142]){
-        const q=at(along,128);
-        rbox(q.x,18,q.z,8,5,5,hd,col('#d5b879',1.2));
-      }
-      for(const k of [-48,0,48]){const q=at(-92+k,-112);rbox(q.x,72,q.z,2,120,2,hd,edge);}
-      const panel=at(195,-55);rbox(panel.x,48,panel.z,42,82,5,hd,dark);rbox(panel.x,116,panel.z,28,2,2,hd,col('#c2a15b',1.25));
-      // Fenêtres latérales teintées et hublots de cockpit.
-      for(const along of [-175,-65,45,180]){
-        for(const side of [-1,1]){
-          const q=at(along,side*126);
-          rbox(q.x,133,q.z,35,62,2,hd,glass);
-          rbox(q.x,133,q.z,37,3,4,hd,edge);
-          rbox(q.x,133,q.z,3,65,4,hd,edge);
-          rbox(q.x,102,q.z,37,3,4,hd,edge);
-        }
-      }
-      // Rails et galets visibles de la porte latérale coulissante.
-      for(const y of [190,78]){
-        const q=at(38,128);
-        rbox(q.x,y,q.z,112,3,4,hd,edge);
-      }
-      for(const x of [-12,38,88]){
-        const q=at(x,128);
-        rbox(q.x,184,q.z,7,7,5,hd,metal);
-        rbox(q.x,84,q.z,7,7,5,hd,metal);
-      }
-      // Soldat 3D détaillé et animé : casque, gilet, sac, bras et jambes articulés.
-      const bobWalk=Math.abs(Math.sin(now/115))*walk*3,armSwing=Math.sin(now/115)*walk*13;
-      // Silhouette « opérateur » : bottes, treillis, gilet balistique, casque, masque et
-      // sangles. Les volumes restent cubiques (style voxel assumé) mais sont hiérarchisés
-      // pour lire une vraie silhouette de combattant à distance.
-      const boot = col('#1b2224'), sole = col('#0e1416'), webbing = col('#4a5148', .95);
-      const vestC = col('#3b4741'), plateC = col('#4d5a50'), helmet = col('#39443c'), helmetRim = col('#28302a');
-      const visor = col('#2b3a3c', 1.25), skinC = skinTone, glove = col('#20282a');
-      // Chaussures + jambes (volume unique au repos, animé en marche).
-      rbox(person.x,0,person.z,12,5,12,face,sole);
-      rbox(person.x,15+bobWalk,person.z,12,29,12,face,olive);
-      // Gilet balistique par-dessus le treillis, avec plaque frontale et dorsale.
-      rbox(person.x,35+bobWalk,person.z,19,43,13,face,vestC);
-      rbox(person.x+Math.cos(face)*5,34+bobWalk,person.z+Math.sin(face)*5,13,12,5,face,plateC);
-      rbox(person.x-Math.cos(face)*6,34+bobWalk,person.z-Math.sin(face)*6,13,12,5,face,plateC);
-      // Sangles d'épaule et ceinture tactique.
-      rbox(person.x,44+bobWalk,person.z,20,19,14,face,dark);
-      rbox(person.x,29+bobWalk,person.z,15,3,15,face,webbing);
-      rbox(person.x+Math.cos(face)*6,36+bobWalk,person.z+Math.sin(face)*6,3,9,2.5,face,webbing);
-      rbox(person.x-Math.cos(face)*6,36+bobWalk,person.z-Math.sin(face)*6,3,9,2.5,face,webbing);
-      // Cou, tête et casque : bombe, bord, visière et lampe frontale.
-      rbox(person.x,52+bobWalk,person.z,17,12,14,face,col('#5d6858'));
-      rbox(person.x,64+bobWalk,person.z,13,13,13,face,skinC);
-      rbox(person.x,72+bobWalk,person.z,15,7,15,face,helmet);
-      rbox(person.x,76+bobWalk,person.z,15,3,15,face,helmetRim);
-      rbox(person.x+Math.cos(face)*7.4,66+bobWalk,person.z+Math.sin(face)*7.4,10,5,2.6,face,visor);
-      rbox(person.x+Math.cos(face)*8.2,73+bobWalk,person.z+Math.sin(face)*8.2,4,2.6,2.6,face,col('#e8d7a0',1.6));
-      // Sac à dos, sangle ventrale et rouleau de couchage.
-      rbox(person.x-Math.cos(face)*11,36,person.z-Math.sin(face)*11,10,40,9,face,col('#303d36'));
-      rbox(person.x-Math.cos(face)*14,68,person.z-Math.sin(face)*14,15,4,14,face,col('#a58a55',1.1));
-      rbox(person.x-Math.cos(face)*12,30,person.z-Math.sin(face)*12,13,3,11,face,webbing);
-      for(const sd of [-1,1]){
-        const armX=person.x+Math.cos(face+sd*1.5708)*13,armZ=person.z+Math.sin(face+sd*1.5708)*13;
-        // Épaulette blindée puis bras et gant.
-        rbox(armX,46+bobWalk,armZ,9,7,10,face,plateC);
-        rbox(armX,35+bobWalk+armSwing*sd*.18,armZ,7,32,8,face,olive);
-        rbox(armX+Math.cos(face)*4,18+bobWalk+armSwing*sd*.3,armZ+Math.sin(face)*4,7,9,7,face,glove);
-        // Cycle de marche articulé : cuisse, genou, tibia et botte suivent
-        // chacun leur phase opposée pour éviter l'effet de jambes rigides.
-        const phase = sd === 1 ? 0 : Math.PI;
-        const stride = Math.sin(now / 115 + phase) * walk;
-        const kneeBend = Math.max(0, Math.cos(now / 115 + phase)) * walk;
-        const hipX = person.x + Math.cos(face + sd * 1.5708) * 6;
-        const hipZ = person.z + Math.sin(face + sd * 1.5708) * 6;
-        const thighX = hipX + Math.cos(face) * stride * 5;
-        const thighZ = hipZ + Math.sin(face) * stride * 5;
-        const kneeX = hipX + Math.cos(face) * stride * 11;
-        const kneeZ = hipZ + Math.sin(face) * stride * 11;
-        const footX = kneeX + Math.cos(face) * (stride * 5 + kneeBend * 3);
-        const footZ = kneeZ + Math.sin(face) * (stride * 5 + kneeBend * 3);
-        const legY = bobWalk + Math.abs(stride) * 1.5;
-        rbox(thighX,12+legY,thighZ,8,15,9,face + stride * .045,olive);
-        rbox(kneeX,5+legY+kneeBend*2,kneeZ,7,9,8,face + stride * .07,dark);
-        rbox(footX,2+legY+kneeBend*2,footZ,9,5,13,face + stride * .025,dark);
-        rbox(footX+Math.cos(face)*2,1+legY+kneeBend*2,footZ+Math.sin(face)*2,9,2,13,face + stride * .025,col('#202624'));
-      }
-      // Sac et détails de l'équipement.
-      rbox(person.x-Math.cos(face)*8,34,person.z-Math.sin(face)*8,9,52,5,face,col('#303d36'));
-      rbox(person.x,28,person.z,14,4,10,face,col('#a58a55',1.1));
-      YO=0;
     }
     }
 
@@ -9342,11 +8941,11 @@ button.sec{border-radius:3px}
       }
     }
 
-    YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, skyNow.bright);
+    YO = 0; gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, 2.4e-6 * (1 + zOut * 1.8)); gl.uniform1f(uT, 1); gl.uniform1f(uB, skyNow.bright);
     gl.uniform1f(uG, 1); gl.uniform1f(uTm, (now / 1000) % 600); gl.uniform3f(uZc, zone ? zone.cx : 0, zone ? zone.cy : 0, zone ? zone.r : 1e9);
     applyLight();
     if (uCam) gl.uniform3f(uCam, ex, eyy, ez);
-    const flashK = dropPhase ? 0 : kick * kick;
+    const flashK = kick * kick;
     gl.uniform4f(uFl, ex + Math.cos(a) * 45, eyy, ez + Math.sin(a) * 45, flashK);
     lastM = mul(proj, view); lastW = W; lastH = H;
     gl.uniformMatrix4fv(uM, false, lastM); flush();
@@ -9357,66 +8956,6 @@ button.sec{border-radius:3px}
     gl.depthMask(true); gl.disable(gl.BLEND);
 
 
-    // Descente : parachutiste vu de derrière, voile qui se déploie, hélicoptère qui s'éloigne.
-    if (dp3) {
-      const d = dp3, hd = d.heading, fx = Math.cos(hd), fz = Math.sin(hd), rx = -fz, rz = fx, st = d.stage, tt = now / 1000, open = d.open || 0;
-      const suit = col((skin && skin.color) || '#4d5a52', 1.05), dark = col('#1e2326'), glove = col('#2b2d2c'), skn = col('#c9a98a'), fab = col('#b9ad86', 1.18), edge = col('#e0d4b0', 1.35), fabD = col('#41483d', 1.15);
-      gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, 6e-7); gl.uniform1f(uT, 1); gl.uniform1f(uB, 1);
-      YO = 0;
-      let A = dropHeight;
-      if (st === 'land') A -= 5 * Math.sin(Math.min(1, d.landT / .4) * Math.PI);
-      const upright = st === 'parachute' || st === 'land' || (st === 'fall' && d.jumpT < .3);
-      if (!tps) { /* vue du jeu : pas de corps dessiné */ } else if (!upright) {
-        const fl = Math.sin(tt * 9) * 1.2;
-        rbox(p.x, A + 26, p.y, 12, A + 35, 6.5, hd, suit);
-        rbox(p.x - fx * 2, A + 35, p.y - fz * 2, 8, A + 42, 5.5, hd, dark);
-        rbox(p.x + fx * 15, A + 28, p.y + fz * 15, 4.5, A + 37, 4.5, hd, skn);
-        rbox(p.x + fx * 15, A + 34, p.y + fz * 15, 5.2, A + 38.5, 5, hd, dark);
-        for (const sd of [-1, 1]) {
-          rbox(p.x + fx * 6 + rx * sd * 15, A + 29.5 + fl * sd, p.y + fz * 6 + rz * sd * 15, 11, A + 33, 2.6, hd + 1.5708 + sd * .3, suit);
-          rbox(p.x + fx * 6 + rx * sd * 27, A + 29.5, p.y + fz * 6 + rz * sd * 27, 3, A + 33, 3, hd, glove);
-          rbox(p.x - fx * 16 + rx * sd * 6, A + 27, p.y - fz * 16 + rz * sd * 6, 11, A + 32, 3, hd + sd * .22, suit);
-          rbox(p.x - fx * 26 + rx * sd * 9, A + 27, p.y - fz * 26 + rz * sd * 9, 3.5, A + 31, 3, hd, dark);
-        }
-      } else {
-        const sw = st === 'parachute' ? Math.sin(tt * 1.4) * 1.5 : 0, lq = st === 'land' ? 1 - .3 * Math.sin(Math.min(1, d.landT / .4) * Math.PI) : 1;
-        rbox(p.x + rx * sw, A + 14 * lq, p.y + rz * sw, 5.5, A + 38 * lq, 6, hd, suit);
-        rbox(p.x + rx * sw - fx * 6, A + 18 * lq, p.y + rz * sw - fz * 6, 3, A + 36 * lq, 5, hd, dark);
-        rbox(p.x + rx * sw, A + 38 * lq, p.y + rz * sw, 4.6, A + 47 * lq, 4.6, hd, skn);
-        rbox(p.x + rx * sw, A + 44 * lq, p.y + rz * sw, 5.2, A + 49 * lq, 5.2, hd, dark);
-        for (const sd of [-1, 1]) {
-          const sg = st === 'parachute' ? Math.sin(tt * 2 + sd) * 1.2 : 0;
-          rbox(p.x + rx * (sw + sd * 3) + fx * sg, A, p.y + rz * (sw + sd * 3) + fz * sg, 3, A + 16 * lq, 3.2, hd, dark);
-          rbox(p.x + rx * (sw + sd * 7.5), A + 30 * lq, p.y + rz * (sw + sd * 7.5), 2.3, A + 44 * lq, 2.5, hd, suit);
-        }
-      }
-      if (st === 'parachute') {
-        const w = .25 + .75 * open, sway = -(d.bank || 0) * 14 + Math.sin(tt * 1.4) * 2, cy = A + 22 + 100 * Math.min(1, open * 1.3);
-        const cx = p.x + fx * 10 + rx * sway, cz = p.y + fz * 10 + rz * sway;
-        for (let k = -3; k <= 3; k++) {
-          const side = k * 19 * w, sag = Math.abs(k) * 3.2 * w + (1 - open) * 8;
-          rbox(cx + rx * side, cy - sag, cz + rz * side, 17 * w, cy + 5 - sag, 10, hd + 1.5708, k % 2 ? fab : edge);
-          rbox(cx + rx * side, cy - sag - 1.2, cz + rz * side, 16 * w, cy - sag, 1.1, hd + 1.5708, fabD);
-        }
-        for (const sd of [-1, 1]) for (const fo of [-1, 1]) {
-          const sx = p.x + fx * (10 + fo * 3) + rx * sd * 8 * (.5 + .5 * w), sz = p.y + fz * (10 + fo * 3) + rz * sd * 8 * (.5 + .5 * w);
-          box(sx - .6, A + 44, sz - .6, sx + .6, cy - 8, sz + .6, edge);
-        }
-      }
-      if (d.hx !== undefined && st !== 'land') {
-        const hc = Math.cos(Math.atan2(d.hvy, d.hvx)), hs = Math.sin(Math.atan2(d.hvy, d.hvx)), ha = Math.atan2(d.hvy, d.hvx), H0 = d.maxAltitude || 5000, hxx = d.hx, hzz = d.hy, hrx = -hs, hrz = hc;
-        const body = col('#3d4a44'), glass = col('#243038', 1.3), skid = col('#1d2224');
-        rbox(hxx, H0, hzz, 34, H0 + 26, 13, ha, body);
-        rbox(hxx + hc * 18, H0 + 8, hzz + hs * 18, 14, H0 + 24, 12, ha, glass);
-        rbox(hxx - hc * 62, H0 + 14, hzz - hs * 62, 38, H0 + 20, 3, ha, body);
-        rbox(hxx - hc * 96, H0 + 14, hzz - hs * 96, 5, H0 + 40, 2, ha, body);
-        rbox(hxx + hrx * 13.5, H0 + 6, hzz + hrz * 13.5, 18, H0 + 22, 1, ha, dark);
-        for (const sd of [-1, 1]) { rbox(hxx + hrx * sd * 12, H0 - 4, hzz + hrz * sd * 12, 34, H0 - 1.5, 1.6, ha, skid); rbox(hxx + hrx * sd * 11 + hc * 14, H0 - 4, hzz + hrz * sd * 11 + hs * 14, 1.2, H0, 1.2, ha, skid); rbox(hxx + hrx * sd * 11 - hc * 14, H0 - 4, hzz + hrz * sd * 11 - hs * 14, 1.2, H0, 1.2, ha, skid); }
-        rbox(hxx, H0 + 26, hzz, 2.5, H0 + 34, 2.5, 0, skid);
-        const ra = tt * 34; rbox(hxx, H0 + 34, hzz, 72, H0 + 35.2, 2.4, ra, skid); rbox(hxx, H0 + 34, hzz, 72, H0 + 35.2, 2.4, ra + 1.5708, skid);
-      }
-      gl.uniformMatrix4fv(uM, false, mul(proj, view)); flush();
-    }
 
     // Douilles et chargeurs au sol : géométrie 3D persistante, visible après leur chute.
     if (Array.isArray(shells)) {
@@ -9462,7 +9001,7 @@ button.sec{border-radius:3px}
     const M = col(sk.id === 'standard' ? '#35393c' : sk.color, sk.id === 'standard' ? 1 : .74), D = col('#191c1e'), Wd = col('#6a4727'), TN = col('#8a7a5a'), GL = col('#26292a'), SKC = col((skin && skin.color) || '#4d5a52', .58), HND = col('#b98f6e', 1.02), FNG = col('#8f6a4f', 1.02), GS = col('#6aa3c0', 1.35), RD = col('#ff3b2f', 2.4), FL = col('#ffe08a', 2);
     // Nouvelles teintes de finition.
     const STEEL = col('#9aa4a6', 1.02), STEEL_D = col('#5c6668', .95), POLY = col('#22262a', .92), TAN_GRIP = col('#8d7654', .96), BRASS_C = col('#c9a24e', 1.25);
-    const scoped = (SCOPED[wid] && adsV > .85) || !!dp3;
+    const scoped = SCOPED[wid] && adsV > .85;
     const reloadPhaseView = Math.max(0, Math.min(1, rlv)), reloadHold = Math.max(0, Math.min(1, reloadPhaseView / .18, (1 - reloadPhaseView) / .18)), reloadLift = Math.sin(reloadPhaseView * Math.PI) * 9, reloadRaise = reloadHold * 27, ox = 11.5 * (1 - adsV) + sw * .5 * (1 - adsV), oy = -3.4 * (1 - adsV) - (ay + 2.4) * adsV + sy * .45 * (1 - adsV) + k * .8 - rlv * 9 + reloadLift + reloadRaise, oz = -k * 5 + rlv * 4 - 9 * (1 - adsV) - 11 * adsV;
     // Securite : aucune coordonnee non finie ne doit atteindre la projection.
     if (!Number.isFinite(ox) || !Number.isFinite(oy) || !Number.isFinite(oz)) { ox = 5.2; oy = -3.4; oz = 0; }
@@ -9505,24 +9044,10 @@ button.sec{border-radius:3px}
     const magPull = reloadPhase < .28 ? 0 : reloadPhase < .62 ? (reloadPhase - .28) / .34 : (1 - reloadPhase) / .38;
     const mg = Math.max(0, magPull) * 15, pump = (wid === 'shotgun' || wid === 'shotgun_slug' || wid === 'shotgun_tactical') && kick2 > 0 ? Math.sin(kick2 * Math.PI) * 7 : 0;
     const dot = (zz, hh) => { B(-2, 3.4, zz - 6, 2, hh, zz, D); B(-1.5, 4.2, zz, 1.5, hh - .6, zz + .4, GS); B(-.3, hh - 2, zz + .45, .3, hh - 1.4, zz + .55, RD); };
-    if (dp3 && !tps) {
-      const st = dp3.stage, tt = now / 1000, SKA = col((skin && skin.color) || '#4d5a52', .85), GLV = col('#2b2d2c'), LN = col('#e0d4b0', 1.3), V = (a, b2, c, d2, e2, f2, q) => box(a, b2, c, d2, e2, f2, q);
-      if (st === 'parachute' || st === 'land') {
-        const sw2 = Math.sin(tt * 1.4) * .6 + (dp3.bank || 0) * 2, up = st === 'land' ? 3 : 0;
-        for (const sd of [-1, 1]) {
-          V(sd * 11 + sw2, -17 + up, -28, sd * 14.5 + sw2, 13, -23, SKA);
-          V(sd * 10.5 + sw2, 12, -29, sd * 15 + sw2, 18, -22, GLV);
-          V(sd * 12.6 + sw2, 17, -26, sd * 12.9 + sw2, 80, -25.6, LN);
-        }
-      } else {
-        const fl = Math.sin(tt * 9) * .8;
-        for (const sd of [-1, 1]) { V(sd * 10, -11 + fl, -23, sd * 20, -6 + fl, -9, SKA); V(sd * 19, -11 + fl, -28, sd * 25, -5 + fl, -18, GLV); }
-      }
-    }
     if (kf > 0) {
       const kx = 12 - 22 * kf;
       box(kx, -9, -12, kx + 3, -4, -5, D); box(kx + .4, -7.6, -34, kx + 2.6, -5.4, -12, col('#c9cfd2', 1.2)); box(kx - 1, -22, -9, kx + 5, -8, -3, SKC);
-    } else if (!scoped && !dp3) {
+    } else if (!scoped) {
      
       if (wt === 'pistol') {
         const hv = wid === 'pistol_heavy' ? .7 : 0;
@@ -9833,7 +9358,7 @@ button.sec{border-radius:3px}
       if (vmLa === null) vmLa = p.a;
       const turn = Math.atan2(Math.sin(p.a - vmLa), Math.cos(p.a - vmLa)); vmLa = p.a;
       vmSway += (Math.max(-.08, Math.min(.08, dt > 0 ? turn / dt * .022 : 0)) - vmSway) * Math.min(1, dt * 9);
-      if (!dp3 && n > vmStart) {
+      if (n > vmStart) {
         const free = 1 - adsV * .92, q = bob * .5, s1 = Math.sin(q), c1 = Math.abs(Math.cos(q)), walk = vmW * (1 - vmR), r = vmR;
         const pist = wt === 'pistol';
         let tx = s1 * .75 * walk, ty = -(1 - c1) * 1.05 * walk + Math.sin(now / 900) * .16 * (1 - vmW), tz = 0,
@@ -9902,8 +9427,8 @@ button.sec{border-radius:3px}
     if (uCam) gl.uniform3f(uCam, 0, 0, 0);
     gl.uniform4f(uFl, 6, -6, -55, flashK * .7);
     gl.uniformMatrix4fv(uM, false, wproj); flush();
-    // Étalonnage final : flash d'orage sur toute l'image (sauf en insertion aérienne).
-    if (SKY.storm && !dropPhase) {
+    // Étalonnage final : flash d'orage sur toute l'image.
+    if (SKY.storm) {
       const cyc = (now / 1000) % 13.5;
       const flash = cyc < .14 ? 1 - cyc / .14 : cyc > 1.05 && cyc < 1.18 ? (1 - (cyc - 1.05) / .13) * .55 : 0;
       if (flash > .01) {
@@ -9914,7 +9439,7 @@ button.sec{border-radius:3px}
         lay('e', () => { puff(0, 0, -60, 260, [.72, .82, 1], .55 * flash, 0); });
         gl.uniformMatrix4fv(uM, false, wproj); drawLay('e', gl.ONE);
         gl.disable(gl.BLEND);
-        gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1);
+        gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, 2.4e-6 * (1 + zOut * 1.8)); gl.uniform1f(uT, 1);
       }
     }
     return true;

@@ -1,3 +1,23 @@
+PASSE 48 · SUPPRESSION TOTALE DE L'INSERTION AÉRIENNE
+- L'insertion aérienne (écran de saut, avion, cabine d'hélicoptère, descente
+  en parachute et sac de largage) est entièrement retirée : le système ne
+  fonctionnait plus et alourdissait le jeu. Les parties démarrent désormais
+  directement au sol, sans écran intermédiaire.
+- Supprimé : l'écran #dropIntro (HUD de saut, pad tactile, jauge d'altitude),
+  tout son CSS, la caméra de cabine, le rendu 3D de l'hélicoptère, du
+  parachutiste vu de derrière et de la voile, ainsi que tout le code mort
+  (dropPhase, airDrop, dropPack, dropInput, dropFar…).
+- Le ciblage, la visée et les commandes reviennent à leur comportement normal
+  (plus de pénalités ni de limites de caméra liées à la chute).
+- LES CAISSES DE RAVITAILLEMENT AIRDROP (largages légendaires avec parachute
+  sur la carte et marqueurs minimap) SONT CONSERVÉES : seule l'insertion des
+  soldats a été supprimée.
+- Le briefing de démarrage ne mentionne plus l'hélicoptère d'insertion.
+- Environ 530 lignes de code mort supprimées ; le rendu et la simulation sont
+  allégés d'autant.
+- Vérifié : syntaxe 0 erreur, harness 3D OK (6 rendus + projection), serveur
+  testé (page 200, plus aucune trace de l'insertion aérienne).
+
 PASSE 47 · FLUIDITÉ MAXIMALE (DOM ET GÉOMÉTRIE)
 - Réticule SVG : reconstruit seulement quand son dessin change réellement
   (immobile = zéro manipulation du DOM), au lieu d'un innerHTML par image.
