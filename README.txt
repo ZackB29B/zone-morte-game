@@ -1,3 +1,20 @@
+PASSE 47 · FLUIDITÉ MAXIMALE (DOM ET GÉOMÉTRIE)
+- Réticule SVG : reconstruit seulement quand son dessin change réellement
+  (immobile = zéro manipulation du DOM), au lieu d'un innerHTML par image.
+- Minimap SVG : rafraîchie à ~20 images/s au lieu de chaque image (largement
+  suffisant pour une carte tactique), ce qui évite un parse/rendu DOM
+  complet 60 fois par seconde.
+- Étalonnage colorimétrique (filtre CSS, voile, grain) : les 3 écritures de
+  style par image ne se font plus que quand l'heure ou la météo changent.
+- Ciel, halo de zone et flash de dégâts : écritures de style limitées aux
+  changements effectifs (arrondi au demi-pixel pour le ciel).
+- Étiquettes de sites : texte écrit seulement s'il change.
+- Terrain 3D et éparses : les mailles/cellules entièrement derrière la
+  caméra ne sont plus construites (environ la moitié de la géométrie
+  économisée) ; désactivé en insertion aérienne où la caméra haute voit le
+  sol en plongée.
+- Vérifié : syntaxe 0 erreur, harness 3D OK (6 rendus), serveur testé.
+
 PASSE 46 · FLUIDITÉ ET NUAGES SUR TOUTE LA CARTE
 - Ombres de nuages repensées : elles ne sont plus générées autour du joueur
   mais posées sur une grille monde fixe couvrant TOUTE la carte (placement

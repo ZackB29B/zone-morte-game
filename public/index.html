@@ -5468,8 +5468,10 @@ button.sec{border-radius:3px}
       seg('M' + (hx - d0 - l) + ' ' + (hy - d0 - l) + 'L' + (hx - d0) + ' ' + (hy - d0) + 'M' + (hx + d0) + ' ' + (hy + d0) + 'L' + (hx + d0 + l) + ' ' + (hy + d0 + l) +
         'M' + (hx - d0 - l) + ' ' + (hy + d0 + l) + 'L' + (hx - d0) + ' ' + (hy + d0) + 'M' + (hx + d0) + ' ' + (hy - d0) + 'L' + (hx + d0 + l) + ' ' + (hy - d0 - l), kill ? 2.5 : 2, kill ? '#ff4a3d' : '#ffc55e', Math.min(1, a * 1.6));
     }
-    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    svg.innerHTML = el;
+    // Écriture DOM seulement si le dessin a réellement changé (immobile = zéro churn).
+    const vb = '0 0 ' + W + ' ' + H;
+    if (vb !== chFx.vb) { chFx.vb = vb; svg.setAttribute('viewBox', vb); }
+    if (el !== chFx.el) { chFx.el = el; svg.innerHTML = el; }
   }
   function draw() {
     const p = ents[0];
@@ -5493,11 +5495,14 @@ button.sec{border-radius:3px}
     updateSiteLabels();
     // Flash de degats : calque DOM (la vignette permanente est posee par paintGrade).
     const hurt = document.getElementById('hurtFlash');
-    if (hurt) hurt.style.opacity = G.hurt > 0 ? Math.min(1, G.hurt * .55).toFixed(3) : '0';
+    if (hurt) { const ho = G.hurt > 0 ? Math.min(1, G.hurt * .55).toFixed(3) : '0'; if (ho !== lastHurtO) { lastHurtO = ho; hurt.style.opacity = ho; } }
     // Joysticks tactiles : anneaux DOM positionnes chaque image.
     updateSticks();
-    drawMini(p);
+    // Minimap SVG : reconstruite à ~20 fps, largement suffisant pour une carte
+    // tactique et ça évite un parse/rendu DOM complet à chaque image.
+    if (++miniT >= 3) { miniT = 0; drawMini(p); }
   }
+  let miniT = 0, lastHurtO = '';
   // Lunette de visée : SVG statique reconstruit seulement au redimensionnement.
   function fitScope() {
     const svg = document.getElementById('scopeSvg');
@@ -5560,7 +5565,7 @@ button.sec{border-radius:3px}
       if (!pr || pr.d > 3200) { el.style.display = 'none'; continue; }
       const fade = Math.max(0, Math.min(1, (3200 - pr.d) / 1400));
       el.style.display = 'block';
-      el.textContent = site.n;
+      if (el.textContent !== site.n) el.textContent = site.n;
       el.style.opacity = (.88 * fade).toFixed(3);
       el.style.transform = 'translate(' + pr.x.toFixed(1) + 'px,' + pr.y.toFixed(1) + 'px) translate(-50%,-50%)';
     }
@@ -7229,24 +7234,17 @@ button.sec{border-radius:3px}
   // Colorisation légère de l'image : ombres plus froides, hautes lumières chaudes.
   // Elle est ajoutée après le dessin du monde et avant le HUD, sans toucher aux couleurs
   // d'interface. Le coût est celui d'un filtre CSS composé par le GPU.
-  let gradeEl = null, postEl = null, grainEl = null;
+  let gradeEl = null, postEl = null, grainEl = null, gradeKey = '';
   function paintGrade(L) {
     if (!cv) return;
     const warm = SKY.wLum > .2, night = SKY.wLum < -.15, rain = SKY.rain > 0;
     const contrast = night ? 1.03 : 1.07, sat = rain ? .94 : 1.06, sepia = warm ? .10 : .02;
     const hue = warm ? 6 : night ? 8 : 0;
-    cv.style.filter = 'contrast(' + contrast + ') saturate(' + sat + ') sepia(' + sepia + ')' + (hue ? ' hue-rotate(' + hue + 'deg)' : '') + ' brightness(' + (night ? 1.06 : 1.01) + ')';
     if (!gradeEl) {
       gradeEl = document.createElement('div');
       gradeEl.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none;mix-blend-mode:overlay';
       cv.parentNode.insertBefore(gradeEl, cv.nextSibling);
     }
-    // Voile coloré : or chaud au couchant, bleu nuit la nuit, gris froid sous la pluie.
-    gradeEl.style.background = night
-      ? 'linear-gradient(180deg,rgba(30,48,90,.42),rgba(10,16,30,.30))'
-      : rain ? 'linear-gradient(180deg,rgba(70,88,102,.28),rgba(40,52,62,.20))'
-      : 'linear-gradient(180deg,rgba(255,196,120,.16),rgba(80,120,160,.12))';
-    gradeEl.style.opacity = night ? .9 : rain ? .8 : .7;
     // ---- Post-traitement « cinéma » : vignettage prononcé + grain de film animé.
     if (!postEl) {
       postEl = document.createElement('div');
@@ -7266,6 +7264,17 @@ button.sec{border-radius:3px}
       }
       cv.parentNode.insertBefore(grainEl, cv.nextSibling);
     }
+    // Ces styles ne changent qu'avec l'heure et la météo : écrits uniquement
+    // quand la clé d'ambiance change, au lieu de 3 écritures DOM par image.
+    const gk = (warm ? 1 : 0) + '.' + (night ? 1 : 0) + '.' + (rain ? 1 : 0) + '.' + (SKY.storm ? 1 : 0);
+    if (gk === gradeKey) return;
+    gradeKey = gk;
+    cv.style.filter = 'contrast(' + contrast + ') saturate(' + sat + ') sepia(' + sepia + ')' + (hue ? ' hue-rotate(' + hue + 'deg)' : '') + ' brightness(' + (night ? 1.06 : 1.01) + ')';
+    gradeEl.style.background = night
+      ? 'linear-gradient(180deg,rgba(30,48,90,.42),rgba(10,16,30,.30))'
+      : rain ? 'linear-gradient(180deg,rgba(70,88,102,.28),rgba(40,52,62,.20))'
+      : 'linear-gradient(180deg,rgba(255,196,120,.16),rgba(80,120,160,.12))';
+    gradeEl.style.opacity = night ? .9 : rain ? .8 : .7;
     grainEl.style.opacity = (SKY.storm ? .075 : night ? .05 : .055).toFixed(3);
   }
   // ---- CIEL VOLUMÉTRIQUE : soleil, halo et bancs de nuages en 3D -------------
@@ -7405,7 +7414,7 @@ button.sec{border-radius:3px}
     if (avg > 26 && adaptScale > .62) { adaptScale = Math.max(.62, adaptScale - .12); adaptCool = 2600; }
     else if (avg < 15.5 && adaptScale < 1) { adaptScale = Math.min(1, adaptScale + .08); adaptCool = 2600; }
   }
-  let zfx = null;
+  let zfx = null, lastSkyBy = '', lastZfxO = '';
   let vmW = 0, vmR = 0, vmSway = 0, vmLa = null, adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
 
   // ---- couches transparentes : 'a' = fondu normal (vitres, poussière), 'e' = additif (zone, étincelles)
@@ -7699,7 +7708,7 @@ button.sec{border-radius:3px}
     const cr = Math.cos(rollA), sr = Math.sin(rollA);
     const view = mul([cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], mul([1, 0, 0, 0, 0, cp, -sp2, 0, 0, sp2, cp, 0, 0, 0, 0, 1], [-sa, 0, -ca, 0, 0, 1, 0, 0, ca, 0, -sa, 0, -(-sa * ex + ca * ez), -eyy, ca * ex + sa * ez, 1]));
     const hy = Math.round(Math.tan(pit) / Math.tan(fov / 2) * H / 2);
-    { const skyShift = Math.max(-H * .08, Math.min(H * .08, hy)); const by = skyShift + 'px'; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; }
+    { const skyShift = Math.max(-H * .08, Math.min(H * .08, hy)); const by = (Math.round(skyShift * 2) / 2) + 'px'; if (by !== lastSkyBy) { lastSkyBy = by; cv.style.backgroundPositionY = by + ',' + by + ',' + by + ',' + by + ',' + by; } }
     const dropFar = !!(dropPhase && dropPhase.stage !== 'plane');
     const proj = persp(fov, W / H, 2, dropPhase ? (dropFar ? 12000 : 10500) : 5200); api.sens = Math.max(.12, fov / 1.3); api.scopeA = (SCOPED[wid] && adsV > .85) ? adsV : 0;
     // Rayon élargi pendant l'insertion pour que le sol reste visible sous l'hélicoptère et le parachute.
@@ -7719,7 +7728,7 @@ button.sec{border-radius:3px}
     if (dropPhase) { FOGC[0] = FOGC[0] * .6 + skyNow.cloud[0] * .4; FOGC[1] = FOGC[1] * .6 + skyNow.cloud[1] * .4; FOGC[2] = FOGC[2] * .6 + skyNow.cloud[2] * .4; }
     paintSky(skyNow, dropPhase ? .35 : (dropFar ? .5 : 1), ins); paintGrade(skyNow);
     if (!zfx) { zfx = document.createElement('div'); zfx.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(130,40,190,0) 30%,rgba(140,45,200,.6) 100%)'; cv.parentNode.insertBefore(zfx, cv.nextSibling); }
-    zfx.style.opacity = (zOut * (.6 + .25 * Math.sin(now / 240))).toFixed(3);
+    { const zo = (zOut * (.6 + .25 * Math.sin(now / 240))).toFixed(3); if (zo !== lastZfxO) { lastZfxO = zo; zfx.style.opacity = zo; } }
     // Maillage de terrain 3D : 48 x 48 cellules, adapté au mobile.
     {
       const cells = 48, step = MAP / cells, gc = col(base, 1.7);
@@ -7735,7 +7744,13 @@ button.sec{border-radius:3px}
       };
       for(let ix=0;ix<cells;ix++) for(let iz=0;iz<cells;iz++){
         const x=ix*step,z=iz*step,x1=x+step,z1=z+step;
-        if(!inR(x+step*.5,z+step*.5)) continue;
+        const ccx=x+step*.5,ccz=z+step*.5;
+        if(!inR(ccx,ccz)) continue;
+        // Maille entièrement derrière la caméra : inutile de la construire
+        // (le terrain est reconstruit à chaque image, aucun risque de géométrie
+        // stale). Désactivé en insertion aérienne : caméra trop haute, le sol
+        // "derrière" horizontalement reste visible en plongée.
+        if (!dropPhase && ((ccx - ex) * ca + (ccz - ez) * sa) < -step * 1.5) continue;
         const a=[x,Ht(x,z),z],b=[x1,Ht(x1,z),z],c=[x1,Ht(x1,z1),z1],d=[x,Ht(x,z1),z1];
         tri(a,c,b);tri(a,d,c);
       }
@@ -7771,6 +7786,9 @@ button.sec{border-radius:3px}
         const h0 = h2(gx, gz); if (h0 < .52) continue;
         const wx = (gx + h2(gx + 7, gz)) * GC, wz = (gz + h2(gx, gz + 13)) * GC;
         if (!inR(wx, wz)) continue;
+        // Cellule d'éparses entièrement derrière la caméra : on saute (et la
+        // boucle de test des bâtiments avec). Désactivé en insertion aérienne.
+        if (!dropPhase && ((wx - ex) * ca + (wz - ez) * sa) < -460) continue;
         let inBld = false;
         for (const b of blds) { if (wx > b.x - 34 && wx < b.x + b.w + 34 && wz > b.y - 34 && wz < b.y + b.h + 34) { inBld = true; break; } }
         if (inBld) continue;
