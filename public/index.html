@@ -11663,5 +11663,34 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 }
 </style>
 
+
+<style id="mobile-domination-hud-compact">
+/* HUD Capture de zone : compact et centré en haut sur téléphone. */
+@media(max-width:640px){
+  #dominationHud{
+    top:calc(env(safe-area-inset-top,0px) + 6px)!important;
+    left:50%!important;
+    right:auto!important;
+    bottom:auto!important;
+    transform:translateX(-50%)!important;
+    width:min(340px,calc(100vw - 28px))!important;
+    max-width:calc(100vw - 28px)!important;
+    padding:6px 8px!important;
+    border-radius:6px!important;
+    box-sizing:border-box!important;
+  }
+  #dominationHud .dh-head{font-size:8px!important;letter-spacing:.1em!important}
+  #dominationHud .dh-head span{font-size:7px!important}
+  #dominationHud .dh-score{margin:4px 0!important;font-size:10px!important;gap:8px!important}
+  #dominationHud .dh-points{gap:4px!important}
+  #dominationHud .dh-zone{padding:5px 4px!important;border-radius:4px!important}
+  #dominationHud .dh-zone-head{gap:3px!important;min-height:24px!important}
+  #dominationHud .dh-zone-head b{font-size:8px!important;letter-spacing:.06em!important}
+  #dominationHud .dh-zone-head strong{font-size:7px!important;line-height:1.15!important}
+  #dominationHud .dh-track{height:5px!important;margin:4px 0!important}
+  #dominationHud .dh-zone small{font-size:7px!important;line-height:1.15!important}
+}
+</style>
+
 </body>
 </html>
