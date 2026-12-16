@@ -22,7 +22,7 @@
     const base = p.sprint ? 13 : (p.stance === 'crouch' ? 6 : p.stance === 'prone' ? 3 : 8);
     const wf = Math.max(.8, Math.min(2.1, .72 + (wp.spread || .04) * 7));
     // Profils de dispersion inspirés des réticules lisibles de GTA VI.
-    const weaponGap = type === 'shotgun' ? 1.5 : type === 'smg' ? 1.08 : type === 'rifle' ? .84 : (p.cur === 'special_batteuse' ? 1.18 : 1);
+    const weaponGap = p.cur === 'rifle' ? .84 : (p.cur === 'special_batteuse' ? 1.18 : 1);
     let tgt = (base + moving * 5 + Math.min(5, (p.kflash || 0) * 2.2)) * wf * weaponGap;
     if ((p.flash || 0) > 0) tgt += 3.5 * wf;
     chFx.gap += (tgt - chFx.gap) * Math.min(1, dt * 16);
@@ -44,34 +44,29 @@
       if (!noBottom) { g.moveTo(hx, hy + gp); g.lineTo(hx, hy + gp + len); }
     }, w);
     if (!style) {
-      // Fusils à pompe : deux crochets ouverts et un point central, avec ouverture liée à la dispersion.
-      if (type === 'shotgun') {
-        const R = (gap * 1.05 + 12 * sc), half = .62;
+      // AK-47 : croix tactique fine à quatre branches, avec une ouverture resserrée.
+      if (p.cur === 'rifle') {
+        const len = 9 * sc;
+        lines(len, 2 * th, gap, false);
+      // Batteuse : anneau segmenté renforcé avec repères cardinaux, adapté au tir soutenu.
+      } else if (p.cur === 'special_batteuse') {
+        const d = gap + 2.5 * sc, len = 7 * sc;
         stroke(() => {
           g.beginPath();
-          for (const side of [-1, 1]) {
-            const x = hx + side * R;
-            g.moveTo(x - side * 5 * sc, hy - 10 * sc);
-            g.lineTo(x, hy - 10 * sc);
-            g.lineTo(x, hy + 10 * sc);
-            g.lineTo(x - side * 5 * sc, hy + 10 * sc);
-          }
-        }, 2.2 * th);
-        stroke(() => { g.beginPath(); g.arc(hx, hy, 1.8 * sc, 0, TAU); }, 1.5 * th, ACC);
-      // Mitraillettes et fusils d'assaut : quatre arcs séparés, tournés de 45°.
-      // Leur rayon suit la dispersion, avec une limite pour garder le viseur lisible.
-      } else if (type === 'smg' || (type === 'rifle' && p.cur !== 'special_batteuse')) {
-        const R = Math.min(34, Math.max(8, 8 + gap * .82)) * sc;
-        const arcGap = .22;
-        stroke(() => {
-          g.beginPath();
-          for (let k = 0; k < 4; k++) {
-            const a = k * Math.PI / 2 + Math.PI / 4 + arcGap;
-            g.arc(hx, hy, R, a, a + Math.PI / 2 - arcGap);
-          }
-        }, 1.9 * th);
-        stroke(() => { g.beginPath(); g.arc(hx,hy,1.8*sc,0,TAU); }, 1.3 * th, ACC);
-      // RPG : réticule simple GTA VI, anneau de précision et point central.
+          g.moveTo(hx-d-len,hy); g.lineTo(hx-d,hy);
+          g.moveTo(hx+d,hy); g.lineTo(hx+d+len,hy);
+          g.moveTo(hx,hy-d-len); g.lineTo(hx,hy-d);
+          g.moveTo(hx,hy+d); g.lineTo(hx,hy+d+len);
+        }, 1.65 * th);
+      // Comportement d'origine pour les autres familles d'armes.
+      } else if (type === 'shotgun') {
+        const R = gap * 1.45 + 10 * sc;
+        stroke(() => { g.beginPath(); for (let k = 0; k < 4; k++) { const ang = Math.PI / 4 + k * Math.PI / 2; g.moveTo(hx + Math.cos(ang - .52) * R, hy + Math.sin(ang - .52) * R); g.arc(hx, hy, R, ang - .52, ang + .52); } }, 1.9 * th);
+      } else if (p.cur === 'special_rpg') {
+        const R = Math.max(7, Math.min(20, 7 + gap * .34)) * sc;
+        stroke(() => { g.beginPath(); g.arc(hx, hy, R, 0, TAU); }, 1.7 * th);
+        stroke(() => { g.beginPath(); g.arc(hx, hy, 1.9 * sc, 0, TAU); }, 1.35 * th, ACC);
+
       } else if (p.cur === 'special_rpg') {
         const R = Math.max(7, Math.min(20, 7 + gap * .34)) * sc;
         stroke(() => { g.beginPath(); g.arc(hx, hy, R, 0, TAU); }, 1.7 * th);
