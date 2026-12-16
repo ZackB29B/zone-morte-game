@@ -1,3 +1,18 @@
+PASSE 51 · BÂTIMENTS ENRICHERS ET IMPACTS PERSISTANTS
+
+- Auvents en toile au-dessus des entrées (un bâtiment sur deux) : toile inclinée
+  4 coloris, bordure frontale et montants métalliques.
+- Escaliers de secours métalliques en façade sur les grandes empreintes :
+  paliers à chaque étage, marches inclinées, garde-corps et poteaux.
+- Enseignes lumineuses en façade : caisson sombre, face colorée émissive
+  (4 coloris) et halo lumineux la nuit tombée.
+- Impacts de balles persistants sur les murs : chaque tir qui touche un mur
+  laisse une plaque sombre avec éclat clair, conservée pendant la partie
+  (plafonnée aux 90 plus récents), rendue en 3D sur le mur lui-même.
+
+Vérifié : syntaxe 0 erreur sur les 4 blocs de script, harness 3D OK (impacts
+muraux exercés), serveur testé (page 200, tous les marqueurs présents).
+
 PASSE 50 · CORPS AU SOL, RÉAPPARITIONS ET ÉCRAN DE FIN
 
 - Corps au sol : quand un soldat est éliminé, son corps (torse, casque, jambes

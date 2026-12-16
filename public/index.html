@@ -2788,6 +2788,7 @@ button.sec{border-radius:3px}
   const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 
   let ents, obs, blds, loot, chests, bullets, parts, shells, craters, zone, Z;
+  let wallDecals = []; // impacts de balles persistants sur les murs
   const G = { state: 'menu', hurt: 0, over: false, endT: 0, win: false, place: 1, time: 0, hudT: 0 };
   // Musiques du lobby : les pistes sont chargées depuis les fichiers audio du dossier du jeu.
   const AUDIO = { ctx: null, master: null, musicBus: null, sfxBus: null, music: true, sfx: true, unlocked: false, step: 0, track: 0, timer: null, auto: false, nextAt: 0, player: null };
@@ -3125,7 +3126,7 @@ button.sec{border-radius:3px}
     try {
       ok = ZM3D.render({
         p: replayP, ents: replayEnts, obs, blds, bullets: replayBullets, loot, MAP, W, H, dpr, MAPT, time: 0, timeLight: TIME_LIGHT,
-        objVis, LOOTC, zone: snapZone || zone, parts: [], chests,
+        objVis, LOOTC, zone: snapZone || zone, parts: [], wallDecals, chests,
         skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin),
         zOf: e => e.lv === 2 ? 188 : e.lv ? 94 : 0, WP,
         wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin), heightAt: terrainHeight
@@ -3494,6 +3495,8 @@ button.sec{border-radius:3px}
   function impactFx(x, y, z, vx, vy, door, lv) {
     if (parts.length > 650) return;
     const m = Math.hypot(vx, vy) || 1, nx = -vx / m, ny = -vy / m, zz = Number.isFinite(z) ? z : 46, fz = lv === 2 ? 188 : lv ? 94 : 0;
+    // Impact persistant sur le mur : plaque sombre conservée (plafonnée aux 90 plus récents).
+    if (!door) { wallDecals.push({ x, y, z: zz, nx, ny, lv: lv || 0 }); if (wallDecals.length > 90) wallDecals.shift(); }
     for (let i = 0; i < 2; i++) parts.push({ x: x + nx * 3, y: y + ny * 3, vx: nx * rnd(8, 30) + rnd(-12, 12), vy: ny * rnd(8, 30) + rnd(-12, 12), z: zz, vz: rnd(6, 22), r: rnd(2.5, 5), gr: rnd(12, 22), dust: true, life: rnd(.45, .85), maxLife: .85, a0: .4, col: door ? '#a88a58' : '#a39d92' });
     for (let i = 0; i < 3; i++) parts.push({ x: x + nx * 2, y: y + ny * 2, vx: nx * rnd(30, 110) + rnd(-45, 45), vy: ny * rnd(30, 110) + rnd(-45, 45), z: zz, vz: rnd(20, 90), phys: true, chip: true, len: rnd(1.6, 3.4), wid: rnd(1.2, 2.2), th: rnd(.8, 1.6), col: door ? '#8a6a3b' : '#7a736b', angle: rnd(0, 6.28), spin: rnd(-14, 14), life: rnd(.9, 1.8), maxLife: 1.8, bounce: 0, fz });
     if (!door) for (let i = 0; i < 3; i++) parts.push({ x, y, vx: nx * rnd(40, 150) + rnd(-60, 60), vy: ny * rnd(40, 150) + rnd(-60, 60), z: zz, vz: rnd(10, 70), phys: true, spark: true, size: rnd(1.1, 2), life: rnd(.1, .24), maxLife: .24, bounce: 0, fz });
@@ -3934,7 +3937,7 @@ button.sec{border-radius:3px}
         if (!inObs(x, y, 24, 1) && !(nearSt(b, x, y, 34))) { putChest(x, y, 1, bi); break; }
       }
     }
-    bullets = []; parts = []; shells = [];
+    bullets = []; parts = []; shells = []; wallDecals = [];
     G.hurt = 0; G.over = false; G.endT = 0; G.win = false; G.time = 0; G.place = 1;
     $('feed').innerHTML = '';
     for (const e of ents) if (e.alive) collide(e);
@@ -5404,7 +5407,7 @@ button.sec{border-radius:3px}
     const p = ents[0];
     updateWeaponPickupHint(p);
     updateVehicleHint(p);
-    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, craters, inVehicle: !!activeVehicle, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, SETTINGS, weather: WEATHER, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, craters, inVehicle: !!activeVehicle, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, wallDecals, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, SETTINGS, weather: WEATHER, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu est exclusivement 3D (WebGL) : sans moteur disponible, on affiche
     // l'ecran d'erreur plutot que de retomber sur un quelconque calque 2D.
     if (!R3) {
@@ -7609,7 +7612,7 @@ button.sec{border-radius:3px}
 
   function renderInner(S) {
     if (S.SETTINGS) SETTINGS = S.SETTINGS;
-    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null, craters = null } = S;
+    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, wallDecals, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null, craters = null } = S;
     const renderTimeLight = timeLight || { brightness: 1, fog: [0.55, 0.64, 0.66] };
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     // Échelle de rendu liée au réglage « Qualité graphique » : on baisse la résolution
@@ -8000,6 +8003,51 @@ button.sec{border-radius:3px}
           box(ax - 4.5, top + 34, az - .8, ax + 4.5, top + 35.4, az + .8, col('#3c4448'));
           box(ax - 3.5, top + 5, az - 3.5, ax + 3.5, top + 9, az + 3.5, col('#2a3235'));
           lay('e', () => puff(ax, top + 44, az, 3, col('#ff5c4a', 1.8), .45 + .4 * Math.sin(now / 500 + bi * 1.7), 0));
+        }
+        // Auvent en toile au-dessus de l'entrée : toile inclinée, bordure frontale
+        // et montants métalliques, sur un bâtiment sur deux.
+        if (fr(bi * 3.71) < .55) {
+          const side = bi & 1, ay = side ? y0 : y1, out = side ? -24 : 24;
+          const axw = Math.min(96, b.w * .3), ax0 = x0 + b.w * (.16 + fr(bi * 1.93) * .38);
+          const cCan = col(['#7a3b34', '#3d5a63', '#6b6248', '#54455e'][bi % 4], .96), cMet = col('#4a443c');
+          quad(0, cCan, [ax0, 56, ay, 1], [ax0 + axw, 56, ay, 1], [ax0 + axw, 42, ay + out, 1], [ax0, 42, ay + out, 1]);
+          box(Math.min(ax0, ax0 + axw), 40, Math.min(ay, ay + out) - (side ? 2.4 : 0), Math.max(ax0, ax0 + axw), 44, Math.max(ay, ay + out) + (side ? 0 : 2.4), col(['#8a4a40', '#4a6a74', '#7a7055', '#645470'][bi % 4], .9));
+          for (const mx of [ax0 + 6, ax0 + axw - 6]) cyl(mx, 0, ay + out * .92, mx, 41, ay + out * .92, 1.6, 1.3, cMet, 6);
+        }
+        // Escalier de secours métallique en façade : paliers à chaque étage,
+        // marches inclinées et garde-corps, pour les grandes empreintes.
+        if (fr(bi * 5.31) < .45 && b.w > 240) {
+          const sx0 = x1 + 5, sz = y0 + b.h * (.32 + fr(bi * 2.37) * .3);
+          const mC = col('#57493a'), mD = col('#3d352c');
+          const nFl = two ? 2 : 1;
+          for (let f = 0; f <= nFl; f++) {
+            const fy = f === 0 ? 2 : f * 88 - 4;
+            box(sx0 - 4, fy, sz - 26, sx0 + 4, fy + 3.5, sz + 26, mC);
+            box(sx0 + 3.2, fy + 3.5, sz - 26, sx0 + 4.8, fy + 16, sz - 23, mD);
+            box(sx0 + 3.2, fy + 3.5, sz + 23, sx0 + 4.8, fy + 16, sz + 26, mD);
+            box(sx0 + 3.2, fy + 14.5, sz - 26, sx0 + 4.8, fy + 16.5, sz + 26, mD);
+            if (f > 0) for (let i = 0; i < 11; i++) { const sh = fy - 88 + (i + 1) * 8, szs = sz + 22 - i * 4.4; box(sx0 - 3, sh - 2, szs, sx0 + 3, sh, szs + 4.4, mD); }
+            for (const pz of [sz - 24, sz + 24]) cyl(sx0, 0, pz, sx0, fy, pz, 1.4, 1.1, mD, 6);
+          }
+        }
+        // Enseigne lumineuse en façade : caisson sombre, face colorée émissive
+        // et halo la nuit, sur un bâtiment sur deux (l'autre moitié a l'auvent).
+        if (fr(bi * 7.73) < .6) {
+          const gz = (bi & 1) ? y0 : y1, sgn = (bi & 1) ? -1 : 1;
+          const gx = x0 + b.w * (.24 + fr(bi * 4.13) * .48);
+          const gcol = ['#d4a537', '#4fc3d9', '#e2654f', '#8fd06a'][bi % 4];
+          box(gx - 23, 60, Math.min(gz, gz + sgn * 3.5), gx + 23, 78, Math.max(gz, gz + sgn * 3.5), col('#1d2326'));
+          box(gx - 20, 63, Math.min(gz + sgn * 3.2, gz + sgn * 3.8), gx + 20, 75, Math.max(gz + sgn * 3.2, gz + sgn * 3.8), col(gcol, 1.25));
+          for (const bxx of [gx - 21, gx + 21]) box(bxx - 1, 58, gz + sgn * 1.2 - 1, bxx + 1, 80, gz + sgn * 1.2 + 1, col('#2a3034'));
+          const lampK = Math.max(0, Math.min(1, 1.1 - ((SKY.wLum || 0) + .5)));
+          if (lampK > .05) {
+            const gy2 = 69, gz2 = gz + sgn * 6;
+            lay('e', () => {
+              const fl = .3 + .05 * Math.sin(now / 260 + bi * 3.3);
+              puff(gx, gy2, gz2, 20, col(gcol, 1.4), fl * lampK, 0);
+              puff(gx, gy2, gz2, 9, col('#ffffff', 1.3), fl * .8 * lampK, 0);
+            });
+          }
         }
       }
     });
@@ -9093,6 +9141,22 @@ button.sec{border-radius:3px}
     gl.uniform1f(uG, 1); gl.uniform1f(uTm, (now / 1000) % 600); gl.uniform3f(uZc, zone ? zone.cx : 0, zone ? zone.cy : 0, zone ? zone.r : 1e9);
     applyLight();
     if (uCam) gl.uniform3f(uCam, ex, eyy, ez);
+    // Impacts de balles persistants sur les murs : plaque sombre + éclat clair,
+    // légèrement décollée de la surface pour éviter le scintillement de z-fighting.
+    if (wallDecals && wallDecals.length) {
+      const dcs = wallDecals;
+      lay('a', () => {
+        for (const d of dcs) {
+          if ((d.lv || 0) !== (p.lv || 0) || !inR(d.x, d.y)) continue;
+          const zz = Math.max(8, Math.min(84, d.z));
+          const ox = d.x + d.nx * 2.2, oz = d.y + d.ny * 2.2, tx = -d.ny, tz = d.nx;
+          const s1 = 4.2 + fr(d.x * .7 + d.y) * 2.6, s2 = 3 + fr(d.y * .9 + d.x) * 2.2;
+          const cH = col('#241f1a', .92), cC = col('#5a5148', .95);
+          quad(0, cH, [ox + tx * s1, zz + s2, oz + tz * s1, .9], [ox - tx * s1, zz + s2, oz - tz * s1, .9], [ox - tx * s1, zz - s2, oz - tz * s1, .9], [ox + tx * s1, zz - s2, oz + tz * s1, .9]);
+          quad(0, cC, [ox + tx * s1 * .4 + d.nx * .6, zz + s2 * .35, oz + tz * s1 * .4 + d.ny * .6, .85], [ox - tx * s1 * .4 + d.nx * .6, zz + s2 * .35, oz - tz * s1 * .4 + d.ny * .6, .85], [ox - tx * s1 * .4 + d.nx * .6, zz - s2 * .35, oz - tz * s1 * .4 + d.ny * .6, .85], [ox + tx * s1 * .4 + d.nx * .6, zz - s2 * .35, oz + tz * s1 * .4 + d.ny * .6, .85]);
+        }
+      });
+    }
     const flashK = kick * kick;
     gl.uniform4f(uFl, ex + Math.cos(a) * 45, eyy, ez + Math.sin(a) * 45, flashK);
     lastM = mul(proj, view); lastW = W; lastH = H;
