@@ -1,3 +1,18 @@
+PASSE 45 · ATMOSPHÈRE DE CHAMP DE BATAILLE
+- Barils rouillés en flammes disséminés sur toutes les cartes (placement
+  déterministe, identique chez tous les joueurs) : fût cerclé posé sur une
+  mare de suie, braises dans l'ouverture, flammes animées, lueur chaude
+  additive qui pulse et colonne de fumée noire.
+- Ombres de nuages dérivantes : cinq vastes taches sombres et douces glissent
+  lentement au sol autour du joueur et balaient le terrain.
+- Lueur de tir au sol : chaque coup part avec une flaque de lumière chaude
+  projetée devant le canon, synchronisée sur le recul de l'arme.
+- Phares de véhicules la nuit : cônes de lumière volumétriques et flaques
+  chaudes au sol devant berlines, camions et buggys (duos de phares, faisceau
+  central pour le buggy), intensité liée au cycle jour/nuit.
+- Vérifié : syntaxe 0 erreur, harness 3D OK sur 6 rendus (jour, visée,
+  tangage, au volant, nuit), serveur testé.
+
 PASSE 44 · ZÉRO CANVAS 2D, TOUT EN 3D WEBGL
 - Dernière trace de canvas 2D supprimée : le jeu ne repose plus que sur un
   seul moteur de rendu monde, ZM3D (WebGL). Aucun getContext('2d') dans le

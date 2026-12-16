@@ -7774,6 +7774,34 @@ button.sec{border-radius:3px}
           box(wx - dx2, g, wz - dz2, wx + dx2, g + 2, wz + dz2, woodC, 1);
           box(wx - dz2 * .5, g + 2, wz + dx2 * .5, wx + dz2 * .5, g + 3.4, wz - dx2 * .5, woodC, 1);
         }
+        // Baril rouillé en flammes : fût cerclé posé sur une mare de suie,
+        // braises dans l'ouverture, feu animé, lueur chaude additive et fumée noire.
+        const hb = h2(gx * 3.1 + 5.7, gz * 2.9 - 3.3);
+        if (hb < .06) {
+          const drumC = col('#5f4127', 1.05), drumD = col('#453020', 1), bandC = col('#33241a', 1.05);
+          const flameC = col('#ff8a32', 1.75), flameC2 = col('#ffc94a', 2), emberC = col('#ff7a2a', 2.3);
+          const br = 5.2, bh = 13;
+          YO = g; lay('a', () => blob(wx, wz, 21, .38)); YO = 0;
+          cyl(wx, g, wz, wx, g + 1.2, wz, br + .5, br + .5, drumD, 9);
+          cyl(wx, g + 1, wz, wx, g + bh - 1, wz, br, br, drumC, 9);
+          cyl(wx, g + 3, wz, wx, g + 4.1, wz, br + .55, br + .55, bandC, 9);
+          cyl(wx, g + 8.6, wz, wx, g + 9.6, wz, br + .55, br + .55, bandC, 9);
+          cyl(wx, g + bh - 1.4, wz, wx, g + bh, wz, br * .92, br * .92, emberC, 9);
+          for (let fi = 0; fi < 5; fi++) {
+            const aa = fi * 1.25 + now / 160, fw2 = (fi % 2 ? 2.1 : 3.1) * .5;
+            rbox(wx + Math.cos(aa) * 2.3, g + bh - 1.6, wz + Math.sin(aa) * 2.3, fw2,
+              g + bh + 3 + 9 * Math.abs(Math.sin(now / 120 + fi * 1.9)), fw2, aa, fi % 2 ? flameC : flameC2);
+          }
+          lay('e', () => {
+            puff(wx, g + 4, wz, 15 + 2 * Math.sin(now / 90), col('#ff9a3a', 1.5), .38, 0);
+            puff(wx, g + bh + 2, wz, 9, col('#ffd24a', 1.8), .46, 0);
+          });
+          for (let sf = 0; sf < 3; sf++) {
+            const st = ((now / 1500) + sf * .37) % 1;
+            puff(wx + Math.sin(st * 8 + sf * 2.2) * 3.5, g + bh + 2 + st * 30, wz + Math.cos(st * 6.4 + sf * 1.7) * 3.5,
+              3.5 + st * 10, col('#26221f', 1), .32 * (1 - st), 0);
+          }
+        }
       }
       // Sous la pluie : flaques sombres et brillantes, avec un reflet de ciel.
       if (weather && weather.rain && !dropPhase) {
@@ -7807,6 +7835,42 @@ button.sec{border-radius:3px}
           puff(wx, g + 16 + (i % 5) * 13 + Math.sin(now / 1700 + i * 2.4) * 7, wz, 1.7 + (i % 3), col('#cdbd96', 1.1), .07 + .04 * Math.sin(now / 900 + i), 0);
         }
       });
+      // Ombres de nuages dérivantes : vastes taches sombres et douces qui glissent
+      // lentement au sol et passent sur le terrain, les bâtiments n'étant pas concernés.
+      if (!dropPhase) {
+        const shC = col('#0e1118', 1);
+        const patch = (cx, cz, r, a) => {
+          const cy0 = Ht2(cx, cz) + .35;
+          for (let i = 0; i < 10; i++) {
+            const t0 = i * .6283, t1 = t0 + .6283;
+            const px = cx + Math.cos(t0) * r, pz = cz + Math.sin(t0) * r * .8;
+            const qx = cx + Math.cos(t1) * r, qz = cz + Math.sin(t1) * r * .8;
+            vtx(cx, cy0, cz, 0, shC, a);
+            vtx(px, Ht2(px, pz) + .35, pz, 0, shC, 0);
+            vtx(qx, Ht2(qx, qz) + .35, qz, 0, shC, 0);
+          }
+        };
+        lay('a', () => {
+          const span = 3400, drx = now * .02, drz = now * .013;
+          for (let ci = 0; ci < 5; ci++) {
+            const sx = ci * 7.13 + 2.1, sz = ci * 5.71 + 9.4;
+            const cx = p.x + (((h2(sx, sz) * span + drx * (30 + ci * 9)) % span) + span) % span - span / 2;
+            const cz = p.y + (((h2(sz, sx) * span + drz * (22 + ci * 7)) % span) + span) % span - span / 2;
+            if (!inR(cx, cz)) continue;
+            const rr = 260 + h2(sx + 3, sz) * 320;
+            patch(cx, cz, rr, .12);
+            patch(cx + rr * .55, cz - rr * .32, rr * .68, .09);
+          }
+        });
+      }
+      // Lueur du tir projetée au sol devant le canon, synchronisée sur le recul.
+      {
+        const fkG = dropPhase ? 0 : kick * kick;
+        if (fkG > .04) {
+          const gx2 = ex + ca * 45, gz2 = ez + sa * 45;
+          lay('e', () => puff(gx2, Ht2(gx2, gz2) + 2, gz2, 26 + fkG * 30, col('#ffca7a', 1.6), .3 * Math.min(1, fkG), 0));
+        }
+      }
     }
     const nearB = new Uint8Array(blds.length), NEARD = dropPhase ? 420 : 650;
     blds.forEach((b, bi) => {
@@ -8222,6 +8286,27 @@ button.sec{border-radius:3px}
         lay('a', () => {
           for(let di=0;di<3;di++) puff(bk[0]+Math.cos(now/240+di*2.1)*8, 6+di*5, bk[1]+Math.sin(now/240+di*2.1)*8, 9+di*4, col('#9a8f78',1.05), dustA*(1-di*.22), 8);
         });
+      }
+      // Nuit : cônes de phares volumétriques et flaques de lumière chaude au sol.
+      {
+        const nightK = Math.max(0, Math.min(1, .12 - (SKY.wLum || 0) * 1.2));
+        if (nightK > .02) {
+          const nf = truck ? 57 : buggy ? 35 : 46, ns = truck ? 13 : buggy ? 0 : 13, reach = 170;
+          const beam = (sx) => {
+            lay('e', () => {
+              for (let bi = 0; bi < 5; bi++) {
+                const t = (bi + 1) / 5.5, B = W2(nf + reach * t, sx * (1 - t * .5));
+                const gy = Ht2(B[0], B[1]);
+                puff(B[0], gy + 4 + t * 13, B[1], 7 + t * 30, lightF, (.34 - t * .24) * nightK, 0);
+              }
+              const P2 = W2(nf + reach * .82, sx * .58);
+              puff(P2[0], Ht2(P2[0], P2[1]) + 1.5, P2[1], 24, col('#ffdf9a', 1.5), .26 * nightK, 0);
+            });
+          };
+          if (buggy) beam(0); else { beam(-ns); beam(ns); }
+          const PL = W2(nf + 4, ns);
+          lay('e', () => puff(PL[0], Ht2(PL[0], PL[1]) + 3, PL[1], 10, col('#fff3c8', 1.9), .3 * nightK, 0));
+        }
       }
     }
     YO = 0;
