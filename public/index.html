@@ -949,6 +949,13 @@
   .duel-mark svg{width:25px;height:25px}
   @keyframes duelPop{from{transform:scale(.35);opacity:.2}to{transform:scale(1);opacity:1}}
 
+  /* Bandeau de mort : compte à rebours avant réapparition (modes à réapparition). */
+  #deadNote{position:fixed;top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;display:grid;justify-items:center;gap:4px;padding:12px 26px;border:1px solid #e3424f66;background:linear-gradient(180deg,#1c0d10f2,#120a0cf2);box-shadow:0 12px 44px #000c,0 0 22px #e3424f22;border-radius:10px;pointer-events:none;text-align:center}
+  #deadNote b{color:#ef505b;font:900 22px var(--display,system-ui);letter-spacing:.3em;text-shadow:0 0 14px #e3424f66}
+  #deadNote span{color:#d4dde0;font:600 10px var(--mono,monospace);letter-spacing:.22em}
+  #deadNote[hidden]{display:none}
+  @media(max-width:600px){#deadNote{padding:8px 16px}#deadNote b{font-size:16px}}
+
   /* Cinématique de fin : victoire / défaite */
   #over .card{position:relative;z-index:21;overflow:hidden;isolation:isolate}
   #over .end-movie{pointer-events:none}
@@ -2385,6 +2392,8 @@ button.sec{border-radius:3px}
       <span class="kc-hint">Espace / clic pour passer</span>
     </div>
   </div>
+
+  <div id="deadNote" hidden aria-live="assertive"><b>ÉLIMINÉ</b><span id="deadNoteSub">RÉAPPARITION…</span></div>
 
   <div class="screen" id="over" hidden>
     <div class="card">
@@ -4207,6 +4216,7 @@ button.sec{border-radius:3px}
   function scheduleGunGameRespawn(e) {
     if (!e || e._gunRespawnPending) return;
     e._gunRespawnPending = true;
+    e._respawnAt = performance.now() + 4100; // le corps reste au sol 4 s, puis réapparition
     const stage = Math.max(0, Math.min(GUN_GAME_ORDER.length - 1, e.gunStage || 0));
     setTimeout(() => {
       if (!ents.includes(e) || G.over || G.state !== 'play') return;
@@ -4219,12 +4229,13 @@ button.sec{border-radius:3px}
       setGunGameWeapon(e, stage); collide(e);
       if (e === ents[0]) toast('RÉAPPARITION · RANG ' + (stage + 1) + '/' + GUN_GAME_ORDER.length);
       e._gunRespawnPending = false;
-    }, e === ents[0] ? 1700 : 2100);
+    }, 4100);
   }
 
   function scheduleConfirmedRespawn(e) {
     if (!e || e._confirmedRespawnPending) return;
     e._confirmedRespawnPending = true;
+    e._respawnAt = performance.now() + 4100; // le corps reste au sol 4 s, puis réapparition
     setTimeout(() => {
       if (!ents.includes(e) || G.over || G.state !== 'play') return;
       const pt = freePoint();
@@ -4236,11 +4247,12 @@ button.sec{border-radius:3px}
       collide(e);
       if (e === ents[0]) toast('RÉAPPARITION · REPRENDS LES PLAQUES');
       e._confirmedRespawnPending = false;
-    }, e === ents[0] ? 1700 : 2100);
+    }, 4100);
   }
 
   function kill(e, by) {
     e.alive = false; e.hp = 0;
+    e.deadAt = performance.now(); // le corps reste au sol 4 secondes avant de disparaître
     if (by && by !== e) {
       by.kills++;
       if(by===ents[0]) challengeAdvance('kills',1);
@@ -5292,11 +5304,6 @@ button.sec{border-radius:3px}
       if (q.life <= 0) parts.splice(i, 1);
     }
     if (G.hurt > 0) G.hurt = Math.max(0, G.hurt - dt * .5);
-
-    if (G.over) {
-      G.endT -= dt;
-      if (G.endT <= 0 && G.state === 'play') showOver();
-    }
   }
 
   // ---- rendu
@@ -5573,6 +5580,17 @@ button.sec{border-radius:3px}
     else { $('zlabel').textContent = 'Dernière zone'; $('ztime').textContent = '—'; }
     if (Z.stage === 'wait' && Z.p < PH.length) $('zlabel').textContent = 'Phase ' + (Z.p + 1) + ' · contraction dans';
     else if (Z.stage === 'shrink') $('zlabel').textContent = 'Phase ' + (Z.p + 1) + ' · zone en contraction';
+    // Bandeau de mort : compte à rebours quand le mode prévoit une réapparition.
+    { const dn = $('deadNote');
+      if (dn) {
+        const respawnModes = (!ONLINE && (SAVE.mode === 'gun' || SAVE.mode === 'confirmed')) || (ONLINE && (NET.mode === 'gun' || NET.mode === 'confirmed'));
+        if (G.state === 'play' && !G.over && p && !p.alive && respawnModes && p._respawnAt) {
+          const left = Math.max(0, Math.ceil((p._respawnAt - performance.now()) / 1000));
+          dn.hidden = false;
+          $('deadNoteSub').textContent = 'RÉAPPARITION DANS ' + left + ' s';
+        } else dn.hidden = true;
+      }
+    }
   }
 
   let endCinematicAudio = null;
@@ -5777,15 +5795,16 @@ button.sec{border-radius:3px}
       }
       return;
     }
-    playEndCinematic(G.win);
     $('otitle').textContent = G.win ? 'Victoire' : 'Éliminé';
-    $('otag').textContent = (G.win ? 'Dernier survivant' : 'Rapport de mission') + ' · ' + (ONLINE ? 'En ligne · ' + NET.players.length + ' joueurs' : (MODES[SAVE.mode] || MODE_RULES_FALLBACK.br).n + ' · ' + DIFF[SAVE.diff].n) + (MAPT.th ? ' · ' + MAPT.th.n : '');
+    $('otag').textContent = (G.win ? 'Dernier survivant' : 'Rapport de mission') + ' · ' + (ONLINE ? 'En ligne · ' + NET.players.length + ' joueurs' : (MODES[SAVE.mode] || MODE_RULES_FALLBACK.br).n + ' · ' + (DIFF[SAVE.diff] || DIFF[0]).n) + (MAPT.th ? ' · ' + MAPT.th.n : '');
     $('again').textContent = ONLINE ? 'Retour au salon' : 'Rejouer';
-    $('oplace').textContent = '#' + G.place;
-    $('okills').textContent = ents[0].kills;
+    $('oplace').textContent = '#' + Math.max(1, G.place || 1);
+    $('okills').textContent = (ents[0] && ents[0].kills) || 0;
     $('otime').textContent = fmt(G.time);
     $('oxp').textContent = '+' + (G.xpEarned || 0) + ' XP';
     $('over').hidden = false;
+    try { playEndCinematic(G.win); }
+    catch (cineErr) { console.error('Cinématique de fin ignorée:', cineErr); const m = $('over').querySelector('.end-movie'); if (m) m.remove(); }
     $('again').focus();
   }
 
@@ -6829,13 +6848,33 @@ button.sec{border-radius:3px}
       try {
         draw();
         recordKillFrame(now);
-        drawKillcam(now);
-        finishKillcam();
       } catch (drawErr) {
         loopDiagnostic = "ERREUR RENDU: " + String(drawErr && drawErr.message || drawErr).slice(0, 110); loopDiagnosticT = now;
         console.error("Erreur isolée dans draw:", drawErr, drawErr && drawErr.stack);
         showLoopDiagnostic();
       }
+      try { drawKillcam(now); }
+      catch (kcErr) { console.error('Erreur killcam isolée:', kcErr); }
+      // Le décompte de fin vit ici, indépendamment de update() : l'écran
+      // Victoire / Défaite s'affiche toujours, même si une erreur survient plus tôt.
+      if (G.state === 'play' && G.over) {
+        G.endT -= dt;
+        if (G.endT <= 0) {
+          try { showOver(); }
+          catch (overErr) {
+            console.error('Erreur écran de fin, affichage secours:', overErr);
+            G.state = 'over'; $('killcam').hidden = true; killReplay = null;
+            $('otitle').textContent = G.win ? 'Victoire' : 'Éliminé';
+            $('oplace').textContent = '#' + (G.place || 1);
+            $('okills').textContent = (ents[0] && ents[0].kills) || 0;
+            $('otime').textContent = fmt(G.time);
+            $('oxp').textContent = '+' + (G.xpEarned || 0) + ' XP';
+            $('over').hidden = false;
+          }
+        }
+      }
+      try { finishKillcam(); }
+      catch (fkErr) { console.error('Erreur fin killcam:', fkErr); }
       try {
         if ((G.hudT -= dt) <= 0) { 
           G.hudT = .08; 
@@ -8627,8 +8666,50 @@ button.sec{border-radius:3px}
       const k = px * ux + py * uy + pz * uz; let qx = px - ux * k, qy = py - uy * k, qz = pz - uz * k; const ql = Math.hypot(qx, qy, qz) || 1;
       return [sx + ux * a + qx / ql * h, sy + uy * a + qy / ql * h, sz + uz * a + qz / ql * h];
     };
+    // Corps au sol d'un soldat éliminé : reste visible 4 secondes après la mort,
+    // avec flaque de sang qui s'étale, puis disparaît.
+    const CORPSE_MS = 4000;
+    const drawCorpse = (e, tNow) => {
+      const ya = e.a || 0, fx = Math.cos(ya), fz = Math.sin(ya), ax = -Math.sin(ya), az = Math.cos(ya);
+      const z = e.zombie;
+      const suit = z ? '#52633c' : e.bot ? '#6b5640' : e.rem ? '#5d4a7a' : '#4d6a78', skin = z ? '#8aa86a' : '#c9a98a';
+      const cSuit = col(suit, .85), cPant = col(suit, .62), cSkin = col(skin, .88), cHelm = col(z ? '#3d4a2c' : '#2d3330'), cDark = col('#23272a');
+      const gy = 1.4, age = Math.min(1, (tNow - e.deadAt) / 1000);
+      // Flaque de sang (ichor pour les zombies) qui s'étale progressivement + ombre portée.
+      lay('a', () => {
+        const cB = z ? [.25, .3, .13] : [.38, .05, .05], spread = Math.min(1, (tNow - e.deadAt) / 2600);
+        for (let i = 0; i < 10; i++) {
+          const t0 = i * .6283, t1 = t0 + .6283, r = (9 + fr(e.x + i) * 5) * (.45 + spread * .75), ox = Math.sin(i * 3.7 + e.y) * 3.2, oz = Math.cos(i * 2.9 + e.x) * 3.2;
+          const bx = e.x + fx * 2 + ox, bz = e.y + fz * 2 + oz;
+          vtx(bx, .6, bz, 0, cB, .42 * spread + .12);
+          vtx(bx + Math.cos(t0) * r, .6, bz + Math.sin(t0) * r * .8, 0, cB, 0);
+          vtx(bx + Math.cos(t1) * r, .6, bz + Math.sin(t1) * r * .8, 0, cB, 0);
+        }
+        blob(e.x, e.y, 13, .28);
+      });
+      // Torse allongé (épaules vers l'avant), hanches, tête et casque.
+      rbox(e.x, gy, e.y, 8.5, gy + 5, 3.8, ya, cSuit);
+      rbox(e.x - fx * 9, gy, e.y - fz * 9, 3.2, gy + 3.4, 3, ya, cPant);
+      ball(e.x + fx * 11.5, gy + 3.2, e.y + fz * 11.5, 3.6, cSkin, .9);
+      ball(e.x + fx * 11.5, gy + 4.2, e.y + fz * 11.5, 4.1, cHelm, .82);
+      // Jambes légèrement repliées, bras écartés de part et d'autre.
+      for (const sd of [-1, 1]) {
+        cyl(e.x - fx * 8 + ax * sd * 2.4, gy + 2.6, e.y - fz * 8 + az * sd * 2.4, e.x - fx * 21 + ax * sd * 3.6, gy + 1, e.y - fz * 21 + az * sd * 3.6, 2.5, 1.9, cPant, 6);
+        ball(e.x - fx * 22 + ax * sd * 3.8, gy + .9, e.y - fz * 22 + az * sd * 3.8, 2, cDark, .8);
+        cyl(e.x + fx * 2 + ax * sd * 4.6, gy + 4.2, e.y + fz * 2 + az * sd * 4.6, e.x + fx * 9 + ax * sd * 6, gy + .9, e.y + fz * 9 + az * sd * 6, 2.2, 1.7, cSuit, 6);
+        ball(e.x + fx * 9.5 + ax * sd * 6.2, gy + .8, e.y + fz * 9.5 + az * sd * 6.2, 1.8, cSkin, .9);
+      }
+      // Arme tombée à côté du corps.
+      rbox(e.x + ax * 7.5, gy, e.y + az * 7.5, 7, gy + 1.1, .9, ya + .55, cDark);
+    };
     for (const e of ents) {
-      if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0)) continue;
+      if (e === p || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0)) continue;
+      if (!e.alive) {
+        if (!e.deadAt || now - e.deadAt > CORPSE_MS) continue;
+        YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0);
+        drawCorpse(e, now);
+        continue;
+      }
       YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0);
       const z = e.zombie, ya = e.a || 0;
       // Animation pilotée par le déplacement réel : immobile = jambes au repos, course = grandes foulées.

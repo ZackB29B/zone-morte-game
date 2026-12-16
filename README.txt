@@ -1,3 +1,20 @@
+PASSE 50 · CORPS AU SOL, RÉAPPARITIONS ET ÉCRAN DE FIN
+
+- Corps au sol : quand un soldat est éliminé, son corps (torse, casque, jambes
+  repliées, arme tombée) reste visible 4 secondes, avec une flaque de sang qui
+  s'étale progressivement, puis disparaît. Les zombies laissent une flaque verte.
+- Modes à réapparition (Gun Game, Élimination confirmée) : la réapparition se
+  fait maintenant après les 4 secondes de corps au sol, avec un bandeau rouge
+  « ÉLIMINÉ · RÉAPPARITION DANS Xs » et un compte à rebours. Dans les autres
+  modes, la mort est définitive : killcam puis rapport de fin.
+- Écran Victoire / Défaite rétabli pour TOUS les modes : le décompte de fin de
+  partie ne dépend plus de la boucle de simulation (il survit à toute erreur),
+  la cinématique de fin ne peut plus masquer le rapport, et un affichage de
+  secours garantit que l'écran s'affiche quoi qu'il arrive.
+
+Vérifié : syntaxe 0 erreur sur les 4 blocs de script, harness 3D OK (corps au
+sol exercé), serveur testé (page 200, bandeau et corps présents).
+
 PASSE 49 · OPTIMISATION DES PERFORMANCES
 
 - Terrain 3D statique précalculé : le sol (environ 4 600 triangles) n'est plus reconstruit
