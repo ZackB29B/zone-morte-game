@@ -7,14 +7,14 @@ const crypto = require("crypto");
 
 const DEFAULT_MAXP = 16;
 const PLAYER_CAPS = {
-  br: 25, squad: 26, duel: 2, train: 6, ranked: 16, gun: 11, confirmed: 9,
-  data: 16, domination: 16, ctf: 16, convoy: 16, extraction: 16
+  br: 25, squad: 26, duel: 2, train: 6, ranked: 16, gun: 11, confirmed: 9, "team-deathmatch": 12, "team-gun": 12,
+  data: 16, domination: 8, ctf: 16, convoy: 16, extraction: 16
 };
 const maxPlayers = mode => PLAYER_CAPS[mode] || DEFAULT_MAXP;
 const MINP = 2;            // joueurs min pour lancer
 const START_IN = 5;        // compte à rebours client (secondes)
-const WEAPONS = new Set(["pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov"]);
-const LOOT = new Set(["ammo", "med", "armor", "plate_head", "plate_torso", "plate_armL", "plate_armR", "plate_legL", "plate_legR", "grenade", "incend", "flash", "smoke", "pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov"]);
+const WEAPONS = new Set(["pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov", "pistol_glock18", "smg_p90", "rifle_hk416", "shotgun_rem870", "special_rpg", "special_crossbow", "special_grenadelauncher", "special_barrett", "special_benelli", "special_minimi", "special_ballisticknife", "special_m32"]);
+const LOOT = new Set(["ammo", "med", "armor", "plate_head", "plate_torso", "plate_armL", "plate_armR", "plate_legL", "plate_legR", "grenade", "incend", "flash", "smoke", "pistol", "pistol_mk2", "pistol_heavy", "pistol_silenced", "smg_vector", "smg_mp5", "rifle", "rifle_burst", "rifle_scar", "rifle_aug", "rifle_lmg", "shotgun", "shotgun_auto", "shotgun_slug", "shotgun_tactical", "sniper", "sniper_heavy", "dmr_scout", "sniper_dragunov", "special_rpg", "special_crossbow", "special_grenadelauncher", "special_barrett", "special_benelli", "special_minimi", "special_ballisticknife", "special_m32"]);
 // Valeurs de référence serveur : elles empêchent un client de choisir librement ses dégâts.
 const WEAPON_RULES = {
   // [dégâts par projectile, délai minimum entre tirs, portée maximale]
@@ -22,17 +22,19 @@ const WEAPON_RULES = {
   smg_vector:[9,.055,460], smg_mp5:[12,.075,540], rifle:[13,.095,700], rifle_burst:[19,.16,760],
   rifle_scar:[17,.11,820], rifle_aug:[18,.105,860], rifle_lmg:[11,.065,760], shotgun:[10,.85,300],
   shotgun_auto:[7,.48,320], shotgun_slug:[62,.95,520], shotgun_tactical:[8,.62,340], sniper:[85,1.25,1250],
-  sniper_heavy:[90,1.8,1500], dmr_scout:[68,.72,1080], sniper_dragunov:[82,.82,1180]
+  sniper_heavy:[90,1.8,1500], dmr_scout:[68,.72,1080], sniper_dragunov:[82,.82,1180], pistol_glock18:[19,.085,520], smg_p90:[10,.062,560], rifle_hk416:[16,.09,840], shotgun_rem870:[11,.92,315],
+  special_rpg:[92,1.65,1050], special_crossbow:[78,1.15,920], special_grenadelauncher:[68,1.35,900], special_barrett:[125,2.8,1600], special_benelli:[34,.82,420], special_minimi:[28,.105,900], special_ballisticknife:[85,.9,520], special_m32:[62,1.05,860]
 };
 const WEAPON_AMMO = {
   pistol:[12,72,1], pistol_mk2:[15,90,1], pistol_heavy:[8,48,1], pistol_silenced:[17,102,1],
   smg_vector:[35,210,1], smg_mp5:[30,180,1], rifle:[30,180,1], rifle_burst:[24,144,1],
   rifle_scar:[36,216,1], rifle_aug:[30,180,1], rifle_lmg:[60,360,1],
   shotgun:[6,36,8], shotgun_auto:[10,60,7], shotgun_slug:[5,30,1], shotgun_tactical:[8,48,9],
-  sniper:[5,30,1], sniper_heavy:[3,18,1], dmr_scout:[10,60,1], sniper_dragunov:[10,60,1]
+  sniper:[5,30,1], sniper_heavy:[3,18,1], dmr_scout:[10,60,1], sniper_dragunov:[10,60,1], pistol_glock18:[33,198,1], smg_p90:[50,300,1], rifle_hk416:[30,180,1], shotgun_rem870:[7,42,8],
+  special_rpg:[1,5,1], special_crossbow:[1,8,1], special_grenadelauncher:[4,20,1], special_barrett:[5,20,1], special_benelli:[7,42,8], special_minimi:[100,300,1], special_ballisticknife:[1,5,1], special_m32:[6,24,1]
 };
 const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
-const TEAM_MODES = new Set(["confirmed", "data", "domination", "ctf", "convoy", "extraction"]);
+const TEAM_MODES = new Set(["confirmed", "data", "domination", "ctf", "convoy", "extraction", "team-deathmatch", "team-gun"]);
 const MODES = new Set(["br", "squad", "duel", "train", "ranked", "gun", ...TEAM_MODES]);
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -50,7 +52,10 @@ module.exports = function attachOnline(io, opts = {}) {
   const saveRank = opts.saveRank || (async () => false);
   const getLeaderboard = opts.getLeaderboard || (async () => []);
   const areFriends = opts.areFriends || (async () => false);
+  const SEASON_1_START = Date.UTC(2027, 0, 1, 0, 0, 0);
+  const SEASON_1_END = Date.UTC(2027, 3, 1, 0, 0, 0);
   const seasonId = () => { const d = new Date(); return d.getUTCFullYear() + "-S" + (Math.floor(d.getUTCMonth() / 3) + 1); };
+  const seasonOneActive = () => Date.now() >= SEASON_1_START && Date.now() < SEASON_1_END;
   const divisionFor = score => score >= 2200 ? "Élite" : score >= 1800 ? "Diamant" : score >= 1500 ? "Or" : score >= 1200 ? "Argent" : "Bronze";
   const seasonPrize = division => ({
     "Bronze": { title: "Survivant Bronze", cosmeticToken: "season_bronze" },
@@ -136,19 +141,29 @@ module.exports = function attachOnline(io, opts = {}) {
         const dt = Math.min(1, Math.max(0, (now - (m.objective.lastTick || now)) / 1000));
         m.objective.lastTick = now;
         for (const point of m.objective.points) {
-          const nearby = [...m.players.values()].filter(p => !p.left && p.alive && p.x !== null && p.lv === point.lv && (!p.lv || p.bi === point.bi) && Math.hypot(p.x-point.x,p.y-point.y) < 105);
+          const nearby = [...m.players.values()].filter(p => !p.left && p.alive && p.x !== null && p.lv === point.lv && (!p.lv || p.bi === point.bi) && Math.hypot(p.x-point.x,p.y-point.y) < 360);
           const teams = [...new Set(nearby.map(p => p.teamId).filter(Number.isInteger))];
-          if (teams.length === 1) {
-            const team = teams[0];
-            if (point.owner !== team) { point.team = team; point.progress = Math.min(1, point.progress + dt / 7); if (point.progress >= 1) { point.owner = team; point.progress = 0; } }
-          } else if (teams.length > 1) point.progress = Math.max(0, point.progress - dt * .12);
+          if (teams.length > 1) { point.contested = true; point.team = -1; point.progress = 0; }
+          else if (teams.length === 1) {
+            point.contested = false; const team = teams[0];
+            if (point.owner === team) { point.team = -1; point.progress = 1; }
+            else {
+              if (point.team !== team) { point.team = team; point.progress = 0; }
+              point.progress = Math.min(1, (point.progress || 0) + dt / 6);
+              if (point.progress >= 1) { point.owner = team; point.team = -1; point.progress = 1; }
+            }
+          } else {
+            point.contested = false; point.team = -1;
+            if (point.owner >= 0) { point.progress = Math.max(0, (point.progress || 1) - dt / 6); if (point.progress <= 0) { point.owner = -1; point.progress = 0; } }
+            else point.progress = 0;
+          }
         }
         const owned = [0,1].map(team => m.objective.points.filter(p => p.owner === team).length);
-        m.objective.scores[0] = Math.min(100, m.objective.scores[0] + owned[0] * dt * 2.5);
-        m.objective.scores[1] = Math.min(100, m.objective.scores[1] + owned[1] * dt * 2.5);
+        m.objective.scores[0] = Math.min(100, m.objective.scores[0] + owned[0] * dt);
+        m.objective.scores[1] = Math.min(100, m.objective.scores[1] + owned[1] * dt);
         io.to(m.room).emit("objective-state", { mode:"domination", points:m.objective.points, scores:m.objective.scores });
         const winnerTeam = m.objective.scores[0] >= 100 ? 0 : m.objective.scores[1] >= 100 ? 1 : null;
-        if (winnerTeam !== null) { m.over = true; io.to(m.room).emit("match-end", { w:null, team:winnerTeam, reason:"domination-score" }); const timer=setTimeout(()=>matches.delete(m.id),60000); if(timer.unref)timer.unref(); }
+        if (winnerTeam !== null) { m.over = true; emitMatchEnd(m, { w:null, team:winnerTeam, reason:"domination-score" }); const timer=setTimeout(()=>matches.delete(m.id),60000); if(timer.unref)timer.unref(); }
       }
       if (m.mode === "extraction" && m.objective && m.objective.item && m.objective.evac) {
         const o=m.objective,dt=Math.min(.5,Math.max(0,(now-(o.lastTick||now))/1000));o.lastTick=now;
@@ -165,7 +180,7 @@ module.exports = function attachOnline(io, opts = {}) {
             inside=same&&Math.hypot(carrier.x-o.evac.x,carrier.y-o.evac.y)<95;
             contested=[...m.players.values()].some(p=>!p.left&&p.alive&&p.teamId!==carrier.teamId&&p.lv===carrier.lv&&(!p.lv||p.bi===carrier.bi)&&Math.hypot(p.x-carrier.x,p.y-carrier.y)<145);
             if(inside&&!contested)o.timer+=dt;else if(o.timer>0)o.timer=Math.max(0,o.timer-dt*1.5);
-            if(o.timer>=5){m.over=true;io.to(m.room).emit("match-end",{w:null,team:carrier.teamId,reason:"extraction-complete"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+            if(o.timer>=5){m.over=true;emitMatchEnd(m, {w:null,team:carrier.teamId,reason:"extraction-complete"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
           }
         }
         o.contested=contested;
@@ -178,7 +193,7 @@ module.exports = function attachOnline(io, opts = {}) {
         o.paused=!escort||contested;
         if(!o.paused){o.progress=Math.min(o.length,o.progress+dt*34);const t=o.length?o.progress/o.length:1;o.x=o.start.x+(o.end.x-o.start.x)*t;o.y=o.start.y+(o.end.y-o.start.y)*t;}
         io.to(m.room).emit("objective-state",{mode:"convoy",convoy:o});
-        if(o.progress>=o.length){m.over=true;io.to(m.room).emit("match-end",{w:null,team:0,reason:"convoy-arrived"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+        if(o.progress>=o.length){m.over=true;emitMatchEnd(m, {w:null,team:0,reason:"convoy-arrived"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
       }
       if (m.mode === "data" && m.objective && Array.isArray(m.objective.chips)) {
         const dt = Math.min(1, Math.max(0, (now - (m.objective.lastTick || now)) / 1000));
@@ -192,7 +207,7 @@ module.exports = function attachOnline(io, opts = {}) {
           const base=m.objective.bases[team];
           if (m.objective.collected[team] >= 3 && base) {
             const extractor=[...m.players.values()].find(p=>!p.left&&p.alive&&p.teamId===team&&p.x!==null&&p.lv===base.lv&&(!p.lv||p.bi===base.bi)&&Math.hypot(p.x-base.x,p.y-base.y)<82);
-            if(extractor){m.over=true;io.to(m.room).emit("match-end",{w:null,team,reason:"data-extracted"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+            if(extractor){m.over=true;emitMatchEnd(m, {w:null,team,reason:"data-extracted"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
           }
         }
         io.to(m.room).emit("objective-state",{mode:"data",chips:m.objective.chips,collected:m.objective.collected,bases:m.objective.bases});
@@ -219,7 +234,7 @@ module.exports = function attachOnline(io, opts = {}) {
           if (carrier&&carrier.alive&&carrier.teamId===team&&own&&!own.carrier&&!own.dropped&&carrier.lv===own.home.lv&&(!carrier.lv||carrier.bi===own.home.bi)&&Math.hypot(carrier.x-own.home.x,carrier.y-own.home.y)<70) {
             enemy.carrier=null;enemy.x=enemy.home.x;enemy.y=enemy.home.y;enemy.lv=enemy.home.lv;enemy.bi=enemy.home.bi;enemy.dropped=false;
             m.objective.scores[team]++;
-            if(m.objective.scores[team]>=3){m.over=true;io.to(m.room).emit("match-end",{w:null,team,reason:"ctf-score"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
+            if(m.objective.scores[team]>=3){m.over=true;emitMatchEnd(m, {w:null,team,reason:"ctf-score"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();}
           }
         }
         io.to(m.room).emit("objective-state",{mode:"ctf",flags,scores:m.objective.scores});
@@ -233,9 +248,18 @@ module.exports = function attachOnline(io, opts = {}) {
 
   // ---- salons entre amis
   const hostOf = p => p.members.find(s => s.data.cid === p.hostCid) || p.members[0] || null;
-  const pubParty = p => { const h = hostOf(p); return { code: p.code, mode: p.mode || "br", host: h ? h.id : null, members: p.members.map(s => ({ id: s.id, name: s.data.name })) }; };
+  const pubParty = p => { const h = hostOf(p); return { code: p.code, mode: p.mode || "br", options: p.options || { mapIndex: null, timeOfDay: "auto" }, host: h ? h.id : null, members: p.members.map(s => ({ id: s.id, name: s.data.name })) }; };
   function dropParty(code) { const p = parties.get(code); if (p && p.expire) clearTimeout(p.expire); parties.delete(code); }
   function pBroadcast(p) { const d = pubParty(p); for (const s of p.members) s.emit("party", d); }
+  function restorePartyAfterMatch(m) {
+    if (!m || !m.partyCode) return;
+    const party = parties.get(m.partyCode);
+    if (party) { party.inMatch = false; pBroadcast(party); }
+  }
+  function emitMatchEnd(m, result) {
+    io.to(m.room).emit("match-end", result);
+    restorePartyAfterMatch(m);
+  }
   // soft = déconnexion réseau (téléphone en veille, changement d'appli) : le salon de l'hôte est gardé 4 min
   // pour qu'il puisse revenir (party-resume) avec le même code.
   function leaveParty(s, soft) {
@@ -263,30 +287,33 @@ module.exports = function attachOnline(io, opts = {}) {
   function newCode() { for (;;) { let c = ""; for (let i = 0; i < 5; i++) c += CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]; if (!parties.has(c)) return c; } }
 
   // ---- parties
-  function launch(list, mode) {
-    const dropped = new Set();
+  function launch(list, mode, roomOptions = {}) {
+    const partyCode = list.length && list[0].data.party && parties.has(list[0].data.party) ? list[0].data.party : null;
     for (const s of list) {
       const i = queue.indexOf(s); if (i >= 0) queue.splice(i, 1);
-      if (s.data.party && !dropped.has(s.data.party)) { dropped.add(s.data.party); dropParty(s.data.party); }
+      s.data.mmMode = null; s.data.mmJoinedAt = 0; s.emit("mm", null);
     }
-    for (const s of list) { s.data.party = null; s.data.mmMode = null; s.data.mmJoinedAt = 0; s.emit("mm", null); s.emit("party", null); }
+    const party = partyCode && parties.get(partyCode);
+    if (party) party.inMatch = true;
     const id = crypto.randomBytes(5).toString("hex");
     const gameMode = MODES.has(mode) ? mode : "br";
-    const m = { id, room: "m:" + id, mode: gameMode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
+    const mapIndex = Number.isInteger(roomOptions.mapIndex) && roomOptions.mapIndex >= 0 && roomOptions.mapIndex < 13 ? roomOptions.mapIndex : null;
+    const timeOfDay = ["auto", "morning", "afternoon", "evening", "night"].includes(roomOptions.timeOfDay) ? roomOptions.timeOfDay : "auto";
+    const m = { id, room: "m:" + id, mode: gameMode, mapIndex, timeOfDay, partyCode, over: false, seed: crypto.randomInt(1, 2147483646), players: new Map(), lootClaims: new Set(), teamMode: TEAM_MODES.has(gameMode) || gameMode === "squad", objective: null, objectiveScores: [0, 0], objectiveLoot: new Map() };
     for (const s of list) {
       s.data.match = id; s.join(m.room);
-      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 }, bodyArmor: { head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0 },
+      m.players.set(s.id, { id: s.id, name: s.data.name, account: getAccount(s) || null, teamId: gameMode === "squad" ? Math.floor(m.players.size / 2) : gameMode === "domination" ? Math.floor(m.players.size / 4) : TEAM_MODES.has(gameMode) ? (m.players.size % 2) : null, alive: true, downed: false, bleedTimer: null, left: false, x: null, y: null, lv: 0, bi: -1, moveAt: 0, weapon: "pistol", hb: { t: Date.now(), n: 40 }, lastWeaponHit: Object.create(null), bodyHealth: { head: 100, torso: 100, armL: 100, armR: 100, legL: 100, legR: 100 }, bodyArmor: { head: 0, torso: 0, armL: 0, armR: 0, legL: 0, legR: 0 },
       ammo: { pistol: { mag: 12, reserve: 72 } }, gunStage: 0, reloadUntil: Object.create(null),
-      lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set() });
+      lastShotAt: Object.create(null), shotCredits: Object.create(null), claimedLoot: new Set(), streakScore:0, streakReady:[], streakUsed:[], streakLoadout:['deathmachine','warmachine','dogs'], streakDogsUntil:0 });
     }
     matches.set(id, m);
     const players = [...m.players.values()].map(p => ({ id: p.id, name: p.name, teamId: p.teamId }));
-    for (const s of list) s.emit("match-start", { seed: m.seed, players, startIn: START_IN, mode: gameMode, teamMode: m.teamMode });
+    for (const s of list) s.emit("match-start", { seed: m.seed, players, startIn: START_IN, mode: gameMode, teamMode: m.teamMode, mapIndex: m.mapIndex, timeOfDay: m.timeOfDay });
   }
   function checkEnd(m) {
     if (m.over) return;
     const alive = [...m.players.values()].filter(p => p.alive);
-    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf" || m.mode === "data" || m.mode === "convoy" || m.mode === "extraction") return; // Ces modes se terminent par leur objectif, pas par élimination.
+    if (m.mode === "confirmed" || m.mode === "domination" || m.mode === "ctf" || m.mode === "data" || m.mode === "convoy" || m.mode === "extraction" || m.mode === "team-deathmatch" || m.mode === "team-gun") return; // Ces modes se terminent par leur objectif, pas par élimination.
     if (m.mode === "squad") {
       const teams = [...new Set([...m.players.values()].filter(p => !p.left).map(p => p.teamId))].map(teamId => [...m.players.values()].filter(p => !p.left && p.teamId === teamId));
       const aliveTeams = teams.filter(team => team.some(p => p.alive));
@@ -294,7 +321,7 @@ module.exports = function attachOnline(io, opts = {}) {
       m.over = true;
       const winnerTeam = aliveTeams.length ? aliveTeams[0][0].teamId : null;
       const winner = aliveTeams.length ? ((aliveTeams[0].find(p => p.alive) || {}).id || null) : null;
-      io.to(m.room).emit("match-end", { w: winner, team: winnerTeam, reason: "last-duo-standing" });
+      emitMatchEnd(m, { w: winner, team: winnerTeam, reason: "last-duo-standing" });
       const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
       return;
     }
@@ -304,14 +331,14 @@ module.exports = function attachOnline(io, opts = {}) {
       m.over = true;
       const winnerTeam = teams[0].some(p => p.alive) ? 0 : teams[1].some(p => p.alive) ? 1 : null;
       const winner = winnerTeam === null ? null : ((teams[winnerTeam].find(p => p.alive) || {}).id || null);
-      io.to(m.room).emit("match-end", { w: winner, team: winnerTeam, reason: "team-elimination" });
+      emitMatchEnd(m, { w: winner, team: winnerTeam, reason: "team-elimination" });
       const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
       return;
     }
     if (m.mode === "gun") {
       if (alive.length > 1) return;
       m.over = true;
-      io.to(m.room).emit("match-end", { w: alive.length ? alive[0].id : null });
+      emitMatchEnd(m, { w: alive.length ? alive[0].id : null });
       const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
       return;
     }
@@ -340,7 +367,7 @@ module.exports = function attachOnline(io, opts = {}) {
         return { id: p.id, rating, seasonRating, delta, division: rating >= 2200 ? "Élite" : rating >= 1800 ? "Diamant" : rating >= 1500 ? "Or" : rating >= 1200 ? "Argent" : "Bronze" };
       })).then(results => io.to(m.room).emit("ranked-result", { results })).catch(err => console.error("Classement non sauvegardé:", err));
     }
-    io.to(m.room).emit("match-end", { w: winner });
+    emitMatchEnd(m, { w: winner });
     const t = setTimeout(() => matches.delete(m.id), 60000); if (t.unref) t.unref();
   }
   function leaveMatch(s) {
@@ -352,7 +379,7 @@ module.exports = function attachOnline(io, opts = {}) {
     const wasAlive = me.alive; me.alive = false;
     s.leave(m.room);
     if (wasAlive) s.to(m.room).emit("gone", { i: s.id });
-    if ([...m.players.values()].every(p => p.left)) { matches.delete(m.id); return; }
+    if ([...m.players.values()].every(p => p.left)) { matches.delete(m.id); restorePartyAfterMatch(m); return; }
     checkEnd(m);
   }
 
@@ -412,6 +439,7 @@ module.exports = function attachOnline(io, opts = {}) {
       setName(p); leaveParty(socket);
       const mode = p && ["ranked", "squad"].includes(p.mode) ? p.mode : "br";
       if (mode === "ranked" && !getAccount(socket)) { socket.emit("ranked-error", { message: "Le matchmaking classé exige un compte connecté." }); return; }
+      if (mode === "ranked" && Date.now() < SEASON_1_START) { socket.emit("ranked-error", { message: "La Saison 1 de Zone Morte ouvre le 1er janvier 2027 à 00:00 UTC. Le classé est encore en pré-saison." }); return; }
       qRemove(socket);
       socket.data.mmMode = mode;
       socket.data.mmJoinedAt = Date.now();
@@ -432,7 +460,7 @@ module.exports = function attachOnline(io, opts = {}) {
       const reply = typeof cb === "function" ? cb : () => {};
       if (!allow() || socket.data.match) return reply({ ok: false, error: "Action impossible." });
       setName(p); qRemove(socket); leaveParty(socket);
-      const party = { code: newCode(), mode: "br", members: [socket], hostCid: socket.data.cid, expire: null };
+      const party = { code: newCode(), mode: "br", options: { mapIndex: null, timeOfDay: "auto" }, members: [socket], hostCid: socket.data.cid, expire: null };
       parties.set(party.code, party); socket.data.party = party.code;
       console.log("[salon] créé " + party.code + " pid=" + process.pid);
       reply({ ok: true, party: pubParty(party) }); pBroadcast(party);
@@ -470,23 +498,47 @@ module.exports = function attachOnline(io, opts = {}) {
       if (!allow()) return;
       const party = parties.get(socket.data.party);
       if (!party || hostOf(party) !== socket || party.members.length < MINP) return;
+      if (party.inMatch || party.members.some(s => s.data.match)) { socket.emit("party-error", { message: "Tous les joueurs doivent être revenus au salon avant de relancer une partie." }); return; }
       if (party.members.length > maxPlayers(party.mode)) { socket.emit("party-error", { message: "Le salon dépasse la limite de ce mode." }); return; }
       if (party.mode === "ranked" && party.members.some(s => !getAccount(s))) { socket.emit("ranked-error", { message: "Le mode classé exige un compte connecté pour chaque joueur." }); return; }
-      launch(party.members.slice(), party.mode);
+      launch(party.members.slice(), party.mode, party.options);
     });
     socket.on("party-set-mode", p => {
       if (!allow() || !p) return;
       const party = parties.get(socket.data.party);
       if (!party || hostOf(party) !== socket || !MODES.has(p.mode)) return;
+      if (party.inMatch || party.members.some(s => s.data.match)) { socket.emit("party-error", { message: "Attends que tous les joueurs soient revenus au salon pour changer de mode." }); return; }
       if (party.members.length > maxPlayers(p.mode)) { socket.emit("party-error", { message: "Ce mode accepte au maximum " + maxPlayers(p.mode) + " joueurs. Réduis le salon avant de changer de mode." }); return; }
       if (p.mode === "ranked" && party.members.some(s => !getAccount(s))) { socket.emit("ranked-error", { message: "Le mode classé exige un compte connecté pour chaque joueur." }); return; }
       party.mode = p.mode;
       for (const s of party.members) s.emit("party-mode", { mode: party.mode });
       pBroadcast(party);
     });
+    socket.on("party-set-options", p => {
+      if (!allow() || !p) return;
+      const party = parties.get(socket.data.party);
+      if (!party || hostOf(party) !== socket) return;
+      if (party.inMatch || party.members.some(s => s.data.match)) { socket.emit("party-error", { message: "Attends que tous les joueurs soient revenus au salon pour modifier les réglages." }); return; }
+      const rawMap = p.mapIndex;
+      const mapIndex = rawMap === null || rawMap === "random" || rawMap === "" ? null : int(rawMap, 0, 12);
+      const timeOfDay = ["auto", "morning", "afternoon", "evening", "night"].includes(p.timeOfDay) ? p.timeOfDay : null;
+      if (rawMap !== undefined && rawMap !== null && rawMap !== "random" && rawMap !== "" && mapIndex === null) return;
+      if (timeOfDay === null) return;
+      party.options = { ...(party.options || {}), mapIndex, timeOfDay };
+      pBroadcast(party);
+    });
 
     // ---- en partie
     const cur = () => { const m = matches.get(socket.data.match); return m && !m.over ? m : null; };
+    socket.on("quick-call", p => {
+      if (!allow() || !p || typeof p.id !== "string") return;
+      const m = cur(); if (!m) return;
+      const me = m.players.get(socket.id); if (!me || !me.alive || !Number.isInteger(me.teamId)) return;
+      const phrases = { right: "À droite !", left: "À gauche !", "sector-a": "Zone A !", "sector-b": "Zone B !", "sector-c": "Zone C !", capture: "Capturez les zones !", enemy: "Ennemi repéré !", help: "Besoin d’aide !", regroup: "Regroupez-vous !" };
+      const text = phrases[p.id]; if (!text) return;
+      const now = Date.now(); if (now - (socket.data.lastQuickCall || 0) < 900) return; socket.data.lastQuickCall = now;
+      for (const peer of m.players.values()) if (!peer.left && peer.teamId === me.teamId && peer.id !== socket.id) io.to(peer.id).emit("quick-call", { name: me.name, teamId: me.teamId, text, id: p.id });
+    });
     socket.on("st", p => {
       if (!allow() || !p) return;
       const m = cur(); if (!m) return;
@@ -578,7 +630,7 @@ module.exports = function attachOnline(io, opts = {}) {
         io.to(m.room).emit("objective-score", { mode: "confirmed", scores: m.objectiveScores, by: socket.id, denied });
         if (m.objectiveScores[me.teamId] >= 6) {
           m.over = true;
-          io.to(m.room).emit("match-end", { w: null, team: me.teamId, reason: "confirmed-score" });
+          emitMatchEnd(m, { w: null, team: me.teamId, reason: "confirmed-score" });
           const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
         }
         return;
@@ -650,12 +702,41 @@ module.exports = function attachOnline(io, opts = {}) {
         bodyHealth: tg.bodyHealth, bodyArmor: tg.bodyArmor, lost, fatal
       });
       if (fatal) {
+        me.streakScore=(me.streakScore||0)+100;
+        me.streakReady=me.streakReady||[];me.streakUsed=me.streakUsed||[];
+        for(const sid of (me.streakLoadout||[])){const cost=({uav:375,rcxd:325,hunter:400,deathmachine:600,warmachine:700,dogs:1275})[sid];if(cost&&me.streakScore>=cost&&!me.streakReady.includes(sid)&&!me.streakUsed.includes(sid))me.streakReady.push(sid);}
+        io.to(me.id).emit('streak-state',{score:me.streakScore,ready:me.streakReady,used:me.streakUsed});
+        tg.streakScore=0;tg.streakReady=[];tg.streakUsed=[];io.to(tg.id).emit('streak-state',{score:0,ready:[],used:[]});
         tg.alive = false;
         tg.downed = false;
         if (tg.bleedTimer) { clearTimeout(tg.bleedTimer); tg.bleedTimer = null; }
         io.to(m.room).emit("dead", { i: tg.id, b: me.id, dr: [] });
         checkEnd(m);
       }
+    });
+    socket.on("streak-loadout", p => {
+      if(!allow()||!p||!Array.isArray(p.ids))return;const m=cur();if(!m)return;const me=m.players.get(socket.id);if(!me||!me.alive)return;
+      const valid=new Set(["uav","rcxd","hunter","deathmachine","warmachine","dogs"]);const ids=p.ids.slice(0,3);
+      if(ids.length!==3||new Set(ids).size!==3||ids.some(id=>!valid.has(id)))return;
+      me.streakLoadout=ids;me.streakScore=0;me.streakReady=[];me.streakUsed=[];io.to(me.id).emit('streak-state',{score:0,ready:[],used:[]});
+    });
+    socket.on("streak-activate", p => {
+      if(!allow()||!p||typeof p.id!=="string")return;const m=cur();if(!m||m.over)return;const me=m.players.get(socket.id);
+      const id=p.id,cost=({uav:375,rcxd:325,hunter:400,deathmachine:600,warmachine:700,dogs:1275})[id];
+      if(!me||!me.alive||!cost||!(me.streakLoadout||[]).includes(id)||!(me.streakReady||[]).includes(id)||(me.streakUsed||[]).includes(id))return;
+      me.streakUsed.push(id);me.streakReady=me.streakReady.filter(q=>q!==id);
+      const enemies=[...m.players.values()].filter(q=>q.alive&&!q.left&&q.id!==me.id&&(!Number.isInteger(me.teamId)||q.teamId!==me.teamId));
+      const targets=enemies.map(q=>({x:q.x,y:q.y})).filter(q=>Number.isFinite(q.x)&&Number.isFinite(q.y));
+      io.to(m.room).emit('streak-fired',{i:me.id,id,x:me.x,y:me.y,targets:id==='uav'?targets:[]});
+      io.to(me.id).emit('streak-state',{score:me.streakScore||0,ready:me.streakReady,used:me.streakUsed});
+      const strike=target=>{
+        if(!target||!target.alive)return;target.bodyHealth=target.bodyHealth||{head:100,torso:100,armL:100,armR:100,legL:100,legR:100};target.bodyArmor=target.bodyArmor||{head:0,torso:0,armL:0,armR:0,legL:0,legR:0};
+        const damage=id==='rcxd'?68:id==='hunter'?95:38;const absorbed=Math.min(target.bodyArmor.torso||0,damage);target.bodyArmor.torso=Math.max(0,(target.bodyArmor.torso||0)-absorbed);target.bodyHealth.torso=Math.max(0,target.bodyHealth.torso-(damage-absorbed));
+        const fatal=target.bodyHealth.torso<=0;io.to(target.id).emit('hit',{f:me.id,d:damage,absorbed,k:0,p:'torso',bodyHealth:target.bodyHealth,bodyArmor:target.bodyArmor,lost:fatal,fatal});
+        if(fatal){target.alive=false;target.downed=false;if(target.bleedTimer)clearTimeout(target.bleedTimer);target.bleedTimer=null;io.to(m.room).emit('dead',{i:target.id,b:me.id,dr:[]});checkEnd(m);}
+      };
+      if(id==="rcxd"||id==="hunter"){const range=id==="rcxd"?520:780;const target=enemies.filter(q=>Number.isFinite(q.x)&&Number.isFinite(q.y)).map(q=>({q,d:Math.hypot(q.x-me.x,q.y-me.y)})).filter(q=>q.d<=range).sort((a,b)=>a.d-b.d)[0]?.q;if(target)strike(target);}
+      if(id==="dogs"){me.streakDogsUntil=Date.now()+12000;let hits=0;const timer=setInterval(()=>{if(!matches.has(m.id)||m.over||!me.alive||Date.now()>me.streakDogsUntil||hits>=5){clearInterval(timer);return;}const target=[...m.players.values()].filter(q=>q.alive&&!q.left&&q.id!==me.id&&(!Number.isInteger(me.teamId)||q.teamId!==me.teamId)&&Number.isFinite(q.x)&&Number.isFinite(q.y)).map(q=>({q,d:Math.hypot(q.x-me.x,q.y-me.y)})).filter(q=>q.d<650).sort((a,b)=>a.d-b.d)[0]?.q;if(target){hits++;strike(target);}},2100);if(timer.unref)timer.unref();}
     });
     socket.on("down", () => {
       if (!allow()) return;
@@ -665,7 +746,7 @@ module.exports = function attachOnline(io, opts = {}) {
       if (me.bleedTimer) clearTimeout(me.bleedTimer);
       me.bleedTimer = setTimeout(() => {
         if (!matches.has(m.id) || !me.alive || !me.downed) return;
-        me.alive = false; me.downed = false; me.bleedTimer = null;
+        me.alive = false; me.downed = false; me.bleedTimer = null;me.streakScore=0;me.streakReady=[];me.streakUsed=[];io.to(me.id).emit('streak-state',{score:0,ready:[],used:[]});
         io.to(m.room).emit("dead", { i: me.id, b: null, dr: [] });
         checkEnd(m);
       }, 45000);
@@ -724,6 +805,7 @@ module.exports = function attachOnline(io, opts = {}) {
       me.alive = false; me.downed = false;
       if (me.bleedTimer) clearTimeout(me.bleedTimer); me.bleedTimer = null;
       const by = p && typeof p.b === "string" && p.b !== socket.id && m.players.has(p.b) ? p.b : null;
+      me.streakScore=0;me.streakReady=[];me.streakUsed=[];io.to(me.id).emit('streak-state',{score:0,ready:[],used:[]});
       const dr = [];
       if (p && Array.isArray(p.dr)) for (const d of p.dr.slice(0, 4)) {
         if (!d || !LOOT.has(d.k) || !ID_RE.test(String(d.id))) continue;
@@ -738,18 +820,50 @@ module.exports = function attachOnline(io, opts = {}) {
         dr.push({ x: me.x, y: me.y, k: "dogtag", lv: me.lv, bi: me.bi, id: tagId, teamId: me.teamId });
       }
       io.to(m.room).emit("dead", { i: socket.id, b: by, dr });
-      if (m.mode === "gun" && by) {
+      if (m.mode === "domination" && m.objective) {
+        if (by) { const killer=m.players.get(by); if (killer && Number.isInteger(killer.teamId)) m.objective.scores[killer.teamId]=Math.min(100,(m.objective.scores[killer.teamId]||0)+2); }
+        const winnerTeam=m.objective.scores[0]>=100?0:m.objective.scores[1]>=100?1:null;
+        if(winnerTeam!==null){m.over=true;emitMatchEnd(m,{w:null,team:winnerTeam,reason:"domination-score"});const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();return;}
+        setTimeout(()=>{
+          const current=matches.get(m.id),player=current&&current.players.get(socket.id);
+          if(!current||current.over||!player||player.left)return;
+          player.alive=true;player.downed=false;player.bleedTimer=null;
+          const angle=Math.random()*Math.PI*2,dist=100+Math.random()*100;
+          player.x=Math.max(40,Math.min(4960,(player.x||2500)+Math.cos(angle)*dist));
+          player.y=Math.max(40,Math.min(4960,(player.y||2500)+Math.sin(angle)*dist));player.moveAt=Date.now();
+          io.to(current.room).emit("domination-respawn",{i:socket.id,x:player.x,y:player.y,lv:player.lv||0,bi:player.bi??-1});
+        },1800);
+        io.to(m.room).emit("objective-state",{mode:"domination",points:m.objective.points,scores:m.objective.scores});
+      }
+      if ((m.mode === "gun" || m.mode === "team-gun") && by) {
         const killer = m.players.get(by);
-        if (killer && killer.alive) {
+        if (killer && killer.alive && (m.mode !== "team-gun" || killer.teamId !== me.teamId)) {
           killer.gunStage = (killer.gunStage || 0) + 1;
           io.to(m.room).emit("gun-game-progress", { i: killer.id, s: killer.gunStage });
-          if (killer.gunStage >= 10) {
+          if (killer.gunStage >= (m.mode === "team-gun" ? 9 : 10)) {
             m.over = true;
-            io.to(m.room).emit("match-end", { w: killer.id });
+            emitMatchEnd(m, m.mode === "team-gun" ? { w: killer.id, team: killer.teamId, reason: "team-gun-finished" } : { w: killer.id });
             const timer = setTimeout(() => matches.delete(m.id), 60000); if (timer.unref) timer.unref();
             return;
           }
         }
+      }
+      if (m.mode === "team-deathmatch" || m.mode === "team-gun") {
+        const killer = by && m.players.get(by);
+        if (killer && killer.teamId !== me.teamId && m.mode === "team-deathmatch") {
+          m.objectiveScores[killer.teamId] = (m.objectiveScores[killer.teamId] || 0) + 1;
+          io.to(m.room).emit("team-score", { mode:m.mode, scores:m.objectiveScores });
+          if (m.objectiveScores[killer.teamId] >= 50) { m.over=true; emitMatchEnd(m,{w:killer.id,team:killer.teamId,reason:"team-score"}); const timer=setTimeout(()=>matches.delete(m.id),60000);if(timer.unref)timer.unref();return; }
+        }
+        setTimeout(() => {
+          const current=matches.get(m.id), player=current&&current.players.get(socket.id);
+          if(!current||current.over||!player||player.left)return;
+          player.alive=true;player.downed=false;player.bleedTimer=null;
+          const angle=Math.random()*Math.PI*2,dist=100+Math.random()*100;
+          player.x=Math.max(40,Math.min(4960,(player.x||2500)+Math.cos(angle)*dist));
+          player.y=Math.max(40,Math.min(4960,(player.y||2500)+Math.sin(angle)*dist));player.moveAt=Date.now();
+          io.to(current.room).emit("team-respawn",{i:socket.id,x:player.x,y:player.y,lv:player.lv||0,bi:player.bi??-1});
+        },1800);
       }
       checkEnd(m);
     });
