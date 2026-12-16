@@ -5039,16 +5039,18 @@ button.sec{border-radius:3px}
             const floorZ = stairZ({lv:c.lv,bi:c.bi,x:c.x,y:c.y}) + (typeof terrainHeight === 'function' ? terrainHeight(c.x,c.y) : 0) + 2;
             if (c.z <= floorZ) {
               c.z = floorZ; c.vz = Math.abs(c.vz) * (c.kind === 'mag' ? .12 : .18); c.vx *= c.kind === 'mag' ? .35 : .42; c.vy *= c.kind === 'mag' ? .35 : .42;
-              if (Math.abs(c.vz) < 9 && Math.hypot(c.vx,c.vy) < 10) { c.vz=0; c.vx=0; c.vy=0; c.settled=true; }
+              if (Math.abs(c.vz) < 9 && (c.vx * c.vx + c.vy * c.vy) < 100) { c.vz=0; c.vx=0; c.vy=0; c.settled=true; }
             }
           }
           if (c.life <= 0) shells.splice(i,1);
         }
+        // Plafond de douilles/chargeurs au sol : on garde les plus récents.
+        if (shells.length > 240) shells.splice(0, shells.length - 240);
         for (let i = bullets.length - 1; i >= 0; i--) {
           const b = bullets[i];
           if (!b || isNaN(b.vx) || isNaN(b.vy)) { bullets.splice(i, 1); continue; }
           let dead = false;
-          const ns = Math.max(2, Math.ceil(Math.hypot(b.vx, b.vy) * dt / 5));
+          const ns = Math.max(2, Math.ceil(Math.sqrt(b.vx * b.vx + b.vy * b.vy) * dt / 5));
           for (let s = 0; s < ns && !dead; s++) {
             const step = dt / ns;
             if (WEATHER.strength > 0 && !b.vis) { const gust = 5.5 * WEATHER.strength; b.vx += WEATHER.x * gust * step; b.vy += WEATHER.y * gust * step; }
@@ -5068,6 +5070,10 @@ button.sec{border-radius:3px}
               const sameFloor = (e.lv || 0) === (b.lv || 0) && (!(b.lv || e.lv) || e.bi === b.own.bi);
               const stairCross = b.stairBi >= 0 && blds[b.stairBi] && nearSt(blds[b.stairBi], e.x, e.y, 0) && nearSt(blds[b.stairBi], b.x, b.y, 0);
               if (!sameFloor && !stairCross) continue;
+              // Rejet rapide au carré : évite pointInOrientedBox + terrainHeight
+              // pour chaque entité manifestement hors de portée de la balle.
+              const dxq = e.x - b.x, dyq = e.y - b.y;
+              if (dxq * dxq + dyq * dyq > 3600) continue;
               const targetZ = stairZ(e) + (typeof terrainHeight === 'function' ? terrainHeight(e.x,e.y) : 0), bulletZ = Number.isFinite(b.z) ? b.z : targetZ + 46;
               const bodyHit = pointInOrientedBox(b.x,b.y,e.x,e.y,e.a||0,(e.hitL||24)/2,(e.hitW||20)/2,2);
               if (bulletZ >= targetZ + 3 && bulletZ <= targetZ + 58 && bodyHit) {
@@ -5207,10 +5213,20 @@ button.sec{border-radius:3px}
       }
     }
 
+    const zcx = zone.cx, zcy = zone.cy, zr2 = zone.r * zone.r;
     for (const e of ents) {
       if (!e.alive) continue;
       if (e.bot) {
-        try { ai(e, dt); }
+        // Les bots lointains (hors de la zone de combat utile) réfléchissent à
+        // 30 Hz au lieu de 60 : comportement moyen identique (dt cumulé),
+        // moitié moins de calcul d'IA. Le joueur et les bots proches restent à
+        // 60 Hz pour une réaction pleine vitesse.
+        try {
+          if (!ONLINE && ((e.x - p.x) * (e.x - p.x) + (e.y - p.y) * (e.y - p.y)) > 1210000) {
+            e._aiAcc = Math.min(.2, (e._aiAcc || 0) + dt);
+            if (e._aiFlip = !e._aiFlip) { const ad = e._aiAcc; e._aiAcc = 0; ai(e, ad); }
+          } else { e._aiAcc = 0; ai(e, dt); }
+        }
         catch (botErr) { console.error('IA bot isolée, simulation poursuivie:', e.name, botErr); e.aiT = .25; }
       }
       if (e.cd > 0) e.cd -= dt;
@@ -5228,7 +5244,7 @@ button.sec{border-radius:3px}
           rs.mag = (rs.mag || 0) + amount; rs.res = Math.max(0, (rs.res || 0) - amount);
         }
       }
-      if (Math.hypot(e.x - zone.cx, e.y - zone.cy) > zone.r) hurt(e, ZDMG[Math.min(Z.p, ZDMG.length - 1)] * dt, null);
+      if ((e.x - zcx) * (e.x - zcx) + (e.y - zcy) * (e.y - zcy) > zr2) hurt(e, ZDMG[Math.min(Z.p, ZDMG.length - 1)] * dt, null);
     }
 
     // Gestion des vagues du mode Survie zombie (solo uniquement).
@@ -7042,14 +7058,62 @@ button.sec{border-radius:3px}
   if (!pr) { window.ZM3D = { on: false }; return; }
   gl.useProgram(pr);
   const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb);
-  ['a', 'n', 'c'].forEach((nm, i) => { const l = gl.getAttribLocation(pr, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, i === 2 ? 4 : 3, gl.FLOAT, false, 40, i * 12); });
+  // Emplacements d'attributs résolus une seule fois : repointer le VBO courant
+  // (terrain statique <-> buffer dynamique) ne coûte alors presque rien.
+  const ALOC = ['a', 'n', 'c'].map(nm => gl.getAttribLocation(pr, nm));
+  const ptrAttribs = () => ALOC.forEach((l, i) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, i === 2 ? 4 : 3, gl.FLOAT, false, 40, i * 12); });
+  ptrAttribs();
   const U = nm => gl.getUniformLocation(pr, nm);
   const uM = U('m'), uF = U('fog'), uK = U('fk'), uT = U('tx'), uB = U('br'), uG = U('ga'), uTm = U('tm'), uZc = U('zc'), uCam = U('uCam'), uFl = U('fl'), uSu = U('su'), uAm = U('am');
   // Éclairage courant, appliqué à chaque passe qui dessine le monde.
   const LAMPSUN = { sun: [1, .97, .9], amb: [.33, .38, .46] };
   function applyLight() { if (uSu) gl.uniform3fv(uSu, LAMPSUN.sun); if (uAm) gl.uniform3fv(uAm, LAMPSUN.amb); }
 
+  let nearBCache = new Uint8Array(0);
   let buf = new Float32Array(10 * 36 * 9000), n = 0;
+
+  // ---- TERRAIN STATIQUE PRÉCALCULÉ -----------------------------------------
+  // Le maillage 48x48 ne dépend QUE de la carte (grille de hauteurs + couleur
+  // de base) : il est construit une seule fois puis dessiné depuis un VBO
+  // statique. Avant : ~4 600 triangles, 4 600 normales et ~14 000 écritures de
+  // sommets RECONSTRUITES à chaque image. Après : un seul drawArrays.
+  let tKeyRef = null, tCache = null, tDirty = false, tvb = null;
+  function ensureTerrainCache(S) {
+    const MP = S.MAPT, Ht = S.heightAt;
+    if (!MP || !MP.terrainGrid || !Ht || !MP.th || !MP.th.base) return null;
+    const key = MP.terrainGrid + '|' + S.MAP + '|' + MP.th.base;
+    if (tKeyRef === key) return tCache;
+    const cells = 48, step = S.MAP / cells, gc = col(MP.th.base, 1.7);
+    const out = new Float32Array(cells * cells * 6 * 10);
+    let m = 0;
+    const tri = (A, B, C) => {
+      const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+      let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      for (const P of [A, B, C]) {
+        out[m++] = P[0]; out[m++] = P[1]; out[m++] = P[2]; out[m++] = nx * 3; out[m++] = ny * 3; out[m++] = nz * 3;
+        out[m++] = gc[0]; out[m++] = gc[1]; out[m++] = gc[2]; out[m++] = 1;
+      }
+    };
+    for (let ix = 0; ix < cells; ix++) for (let iz = 0; iz < cells; iz++) {
+      const x = ix * step, z = iz * step, x1 = x + step, z1 = z + step;
+      const a = [x, Ht(x, z), z], b = [x1, Ht(x1, z), z], c = [x1, Ht(x1, z1), z1], d = [x, Ht(x, z1), z1];
+      tri(a, c, b); tri(a, d, c);
+    }
+    tKeyRef = key; tCache = out; tDirty = true;
+    return tCache;
+  }
+  function drawTerrainCache() {
+    if (!tCache) return;
+    if (!tvb) tvb = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, tvb);
+    if (tDirty) { gl.bufferData(gl.ARRAY_BUFFER, tCache, gl.STATIC_DRAW); tDirty = false; }
+    ptrAttribs();
+    gl.drawArrays(gl.TRIANGLES, 0, tCache.length / 10);
+    gl.bindBuffer(gl.ARRAY_BUFFER, vb);
+    ptrAttribs();
+  }
   const cc = {};
   const col = (h, k) => { k = k || 1; const key = h + k; if (cc[key]) return cc[key]; const v = parseInt((h || '#808080').slice(1), 16); return cc[key] = [((v >> 16) & 255) / 255 * k, ((v >> 8) & 255) / 255 * k, (v & 255) / 255 * k]; };
   const LVH = 94; let YO = 0, CA = 1, CRX = 0, CRZ = 1, CX = 0, CY = 0;
@@ -7581,7 +7645,9 @@ button.sec{border-radius:3px}
     if (!zfx) { zfx = document.createElement('div'); zfx.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;mix-blend-mode:screen;background:radial-gradient(ellipse at center,rgba(130,40,190,0) 30%,rgba(140,45,200,.6) 100%)'; cv.parentNode.insertBefore(zfx, cv.nextSibling); }
     { const zo = (zOut * (.6 + .25 * Math.sin(now / 240))).toFixed(3); if (zo !== lastZfxO) { lastZfxO = zo; zfx.style.opacity = zo; } }
     // Maillage de terrain 3D : 48 x 48 cellules, adapté au mobile.
-    {
+    // Carte connue -> dessiné depuis le VBO statique (voir ensureTerrainCache),
+    // la boucle de reconstruction par image est entièrement évitée.
+    if (!ensureTerrainCache(S)) {
       const cells = 48, step = MAP / cells, gc = col(base, 1.7);
       // Le sol 3D utilise exactement la même hauteur que le déplacement et la caméra.
       // Un second aplatissement ici désynchronisait le terrain du niveau des personnages,
@@ -7771,7 +7837,8 @@ button.sec{border-radius:3px}
         }
       }
     }
-    const nearB = new Uint8Array(blds.length), NEARD = 650;
+    if (nearBCache.length < blds.length) nearBCache = new Uint8Array(blds.length);
+    const nearB = nearBCache; nearB.fill(0, 0, blds.length); const NEARD = 650;
     blds.forEach((b, bi) => {
       if (!inR(b.x + b.w / 2, b.y + b.h / 2)) return;
       const x0 = b.x, y0 = b.y, x1 = b.x + b.w, y1 = b.y + b.h, two = !!b.st, s = b.st;
@@ -8948,7 +9015,9 @@ button.sec{border-radius:3px}
     const flashK = kick * kick;
     gl.uniform4f(uFl, ex + Math.cos(a) * 45, eyy, ez + Math.sin(a) * 45, flashK);
     lastM = mul(proj, view); lastW = W; lastH = H;
-    gl.uniformMatrix4fv(uM, false, lastM); flush();
+    gl.uniformMatrix4fv(uM, false, lastM);
+    drawTerrainCache(); // terrain statique (mêmes uniforms que la passe monde)
+    flush();
     // Soleil, étoiles et nuages placés dans le monde ; le relief les masque (test de profondeur).
     drawSkyVolume(ex, eyy, ez, a, skyNow, now / 1000);
     gl.enable(gl.BLEND); gl.depthMask(false);

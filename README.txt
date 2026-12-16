@@ -1,3 +1,23 @@
+PASSE 49 · OPTIMISATION DES PERFORMANCES
+
+- Terrain 3D statique précalculé : le sol (environ 4 600 triangles) n'est plus reconstruit
+  à chaque image. Il est généré une seule fois par carte puis dessiné depuis un VBO WebGL
+  dédié — c'est le plus gros gain CPU par image du jeu.
+- Emplacements d'attributs GL résolus une seule fois au démarrage (plus d'appels
+  getAttribLocation / vertexAttribPointer répétés inutilement).
+- IA des bots lointains allégée : hors ligne, les bots à plus de 1 100 unités réfléchissent
+  à 30 Hz (une image sur deux) avec un temps accumulé, sans changer leur comportement.
+- Distances au carré partout dans les boucles chaudes : dégâts de la zone, arrêt des
+  douilles, sous-échantillonnage des balles — fini les racines carrées (hypot) par image.
+- Rejet rapide des cibles hors de portée dans les collisions de balles (test au carré avant
+  les tests précis de boîte orientée et de hauteur de terrain).
+- Plafond de 240 douilles / chargeurs au sol pour éviter toute croissance infinie.
+- Le tableau nearB (bâtiments proches) est un Uint8Array réutilisé, plus aucune allocation
+  par image.
+
+Vérifié : syntaxe 0 erreur sur les 4 blocs de script, harness 3D OK (cache de terrain
+exercé), serveur testé (page 200, tous les marqueurs présents, zéro canvas 2D).
+
 PASSE 48 · SUPPRESSION TOTALE DE L'INSERTION AÉRIENNE
 - L'insertion aérienne (écran de saut, avion, cabine d'hélicoptère, descente
   en parachute et sac de largage) est entièrement retirée : le système ne
