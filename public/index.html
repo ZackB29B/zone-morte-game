@@ -5544,11 +5544,26 @@ button.sec{border-radius:3px}
   };
   cv.addEventListener('pointerup', endP); cv.addEventListener('pointercancel', endP);
   addEventListener('pointerup', e => { if (e.pointerType !== 'touch') M.down = false; });
-  $('tr').addEventListener('click', () => { if (G.state === 'play' && !G.over) reload(P()); });
-  $('tw').addEventListener('click', () => { if (G.state === 'play' && !G.over) cycleW(1); });
-  $('tdrop').addEventListener('click', () => { if (G.state === 'play' && !G.over) dropWeapon(P()); });
-  $('tk').addEventListener('click', knife);
-  $('tc').addEventListener('click', openNear);
+  // Les actions tactiles partent dès pointerdown : le navigateur ne doit pas attendre
+  // la fin du geste ni annuler le clic lorsqu'un autre doigt tient le joystick.
+  function bindGameplayButton(id, action) {
+    const el = $(id); if (!el) return;
+    el.style.touchAction = 'none';
+    el.style.pointerEvents = 'auto';
+    el.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') { e.preventDefault(); e.stopPropagation(); }
+      if (G.state === 'play' && !G.over) action();
+    }, { passive: false });
+    el.addEventListener('click', e => {
+      // Repli souris/clavier uniquement ; les taps ont déjà été traités au pointerdown.
+      if (e.detail === 0 && G.state === 'play' && !G.over) action();
+    });
+  }
+  bindGameplayButton('tr', () => reload(P()));
+  bindGameplayButton('tw', () => cycleW(1));
+  bindGameplayButton('tdrop', () => dropWeapon(P()));
+  bindGameplayButton('tk', knife);
+  bindGameplayButton('tc', openNear);
   
   
   cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -11691,6 +11706,24 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   #dominationHud .dh-zone small{font-size:7px!important;line-height:1.15!important}
 }
 </style>
+/* Multi-touch gameplay : les commandes restent pressables pendant qu'un doigt tient le joystick ou la caméra. */
+<style id="mobile-multitouch-controls">
+@media (pointer:coarse) {
+  body.touch #stage { touch-action:none; }
+  body.touch #tbtns { z-index:40 !important; pointer-events:auto !important; touch-action:none !important; }
+  body.touch #tbtns .tb,
+  body.touch #tc, body.touch #tk,
+  body.touch #tf, body.touch #tads, body.touch #tswap,
+  body.touch #grenadeHud button {
+    pointer-events:auto !important;
+    touch-action:none !important;
+    -webkit-user-select:none !important;
+    user-select:none !important;
+    -webkit-tap-highlight-color:transparent;
+  }
+}
+</style>
+
 
 </body>
 </html>
