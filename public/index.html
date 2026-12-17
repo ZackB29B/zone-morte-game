@@ -11578,10 +11578,9 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     button.style.pointerEvents='auto';
     button.style.touchAction='none';
     button.addEventListener('pointerdown',e=>{
-      if(e.pointerType==='touch'){
-        e.preventDefault();e.stopPropagation();
-        sendRadioCall(button);
-      }
+      // Souris, stylet et tactile : envoyer l'ordre dès l'appui, sans attendre click.
+      e.preventDefault();e.stopPropagation();
+      sendRadioCall(button);
     },{passive:false});
     button.addEventListener('click',e=>{
       if(e.detail!==0)return; // le tap tactile a déjà envoyé l'ordre au pointerdown
