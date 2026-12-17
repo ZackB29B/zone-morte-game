@@ -11556,7 +11556,38 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     else if(id==='enemy'&&player.lastSeen){x=player.lastSeen.x;y=player.lastSeen.y;}
     window.ZMOfflineSquadOrder={id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:G.time+(id==='capture'?45:18)};
   }
-  wrap.querySelectorAll('[data-call]').forEach(button=>button.addEventListener('click',()=>{const id=button.dataset.call,text=calls[id];if(!text||G.state!=='play'||G.over)return;const line='VOUS · '+text;const node=document.getElementById('radioLast');if(node)node.textContent=line;feed('RADIO · '+line,true);if(typeof toast==='function')toast('RADIO · '+line);if(ONLINE&&NET.sock&&NET.inMatch)NET.sock.emit('quick-call',{id});else{issueOfflineOrder(id);const allies=ents.filter(e=>e.bot&&e.alive&&e.teamId===P()?.teamId);if(allies.length){const reply=document.getElementById('radioLast');if(reply)reply.textContent='ESCOUADE IA · Ordre reçu : '+text;feed('ESCOUADE IA · Ordre reçu : '+text,false);}}}));
+  function sendRadioCall(button){
+    const id=button&&button.dataset.call,text=calls[id];
+    if(!text||G.state!=='play'||G.over)return;
+    const line='VOUS · '+text,node=document.getElementById('radioLast');
+    if(node)node.textContent=line;
+    if(typeof feed==='function')feed('RADIO · '+line,true);
+    if(typeof toast==='function')toast('RADIO · '+line);
+    if(ONLINE&&NET.sock&&NET.inMatch)NET.sock.emit('quick-call',{id});
+    else{
+      issueOfflineOrder(id);
+      const allies=ents.filter(e=>e.bot&&e.alive&&e.teamId===P()?.teamId);
+      if(allies.length){
+        if(node)node.textContent='ESCOUADE IA · Ordre reçu : '+text;
+        if(typeof feed==='function')feed('ESCOUADE IA · Ordre reçu : '+text,false);
+      }
+    }
+  }
+  // Pointerdown est fiable sur mobile même si la carte/caméra a capturé un autre doigt.
+  wrap.querySelectorAll('[data-call]').forEach(button=>{
+    button.style.pointerEvents='auto';
+    button.style.touchAction='none';
+    button.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='touch'){
+        e.preventDefault();e.stopPropagation();
+        sendRadioCall(button);
+      }
+    },{passive:false});
+    button.addEventListener('click',e=>{
+      if(e.detail!==0)return; // le tap tactile a déjà envoyé l'ordre au pointerdown
+      e.preventDefault();e.stopPropagation();sendRadioCall(button);
+    });
+  });
   backdrop.addEventListener('click',()=>window.toggleExpandedMap(false));
 })();
 </script>
@@ -11723,6 +11754,26 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   }
 }
 </style>
+<style id="mobile-radio-touch-fix">
+@media (pointer:coarse) {
+  #mmwrap.map-expanded { z-index:10001!important; pointer-events:auto!important; }
+  #mmwrap.map-expanded #mapRadio,
+  #mmwrap.map-expanded .radio-grid,
+  #mmwrap.map-expanded .radio-grid button {
+    position:relative!important;
+    pointer-events:auto!important;
+    touch-action:none!important;
+  }
+  #mmwrap.map-expanded .radio-grid button {
+    z-index:10002!important;
+    min-height:46px!important;
+    -webkit-user-select:none!important;
+    user-select:none!important;
+    -webkit-tap-highlight-color:transparent!important;
+  }
+}
+</style>
+
 
 
 </body>
