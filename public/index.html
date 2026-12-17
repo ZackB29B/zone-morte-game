@@ -11509,14 +11509,20 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 (function(){
   const wrap=document.getElementById('mmwrap'),backdrop=document.getElementById('mapBackdrop'),mapCanvas=document.getElementById('mm');
   if(!wrap||!backdrop)return;
-  // Sur téléphone, un appui sur la mini-carte ouvre directement la carte tactique.
+  // Mobile : certains navigateurs/couches tactiles ne remontent pas pointerup
+  // au canvas. Gérer pointerdown, touchend et click avec ouverture idempotente.
   if(mapCanvas){
-    mapCanvas.addEventListener('pointerup',function(e){
-      if(e.pointerType!=='touch'||wrap.classList.contains('map-expanded'))return;
-      if(document.body.classList.contains('zm-playing')){
-        e.preventDefault();e.stopPropagation();window.toggleExpandedMap(true);
-      }
-    });
+    const openFromMapTap=function(e){
+      if(wrap.classList.contains('map-expanded'))return;
+      if(!document.body.classList.contains('zm-playing'))return;
+      if(e){e.preventDefault();e.stopPropagation();}
+      window.toggleExpandedMap(true);
+    };
+    mapCanvas.addEventListener('pointerdown',function(e){
+      if(e.pointerType==='touch'||e.pointerType==='pen')openFromMapTap(e);
+    },{passive:false});
+    mapCanvas.addEventListener('touchend',function(e){openFromMapTap(e);},{passive:false});
+    mapCanvas.addEventListener('click',function(e){openFromMapTap(e);});
   }
   window.toggleExpandedMap=function(force){
     const open=typeof force==='boolean'?force:!wrap.classList.contains('map-expanded');
@@ -11789,5 +11795,15 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 
 
 
+<style id="mobile-map-tap-reliability">
+@media(max-width:700px){
+  body.touch #mmwrap, body.touch #mmwrap #mm, #mmwrap, #mm{
+    pointer-events:auto!important;
+    touch-action:manipulation!important;
+  }
+  body.touch #mmwrap{z-index:70!important}
+  body.touch #mmwrap:not(.map-expanded){cursor:pointer}
+}
+</style>
 </body>
 </html>
