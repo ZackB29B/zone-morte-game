@@ -5439,22 +5439,17 @@ button.sec{border-radius:3px}
           const moveX = (MV.right ? 1 : 0) - (MV.left ? 1 : 0);
           const moveY = (MV.down ? 1 : 0) - (MV.up ? 1 : 0);
           const moving = Math.hypot(moveX, moveY) > 0 || (T.move && Math.hypot(T.move.dx,T.move.dy) > .25);
-          const sprintHeld = !!KEYS['custom:' + SETTINGS.keybinds.sprint];
-          // La glissade demande une direction + Maj + Espace.
+          const sprintHeld = !!(KEYS['custom:' + SETTINGS.keybinds.sprint] || KEYS.ShiftLeft || KEYS.ShiftRight);
+          // Glissade : direction + sprint + saut. La touche Sprint est vérifiée
+          // dans les deux formats (raccourci personnalisé et code clavier natif).
           if (moving && sprintHeld && p.stance === 'stand' && !p.exh && p.st > 0 && (!window.WASTELAND_BODY || window.WASTELAND_BODY.canSprint(p))) {
-            p.slideT = 0.88; p.slideSpeed = 470; p.slidePrevStance = p.stance;
-            // Direction monde : en vue 3D, haut du stick = avant de la caméra,
-            // et non axe Y négatif de la carte. La glissade part donc devant le joueur.
-            let sx = moveX, sy = moveY;
-            if (Math.hypot(sx,sy) < .05 && T.move) { sx=T.move.dx; sy=T.move.dy; }
-            if (window.ZM3D && ZM3D.on) {
-              const fw = -sy, rt = sx, ca = Math.cos(p.a), sa = Math.sin(p.a);
-              sx = fw*ca - rt*sa; sy = fw*sa + rt*ca;
-            }
-            if (Math.hypot(sx,sy) < .05) { sx=Math.cos(p.a); sy=Math.sin(p.a); }
-            p.slideDir = Math.atan2(sy,sx);
+            p.slideT = 0.95; p.slideSpeed = 520; p.slidePrevStance = 'stand';
+            // Impulsion dans l'axe avant du joueur : pas de double conversion
+            // caméra/carte, qui pouvait inverser ou dévier la trajectoire.
+            const forwardAngle = Number.isFinite(p.a) ? p.a : 0;
+            p.slideDir = forwardAngle;
             p.stance = 'crouch'; p.jumpZ = 0; p.jumpV = 0;
-            p.slideFlash = .2;
+            p.slideFlash = .24;
           } else {
             const jumpFactor = window.WASTELAND_BODY ? window.WASTELAND_BODY.jump(p) : 1;
             if (jumpFactor > 0) { p.jumpZ = 1; p.jumpV = 235 * jumpFactor; p.jumpCooldown = 0.72; }
