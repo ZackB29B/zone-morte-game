@@ -11753,6 +11753,25 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   }
 }
 </style>
+<style id="tactical-radio-desktop-hit-test">
+/* .hud désactive les clics par défaut : la carte tactique doit explicitement les réactiver sur PC ET mobile. */
+#mmwrap.map-expanded,
+#mmwrap.map-expanded #mapRadio,
+#mmwrap.map-expanded .radio-grid,
+#mmwrap.map-expanded .radio-grid button {
+  pointer-events:auto!important;
+}
+#mmwrap.map-expanded { isolation:isolate; }
+#mmwrap.map-expanded .radio-grid button {
+  position:relative!important;
+  z-index:10003!important;
+  cursor:pointer!important;
+  -webkit-user-select:none;
+  user-select:none;
+}
+#mmwrap.map-expanded #mapExpandedHint { pointer-events:none!important; }
+</style>
+
 <style id="mobile-radio-touch-fix">
 @media (pointer:coarse) {
   #mmwrap.map-expanded { z-index:10001!important; pointer-events:auto!important; }
