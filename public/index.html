@@ -11558,35 +11558,40 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     window.ZMOfflineSquadOrder={id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:G.time+(id==='capture'?45:18)};
   }
   function sendRadioCall(button){
-    const id=button&&button.dataset.call,text=calls[id];
-    if(!text||G.state!=='play'||G.over)return;
-    const line='VOUS · '+text,node=document.getElementById('radioLast');
+    const id=button&&button.dataset.call,label=calls[id];
+    if(!label||G.over)return;
+    const line='VOUS · '+label,node=document.getElementById('radioLast');
     if(node)node.textContent=line;
     if(typeof feed==='function')feed('RADIO · '+line,true);
     if(typeof toast==='function')toast('RADIO · '+line);
-    if(ONLINE&&NET.sock&&NET.inMatch)NET.sock.emit('quick-call',{id});
-    else{
-      issueOfflineOrder(id);
-      const allies=ents.filter(e=>e.bot&&e.alive&&e.teamId===P()?.teamId);
-      if(allies.length){
-        if(node)node.textContent='ESCOUADE IA · Ordre reçu : '+text;
-        if(typeof feed==='function')feed('ESCOUADE IA · Ordre reçu : '+text,false);
-      }
+    if(ONLINE){
+      if(NET.sock&&NET.inMatch)NET.sock.emit('quick-call',{id});
+      else if(node)node.textContent='RADIO · connexion en attente';
+      return;
     }
+    issueOfflineOrder(id);
+    const player=typeof P==='function'?P():null;
+    const allies=Array.isArray(ents)?ents.filter(e=>e&&e.bot&&e.alive&&player&&e.teamId===player.teamId):[];
+    if(allies.length){
+      if(node)node.textContent='ESCOUADE IA · Ordre reçu : '+label;
+      if(typeof feed==='function')feed('ESCOUADE IA · Ordre reçu : '+label,false);
+    } else if(node) node.textContent='RADIO · '+label+' (aucun bot allié trouvé)';
   }
-  // Pointerdown est fiable sur mobile même si la carte/caméra a capturé un autre doigt.
+  // Délégation en phase de capture : récupère le clic même si un overlay
+  // intercepte les événements directement attachés aux boutons radio.
+  const handleRadioPress=e=>{
+    const button=e.target&&e.target.closest?e.target.closest('#mmwrap [data-call]'):null;
+    if(!button||!wrap.classList.contains('map-expanded'))return;
+    if(e.type==='click'&&e.detail!==0)return;
+    e.preventDefault();e.stopPropagation();
+    if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+    sendRadioCall(button);
+  };
+  document.addEventListener('pointerdown',handleRadioPress,true);
+  document.addEventListener('click',handleRadioPress,true);
   wrap.querySelectorAll('[data-call]').forEach(button=>{
     button.style.pointerEvents='auto';
-    button.style.touchAction='none';
-    button.addEventListener('pointerdown',e=>{
-      // Souris, stylet et tactile : envoyer l'ordre dès l'appui, sans attendre click.
-      e.preventDefault();e.stopPropagation();
-      sendRadioCall(button);
-    },{passive:false});
-    button.addEventListener('click',e=>{
-      if(e.detail!==0)return; // le tap tactile a déjà envoyé l'ordre au pointerdown
-      e.preventDefault();e.stopPropagation();sendRadioCall(button);
-    });
+    button.style.touchAction='manipulation';
   });
   backdrop.addEventListener('click',()=>window.toggleExpandedMap(false));
 })();
