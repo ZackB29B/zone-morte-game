@@ -4496,7 +4496,7 @@ button.sec{border-radius:3px}
     if (!e.ws[e.cur]) { const st = weaponStats(e.cur); e.ws[e.cur] = { mag: st.mag, res: st.mag * 2 }; }
     const w = weaponStats(e.cur), s = e.ws[e.cur];
     if (s.mag <= 0) { reload(e); return; }
-    s.mag--; e.cd = w.rate * (e.d ? e.d.cd : 1); e.flash = .06; e.shotT = 1.5;
+    s.mag--; e.cd = w.rate * (e.d ? e.d.cd : 1) * (e===P()&&(e.agentFocusUntil||0)>G.time ? 1/(e.agentFireMultiplier||1.2) : 1); e.flash = .06; e.shotT = 1.5;
     // Étui éjecté par la fenêtre d'éjection, sur le côté/haut du boîtier.
     { const side = e.a + Math.PI / 2, forward = e.a, sideSign = e === P() ? 1 : (e._ejectSide || 1);
       if (shells.filter(c => c.kind === 'casing').length >= 72) { const oldest = shells.findIndex(c => c.kind === 'casing' && c.settled); shells.splice(oldest >= 0 ? oldest : shells.findIndex(c => c.kind === 'casing'), 1); }
@@ -5425,7 +5425,7 @@ button.sec{border-radius:3px}
   addEventListener('keydown', e => {
     if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     KEYS['custom:' + keyToken(e)] = true;
-    if (G.state === 'play' && !G.over && !e.repeat && e.code === 'KeyQ') { e.preventDefault(); activateAgentAbility(); return; }
+    if (G.state === 'play' && !G.over && !e.repeat && e.code === 'KeyF') { e.preventDefault(); activateAgentAbility(); return; }
     if (G.state === 'play' && !G.over && !e.repeat && keyMatches(e,SETTINGS.keybinds.streak)) { e.preventDefault(); activateSelectedStreak(); return; }
     if (G.state === 'play' && !G.over && !e.repeat && keyMatches(e,SETTINGS.keybinds.map)) {
       e.preventDefault(); toggleExpandedMap(); return;
@@ -5793,7 +5793,7 @@ button.sec{border-radius:3px}
     b.hidden=!active;
     if(!active)return;
     const left=Math.max(0,(p&&p.agentCooldownUntil||0)-G.time);
-    b.textContent=(left>0?'⏳ '+Math.ceil(left)+'s':'Q · '+a.ability);
+    b.textContent=(left>0?'⏳ '+Math.ceil(left)+'s':'F · '+a.ability);
     b.title=a.name+' — '+a.desc;
     b.style.opacity=left>0?'.65':'1';
     b.disabled=left>0||!p||!p.alive;
@@ -6791,6 +6791,8 @@ button.sec{border-radius:3px}
     mctx.fillStyle = '#242a2e';
     for (const b of (blds || [])) { mctx.fillStyle = b.st ? '#4a5963' : '#242a2e'; mctx.fillRect(b.x * k, b.y * k, Math.max(2, b.w * k), Math.max(2, b.h * k)); }
     mctx.strokeStyle = '#a35bd6'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(zone.cx * k, zone.cy * k, Math.max(zone.r * k, .5), 0, 6.283); mctx.stroke();
+    // Les capacités de reconnaissance signalent temporairement les ennemis sur la mini-carte.
+    for (const enemy of (ents||[])) if(enemy&&enemy!==p&&enemy.alive&&(enemy.agentMarkedUntil||0)>G.time){mctx.fillStyle='#ff5a4f';mctx.strokeStyle='#ffe2a8';mctx.lineWidth=1.5;mctx.beginPath();mctx.arc(enemy.x*k,enemy.y*k,3.8,0,6.283);mctx.fill();mctx.stroke();}
     // Secteurs de Capture de zone : cercles de repérage visibles sur la mini-carte.
     const dominationActive = (ONLINE && NET.mode === 'domination') || (!ONLINE && SAVE.mode === 'domination');
     if (dominationActive && DOMINATION && Array.isArray(DOMINATION.points)) {
