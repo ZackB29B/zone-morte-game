@@ -9793,7 +9793,7 @@ button.sec{border-radius:3px}
         suit: lookPick(suitPalette, r(4)),
         vest: agent ? roleVest[ai % roleVest.length] : lookPick(LOOK.vest, r(5)),
         cap: agent ? capPalette[ai % capPalette.length] : lookPick(LOOK.cap, r(6)),
-        head: agent ? ai % 4 : Math.floor(r(3) * 4),
+        head: agent ? ai % 6 : Math.floor(r(3) * 6),
         beard: agent ? ai % 3 === 1 : r(7) < .3,
         gaiter: agent ? ai % 3 === 2 : r(8) < .18,
         band: agent ? agent.color : (e.teamId != null ? (e.teamId === 0 ? '#4aa3e0' : '#e0524a') : null)
@@ -10001,10 +10001,19 @@ button.sec{border-radius:3px}
           knob(H3(-.5, 2.5, 0), 5.55, capC, .88);
           { const q = H3(-.5, .7, 0); cyl(q[0], q[1], q[2], q[0], q[1] + 1.9, q[2], 5.6, 5.6, col(V.cap, .7), 10); }
           if (near) knob(H3(-.5, 7.9, 0), 1.2, col(V.cap, 1.2), 1);
-        } else {                                                                             // tête nue + bandeau
+        } else if (hv === 3) {                                                        // cheveux visibles + bandeau
           knob(H3(-.6, 2.1, 0), 5.35, hairC, .62); knob(H3(-3.2, -.2, 0), 3.4, hairC, 1);
           { const q = H3(0, 1.5, 0); cyl(q[0], q[1], q[2], q[0], q[1] + 1.1, q[2], 5.5, 5.5, col(V.band || '#8a2a24', 1.05), 10); }
           if (near) for (const sd of [-1, 1]) knob(H3(-1, 0, sd * 4.9), 1.7, hairC, 1);
+        } else if (hv === 4) {                                                        // cagoule tactique
+          knob(H3(-.4, 2.1, 0), 5.7, capC, .92);
+          knob(H3(1.8, -1.4, 0), 4.2, col(V.cap, .82), .8);
+          if (near) { for (const sd of [-1,1]) knob(H3(4.5,.65,sd*2.0),.9,col('#9ce8ee'),.7); seg(H3(4.2,-2.8,-3.2),H3(4.2,-2.8,3.2),.65,col('#11191c'),1); }
+        } else {                                                                        // casque intégral à visière
+          knob(H3(-.3, 1.8, 0), 5.8, capC, .92);
+          { const q=H3(3.2,.3,0); rbox(q[0],q[1],q[2],2.2,3.2,8.2,ha,col('#10191e')); }
+          { const q=H3(4.7,.5,0); rbox(q[0],q[1],q[2],.75,1.05,7.2,ha,col(V.band||'#68c8df',1.25)); }
+          if(near){for(const sd of [-1,1]){const q=H3(-.8,-1.2,sd*5.2);rbox(q[0],q[1],q[2],2,2.4,1.2,ha,col('#89999a'));}}
         }
       } else {
         knob(H3(-.8, 3.2, 0), 4.9, col('#3b4a2a'), .55);
