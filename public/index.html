@@ -4334,6 +4334,19 @@ button.sec{border-radius:3px}
     // Ils rejoignent ensuite les étages en empruntant les escaliers.
     }
     if (ents[0]) ents[0].agentId = SAVE.agentId;
+    // Chaque bot reçoit un opérateur distinct au lancement, avec une identité
+    // stable pendant toute la partie (modèle, couleurs et capacités visuelles).
+    if (!ONLINE && Array.isArray(AGENTS) && AGENTS.length) {
+      const available = AGENTS.slice().sort(() => Math.random() - .5);
+      let cursor = 0;
+      for (const e of ents) {
+        if (!e || !e.bot || e.zombie) continue;
+        const chosen = available[cursor++ % available.length];
+        e.agentId = chosen.id;
+        e.agentRole = chosen.role;
+        e.agentName = chosen.name;
+      }
+    }
     // Gun Game hors ligne : tous les combattants commencent avec la même première arme.
     if ((!ONLINE && ['gun','team-gun'].includes(SAVE.mode)) || (ONLINE && ['gun','team-gun'].includes(NET.mode))) {
       for (const e of ents) { e.gunStage = 0; setGunGameWeapon(e, 0); }
@@ -5284,7 +5297,7 @@ button.sec{border-radius:3px}
     let mx = 0, my = 0, sp = D.spd;
     const activeRadioOrder = window.ZMOfflineSquadOrder;
     const obeyingRadioOrder = !ONLINE && activeRadioOrder && activeRadioOrder.until > G.time &&
-      human && human.alive && b.teamId === human.teamId && b._underFireUntil <= G.time &&
+      human && human.alive && b.teamId === human.teamId && (b._underFireUntil || 0) <= G.time &&
       ['squad','domination','br'].includes(modeNow);
     if (t && t.alive && !obeyingRadioOrder) {
       const crossFloor = (t.lv || 0) !== (b.lv || 0) || ((b.lv || 0) && t.bi !== b.bi);
@@ -11781,10 +11794,11 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     issueOfflineOrder(id);
     const player=typeof P==='function'?P():null;
     const allies=Array.isArray(ents)?ents.filter(e=>e&&e.bot&&e.alive&&player&&e.teamId===player.teamId):[];
-    if(allies.length){
-      if(node)node.textContent='ESCOUADE IA · Ordre reçu : '+label;
-      if(typeof feed==='function')feed('ESCOUADE IA · Ordre reçu : '+label,false);
-    } else if(node) node.textContent='RADIO · '+label+' (aucun bot allié trouvé)';
+    const acknowledgement=allies.length
+      ? 'ESCOUADE IA · '+allies.length+' allié(s) · ordre reçu : '+label
+      : 'RADIO · '+label+' · aucun bot dans ton équipe pour ce mode';
+    if(node)node.textContent=acknowledgement;
+    if(typeof feed==='function')feed(acknowledgement,true);
   }
   // Le clic natif est la source unique d'activation : pointerdown + click
   // provoquaient des doubles déclenchements et certains navigateurs perdaient
