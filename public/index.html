@@ -2944,11 +2944,20 @@ button.sec{border-radius:3px}
     else if (id === 'sector-b') { x += forward.x*260-side.x*120; y += forward.y*260-side.y*120; }
     else if (id === 'sector-c') { x += forward.x*340; y += forward.y*340; }
     else if (id === 'enemy' && player.lastSeen) { x = player.lastSeen.x; y = player.lastSeen.y; }
-    const now = G.time, duration = ['capture','sector-a','sector-b','sector-c'].includes(id) ? 75 : 35;
-    window.ZMOfflineSquadOrder = {id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:now+duration,issuedAt:now,teamId:player.teamId,mode:window.ZMGetMode?.()||'br'};
-    const allies = (ents || []).filter(e => e && e.bot && e.alive && e.teamId === player.teamId);
-    for (const ally of allies) { ally._radioOrderUntil=0; ally.aiT=0; ally._radioAckAt=now; ally._radioAckText=id; }
-    return { gameOver:false, allies:allies.length, time:now };
+    const activeMode = SAVE.mode || window.ZMGetMode?.() || 'br';
+    const isZoneMode = !!DOMINATION && Array.isArray(DOMINATION.points) && DOMINATION.points.length > 0;
+    const now = G.time, duration = ['capture','sector-a','sector-b','sector-c'].includes(id) ? 120 : 55;
+    // Un ordre est un ordre d'escouade : il remplace la cible de combat/loot
+    // et reste prioritaire jusqu'à expiration ou arrivée à destination.
+    window.ZMOfflineSquadOrder = {id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:now+duration,issuedAt:now,teamId:player.teamId,mode:activeMode,serial:now+Math.random()};
+    const allies = (ents || []).filter(e => e && e.bot && e.alive && e.teamId === player.teamId && !e.zombie);
+    for (const ally of allies) {
+      ally.tgt=null; ally.lastSeen=null; ally.rush=false; ally.lootT=null; ally.chestT=null;
+      ally._radioOrderUntil=now+duration; ally._radioOrderTarget=null;
+      ally._underFireUntil=0; ally.escT=0; ally.aiT=0;
+      ally._radioAckAt=now; ally._radioAckText=id;
+    }
+    return { gameOver:false, allies:allies.length, time:now, mode:activeMode, zoneMode:isZoneMode };
   };
   // Les séries de points et leurs modules (UAV, véhicules, chiens, armes spéciales) ont été retirés.
   const STREAK={score:0,ready:[],used:[],dogsT:0,dogsHits:0,activeUntil:0,restoreWeapon:null,activeWeapon:null,radarUntil:0,radar:[]};
@@ -5320,8 +5329,10 @@ button.sec{border-radius:3px}
     let mx = 0, my = 0, sp = D.spd;
     const activeRadioOrder = window.ZMOfflineSquadOrder;
     const obeyingRadioOrder = !ONLINE && activeRadioOrder && activeRadioOrder.until > G.time &&
-      human && human.alive && b.teamId === human.teamId && (b._underFireUntil || 0) <= G.time &&
-      ['squad','domination','br'].includes(modeNow);
+      human && human.alive && b.teamId === human.teamId &&
+      ['squad','domination','br','ctf'].includes(modeNow) &&
+      (activeRadioOrder.teamId == null || activeRadioOrder.teamId === human.teamId);
+    if (obeyingRadioOrder && t && t.alive) { b.tgt=null; b.lastSeen=null; b.rush=false; }
     if (t && t.alive && !obeyingRadioOrder) {
       const crossFloor = (t.lv || 0) !== (b.lv || 0) || ((b.lv || 0) && t.bi !== b.bi);
       const stairBuilding = crossFloor ? blds.find(bl => bl.st && insideB(b, bl) && insideB(t, bl)) : null;
@@ -5401,7 +5412,8 @@ button.sec{border-radius:3px}
       // temporairement un déplacement tactique avant de reprendre leur IA normale.
       const radioOrder = window.ZMOfflineSquadOrder;
       if (!ONLINE && radioOrder && radioOrder.until > G.time && human && human.alive &&
-          b.teamId === human.teamId && (modeNow === 'squad' || modeNow === 'domination' || modeNow === 'br' || modeNow === 'ctf')) {
+          b.teamId === human.teamId && (modeNow === 'squad' || modeNow === 'domination' || modeNow === 'br' || modeNow === 'ctf') &&
+          (radioOrder.teamId == null || radioOrder.teamId === human.teamId)) {
         let orderDest = null;
         if (radioOrder.id === 'regroup' || radioOrder.id === 'help') {
           orderDest = {x:human.x,y:human.y,lv:human.lv||0,bi:human.bi??-1};
@@ -11822,7 +11834,14 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     if(!id||!label)return;
     const line='VOUS · '+label,node=document.getElementById('radioLast');
     if(node)node.textContent=line;
-    if(typeof feed==='function')feed('RADIO · '+line,true);
+    const appendRadioLog=(message,isMine)=>{
+      const log=document.getElementById('feed');if(!log)return;
+      log.classList.add('radio-visible');
+      const item=document.createElement('div');item.className='radio-log'+(isMine?' me':'');
+      item.textContent=message;item.style.animationDuration='14s';
+      log.appendChild(item);while(log.children.length>5)log.removeChild(log.firstChild);
+    };
+    appendRadioLog('RADIO · '+line,true);
     if(typeof toast==='function')toast('RADIO · '+line);
     const result=window.ZMDispatchRadioOrder?.(id)||{allies:0};
     if(result.online){
@@ -11836,7 +11855,7 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
         ? 'ESCOUADE IA · '+result.allies+' allié(s) · ORDRE REÇU : '+label+' · déplacement en cours'
         : 'RADIO · '+label+' · aucun bot allié disponible';
     if(node)node.textContent=acknowledgement;
-    if(typeof feed==='function')feed(acknowledgement,true);
+    appendRadioLog(acknowledgement,false);
   }
   // Le clic natif est la source unique d'activation : pointerdown + click
   // provoquaient des doubles déclenchements et certains navigateurs perdaient
@@ -12095,6 +12114,15 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 @media(max-width:640px){
   #tally #feed{display:grid!important;width:min(240px,58vw)!important;max-width:58vw!important}
 }
+</style>
+<style id="radio-feed-visible-under-survivors">
+#tally{display:grid!important;grid-auto-flow:row!important;align-content:start!important;overflow:visible!important}
+#tally #feed{position:static!important;display:grid!important;visibility:visible!important;opacity:1!important;overflow:visible!important;width:min(330px,42vw)!important;max-width:42vw!important;margin:9px 0 0!important;gap:5px!important;justify-items:end!important;pointer-events:none!important}
+#tally #feed:empty{display:none!important}
+#tally #feed div{display:block!important;visibility:visible!important;opacity:1!important;max-width:100%!important;white-space:normal!important;text-align:right!important;background:rgba(5,10,12,.94)!important;border-right:3px solid var(--steel)!important;border-left:0!important;padding:5px 9px!important;border-radius:3px!important;font:10px/1.35 var(--mono)!important;animation:radio-log-fade 14s forwards!important}
+#tally #feed div.me{border-right-color:var(--brass)!important;color:var(--brass)!important}
+@keyframes radio-log-fade{0%,88%{opacity:1}100%{opacity:0}}
+@media(max-width:640px){#tally #feed{width:min(245px,58vw)!important;max-width:58vw!important}}
 </style>
 </body>
 </html>
