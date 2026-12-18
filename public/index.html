@@ -4779,6 +4779,7 @@ button.sec{border-radius:3px}
     e.alive = false; e.hp = 0;
     if (by && by !== e) {
       by.kills++;
+      if(by===ents[0]){by.agentUlt=Math.min(7,(by.agentUlt||0)+1);const agent=selectedAgent();if(agent.role==='Duelliste')by.hp=Math.min(by.mhp||100,by.hp+5);if(agent.role==='Sentinelle')by.ar=Math.min(100,(by.ar||0)+5);updateAgentAbilityHud();}
       if(by===ents[0])awardStreakKill();
       if(by===ents[0]) challengeAdvance('kills',1);
       if ((!ONLINE && ['gun','team-gun'].includes(SAVE.mode)) || (ONLINE && ['gun','team-gun'].includes(NET.mode))) {
@@ -8105,7 +8106,7 @@ button.sec{border-radius:3px}
         else if(NET.mode==='extraction'){const a=point(),b=point();b.x=Math.min(MAP-100,a.x+600);b.y=a.y;setup={item:a,evac:b};}
         Math.random=oldRandom;if(setup)NET.sock.emit('objective-init',setup);
       }
-      G.state='play';$('menu').hidden=true;$('over').hidden=true;$('lobby').hidden=true;$('auth').hidden=true;$('ncount').hidden=true;cv.focus();
+      G.state='play';if(!NET.spectator)setupAgentAbilityButton();$('menu').hidden=true;$('over').hidden=true;$('lobby').hidden=true;$('auth').hidden=true;$('ncount').hidden=true;cv.focus();
       if(NET.spectator){dropPhase=null;const p=ents[0],t=m.players.find(q=>q.id===NET.spectatorTargetId);if(p&&t&&Number.isFinite(t.x)){p.x=p.tx=t.x;p.y=p.ty=t.y;p.lv=t.lv||0;p.bi=t.bi??-1;p.seen=true;}toast('OBSERVATION · '+NET.name+' · Échap pour quitter');}
       else{toast('Carte : '+MAPT.th.n);beginModeInsertion(ONLINE?NET.mode:SAVE.mode);}
     };
