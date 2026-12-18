@@ -5758,16 +5758,37 @@ button.sec{border-radius:3px}
 
 
   const AGENT_KITS = {
-    basic1:{name:'Tactique',key:'Q',effect:'dash',cooldown:24,desc:'Déplacement tactique rapide.'},
-    basic2:{name:'Soutien',key:'C',effect:'heal',cooldown:30,desc:'Récupération de combat.'},
-    signature:{name:'Signature',key:'E',effect:'signature',cooldown:35,desc:'Pouvoir emblématique de l’agent.'},
-    ultimate:{name:'Ultime',key:'X',effect:'ultimate',cost:7,desc:'Déclenche une capacité majeure.'}
+    basic1:{name:'Tactique',key:'Q',cooldown:24,desc:'Capacité tactique principale.'},
+    basic2:{name:'Soutien',key:'C',cooldown:30,desc:'Capacité tactique secondaire.'},
+    signature:{name:'Signature',key:'E',cooldown:35,desc:'Capacité propre à cet agent.'},
+    ultimate:{name:'Ultime',key:'X',cost:7,desc:'Pouvoir majeur chargé avec les éliminations.'}
+  };
+  const ROLE_KITS = {
+    Duelliste:{one:['Percée','dash','Accélération offensive pendant 5 secondes.'],two:['Concentration','focus','Cadence de tir améliorée pendant 5 secondes.'],passive:'Élan offensif'},
+    Initiateur:{one:['Balise de traque','scan','Révèle les adversaires proches pendant 7 secondes.'],two:['Onde de choc','shock','Désoriente les bots ennemis proches.'],passive:'Lecture du terrain'},
+    Sentinelle:{one:['Plaques tactiques','armor','Ajoute 45 points d’armure.'],two:['Injection médicale','heal','Restaure 35 points de vie.'],passive:'Résistance tactique'},
+    Contrôleur:{one:['Brouilleur','smoke','Masque ta signature sonore pendant 7 secondes.'],two:['Voile de couverture','smoke','Déploie un second brouillage tactique.'],passive:'Discrétion tactique'}
+  };
+  const AGENT_ULTIMATES = {
+    dash:['Rupture totale','dash','Percée amplifiée : vitesse accrue pendant 9 secondes.'],
+    heal:['Protocole Phoenix','heal','Restaure 65 PV et renforce l’armure.'],
+    armor:['Forteresse mobile','armor','Déploie 75 points d’armure.'],
+    ammo:['Réarmement intégral','ammo','Recharge l’arme et augmente les réserves.'],
+    scan:['Surveillance absolue','scan','Révèle les ennemis proches pendant 12 secondes.'],
+    focus:['Tir chirurgical','focus','Cadence de tir fortement augmentée pendant 9 secondes.'],
+    smoke:['Zone fantôme','smoke','Masque ta signature sonore pendant 12 secondes.'],
+    shock:['Impulsion maximale','shock','Neutralise brièvement les adversaires proches.']
   };
   function agentKit(a){
-    const role=a.role;
-    const basic1=role==='Duelliste'?{...AGENT_KITS.basic1,name:'Percée',effect:'dash'}:role==='Contrôleur'?{...AGENT_KITS.basic1,name:'Brouillage',effect:'smoke'}:role==='Initiateur'?{...AGENT_KITS.basic1,name:'Scan tactique',effect:'scan'}:{...AGENT_KITS.basic1,name:'Protection',effect:'armor'};
-    const basic2=role==='Sentinelle'?{...AGENT_KITS.basic2,name:'Réparation',effect:'heal'}:role==='Initiateur'?{...AGENT_KITS.basic2,name:'Onde IEM',effect:'shock'}:role==='Contrôleur'?{...AGENT_KITS.basic2,name:'Brouillard',effect:'smoke'}:{...AGENT_KITS.basic2,name:'Concentration',effect:'focus'};
-    return {basic1,basic2,signature:{...AGENT_KITS.signature,name:a.ability,effect:a.effect,desc:a.desc},ultimate:{...AGENT_KITS.ultimate,name:'Protocole '+a.name,effect:'ultimate'}};
+    const r=ROLE_KITS[a.role]||ROLE_KITS.Duelliste;
+    const signature={...AGENT_KITS.signature,name:a.ability,effect:a.effect,desc:a.desc};
+    const ult=AGENT_ULTIMATES[a.effect]||AGENT_ULTIMATES.focus;
+    return {
+      basic1:{...AGENT_KITS.basic1,name:r.one[0],effect:r.one[1],desc:r.one[2],cooldown:24},
+      basic2:{...AGENT_KITS.basic2,name:r.two[0],effect:r.two[1],desc:r.two[2],cooldown:30},
+      signature,
+      ultimate:{...AGENT_KITS.ultimate,name:ult[0],effect:ult[1],desc:ult[2],cost:7}
+    };
   }
   function showAgentSelect(done){
     let panel=document.getElementById('agentSelectScreen');
@@ -5775,7 +5796,7 @@ button.sec{border-radius:3px}
     let locked=false;
     const render=()=>{
       const a=selectedAgent(),kit=agentKit(a);
-      panel.innerHTML='<div style="width:min(1120px,100%);margin:auto;display:grid;gap:14px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap"><div><div style="color:#d4a537;letter-spacing:.2em;font-size:11px">PROTOCOLE DE COMBAT · PHASE 01</div><h2 style="font:700 clamp(38px,7vw,68px) var(--display);margin:4px 0">SÉLECTION DE L’AGENT</h2><p style="color:#aab8bc">Choisis ton opérateur et vérifie ses quatre capacités avant le déploiement.</p></div><div style="color:#d4a537">30 OPÉRATEURS · 4 RÔLES</div></div><div class="agent-grid">'+AGENTS.map(x=>'<button type="button" class="agent-card '+(x.id===SAVE.agentId?'selected':'')+'" data-pick-agent="'+x.id+'" style="--agent-color:'+x.color+'"><span class="agent-avatar">'+x.name.slice(0,2)+'</span><b>'+x.name+'</b><small>'+x.role+' · '+x.specialty+'</small><strong>'+x.ability+'</strong><small>'+x.desc+'</small></button>').join('')+'</div><div style="border:1px solid #53636b;padding:15px;background:#111a1e"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 style="margin:0;color:#d4a537;font:700 28px var(--display)">'+a.name+' · '+a.role+'</h3><span style="color:#aab8bc">PASSIVE : '+(a.role==='Duelliste'?'Élan offensif':a.role==='Sentinelle'?'Résistance tactique':a.role==='Initiateur'?'Lecture du terrain':'Discrétion tactique')+'</span></div><div class="agent-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px">'+[['Q · BASIQUE 1',kit.basic1],['C · BASIQUE 2',kit.basic2],['E · SIGNATURE',kit.signature],['X · ULTIME · 7 PTS',kit.ultimate]].map(([label,v])=>'<div style="padding:12px;border:1px solid #40565e;background:#182328;min-width:0"><small style="color:#d4a537">'+label+'</small><b style="display:block;margin:7px 0">'+v.name+'</b><small style="color:#aab8bc">'+(v.desc||'Capacité tactique active.')+'</small></div>').join('')+'</div></div><div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button type="button" class="sec" id="agentCancelPick">RETOUR</button><button type="button" id="agentLockPick">VERROUILLER L’AGENT ›</button></div></div>';
+      panel.innerHTML='<div style="width:min(1120px,100%);margin:auto;display:grid;gap:14px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap"><div><div style="color:#d4a537;letter-spacing:.2em;font-size:11px">PROTOCOLE DE COMBAT · PHASE 01 / AGENT SELECT</div><h2 style="font:700 clamp(38px,7vw,68px) var(--display);margin:4px 0">SÉLECTION DE L’AGENT</h2><p style="color:#aab8bc">Inspecte les compétences, choisis ton rôle puis verrouille ton agent avant le déploiement.</p></div><div style="color:#d4a537">30 OPÉRATEURS · 4 RÔLES · 4 COMPÉTENCES</div></div><div class="agent-grid">'+AGENTS.map(x=>'<button type="button" class="agent-card '+(x.id===SAVE.agentId?'selected':'')+'" data-pick-agent="'+x.id+'" style="--agent-color:'+x.color+'"><span class="agent-avatar">'+x.name.slice(0,2)+'</span><b>'+x.name+'</b><small>'+x.role+' · '+x.specialty+'</small><strong>'+x.ability+'</strong><small>'+x.desc+'</small></button>').join('')+'</div><div style="border:1px solid #53636b;padding:15px;background:#111a1e"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 style="margin:0;color:#d4a537;font:700 28px var(--display)">'+a.name+' · '+a.role+'</h3><span style="color:#aab8bc">PASSIVE : '+(ROLE_KITS[a.role]||ROLE_KITS.Duelliste).passive+'</span></div><div class="agent-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px">'+[['Q · BASIQUE 1 · 24 S',kit.basic1],['C · BASIQUE 2 · 30 S',kit.basic2],['E · SIGNATURE · 35 S',kit.signature],['X · ULTIME · 7 PTS',kit.ultimate]].map(([label,v])=>'<div style="padding:12px;border:1px solid #40565e;background:#182328;min-width:0"><small style="color:#d4a537">'+label+'</small><b style="display:block;margin:7px 0">'+v.name+'</b><small style="color:#aab8bc">'+(v.desc||'Capacité tactique active.')+'</small></div>').join('')+'</div></div><div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button type="button" class="sec" id="agentCancelPick">RETOUR</button><button type="button" id="agentLockPick">VERROUILLER L’AGENT ›</button></div></div>';
       panel.querySelectorAll('[data-pick-agent]').forEach(btn=>btn.addEventListener('click',()=>{if(locked)return;SAVE.agentId=btn.dataset.pickAgent;persist();render();}));
       panel.querySelector('#agentCancelPick').addEventListener('click',()=>{panel.style.display='none';if(ONLINE&&NET.inMatch){leaveMatch();return;}G.state='lobby';$('lobby').hidden=false;});
       panel.querySelector('#agentLockPick').addEventListener('click',()=>{if(locked)return;locked=true;persist();panel.style.display='none';done();});
@@ -5801,9 +5822,11 @@ button.sec{border-radius:3px}
     if(key==='ultimate'&&(p.agentUlt||0)<7){toast('ULTIME · '+(p.agentUlt||0)+'/7 POINTS');return;}
     if(key!=='ultimate'&&!agentAbilityReady(p,key)){toast('CAPACITÉ EN RECHARGE');return;}
     if(key==='ultimate')p.agentUlt=0;else p.agentCooldowns[key]=G.time+(ability.cooldown||30);
-    let effect=ability.effect;
-    if(key==='ultimate'){effect=a.effect==='heal'?'heal':a.effect==='armor'?'armor':a.effect==='ammo'?'ammo':a.effect==='scan'?'scan':a.effect==='shock'?'shock':a.effect==='smoke'?'smoke':'focus';}
+    const effect=ability.effect;
     applyAgentEffect(p,a,effect,key==='ultimate');
+    if(key==='ultimate'&&a.role==='Duelliste')applyAgentEffect(p,a,'focus',true);
+    if(key==='ultimate'&&a.role==='Sentinelle')p.hp=Math.min(p.mhp||100,p.hp+20);
+    if(key==='ultimate'&&a.role==='Initiateur')p.agentScanUntil=G.time+14;
     if(key==='signature')toast(ability.name.toUpperCase()+' · SIGNATURE ACTIVÉE');
     updateAgentAbilityHud();
   }
