@@ -3949,8 +3949,8 @@ button.sec{border-radius:3px}
       const extra = ['ammo', 'med', 'armor', 'ammo', 'grenade', 'incend', 'flash', 'smoke', ...WEAPON_IDS.filter(k => k !== 'pistol')];
       const gren = ['grenade', 'incend', 'flash', 'smoke'];
       const items = [first, extra[Math.floor(Math.random() * extra.length)], Math.random() < .7 ? gren[Math.floor(Math.random() * gren.length)] : extra[Math.floor(Math.random() * extra.length)], 'plate_' + ['head','torso','armL','armR','legL','legR'][Math.floor(Math.random() * 6)]];
-      if (Math.random() < 0.01) { items.push('chance_token_unranked'); rareDrop = true; }
-      if (Math.random() < 0.01) { items.push('chance_token_ranked'); rareDrop = true; }
+      if (Math.random() < 0.10) { items.push('chance_token_unranked'); rareDrop = true; }
+      if (Math.random() < 0.10) { items.push('chance_token_ranked'); rareDrop = true; }
       items.forEach((k, i) => {
         const a = i / items.length * 6.283 + rnd(0, 1);
         let x = c.x + Math.cos(a) * 30, y = c.y + Math.sin(a) * 30;
@@ -6763,7 +6763,7 @@ button.sec{border-radius:3px}
       if (l.k === 'chance_token_unranked' || l.k === 'chance_token_ranked') {
         const ranked=l.k==='chance_token_ranked', col=ranked?'#ff5368':'#54c8ff';
         ctx.save(); ctx.translate(l.x,l.y+Math.sin(t*3+l.x)*2); ctx.shadowColor=col; ctx.shadowBlur=18; ctx.fillStyle=ranked?'#57202a':'#173e58'; ctx.strokeStyle=col; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,0,13+Math.sin(t*4)*1.5,0,6.283); ctx.fill(); ctx.stroke(); ctx.fillStyle=col; ctx.font='900 13px "IBM Plex Mono", monospace'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(ranked?'C':'N',0,1); ctx.restore();
-        ctx.font='700 10px "IBM Plex Mono", monospace'; ctx.textAlign='center'; ctx.fillStyle=col; ctx.fillText(ranked?'JETON PASS CLASSÉ · 1 %':'JETON PASS NON CLASSÉ · 1 %',l.x,l.y-25); ctx.textAlign='left'; continue;
+        ctx.font='700 10px "IBM Plex Mono", monospace'; ctx.textAlign='center'; ctx.fillStyle=col; ctx.fillText(ranked?'JETON PASS CLASSÉ · 10 %':'JETON PASS NON CLASSÉ · 10 %',l.x,l.y-25); ctx.textAlign='left'; continue;
       }
       if (l.k === 'armor' || l.k.startsWith('plate_')) {
         // Petit étui de blindage au sol, sans plaque dressée devant le personnage.
