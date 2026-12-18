@@ -6392,7 +6392,7 @@ button.sec{border-radius:3px}
       sun.addColorStop(1, 'rgba(255,186,120,0)');
       ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
     }
-    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
+    const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), agents: AGENTS, agentId: SAVE.agentId, zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight }));
     // Le rendu 2D historique n'est plus un mode de jeu de secours :
     // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
     // de basculer silencieusement RIVERS en 2D.
@@ -8982,7 +8982,7 @@ button.sec{border-radius:3px}
 
   function renderInner(S) {
     dropPhase = S.dropPhase || null; if (S.SETTINGS) SETTINGS = S.SETTINGS;
-    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null } = S;
+    const { p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, zn, parts, skin, agents = [], agentId = null, zOf, WP, wskin, heightAt, time = 0, timeLight = null, weather = null } = S;
     const renderTimeLight = timeLight || { brightness: 1, fog: [0.55, 0.64, 0.66] };
     const wid = (WP && WP[p.cur]) ? p.cur : 'pistol', wt = WP ? WP[wid].type : 'pistol';
     // Échelle de rendu liée au réglage « Qualité graphique » : on baisse la résolution
@@ -9638,15 +9638,32 @@ button.sec{border-radius:3px}
     };
     const mkLook = e => {
       const sd = lookHash((e.id != null ? e.id : '') + '|' + (e.name || '') + '|' + (e.bot ? 'b' : e.rem ? 'r' : 'p'));
-      const r = k => lookHash(sd + ':' + k), hr = r(3);
+      const r = k => lookHash(sd + ':' + k);
+      // L'identité visuelle est liée à l'opérateur, pas à un tirage aléatoire.
+      // Les bots sans opérateur explicite reçoivent une identité stable basée sur leur ID.
+      const explicitId = e.agentId || (e === p ? agentId : null);
+      const idx = Math.max(0, agents.findIndex(a => a && a.id === explicitId));
+      const fallbackIdx = agents.length ? Math.floor(lookHash(String(e.id ?? e.name ?? sd)) * agents.length) : 0;
+      const agent = agents[idx] || agents[fallbackIdx] || null;
+      const ai = agent ? Math.max(0, agents.indexOf(agent)) : Math.floor(r(21) * 30);
+      const role = agent && agent.role || 'Duelliste';
+      const roleVest = role === 'Sentinelle' ? ['#59666a','#68736e','#4b5c62'] : role === 'Initiateur' ? ['#3e5e68','#42566b','#49645d'] : role === 'Contrôleur' ? ['#4b5364','#56506b','#3d5960'] : ['#62513e','#69503b','#4f5c52'];
+      const suitPalette = agent && agent.color ? [agent.color, LOOK.def[ai % LOOK.def.length]] : (e.bot ? LOOK.bot : e.rem ? LOOK.rem : LOOK.def);
+      const capPalette = ['#26343a','#3c4b50','#5b4938','#343c56','#5a3f4b','#4b5b3e','#74613e'];
       return {
         seed: sd,
+        agentId: agent ? agent.id : null,
+        agentName: agent ? agent.name : (e.name || 'OPÉRATEUR'),
+        agentColor: agent ? agent.color : null,
+        role,
         skin: lookPick(LOOK.skin, r(1)), hair: lookPick(LOOK.hair, r(2)),
-        suit: lookPick(e.bot ? LOOK.bot : e.rem ? LOOK.rem : LOOK.def, r(4)),
-        vest: lookPick(LOOK.vest, r(5)), cap: lookPick(LOOK.cap, r(6)),
-        head: hr < .42 ? 0 : hr < .62 ? 1 : hr < .82 ? 2 : 3,
-        beard: r(7) < .3, gaiter: r(8) < .18,
-        band: e.teamId != null ? (e.teamId === 0 ? '#4aa3e0' : '#e0524a') : null
+        suit: lookPick(suitPalette, r(4)),
+        vest: agent ? roleVest[ai % roleVest.length] : lookPick(LOOK.vest, r(5)),
+        cap: agent ? capPalette[ai % capPalette.length] : lookPick(LOOK.cap, r(6)),
+        head: agent ? ai % 4 : Math.floor(r(3) * 4),
+        beard: agent ? ai % 3 === 1 : r(7) < .3,
+        gaiter: agent ? ai % 3 === 2 : r(8) < .18,
+        band: agent ? agent.color : (e.teamId != null ? (e.teamId === 0 ? '#4aa3e0' : '#e0524a') : null)
       };
     };
     // Cinématique inverse à 2 segments : renvoie la position du coude/genou (pôle = direction de pliage).
