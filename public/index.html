@@ -10156,7 +10156,6 @@ button.sec{border-radius:3px}
           rbox(pack[0]-ufx*2,43+bob,pack[2]-ufz*2,7,3,7,ua,armorDark);
         } else if (sig === 2) {
           const q=at(lean+7.5,-5.7); rbox(q[0],35+bob,q[2],4.8,7.2,2.4,ua,signatureColor);
-          seg(at(lean+7.8, -6.8),at(lean+7.8,-6.8),.8,signatureColor,1);
         } else if (sig === 3) {
           for(const sd of [-1,1]) { const q=at(lean-1,sd*9.2); rbox(q[0],shY+bob,q[2],5.2,2.4,7.8,ua,signatureColor); }
           const q=at(lean-9,0); rbox(q[0],46+bob,q[2],3.8,6.8,8,ua,armorDark);
@@ -10174,7 +10173,7 @@ button.sec{border-radius:3px}
           const q=at(lean+7.8,0); knob([q[0],39+bob,q[2]],2.2,signatureColor,1);
         } else if (sig === 8) {
           const q=at(lean-9,0); rbox(q[0],40+bob,q[2],7,14,9,ua,armorDark);
-          for(let n=0;n<4;n++)seg(at(lean-10, -4+n*2.7),at(lean-10,-4+n*2.7),.7,signatureColor,1);
+          for(let n=0;n<4;n++){const q=at(lean-10,-4+n*2.7);knob([q[0],39+bob,q[2]],.7,signatureColor,1);}
         } else {
           const q=at(lean+8.4,0); rbox(q[0],35+bob,q[2],2.4,4.2,6.8,ua,signatureColor);
           for(const sd of [-1,1]){const sh=at(lean-1,sd*9);knob([sh[0],shY+2+bob,sh[2]],4.6,armorDark,.72);seg([sh[0],shY+2+bob,sh[2]],[sh[0]+ufx*2,shY+2+bob,sh[2]+ufz*2],.8,signatureColor,1);}
