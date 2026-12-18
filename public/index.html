@@ -642,7 +642,7 @@
   #lobby .lobby-hero{border-radius:12px;min-height:178px;background:radial-gradient(ellipse at 76% 45%,#c18a4533,transparent 35%),linear-gradient(110deg,#101b20,#26383d 58%,#46382b)}
   #lobby .lobby-hero:before{content:'SURVIVANT';position:absolute;right:7%;bottom:12px;color:#e4c27a20;font:900 clamp(34px,7vw,76px) var(--display);letter-spacing:.12em;transform:skew(-8deg)}
   #lobby .lobby-hero:after{right:12%;font-size:clamp(110px,17vw,190px);color:#e4c27a20}
-  #lobby .cols{align-items:stretch}
+  .agent-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.agent-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;min-height:145px;padding:9px;border:1px solid #40565e;border-left:3px solid var(--agent-color);border-radius:5px;background:linear-gradient(145deg,#1d2b30,#10191d);color:#dce4df;text-align:left;cursor:pointer}.agent-card.selected{border-color:var(--agent-color);box-shadow:inset 0 0 0 1px var(--agent-color),0 0 15px color-mix(in srgb,var(--agent-color) 20%,transparent)}.agent-avatar{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--agent-color);border-radius:50%;background:color-mix(in srgb,var(--agent-color) 20%,#111);color:var(--agent-color);font:700 13px var(--display)}.agent-card b{font:700 16px var(--display);letter-spacing:.06em}.agent-card small{font:9px/1.35 var(--mono);color:#9eafb2}.agent-card strong{font:700 10px var(--mono);color:#e4c27a}.agent-card em{font:8px var(--mono);color:#d6b66f;font-style:normal}@media(max-width:760px){.agent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.agent-card{min-height:132px}}\n  #lobby .cols{align-items:stretch}
   #lobby .cols>section{border-radius:10px}
   .operator-card{position:relative;min-height:310px;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(ellipse at 50% 34%,#9c7a4930,transparent 43%),linear-gradient(155deg,#25373d,#121b20)!important}
   .operator-stage{position:relative;display:grid;place-items:center;min-height:175px;overflow:hidden;border:1px solid #627078;background:linear-gradient(180deg,#26383d88,#10191dcc);margin:10px 0;border-radius:8px}
@@ -2710,7 +2710,7 @@ button.sec{border-radius:3px}
     { n: 'Ghost',      desc: 'Presque aucune erreur, vision large, entendent tout.', err: .015, turn: 8.5, dmg: 1.2, spd: 182, view: 680, spread: .6, hp: 150, cd: .8, cone: 1.8, hear: 400, ar: 100, react: .65,  wk: [0, 3, 2] }
   ];
   const SAVE_KEY = 'zonemorte.v1';
-  const SAVE = { weapons: { pistol: 1 }, unlocked: { pistol: true }, loadout: 'pistol', loadoutSlots: ['pistol'], xp: 0, lastXp: 0, games: 0, wins: 0, kills: 0, mode: 'br', diff: 1, online: false, map: 0, characterSkin:'standard', weaponSkin:'standard', weaponAttachments:{}, challengeState:{ dailyKey:'', weeklyKey:'', daily:{}, weekly:{} }, battlePass:{ season:'S1-2027', xp:0, claimed:[], titles:[], cosmetics:[], chanceTokens:{unranked:0,ranked:0}, chanceUnlocked:{unranked:false,ranked:false}, chanceClaimed:{unranked:[],ranked:[]} } };
+  const SAVE = { weapons: { pistol: 1 }, unlocked: { pistol: true }, loadout: 'pistol', loadoutSlots: ['pistol'], xp: 0, lastXp: 0, games: 0, wins: 0, kills: 0, mode: 'br', diff: 1, online: false, map: 0, characterSkin:'standard', agentId:'rook', weaponSkin:'standard', weaponAttachments:{}, challengeState:{ dailyKey:'', weeklyKey:'', daily:{}, weekly:{} }, battlePass:{ season:'S1-2027', xp:0, claimed:[], titles:[], cosmetics:[], chanceTokens:{unranked:0,ranked:0}, chanceUnlocked:{unranked:false,ranked:false}, chanceClaimed:{unranked:[],ranked:[]} } };
   try { const r = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (r && typeof r === 'object') Object.assign(SAVE, r); } catch (_) {}
   window.ZMGetMode = () => SAVE.mode || 'br';
   if (!SAVE.weapons || typeof SAVE.weapons !== 'object') SAVE.weapons = { pistol: 1 };
@@ -2761,6 +2761,9 @@ button.sec{border-radius:3px}
   SAVE.battlePass.chanceUnlocked = SAVE.battlePass.chanceUnlocked && typeof SAVE.battlePass.chanceUnlocked==='object' ? {unranked:!!SAVE.battlePass.chanceUnlocked.unranked,ranked:!!SAVE.battlePass.chanceUnlocked.ranked} : {unranked:false,ranked:false};
   SAVE.battlePass.chanceClaimed = SAVE.battlePass.chanceClaimed && typeof SAVE.battlePass.chanceClaimed==='object' ? {unranked:[...new Set((SAVE.battlePass.chanceClaimed.unranked||[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=30))],ranked:[...new Set((SAVE.battlePass.chanceClaimed.ranked||[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=30))]} : {unranked:[],ranked:[]};
   const CHARACTER_SKINS = [{id:'standard',name:'Éclaireur',level:1,color:'#6fc3d9'},{id:'desert',name:'Désert',level:3,color:'#c69b62'},{id:'forest',name:'Forêt',level:6,color:'#6f9b58'},{id:'elite',name:'Opérateur Élite',level:10,color:'#a35bd6'},{id:'bp_urban',name:'Urbain · Pass S1',pass:true,color:'#87939b'},{id:'bp_hazmat',name:'Combinaison Hazmat · Pass S1',pass:true,color:'#b7c83d'},{id:'bp_shadow',name:'Ombre · Pass S1',pass:true,color:'#554b72'}];
+  const AGENTS = [{"id":"rook","name":"ROOK","role":"Duelliste","specialty":"Assaut","effect":"dash","ability":"Percée","desc":"Accélération brutale pendant 5 s.","color":"#d56b4d"},{"id":"viper","name":"VIPER","role":"Contrôleur","specialty":"Toxique","effect":"smoke","ability":"Voile toxique","desc":"Réduit ta signature sonore pendant 7 s.","color":"#9fbd52"},{"id":"medic","name":"PATCH","role":"Sentinelle","specialty":"Médical","effect":"heal","ability":"Injection de combat","desc":"Récupère 35 PV.","color":"#63c5a5"},{"id":"bastion","name":"BASTION","role":"Sentinelle","specialty":"Défense","effect":"armor","ability":"Plaques renforcées","desc":"Ajoute 45 points d'armure.","color":"#8c9ca8"},{"id":"spectre","name":"SPECTRE","role":"Initiateur","specialty":"Reconnaissance","effect":"scan","ability":"Balise de repérage","desc":"Révèle les ennemis proches pendant 6 s.","color":"#76b8d6"},{"id":"muzzle","name":"MUZZLE","role":"Duelliste","specialty":"Assaut","effect":"focus","ability":"Concentration","desc":"Réduit le délai de tir pendant 5 s.","color":"#d8a65c"},{"id":"echo","name":"ECHO","role":"Initiateur","specialty":"Reconnaissance","effect":"scan","ability":"Écho radar","desc":"Marque les ennemis proches pendant 6 s.","color":"#7f9dd2"},{"id":"anchor","name":"ANCHOR","role":"Sentinelle","specialty":"Défense","effect":"armor","ability":"Ancrage","desc":"Gagne 35 points d'armure.","color":"#a0a9a0"},{"id":"flare","name":"FLARE","role":"Duelliste","specialty":"Assaut","effect":"dash","ability":"Ruée","desc":"Vitesse augmentée pendant 4 s.","color":"#e38d55"},{"id":"mender","name":"MENDER","role":"Sentinelle","specialty":"Médical","effect":"heal","ability":"Nanites médicaux","desc":"Restaure 45 PV.","color":"#65c5ad"},{"id":"cipher","name":"CIPHER","role":"Contrôleur","specialty":"Technologie","effect":"scan","ability":"Œil tactique","desc":"Révèle les ennemis proches pendant 8 s.","color":"#77a8bd"},{"id":"drift","name":"DRIFT","role":"Duelliste","specialty":"Mobilité","effect":"dash","ability":"Glissade propulsée","desc":"Accélération pendant 6 s.","color":"#72b5c8"},{"id":"forge","name":"FORGE","role":"Sentinelle","specialty":"Défense","effect":"armor","ability":"Blindage réactif","desc":"Ajoute 55 points d'armure.","color":"#bd8b62"},{"id":"medusa","name":"MEDUSA","role":"Contrôleur","specialty":"Toxique","effect":"smoke","ability":"Brouillage","desc":"Silence tes déplacements pendant 8 s.","color":"#9cb65b"},{"id":"volt","name":"VOLT","role":"Duelliste","specialty":"Électrique","effect":"focus","ability":"Surcharge","desc":"Cadence améliorée pendant 6 s.","color":"#d5c95a"},{"id":"ranger","name":"RANGER","role":"Initiateur","specialty":"Reconnaissance","effect":"scan","ability":"Drone éclaireur","desc":"Marque les adversaires pendant 7 s.","color":"#8bb2a0"},{"id":"wraith","name":"WRAITH","role":"Duelliste","specialty":"Furtivité","effect":"smoke","ability":"Pas fantôme","desc":"Réduit les bruits de déplacement pendant 6 s.","color":"#9a8ac4"},{"id":"doc","name":"DOC","role":"Sentinelle","specialty":"Médical","effect":"heal","ability":"Kit trauma","desc":"Récupère 40 PV.","color":"#7bc6bd"},{"id":"titan","name":"TITAN","role":"Sentinelle","specialty":"Défense","effect":"armor","ability":"Carapace","desc":"Ajoute 60 points d'armure.","color":"#b38d73"},{"id":"blitz","name":"BLITZ","role":"Duelliste","specialty":"Assaut","effect":"dash","ability":"Charge éclair","desc":"Vitesse augmentée pendant 5 s.","color":"#d8a04f"},{"id":"oracle","name":"ORACLE","role":"Initiateur","specialty":"Reconnaissance","effect":"scan","ability":"Vision thermique","desc":"Marque les ennemis pendant 9 s.","color":"#7cb6c5"},{"id":"rivet","name":"RIVET","role":"Contrôleur","specialty":"Logistique","effect":"ammo","ability":"Réapprovisionnement","desc":"Recharge et ravitaille l'arme active.","color":"#c0a36d"},{"id":"mako","name":"MAKO","role":"Duelliste","specialty":"Assaut","effect":"focus","ability":"Tir instinctif","desc":"Cadence améliorée pendant 5 s.","color":"#65a8bd"},{"id":"suture","name":"SUTURE","role":"Sentinelle","specialty":"Médical","effect":"heal","ability":"Pansement d'urgence","desc":"Récupère 30 PV et 15 armure.","color":"#73bfa2"},{"id":"glitch","name":"GLITCH","role":"Contrôleur","specialty":"Technologie","effect":"shock","ability":"Impulsion IEM","desc":"Désoriente les bots ennemis proches.","color":"#a68bd0"},{"id":"kestrel","name":"KESTREL","role":"Initiateur","specialty":"Reconnaissance","effect":"scan","ability":"Marquage aérien","desc":"Révèle les ennemis proches pendant 6 s.","color":"#a7b9d1"},{"id":"onyx","name":"ONYX","role":"Duelliste","specialty":"Furtivité","effect":"smoke","ability":"Camouflage sonore","desc":"Réduit ta signature sonore pendant 7 s.","color":"#8c8a9e"},{"id":"bulwark","name":"BULWARK","role":"Sentinelle","specialty":"Défense","effect":"armor","ability":"Mur mobile","desc":"Ajoute 50 points d'armure.","color":"#b68d68"},{"id":"nova","name":"NOVA","role":"Duelliste","specialty":"Énergie","effect":"focus","ability":"Adrénaline","desc":"Cadence améliorée pendant 7 s.","color":"#d4b35a"},{"id":"atlas","name":"ATLAS","role":"Contrôleur","specialty":"Logistique","effect":"ammo","ability":"Munitions tactiques","desc":"Recharge et ravitaille l'arme active.","color":"#7e9ca7"}];
+  if (!AGENTS.some(a=>a.id===SAVE.agentId)) SAVE.agentId='rook';
+  const selectedAgent = () => AGENTS.find(a=>a.id===SAVE.agentId) || AGENTS[0];
   const WEAPON_SKINS = [{id:'standard',name:'Acier',level:1,color:'#b9b8ad'},{id:'cobalt',name:'Cobalt',level:4,color:'#5599e8'},{id:'toxic',name:'Toxique',level:8,color:'#79b94e'},{id:'gold',name:'Or',level:12,color:'#d4a537'},{id:'bp_retrovirus',name:'Rétrovirus · Pass S1',pass:true,color:'#42c9a5'},{id:'bp_cryo',name:'Cryo · Pass S1',pass:true,color:'#65bce8'},{id:'bp_apocalypse',name:'Apocalypse · Pass S1',pass:true,color:'#e35a37'}];
   const levelFromXp = xp => Math.max(1, Math.floor(Math.sqrt(Math.max(0,xp)/250))+1);
   const levelFloorXp = level => (level-1)*(level-1)*250;
@@ -4329,6 +4332,7 @@ button.sec{border-radius:3px}
     // Tous les bots apparaissent au rez-de-chaussée au lancement.
     // Ils rejoignent ensuite les étages en empruntant les escaliers.
     }
+    if (ents[0]) ents[0].agentId = SAVE.agentId;
     // Gun Game hors ligne : tous les combattants commencent avec la même première arme.
     if ((!ONLINE && ['gun','team-gun'].includes(SAVE.mode)) || (ONLINE && ['gun','team-gun'].includes(NET.mode))) {
       for (const e of ents) { e.gunStage = 0; setGunGameWeapon(e, 0); }
@@ -5421,6 +5425,7 @@ button.sec{border-radius:3px}
   addEventListener('keydown', e => {
     if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     KEYS['custom:' + keyToken(e)] = true;
+    if (G.state === 'play' && !G.over && !e.repeat && e.code === 'KeyQ') { e.preventDefault(); activateAgentAbility(); return; }
     if (G.state === 'play' && !G.over && !e.repeat && keyMatches(e,SETTINGS.keybinds.streak)) { e.preventDefault(); activateSelectedStreak(); return; }
     if (G.state === 'play' && !G.over && !e.repeat && keyMatches(e,SETTINGS.keybinds.map)) {
       e.preventDefault(); toggleExpandedMap(); return;
@@ -5750,11 +5755,55 @@ button.sec{border-radius:3px}
     }
   }
 
+
+  function agentAbilityReady(p){return !!p&&p.alive&&!p.downed&&G.time>=(p.agentCooldownUntil||0);}
+  function activateAgentAbility(){
+    const p=P(),a=selectedAgent();
+    if(G.state!=='play'||G.over||!p||!p.alive)return;
+    if(!agentAbilityReady(p)){toast('CAPACITÉ EN RECHARGE · '+Math.ceil(Math.max(0,(p.agentCooldownUntil||0)-G.time))+' s');return;}
+    const duration=a.effect==='dash'?5:a.effect==='focus'?6:a.effect==='scan'?7:a.effect==='smoke'?7:0;
+    p.agentCooldownUntil=G.time+35;
+    if(a.effect==='dash'){p.agentSpeedUntil=G.time+duration;p.agentSpeedMultiplier=a.id==='drift'?1.42:1.35;}
+    else if(a.effect==='heal'){const amount=a.id==='doc'?40:a.id==='mender'?45:a.id==='suture'?30:35;p.hp=Math.min(p.mhp||100,p.hp+amount);if(a.id==='suture')p.ar=Math.min(100,(p.ar||0)+15);}
+    else if(a.effect==='armor'){const amount=a.id==='titan'?60:a.id==='forge'?55: a.id==='bulwark'?50:45;p.ar=Math.min(100,(p.ar||0)+amount);}
+    else if(a.effect==='ammo'){const w=weaponStats(p.cur),slot=p.ws&&p.ws[p.cur];if(slot){slot.mag=w.mag;slot.res=Math.min(w.mag*5,(slot.res||0)+w.mag*2);p.rl=0;}}
+    else if(a.effect==='scan'){
+      const radius=a.id==='oracle'?1800:1400,targets=ents.filter(e=>e&&e!==p&&e.alive&&Math.hypot(e.x-p.x,e.y-p.y)<=radius);
+      for(const e of targets)e.agentMarkedUntil=G.time+duration;
+      p.agentScanUntil=G.time+duration;
+      toast(targets.length?('REPÉRAGE · '+targets.length+' ennemi(s) marqué(s)'):'REPÉRAGE · aucun ennemi détecté');
+    } else if(a.effect==='focus'){p.agentFocusUntil=G.time+duration;p.agentFireMultiplier=a.id==='nova'?1.28:1.2;}
+    else if(a.effect==='smoke'){p.agentQuietUntil=G.time+duration;p.noisy=false;}
+    else if(a.effect==='shock'){
+      let count=0;for(const e of ents){if(e&&e.bot&&e.alive&&e.teamId!==p.teamId&&Math.hypot(e.x-p.x,e.y-p.y)<1050){e.agentSuppressedUntil=G.time+3.5;e.aimErr=Math.max(e.aimErr||0,1.8);count++;}}
+      toast('IMPULSION IEM · '+count+' bot(s) désorienté(s)');
+    }
+    toast(a.ability.toUpperCase()+' · ACTIVÉE');
+    updateAgentAbilityHud();
+  }
+  function setupAgentAbilityButton(){
+    let b=document.getElementById('agentAbilityButton');
+    if(!b){b=document.createElement('button');b.id='agentAbilityButton';b.type='button';b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();activateAgentAbility();},{passive:false});document.body.appendChild(b);}
+    b.style.cssText='position:fixed;z-index:10020;right:18px;bottom:calc(env(safe-area-inset-bottom,0px) + 112px);min-width:118px;max-width:42vw;padding:10px 12px;border:1px solid #d5ad61;border-radius:6px;background:linear-gradient(145deg,#26383b,#10191d);color:#f1d69b;font:700 11px var(--mono);letter-spacing:.04em;touch-action:none;pointer-events:auto;box-shadow:0 4px 18px #0009;';
+    b.hidden=false;updateAgentAbilityHud();
+  }
+  function updateAgentAbilityHud(){
+    const b=document.getElementById('agentAbilityButton');if(!b)return;
+    const active=G.state==='play'&&!G.over,p=P(),a=selectedAgent();
+    b.hidden=!active;
+    if(!active)return;
+    const left=Math.max(0,(p&&p.agentCooldownUntil||0)-G.time);
+    b.textContent=(left>0?'⏳ '+Math.ceil(left)+'s':'Q · '+a.ability);
+    b.title=a.name+' — '+a.desc;
+    b.style.opacity=left>0?'.65':'1';
+    b.disabled=left>0||!p||!p.alive;
+  }
+
   function update(dt) {
     const p = ents[0];
     tickStreaks(dt);
     updateRevive(dt);
-    G.time += dt; WEATHER.time = (WEATHER.time || 0) + dt; advanceWeatherCycle(dt);
+    G.time += dt; WEATHER.time = (WEATHER.time || 0) + dt; advanceWeatherCycle(dt); updateAgentAbilityHud();
     // Saut au sol : impulsion verticale courte avec gravité et retour au niveau du terrain.
     if (p && (p.jumpZ || 0) > 0) {
       p.jumpV = (p.jumpV || 0) - 620 * dt;
@@ -5849,6 +5898,8 @@ button.sec{border-radius:3px}
       if (MV.left) mx -= 1;
       if (MV.right) mx += 1;
       let l = Math.hypot(mx, my) || 1, stance = p.stance || 'stand', sp = p.downed ? 58 : stance === 'prone' ? 62 : stance === 'crouch' ? 128 : ((KEYS.ShiftLeft || KEYS.ShiftRight) ? 300 : 215);
+      if ((p.agentSpeedUntil||0)>G.time) sp*=p.agentSpeedMultiplier||1.35;
+      if ((p.agentFocusUntil||0)>G.time) p.agentFireMultiplier=p.agentFireMultiplier||1.2;
       if ((p.slideT || 0) > 0) {
         p.slideT = Math.max(0, p.slideT - dt);
         p.slideSpeed = Math.max(150, (p.slideSpeed || 470) - 205 * dt);
@@ -7444,7 +7495,7 @@ button.sec{border-radius:3px}
         duelSeries = null;
       }
       const beginMatch = () => {
-        init(); G.state = 'play';
+        init(); G.state = 'play'; setupAgentAbilityButton();
         $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true;
         cv.focus(); toast('Carte : ' + MAPT.th.n); beginModeInsertion(ONLINE ? NET.mode : SAVE.mode);
       };
@@ -7739,6 +7790,7 @@ button.sec{border-radius:3px}
       return cards ? '<section class="shop-category"><h3>Armes spéciales · ' + family + '</h3>' + cards + '</section>' : '';
     }).join(''));
     $('shop').insertAdjacentHTML('afterbegin', '<p class="note">Équipe jusqu’à 6 armes. Pendant la partie, utilise la molette pour passer de l’une à l’autre. Emplacements : ' + s.loadoutSlots.length + '/6.</p>');
+    $('shop').insertAdjacentHTML('afterbegin','<section class="shop-category agent-roster"><h3>Agents tactiques · '+AGENTS.length+' opérateurs</h3><p class="note">Choisis un agent, son rôle et sa capacité spéciale. Capacité activable avec Q sur PC ou le bouton en partie.</p><div class="agent-grid">'+AGENTS.map(a=>'<button type="button" class="agent-card '+(s.agentId===a.id?'selected':'')+'" data-agent="'+a.id+'" style="--agent-color:'+a.color+'"><span class="agent-avatar">'+a.name.slice(0,2)+'</span><b>'+a.name+'</b><small>'+a.role+' · '+a.specialty+'</small><strong>'+a.ability+'</strong><small>'+a.desc+'</small>'+(s.agentId===a.id?'<em>SÉLECTIONNÉ</em>':'')+'</button>').join('')+'</div></section>');
     $('shop').insertAdjacentHTML('beforeend','<section class="shop-category"><h3>Skins de personnage</h3><div class="cosmetic-grid">'+CHARACTER_SKINS.map(x=>'<div class="cosmetic character-cosmetic '+(s.characterSkin===x.id?'is-equipped':'')+'"><b>'+x.name+'</b><div class="character-preview-stage" style="--skin-color:'+x.color+'">'+characterShopPreview(x)+'</div><small>'+(x.pass?'Récompense du pass gratuit':('Niveau requis : '+x.level))+'</small><button type="button" class="small" data-character-skin="'+x.id+'" '+(!skinUnlocked(CHARACTER_SKINS,x.id)?'disabled':'')+'>'+(s.characterSkin===x.id?'Équipé':!skinUnlocked(CHARACTER_SKINS,x.id)?'À débloquer':'Équiper')+'</button></div>').join('')+'</div></section><section class="shop-category"><h3>Skins d’armes</h3><div class="cosmetic-grid">'+WEAPON_SKINS.map(x=>'<div class="cosmetic weapon-cosmetic '+(s.weaponSkin===x.id?'is-equipped':'')+'"><b>'+x.name+'</b><div class="weapon-preview-stage" style="--skin-color:'+x.color+'">'+weaponShopPreview(x)+'</div><small>'+(x.pass?'Récompense du pass gratuit':('Niveau requis : '+x.level))+'</small><button type="button" class="small" data-weapon-skin="'+x.id+'" '+(!skinUnlocked(WEAPON_SKINS,x.id)?'disabled':'')+'>'+(s.weaponSkin===x.id?'Équipé':!skinUnlocked(WEAPON_SKINS,x.id)?'À débloquer':'Équiper')+'</button></div>').join('')+'</div></section>');
     $('shop').insertAdjacentHTML('beforeend','<section class="shop-category"><h3>Accessoires d’armes</h3><p class="note">Choisis une arme débloquée, puis équipe ou retire ses accessoires. Les effets s’appliquent aux tirs et rechargements de cette arme.</p><div class="cosmetic-grid">'+SAVE.loadoutSlots.filter(k=>WP[k]).map(k=>'<div class="cosmetic"><b>'+WP[k].n+'</b>'+ATTACHMENTS.map(a=>{const on=weaponAttachments(k).includes(a.id);return '<div class="note">'+a.name+' · '+a.desc+'<br><button type="button" class="small" data-attachment="'+k+'|'+a.id+'">'+(on?'Retirer':'Équiper')+'</button></div>';}).join('')+'</div>').join('')+'</div></section>');
     $('modes').innerHTML = Object.keys(MODES).map(k => '<button type="button" class="opt" data-m="' + k + '" aria-pressed="' + (s.mode === k) + '"><b>' + MODES[k].n + '</b><span>' + MODES[k].desc + '</span></button>').join('');
@@ -7772,7 +7824,8 @@ button.sec{border-radius:3px}
   }
   $('shop').addEventListener('click', e => {
     const buy = e.target.closest('[data-buy]'), equip = e.target.closest('[data-equip]');
-    const slot = e.target.closest('[data-slot]'), charSkin=e.target.closest('[data-character-skin]'), weaponSkin=e.target.closest('[data-weapon-skin]'), attachment=e.target.closest('[data-attachment]');
+    const slot = e.target.closest('[data-slot]'), agent=e.target.closest('[data-agent]'), charSkin=e.target.closest('[data-character-skin]'), weaponSkin=e.target.closest('[data-weapon-skin]'), attachment=e.target.closest('[data-attachment]');
+    if (agent) { const id=agent.dataset.agent; if(!AGENTS.some(a=>a.id===id))return; SAVE.agentId=id; persist(); renderLobby(); toast('Agent sélectionné : '+selectedAgent().name); return; }
     if (attachment) { const [k,id]=attachment.dataset.attachment.split('|'); if (!WP[k] || !ATTACHMENTS.some(a=>a.id===id) || !SAVE.loadoutSlots.includes(k)) return; const list=weaponAttachments(k).slice(); const at=list.indexOf(id); if(at>=0) list.splice(at,1); else { if(list.length>=3){toast('3 accessoires maximum par arme');return;} list.push(id); } SAVE.weaponAttachments[k]=list; persist(); renderLobby(); toast((at>=0?'Accessoire retiré':'Accessoire équipé')+' : '+ATTACHMENTS.find(a=>a.id===id).name); return; }
     if (charSkin) { const id=charSkin.dataset.characterSkin; if (!skinUnlocked(CHARACTER_SKINS,id)) return; SAVE.characterSkin=id; persist(); renderLobby(); toast('Skin personnage équipé'); return; }
     if (weaponSkin) { const id=weaponSkin.dataset.weaponSkin; if (!skinUnlocked(WEAPON_SKINS,id)) return; SAVE.weaponSkin=id; persist(); renderLobby(); toast('Skin d’arme équipé'); return; }
