@@ -6803,8 +6803,9 @@ button.sec{border-radius:3px}
       if (wt === 'sniper') { ctx.fillStyle = '#26343b'; ctx.fillRect(15, -6, 9, 3); ctx.fillRect(18, -8, 3, 7); }
       if (wt === 'shotgun') { ctx.fillStyle = '#60452f'; ctx.fillRect(5, -2, 7, 4); }
       if (wt === 'rifle') { ctx.fillStyle = '#252b2d'; ctx.fillRect(18, 2, 4, 5); ctx.fillRect(24, -4, 5, 2); }
-      const agentIndex = Math.max(0, AGENTS.findIndex(a=>a.id===e.agentId));
-      const agent = AGENTS[agentIndex] || AGENTS[(ents.indexOf(e)) % AGENTS.length] || AGENTS[0];
+      const foundAgentIndex = AGENTS.findIndex(a=>a.id===e.agentId);
+      const agentIndex = foundAgentIndex>=0 ? foundAgentIndex : Math.max(0,ents.indexOf(e)-1)%AGENTS.length;
+      const agent = AGENTS[agentIndex] || AGENTS[0];
       const mySkin = e === ents[0] ? CHARACTER_SKINS.find(x=>x.id===SAVE.characterSkin) : null;
       const bodyColor = e.zombie ? '#79a84f' : e.bot ? '#a8443a' : e.rem ? '#9a5ad0' : (mySkin ? mySkin.color : agent.color);
       drawOperatorInMatch(ctx,e,agent,agentIndex,bodyColor);
