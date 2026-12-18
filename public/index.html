@@ -5189,6 +5189,13 @@ button.sec{border-radius:3px}
       }
       if (best && !best._smokeGuess) b.lastSeen = { x: best.x, y: best.y, lv: best.lv || 0, bi: best.bi ?? -1, t: 4 };
       else if (heard && !b.lastSeen) b.lastSeen = { x: heard.x, y: heard.y, lv: heard.lv || 0, bi: heard.bi ?? -1, t: 5 };
+      // Les équipiers IA préviennent le joueur lorsqu'ils repèrent un adversaire.
+      if(best&&!best._smokeGuess&&human&&b.bot&&b.teamId===human.teamId&&best.teamId!==b.teamId&&G.time-(b._radioAlertAt||-99)>16){
+        b._radioAlertAt=G.time;
+        const alertLine='RADIO · '+(b.name||'Équipier')+' : ENNEMI REPÉRÉ — '+Math.round(Math.hypot(best.x-b.x,best.y-b.y))+' m, je le marque.';
+        if(typeof feed==='function')feed(alertLine,false);
+        const radioNode=document.getElementById('radioLast');if(radioNode)radioNode.textContent=alertLine;
+      }
       b.tgt = best; b.playerWasVisible = best === human && !((window.grenadeSmokeContains && window.grenadeSmokeContains(human)));
       if (b.playerWasVisible) b.playerTrack = { x: human.x, y: human.y, inSmoke: false };
       else if (human && window.grenadeSmokeContains && window.grenadeSmokeContains(human)) { b.playerTrack = b.playerTrack || { x: human.x, y: human.y, inSmoke: true }; b.playerTrack.inSmoke = true; }
