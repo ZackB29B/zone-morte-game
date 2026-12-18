@@ -2632,7 +2632,7 @@ button.sec{border-radius:3px}
   let W = 800, H = 600, dpr = 1;
   function resize() {
     const r = $('stage').getBoundingClientRect();
-    const mobilePerf=window.matchMedia('(pointer:coarse)').matches;const qualityScale={low:mobilePerf ? .42 : .52,medium:mobilePerf ? .55 : .68,high:mobilePerf ? .72 : .86,ultra:mobilePerf ? .88 : 1}[SETTINGS.quality]||.68;dpr=Math.min(window.devicePixelRatio||1,mobilePerf?1.15:1.5)*qualityScale;
+    const mobilePerf=window.matchMedia('(pointer:coarse)').matches;const qualityScale={low:mobilePerf ? .30 : .38,medium:mobilePerf ? .40 : .50,high:mobilePerf ? .56 : .68,ultra:mobilePerf ? .72 : .84}[SETTINGS.quality]||.50;dpr=Math.min(window.devicePixelRatio||1,mobilePerf?1.15:1.5)*qualityScale;
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
