@@ -5819,7 +5819,7 @@ button.sec{border-radius:3px}
     const active=G.state==='play'&&!G.over,p=P();wrap.hidden=!active;if(!active)return;
     wrap.querySelectorAll('[data-agent-slot]').forEach(btn=>{const slot=btn.dataset.agentSlot,left=slot==='ultimate'?0:Math.max(0,(p?.agentCooldowns?.[slot]||0)-G.time),ready=slot==='ultimate'?(p?.agentUlt||0)>=7:left<=0;btn.disabled=!p||!p.alive||!ready;btn.style.opacity=ready?'1':'.48';btn.title=slot==='ultimate'?'Points ultimes : '+(p?.agentUlt||0)+'/7':left>0?'Recharge '+Math.ceil(left)+' s':'';btn.textContent=({basic1:'Q',basic2:'C',signature:'E',ultimate:'X'})[slot]+' · '+agentKit(selectedAgent())[slot].name+(slot==='ultimate'?' '+(p?.agentUlt||0)+'/7':left>0?' '+Math.ceil(left)+'s':'');});
   }
-  addEventListener('keydown',e=>{if(G.state!=='play'||e.repeat)return;const k=e.key.toLowerCase();const slot=({'q':'basic1','c':'basic2','e':'signature','x':'ultimate'})[k];if(slot){e.preventDefault();activateAgentAbility(slot);}});
+  addEventListener('keydown',e=>{if(G.state!=='play'||e.repeat)return;const slot=({'KeyQ':'basic1','KeyC':'basic2','KeyE':'signature','KeyX':'ultimate'})[e.code]||({'a':'basic1','c':'basic2','e':'signature','x':'ultimate'})[e.key.toLowerCase()];if(slot){e.preventDefault();activateAgentAbility(slot);}});
 
   function update(dt) {
     const p = ents[0];
