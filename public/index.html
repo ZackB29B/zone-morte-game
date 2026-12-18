@@ -2615,7 +2615,7 @@ button.sec{border-radius:3px}
   window.ZMAbilityKeyMatches=(e,slot)=>{const id=({basic1:'abilityBasic1',basic2:'abilityBasic2',signature:'abilitySignature',ultimate:'abilityUltimate'})[slot];return !!id&&keyMatches(e,SETTINGS.keybinds[id]);};
   window.ZMAbilityBindText=slot=>{const id=({basic1:'abilityBasic1',basic2:'abilityBasic2',signature:'abilitySignature',ultimate:'abilityUltimate'})[slot];return id?bindText(SETTINGS.keybinds[id]):'';};
   function applySettings(){
-    const mobilePerf=window.matchMedia('(pointer:coarse)').matches;const qualityScale={low:mobilePerf?.42:.52,medium:mobilePerf?.55:.68,high:mobilePerf?.72:.86,ultra:mobilePerf?.88:1}[SETTINGS.quality]||.68;dpr=Math.min(window.devicePixelRatio||1,mobilePerf?1.15:1.5)*qualityScale;
+    const mobilePerf=window.matchMedia('(pointer:coarse)').matches;const qualityScale={low:mobilePerf ? .42 : .52,medium:mobilePerf ? .55 : .68,high:mobilePerf ? .72 : .86,ultra:mobilePerf ? .88 : 1}[SETTINGS.quality]||.68;dpr=Math.min(window.devicePixelRatio||1,mobilePerf?1.15:1.5)*qualityScale;
     const wrap=$('mmwrap');if(wrap)wrap.hidden=!SETTINGS.minimap;
     document.documentElement.style.setProperty('--touch-scale',String(Math.max(.75,Math.min(1.35,Number(SETTINGS.touchScale)||1))));
     document.documentElement.style.setProperty('--touch-opacity',String(Math.max(.35,Math.min(1,Number(SETTINGS.touchOpacity)||1))));
@@ -2632,7 +2632,7 @@ button.sec{border-radius:3px}
   let W = 800, H = 600, dpr = 1;
   function resize() {
     const r = $('stage').getBoundingClientRect();
-    const mobilePerf=window.matchMedia('(pointer:coarse)').matches;const qualityScale={low:mobilePerf?.42:.52,medium:mobilePerf?.55:.68,high:mobilePerf?.72:.86,ultra:mobilePerf?.88:1}[SETTINGS.quality]||.68;dpr=Math.min(window.devicePixelRatio||1,mobilePerf?1.15:1.5)*qualityScale;
+    const mobilePerf=window.matchMedia('(pointer:coarse)').matches;const qualityScale={low:mobilePerf ? .42 : .52,medium:mobilePerf ? .55 : .68,high:mobilePerf ? .72 : .86,ultra:mobilePerf ? .88 : 1}[SETTINGS.quality]||.68;dpr=Math.min(window.devicePixelRatio||1,mobilePerf?1.15:1.5)*qualityScale;
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   }
