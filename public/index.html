@@ -5803,11 +5803,72 @@ button.sec{border-radius:3px}
   }
   function showAgentSelect(done){
     let panel=document.getElementById('agentSelectScreen');
-    if(!panel){panel=document.createElement('section');panel.id='agentSelectScreen';panel.className='screen';panel.style.cssText='z-index:20000;background:rgba(5,9,12,.98);color:#eee;display:none;overflow:auto;align-content:start;padding:22px;';document.body.appendChild(panel);}
+    if(!panel){panel=document.createElement('section');panel.id='agentSelectScreen';panel.className='screen';document.body.appendChild(panel);}
+    panel.style.cssText='z-index:20000;position:fixed;inset:0;background:#83c8e8;color:#f5f7f5;display:none;overflow:auto;padding:0;align-content:stretch;';
+    if(!document.getElementById('agentSelectValorantStyle')){
+      const style=document.createElement('style');style.id='agentSelectValorantStyle';
+      style.textContent=`
+        #agentSelectScreen{font-family:Arial,sans-serif;background:linear-gradient(180deg,#65b9e4 0%,#a9d8e9 54%,#263d48 55%,#111d25 100%)!important}
+        #agentSelectScreen .as-shell{min-height:100%;display:grid;grid-template-columns:190px minmax(0,1fr) 270px;grid-template-rows:minmax(370px,1fr) 142px;gap:12px;padding:22px clamp(12px,2.4vw,36px) 14px;box-sizing:border-box}
+        #agentSelectScreen .as-roster{align-self:center;display:grid;gap:10px;color:#10232d}
+        #agentSelectScreen .as-roster h3{font-size:11px;letter-spacing:.22em;margin:0 0 5px;color:#173b4c}
+        #agentSelectScreen .as-member{display:flex;align-items:center;gap:9px;padding:7px;background:#e9f5f4d9;border-left:3px solid #477f91;box-shadow:0 3px 12px #16445b30}
+        #agentSelectScreen .as-member i{width:37px;height:42px;display:grid;place-items:center;background:linear-gradient(145deg,#244b61,#d4ad70);color:white;font-style:normal;font-weight:900}
+        #agentSelectScreen .as-member b{display:block;font-size:12px;color:#17313d}
+        #agentSelectScreen .as-member small{font-size:9px;color:#53717a}
+        #agentSelectScreen .as-center{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden}
+        #agentSelectScreen .as-center:before{content:"";position:absolute;inset:5% 0 0;background:radial-gradient(ellipse at 50% 70%,#f2f4dfbb 0,transparent 58%);pointer-events:none}
+        #agentSelectScreen .as-skyline{position:absolute;bottom:5%;left:-5%;right:-5%;height:28%;border-top:5px solid #d5e0d9;background:linear-gradient(180deg,#667d7c,#293c42);clip-path:polygon(0 35%,10% 18%,23% 28%,35% 4%,48% 26%,60% 10%,75% 30%,88% 12%,100% 25%,100% 100%,0 100%)}
+        #agentSelectScreen .as-figure{--ac:#d8b15e;position:relative;z-index:1;width:min(360px,68%);height:min(440px,86%);min-height:300px;filter:drop-shadow(0 22px 18px #16364766);display:flex;align-items:flex-end;justify-content:center}
+        #agentSelectScreen .as-body{position:absolute;bottom:0;width:78%;height:70%;border-radius:38% 38% 9% 9%;background:linear-gradient(110deg,color-mix(in srgb,var(--ac) 85%,#fff),#263b4b 52%,color-mix(in srgb,var(--ac) 50%,#182b36));clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);border-top:8px solid #e8eee8}
+        #agentSelectScreen .as-head{position:absolute;top:3%;width:31%;height:28%;border-radius:44% 44% 38% 38%;background:linear-gradient(110deg,#e1b99a,#8e6655);border:8px solid #243b49;z-index:2;box-shadow:0 0 0 3px #d9e8e5}
+        #agentSelectScreen .as-head:before{content:"";position:absolute;top:25%;left:-12%;width:124%;height:24%;background:#172d39;border:3px solid #d6e5e3;border-radius:8px}
+        #agentSelectScreen .as-arm{position:absolute;z-index:3;bottom:15%;width:24%;height:43%;border-radius:35px;background:linear-gradient(90deg,#d9b59a,#344b56);border:5px solid #243b49}
+        #agentSelectScreen .as-arm.left{left:8%;transform:rotate(22deg)}#agentSelectScreen .as-arm.right{right:8%;transform:rotate(-22deg)}
+        #agentSelectScreen .as-name{position:absolute;z-index:4;bottom:4%;left:0;right:0;text-align:center;font-size:clamp(34px,5vw,68px);font-weight:1000;letter-spacing:.06em;text-shadow:0 3px 12px #102e43aa;color:white}
+        #agentSelectScreen .as-info{align-self:center;color:#f8fbf6;text-shadow:0 2px 8px #183d4e66}
+        #agentSelectScreen .as-role{font-size:10px;letter-spacing:.24em;font-weight:800}
+        #agentSelectScreen .as-info h2{font-size:clamp(30px,4vw,52px);line-height:.95;margin:7px 0 14px;text-transform:uppercase}
+        #agentSelectScreen .as-info p{font-size:12px;line-height:1.55;max-width:290px}
+        #agentSelectScreen .as-passive{font-size:10px;padding:9px;border-left:3px solid #e5c46e;background:#102b3b66;margin:14px 0}
+        #agentSelectScreen .as-skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:12px}
+        #agentSelectScreen .as-skill{padding:8px;background:#102b3bc9;border:1px solid #dce8df66;min-width:0}
+        #agentSelectScreen .as-skill b{display:block;font-size:10px;color:#f1d78d;margin-bottom:4px}
+        #agentSelectScreen .as-skill small{font-size:9px;line-height:1.3;color:#e3eeee}
+        #agentSelectScreen .as-bottom{grid-column:1/-1;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+        #agentSelectScreen .as-agentbar{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px;align-content:end}
+        #agentSelectScreen .as-pick{height:62px;min-width:0;padding:3px;border:1px solid #d7e8e8aa;background:linear-gradient(145deg,#eaf5f2,#9cbac0);color:#18313d;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+        #agentSelectScreen .as-pick span{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,var(--ac),#263f4c);color:white;font-weight:900;font-size:10px}
+        #agentSelectScreen .as-pick b{font-size:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+        #agentSelectScreen .as-pick.selected{outline:3px solid #f5d477;background:#fff}
+        #agentSelectScreen .as-actions{display:flex;flex-direction:column;gap:7px;min-width:160px}
+        #agentSelectScreen .as-actions button{padding:12px 15px;border:0;background:#e6c46e;color:#172d38;font-weight:900;letter-spacing:.08em;cursor:pointer}
+        #agentSelectScreen .as-actions .as-back{background:#173747;color:#fff;border:1px solid #c9dcda}
+        @media(max-width:850px){#agentSelectScreen .as-shell{grid-template-columns:110px minmax(0,1fr);grid-template-rows:minmax(330px,1fr) auto auto;padding:12px;gap:8px}#agentSelectScreen .as-info{grid-column:2;grid-row:2}#agentSelectScreen .as-roster{grid-column:1;grid-row:1}#agentSelectScreen .as-center{grid-column:2;grid-row:1}#agentSelectScreen .as-bottom{grid-column:1/-1;grid-template-columns:1fr}#agentSelectScreen .as-agentbar{grid-template-columns:repeat(10,minmax(0,1fr))}#agentSelectScreen .as-pick{height:49px}#agentSelectScreen .as-pick span{width:23px;height:23px}#agentSelectScreen .as-actions{flex-direction:row}#agentSelectScreen .as-actions button{flex:1}}
+        @media(max-width:520px){#agentSelectScreen .as-shell{grid-template-columns:1fr;grid-template-rows:300px auto auto auto}#agentSelectScreen .as-roster{display:none}#agentSelectScreen .as-center{grid-column:1;grid-row:1}#agentSelectScreen .as-info{grid-column:1;grid-row:2}#agentSelectScreen .as-bottom{grid-column:1;grid-row:3}#agentSelectScreen .as-agentbar{grid-template-columns:repeat(6,minmax(0,1fr))}#agentSelectScreen .as-pick{height:48px}#agentSelectScreen .as-figure{height:280px;min-height:250px}#agentSelectScreen .as-info p{max-width:none}}
+      `;
+      document.head.appendChild(style);
+    }
     let locked=false;
     const render=()=>{
-      const a=selectedAgent(),kit=agentKit(a);
-      panel.innerHTML='<div style="width:min(1120px,100%);margin:auto;display:grid;gap:14px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:end;flex-wrap:wrap"><div><div style="color:#d4a537;letter-spacing:.2em;font-size:11px">PROTOCOLE DE COMBAT · PHASE 01 / AGENT SELECT</div><h2 style="font:700 clamp(38px,7vw,68px) var(--display);margin:4px 0">SÉLECTION DE L’AGENT</h2><p style="color:#aab8bc">Choisis un opérateur avant le déploiement. Chaque agent possède deux tactiques, une signature, un ultime et une passive de rôle.</p></div><div style="color:#d4a537">30 OPÉRATEURS · 4 RÔLES · 4 CAPACITÉS + PASSIVE</div></div><div class="agent-grid">'+AGENTS.map(x=>'<button type="button" class="agent-card '+(x.id===SAVE.agentId?'selected':'')+'" data-pick-agent="'+x.id+'" style="--agent-color:'+x.color+'"><span class="agent-avatar">'+x.name.slice(0,2)+'</span><b>'+x.name+'</b><small>'+x.role+' · '+x.specialty+'</small><strong>'+x.ability+'</strong><small>'+x.desc+'</small></button>').join('')+'</div><div style="border:1px solid #53636b;padding:15px;background:#111a1e"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h3 style="margin:0;color:#d4a537;font:700 28px var(--display)">'+a.name+' · '+a.role+'</h3><span style="color:#aab8bc">PASSIVE : '+(ROLE_KITS[a.role]||ROLE_KITS.Duelliste).passive+'</span></div><div class="agent-grid" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px">'+[['Q · BASIQUE 1 · 24 S',kit.basic1],['C · BASIQUE 2 · 30 S',kit.basic2],['E · SIGNATURE · 35 S',kit.signature],['X · ULTIME · 7 PTS',kit.ultimate]].map(([label,v])=>'<div style="padding:12px;border:1px solid #40565e;background:#182328;min-width:0"><small style="color:#d4a537">'+label+'</small><b style="display:block;margin:7px 0">'+v.name+'</b><small style="color:#aab8bc">'+(v.desc||'Capacité tactique active.')+'</small></div>').join('')+'</div></div><div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap"><button type="button" class="sec" id="agentCancelPick">RETOUR</button><button type="button" id="agentLockPick">VERROUILLER L’AGENT ›</button></div></div>';
+      const a=selectedAgent(),kit=agentKit(a),role=ROLE_KITS[a.role]||ROLE_KITS.Duelliste;
+      panel.innerHTML=`<div class="as-shell">
+        <aside class="as-roster"><h3>ÉQUIPE · ATTAQUANTS</h3>
+          <div class="as-member"><i>VOUS</i><div><b>JOUEUR</b><small>SÉLECTION EN COURS</small></div></div>
+          <div class="as-member"><i>02</i><div><b>ÉQUIPIER</b><small>CHOIX DE L’AGENT…</small></div></div>
+          <div class="as-member"><i>03</i><div><b>ÉQUIPIER</b><small>CHOIX DE L’AGENT…</small></div></div>
+          <div class="as-member"><i>04</i><div><b>ÉQUIPIER</b><small>CHOIX DE L’AGENT…</small></div></div>
+          <div class="as-member"><i>05</i><div><b>ÉQUIPIER</b><small>CHOIX DE L’AGENT…</small></div></div>
+        </aside>
+        <main class="as-center"><div class="as-skyline"></div><div class="as-figure" style="--ac:${a.color||'#c6a45e'}"><div class="as-body"></div><div class="as-head"></div><div class="as-arm left"></div><div class="as-arm right"></div><div class="as-name">${a.name}</div></div></main>
+        <section class="as-info"><div class="as-role">${a.role.toUpperCase()} · ${a.specialty.toUpperCase()}</div><h2>${a.name}</h2><p>${a.desc||'Opérateur spécialisé dans les engagements tactiques.'}</p>
+          <div class="as-passive"><b>PASSIVE</b> · ${role.passive}</div>
+          <div class="as-skills">${[['Q · BASIQUE',kit.basic1],['C · BASIQUE',kit.basic2],['E · SIGNATURE',kit.signature],['X · ULTIME',kit.ultimate]].map(([label,v])=>'<div class="as-skill"><b>'+label+' · '+v.name+'</b><small>'+((v.desc||'Capacité tactique.') )+'</small></div>').join('')}</div>
+        </section>
+        <footer class="as-bottom"><div class="as-agentbar">${AGENTS.map(x=>'<button type="button" class="as-pick '+(x.id===SAVE.agentId?'selected':'')+'" data-pick-agent="'+x.id+'" style="--ac:'+x.color+'"><span>'+x.name.slice(0,2).toUpperCase()+'</span><b>'+x.name+'</b></button>').join('')}</div>
+          <div class="as-actions"><button type="button" class="as-back" id="agentCancelPick">RETOUR</button><button type="button" id="agentLockPick">VERROUILLER L’AGENT ›</button></div>
+        </footer>
+      </div>`;
       panel.querySelectorAll('[data-pick-agent]').forEach(btn=>btn.addEventListener('click',()=>{if(locked)return;SAVE.agentId=btn.dataset.pickAgent;persist();render();}));
       panel.querySelector('#agentCancelPick').addEventListener('click',()=>{panel.style.display='none';if(ONLINE&&NET.inMatch){leaveMatch();return;}G.state='lobby';$('lobby').hidden=false;});
       panel.querySelector('#agentLockPick').addEventListener('click',()=>{if(locked)return;locked=true;persist();panel.style.display='none';done();});
