@@ -82,6 +82,7 @@
     background-size:180px 180px; }
   #cineFrame .cf-bleed { position:absolute; inset:0; box-shadow:inset 0 0 140px 30px rgba(4,10,14,.42); }
   #c { position:relative; z-index:1; display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+  #c { opacity:1; transition:opacity .12s ease; }
   .screen { z-index: 20; }
   #menu.screen, #auth.screen, #lobby.screen { z-index: 30; }
 
@@ -6401,6 +6402,9 @@ button.sec{border-radius:3px}
       return;
     }
     if (R3) {
+      // Ne révèle le canvas qu'après la première image 3D valide :
+      // évite le flash du calque vide pendant l'initialisation WebGL.
+      if (cv.style.opacity !== '1') cv.style.opacity = '1';
       ctx.clearRect(0, 0, W, H);
       if ((ZM3D.scopeA || 0) > .6) {
         const cx0 = W / 2, cy0 = H / 2, RR = Math.min(W, H) * .44;
@@ -7577,7 +7581,7 @@ button.sec{border-radius:3px}
         duelSeries = null;
       }
       const beginMatch = () => {
-        init(); G.state = 'play'; setupAgentAbilityButton();
+        init(); cv.style.opacity = '0'; G.state = 'play'; setupAgentAbilityButton();
         $('menu').hidden = true; $('over').hidden = true; $('lobby').hidden = true;
         cv.focus(); toast('Carte : ' + MAPT.th.n); beginModeInsertion(ONLINE ? NET.mode : SAVE.mode);
       };
@@ -11697,12 +11701,12 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 <style id="expanded-tactical-map">
 #mapBackdrop{position:fixed;inset:0;z-index:79;background:rgba(2,7,9,.88);backdrop-filter:blur(7px)}
 #mapBackdrop[hidden]{display:none}
-#mmwrap.map-expanded{position:fixed!important;z-index:80!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%);width:min(94vw,900px)!important;height:min(92vh,820px)!important;padding:34px 14px 12px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(145deg,#172327f5,#080e11f5)!important;border:1px solid #b89a62!important;box-shadow:0 20px 80px #000!important}
+#mmwrap.map-expanded{pointer-events:auto!important;position:fixed!important;z-index:80!important;left:50%!important;top:50%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%);width:min(94vw,900px)!important;height:min(92vh,820px)!important;padding:34px 14px 12px!important;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:linear-gradient(145deg,#172327f5,#080e11f5)!important;border:1px solid #b89a62!important;box-shadow:0 20px 80px #000!important}
 #mmwrap.map-expanded #mm{width:min(100%,min(53vh,540px))!important;height:min(100%,min(53vh,540px))!important;max-width:100%;max-height:54%;image-rendering:pixelated;flex:none}
 #mapRadio{display:none}
-#mmwrap.map-expanded #mapRadio{display:block;width:min(100%,720px);max-height:34%;overflow:auto;background:#0a1216ef;border:1px solid #64777b;padding:9px 11px;box-sizing:border-box}
+#mmwrap.map-expanded #mapRadio{pointer-events:auto!important;display:block;width:min(100%,720px);max-height:34%;overflow:auto;background:#0a1216ef;border:1px solid #64777b;padding:9px 11px;box-sizing:border-box}
 .radio-head{display:flex;justify-content:space-between;gap:10px;color:#e5c889;font:700 11px var(--mono);letter-spacing:.13em;margin-bottom:7px}.radio-head span{color:#9eafb2;font-size:9px}
-.radio-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.radio-grid button{min-height:32px;border:1px solid #53666b;background:#1a292e;color:#e5e9e4;font:600 10px var(--mono);cursor:pointer;padding:5px}.radio-grid button:hover{border-color:#d4ad64;background:#304047}
+.radio-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.radio-grid button{pointer-events:auto!important;position:relative;z-index:2;min-height:32px;border:1px solid #53666b;background:#1a292e;color:#e5e9e4;font:600 10px var(--mono);cursor:pointer;padding:5px}.radio-grid button:hover{border-color:#d4ad64;background:#304047}
 #radioLast{margin-top:7px;color:#a9c5c6;font:10px var(--mono);min-height:13px}
 #mapExpandedHint{display:none}
 #mmwrap.map-expanded #mapExpandedHint{display:block;position:absolute;top:10px;left:0;right:0;text-align:center;color:#e4c98e;font:700 10px var(--mono);letter-spacing:.16em;pointer-events:none}
@@ -11762,8 +11766,9 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     window.ZMOfflineSquadOrder={id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:G.time+(id==='capture'?45:18)};
   }
   function sendRadioCall(button){
-    const id=button&&button.dataset.call,label=calls[id];
-    if(!label||G.over)return;
+    const id=button&&button.dataset.call;
+    const label=(button&&button.textContent||calls[id]||'').trim();
+    if(!id||!label||G.over)return;
     const line='VOUS · '+label,node=document.getElementById('radioLast');
     if(node)node.textContent=line;
     if(typeof feed==='function')feed('RADIO · '+line,true);
@@ -11781,22 +11786,27 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
       if(typeof feed==='function')feed('ESCOUADE IA · Ordre reçu : '+label,false);
     } else if(node) node.textContent='RADIO · '+label+' (aucun bot allié trouvé)';
   }
-  // Délégation en phase de capture : récupère le clic même si un overlay
-  // intercepte les événements directement attachés aux boutons radio.
-  const handleRadioPress=e=>{
-    const button=e.target&&e.target.closest?e.target.closest('#mmwrap [data-call]'):null;
+  // Le clic natif est la source unique d'activation : pointerdown + click
+  // provoquaient des doubles déclenchements et certains navigateurs perdaient
+  // le clic synthétisé après le verrouillage du pointeur.
+  const handleRadioClick=e=>{
+    const target=e.target;
+    const button=target&&target.closest?target.closest('#mmwrap [data-call]'):null;
     if(!button||!wrap.classList.contains('map-expanded'))return;
-    if(e.type==='click'&&e.detail!==0)return;
-    e.preventDefault();e.stopPropagation();
+    e.preventDefault();
+    e.stopPropagation();
     if(e.stopImmediatePropagation)e.stopImmediatePropagation();
     sendRadioCall(button);
   };
-  document.addEventListener('pointerdown',handleRadioPress,true);
-  document.addEventListener('click',handleRadioPress,true);
+  wrap.style.pointerEvents='auto';
+  const radio=document.getElementById('mapRadio');
+  if(radio)radio.style.pointerEvents='auto';
   wrap.querySelectorAll('[data-call]').forEach(button=>{
     button.style.pointerEvents='auto';
     button.style.touchAction='manipulation';
+    button.addEventListener('click',handleRadioClick);
   });
+  document.addEventListener('click',handleRadioClick,true);
   backdrop.addEventListener('click',()=>window.toggleExpandedMap(false));
 })();
 </script>
