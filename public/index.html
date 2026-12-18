@@ -5974,11 +5974,21 @@ button.sec{border-radius:3px}
     if (ONLINE) netStep(dt);
     if (DOMINATION && !ONLINE && !G.over) {
       for (const point of DOMINATION.points) {
-        const nearby = ents.filter(e=>e.alive && e.lv===point.lv && (!e.lv || e.bi===point.bi) && Math.hypot(e.x-point.x,e.y-point.y)<360);
-        const teams=[...new Set(nearby.map(e=>e.teamId).filter(Number.isInteger))];
-        if (teams.length > 1) { point.contested=true; point.team=-1; point.progress=0; }
-        else if (teams.length === 1) {
-          point.contested=false; const team=teams[0];
+        // Comptage sans filter/map/Set ni Math.hypot : évite plusieurs allocations par frame.
+        let teamA=false,teamB=false;
+        const radiusSq=360*360;
+        for(let ei=0;ei<ents.length;ei++){
+          const e=ents[ei];
+          if(!e||!e.alive||e.lv!==point.lv||(e.lv&&e.bi!==point.bi))continue;
+          const dx=e.x-point.x,dy=e.y-point.y;
+          if(dx*dx+dy*dy>=radiusSq||!Number.isInteger(e.teamId))continue;
+          if(e.teamId===0)teamA=true;else if(e.teamId===1)teamB=true;
+          else { if(e.teamId<0)continue; teamB=true; }
+          if(teamA&&teamB)break;
+        }
+        if (teamA && teamB) { point.contested=true; point.team=-1; point.progress=0; }
+        else if (teamA || teamB) {
+          point.contested=false; const team=teamA?0:1;
           if (point.owner===team) { point.team=-1; point.progress=1; }
           else {
             if (point.team!==team) { point.team=team; point.progress=0; }
@@ -5991,9 +6001,10 @@ button.sec{border-radius:3px}
           else point.progress=0;
         }
       }
-      const owned=[0,1].map(t=>DOMINATION.points.filter(p=>p.owner===t).length);
-      DOMINATION.scores[0]=Math.min(100,DOMINATION.scores[0]+owned[0]*dt);
-      DOMINATION.scores[1]=Math.min(100,DOMINATION.scores[1]+owned[1]*dt);
+      let owned0=0,owned1=0;
+      for(let pi=0;pi<DOMINATION.points.length;pi++){const owner=DOMINATION.points[pi].owner;if(owner===0)owned0++;else if(owner===1)owned1++;}
+      DOMINATION.scores[0]=Math.min(100,DOMINATION.scores[0]+owned0*dt);
+      DOMINATION.scores[1]=Math.min(100,DOMINATION.scores[1]+owned1*dt);
       if(DOMINATION.scores[0]>=100||DOMINATION.scores[1]>=100){endGame(DOMINATION.scores[0]>=100);toast(DOMINATION.scores[0]>=100?'SECTEURS SÉCURISÉS · VICTOIRE':'SECTEURS PERDUS · DÉFAITE');}
     }
     if (DOMINATION) updateDominationHud();
