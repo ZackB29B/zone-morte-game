@@ -9642,9 +9642,9 @@ button.sec{border-radius:3px}
       // L'identité visuelle est liée à l'opérateur, pas à un tirage aléatoire.
       // Les bots sans opérateur explicite reçoivent une identité stable basée sur leur ID.
       const explicitId = e.agentId || (e === p ? agentId : null);
-      const idx = Math.max(0, agents.findIndex(a => a && a.id === explicitId));
+      const idx = explicitId ? agents.findIndex(a => a && a.id === explicitId) : -1;
       const fallbackIdx = agents.length ? Math.floor(lookHash(String(e.id ?? e.name ?? sd)) * agents.length) : 0;
-      const agent = agents[idx] || agents[fallbackIdx] || null;
+      const agent = (idx >= 0 ? agents[idx] : null) || agents[fallbackIdx] || null;
       const ai = agent ? Math.max(0, agents.indexOf(agent)) : Math.floor(r(21) * 30);
       const role = agent && agent.role || 'Duelliste';
       const roleVest = role === 'Sentinelle' ? ['#59666a','#68736e','#4b5c62'] : role === 'Initiateur' ? ['#3e5e68','#42566b','#49645d'] : role === 'Contrôleur' ? ['#4b5364','#56506b','#3d5960'] : ['#62513e','#69503b','#4f5c52'];
