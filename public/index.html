@@ -2922,6 +2922,28 @@ button.sec{border-radius:3px}
 
   let ents, obs, blds, loot, chests, bullets, parts, shells, craters, zone, Z;
   const G = { state: 'menu', hurt: 0, over: false, endT: 0, win: false, place: 1, time: 0, hudT: 0 };
+  // Pont public minimal pour les commandes radio déclarées dans un script séparé.
+  // Ce script ne peut pas accéder directement aux variables lexicales du moteur.
+  window.ZMDispatchRadioOrder = function(id) {
+    const player = P();
+    if (!player || G.over) return { gameOver: !!G.over, allies: 0 };
+    if (ONLINE) return { gameOver: false, allies: 0 };
+    if (!['squad','domination','br'].includes(window.ZMGetMode?.() || 'br')) return { gameOver: false, allies: 0 };
+    const a = Number(player.a) || 0;
+    const forward = {x:Math.cos(a),y:Math.sin(a)}, side = {x:-Math.sin(a),y:Math.cos(a)};
+    let x = player.x, y = player.y;
+    if (id === 'right') { x += side.x*190; y += side.y*190; }
+    else if (id === 'left') { x -= side.x*190; y -= side.y*190; }
+    else if (id === 'sector-a') { x += forward.x*260+side.x*120; y += forward.y*260+side.y*120; }
+    else if (id === 'sector-b') { x += forward.x*260-side.x*120; y += forward.y*260-side.y*120; }
+    else if (id === 'sector-c') { x += forward.x*340; y += forward.y*340; }
+    else if (id === 'enemy' && player.lastSeen) { x = player.lastSeen.x; y = player.lastSeen.y; }
+    const now = G.time, duration = ['capture','sector-a','sector-b','sector-c'].includes(id) ? 75 : 35;
+    window.ZMOfflineSquadOrder = {id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:now+duration,issuedAt:now,teamId:player.teamId,mode:window.ZMGetMode?.()||'br'};
+    const allies = (ents || []).filter(e => e && e.bot && e.alive && e.teamId === player.teamId);
+    for (const ally of allies) { ally._radioOrderUntil=0; ally.aiT=0; ally._radioAckAt=now; ally._radioAckText=id; }
+    return { gameOver:false, allies:allies.length, time:now };
+  };
   const STREAK_DEFS={uav:{name:'UAV',cost:375},rcxd:{name:'RC-XD',cost:325},hunter:{name:'Hunter Killer',cost:400},deathmachine:{name:'Machine de mort',cost:600},warmachine:{name:'Machine de guerre',cost:700},dogs:{name:'Chiens K9',cost:1275}};
   const STREAK={score:0,ready:[],used:[],dogsT:0,dogsHits:0,activeUntil:0,restoreWeapon:null,activeWeapon:null,radarUntil:0,radar:[]};
   const selectedStreaks=()=>{const a=Array.isArray(SETTINGS.streakLoadout)?SETTINGS.streakLoadout:['deathmachine','warmachine','dogs'];return a.length===3&&new Set(a).size===3&&a.every(k=>STREAK_DEFS[k])?a:['deathmachine','warmachine','dogs'];};
@@ -2944,7 +2966,6 @@ button.sec{border-radius:3px}
   // Musiques du lobby : les pistes sont chargées depuis les fichiers audio du dossier du jeu.
   const AUDIO = { ctx: null, master: null, musicBus: null, sfxBus: null, music: true, sfx: true, unlocked: false, step: 0, track: 0, timer: null, auto: false, nextAt: 0, player: null };
   const LOBBY_TRACKS = [
-    { name: 'Deutschland — Rammstein (instrumental)', style: 'Rock industriel · instrumental', file: 'Deutschland-Instrumental.mp3' },
     { name: 'Praying — Hacksaw Ridge', style: 'Bande originale · orchestral', file: 'Hacksaw-Ridge-Praying-Soundtrack.mp3' },
     { name: 'Deutschland — Rammstein (WW2 EDIT)', style: 'Rock industriel · edit', file: 'Deutschland-WW2-EDIT.mp3' }
   ];
@@ -11807,27 +11828,10 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
       button.textContent=labels[id]||calls[id]||id;
     }
   }
-  function issueOfflineOrder(id){
-    const player=typeof P==='function'?P():null;
-    if(!player||ONLINE||!['squad','domination','br'].includes(window.ZMGetMode?.()||'br'))return;
-    const a=Number(player.a)||0, forward={x:Math.cos(a),y:Math.sin(a)}, side={x:-Math.sin(a),y:Math.cos(a)};
-    let x=player.x,y=player.y;
-    if(id==='right'){x+=side.x*190;y+=side.y*190;}
-    else if(id==='left'){x-=side.x*190;y-=side.y*190;}
-    else if(id==='sector-a'){x+=forward.x*260+side.x*120;y+=forward.y*260+side.y*120;}
-    else if(id==='sector-b'){x+=forward.x*260-side.x*120;y+=forward.y*260-side.y*120;}
-    else if(id==='sector-c'){x+=forward.x*340;y+=forward.y*340;}
-    else if(id==='enemy'&&player.lastSeen){x=player.lastSeen.x;y=player.lastSeen.y;}
-    const activeMode=window.ZMGetMode?.()||'br';
-    const duration=['capture','sector-a','sector-b','sector-c'].includes(id)?75:35;
-    window.ZMOfflineSquadOrder={id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:G.time+duration,issuedAt:G.time,teamId:player.teamId,mode:activeMode};
-    // Un nouvel ordre remplace immédiatement le précédent et force le recalcul du chemin.
-    for(const ally of ents||[])if(ally&&ally.bot&&ally.alive&&ally.teamId===player.teamId){ally._radioOrderUntil=0;ally.aiT=0;}
-  }
   function sendRadioCall(button){
     const id=button&&button.dataset.call;
     const label=(button&&button.textContent||calls[id]||'').trim();
-    if(!id||!label||G.over)return;
+    if(!id||!label)return;
     const line='VOUS · '+label,node=document.getElementById('radioLast');
     if(node)node.textContent=line;
     if(typeof feed==='function')feed('RADIO · '+line,true);
@@ -11837,19 +11841,14 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
       else if(node)node.textContent='RADIO · connexion en attente';
       return;
     }
-    issueOfflineOrder(id);
-    const player=typeof P==='function'?P():null;
-    const allies=Array.isArray(ents)?ents.filter(e=>e&&e.bot&&e.alive&&player&&e.teamId===player.teamId):[];
-    const acknowledgement=allies.length
-      ? 'ESCOUADE IA · '+allies.length+' allié(s) · ORDRE REÇU : '+label+' · déplacement en cours'
-      : 'RADIO · '+label+' · aucun bot allié disponible';
+    const result=window.ZMDispatchRadioOrder?.(id)||{allies:0};
+    const acknowledgement=result.gameOver
+      ? 'RADIO · partie terminée'
+      : result.allies
+        ? 'ESCOUADE IA · '+result.allies+' allié(s) · ORDRE REÇU : '+label+' · déplacement en cours'
+        : 'RADIO · '+label+' · aucun bot allié disponible';
     if(node)node.textContent=acknowledgement;
     if(typeof feed==='function')feed(acknowledgement,true);
-    // Chaque équipier confirme visuellement sa prise en compte dans le journal.
-    if(allies.length) for(const ally of allies){
-      ally._radioAckAt=G.time;
-      ally._radioAckText=label;
-    }
   }
   // Le clic natif est la source unique d'activation : pointerdown + click
   // provoquaient des doubles déclenchements et certains navigateurs perdaient
