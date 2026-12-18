@@ -6746,6 +6746,42 @@ button.sec{border-radius:3px}
       ctx.fillStyle = '#fff0bd'; ctx.beginPath(); ctx.arc(b.x, b.y, .9, 0, Math.PI * 2); ctx.fill();
     }
 
+    // Silhouettes tactiques : combinaisons visuelles déterministes pour les 30 opérateurs.
+    function drawOperatorInMatch(ctx,e,agent,index,baseColor){
+      const n=Math.max(0,index), role=agent?.role||'Duelliste', hue=agent?.color||baseColor, dark='#101719', light='#e6e2d5';
+      const helmet=n%6, shoulder=n%5, visor=n%4, trim=n%7, armor=role==='Sentinelle', tech=role==='Initiateur', control=role==='Contrôleur';
+      ctx.save();
+      ctx.fillStyle='rgba(0,0,0,.32)';ctx.beginPath();ctx.ellipse(1,2,e.r*1.05,e.r*.88,0,0,Math.PI*2);ctx.fill();
+      if(Math.floor(n/2)%2){ctx.fillStyle=dark;ctx.fillRect(-e.r-3,-e.r*.48,5,e.r*.96);ctx.fillStyle=hue;ctx.fillRect(-e.r-4,-2,3,4);}
+      ctx.fillStyle=dark;ctx.beginPath();
+      if(shoulder===0){ctx.moveTo(-e.r*.75,-e.r*.65);ctx.lineTo(-e.r*1.28,-e.r*.42);ctx.lineTo(-e.r*1.18,e.r*.45);ctx.lineTo(-e.r*.62,e.r*.68);ctx.fill();ctx.moveTo(e.r*.75,-e.r*.65);ctx.lineTo(e.r*1.28,-e.r*.42);ctx.lineTo(e.r*1.18,e.r*.45);ctx.lineTo(e.r*.62,e.r*.68);ctx.fill();}
+      else if(shoulder===1||shoulder===4){ctx.roundRect(-e.r*1.25,-e.r*.58,e.r*.55,e.r*1.16,3);ctx.roundRect(e.r*.7,-e.r*.58,e.r*.55,e.r*1.16,3);ctx.fill();}
+      else if(shoulder===2){ctx.arc(-e.r*.83,0,e.r*.48,0,Math.PI*2);ctx.arc(e.r*.83,0,e.r*.48,0,Math.PI*2);ctx.fill();}
+      else{ctx.moveTo(-e.r*1.35,-e.r*.35);ctx.lineTo(-e.r*.65,-e.r*.8);ctx.lineTo(-e.r*.6,e.r*.7);ctx.lineTo(-e.r*1.2,e.r*.5);ctx.fill();ctx.moveTo(e.r*1.35,-e.r*.35);ctx.lineTo(e.r*.65,-e.r*.8);ctx.lineTo(e.r*.6,e.r*.7);ctx.lineTo(e.r*1.2,e.r*.5);ctx.fill();}
+      ctx.fillStyle=baseColor;ctx.strokeStyle=dark;ctx.lineWidth=2;ctx.beginPath();
+      if(n%3===0)ctx.roundRect(-e.r*.72,-e.r*.9,e.r*1.44,e.r*1.8,5);
+      else if(n%3===1){ctx.moveTo(-e.r*.8,-e.r*.7);ctx.lineTo(e.r*.8,-e.r*.7);ctx.lineTo(e.r*.68,e.r*.8);ctx.lineTo(0,e.r);ctx.lineTo(-e.r*.68,e.r*.8);ctx.closePath();}
+      else{ctx.moveTo(-e.r*.62,-e.r);ctx.lineTo(e.r*.62,-e.r);ctx.lineTo(e.r,e.r*.35);ctx.lineTo(e.r*.55,e.r);ctx.lineTo(-e.r*.55,e.r);ctx.lineTo(-e.r,e.r*.35);ctx.closePath();}
+      ctx.fill();ctx.stroke();
+      ctx.fillStyle=dark;ctx.beginPath();ctx.roundRect(-e.r*.43,-e.r*.48,e.r*.86,e.r*.95,3);ctx.fill();
+      ctx.fillStyle=trim===0?light:hue;ctx.fillRect(-e.r*.31,-e.r*.28,e.r*.62,Math.max(2,e.r*.17));
+      ctx.fillStyle=light;ctx.globalAlpha=.72;ctx.fillRect(-e.r*.08,e.r*.05,e.r*.16,e.r*.36);ctx.globalAlpha=1;
+      ctx.fillStyle=dark;ctx.beginPath();
+      if(helmet===0)ctx.arc(e.r*.13,-e.r*.08,e.r*.43,0,Math.PI*2);
+      else if(helmet===1)ctx.roundRect(-e.r*.28,-e.r*.48,e.r*.86,e.r*.78,4);
+      else if(helmet===2){ctx.moveTo(-e.r*.35,-e.r*.35);ctx.lineTo(e.r*.25,-e.r*.55);ctx.lineTo(e.r*.62,-e.r*.08);ctx.lineTo(e.r*.35,e.r*.38);ctx.lineTo(-e.r*.35,e.r*.3);ctx.closePath();}
+      else if(helmet===3){ctx.arc(0,-e.r*.08,e.r*.48,Math.PI,Math.PI*2);ctx.lineTo(e.r*.42,e.r*.25);ctx.lineTo(-e.r*.42,e.r*.25);ctx.closePath();}
+      else if(helmet===4)ctx.roundRect(-e.r*.42,-e.r*.42,e.r*.9,e.r*.76,2);
+      else{ctx.moveTo(-e.r*.45,-e.r*.15);ctx.lineTo(-e.r*.25,-e.r*.55);ctx.lineTo(e.r*.42,-e.r*.48);ctx.lineTo(e.r*.55,e.r*.25);ctx.lineTo(-e.r*.4,e.r*.3);ctx.closePath();}
+      ctx.fill();ctx.strokeStyle=hue;ctx.lineWidth=1.6;ctx.stroke();
+      ctx.fillStyle=visor===0?'#b9efff':visor===1?'#e7c77b':visor===2?'#a7f0bf':'#f19a82';ctx.fillRect(e.r*.12,-e.r*.18,e.r*.48,Math.max(2,e.r*.16));
+      if(tech){ctx.strokeStyle='#9ce7f4';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(-e.r*.3,-e.r*.4,e.r*.18,Math.PI,Math.PI*1.7);ctx.stroke();}
+      if(armor){ctx.fillStyle='#d5dce0';ctx.fillRect(-e.r*.9,-e.r*.18,3,e.r*.42);ctx.fillRect(e.r*.72,-e.r*.18,3,e.r*.42);}
+      if(control){ctx.fillStyle=hue;ctx.fillRect(-e.r*.9,e.r*.48,e.r*.22,3);ctx.fillRect(e.r*.68,e.r*.48,e.r*.22,3);}
+      if(n%3===0){ctx.strokeStyle=hue;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-e.r*.72,e.r*.65);ctx.lineTo(e.r*.72,e.r*.65);ctx.stroke();}
+      ctx.restore();
+    }
+
     for (const e of ents) {
       if (!e.alive || !entVis(e, p) || e.x < cx - 40 || e.x > cx + W + 40 || e.y < cy - 40 || e.y > cy + H + 40) continue;
       const teamMode = ONLINE ? ['squad','domination','ctf','convoy','data','extraction','team-deathmatch','team-gun'].includes(NET.mode) : ['squad','domination','team-deathmatch','team-gun','ctf','data','convoy','extraction'].includes(SAVE.mode);
@@ -6767,10 +6803,11 @@ button.sec{border-radius:3px}
       if (wt === 'sniper') { ctx.fillStyle = '#26343b'; ctx.fillRect(15, -6, 9, 3); ctx.fillRect(18, -8, 3, 7); }
       if (wt === 'shotgun') { ctx.fillStyle = '#60452f'; ctx.fillRect(5, -2, 7, 4); }
       if (wt === 'rifle') { ctx.fillStyle = '#252b2d'; ctx.fillRect(18, 2, 4, 5); ctx.fillRect(24, -4, 5, 2); }
+      const agentIndex = Math.max(0, AGENTS.findIndex(a=>a.id===e.agentId));
+      const agent = AGENTS[agentIndex] || AGENTS[(ents.indexOf(e)) % AGENTS.length] || AGENTS[0];
       const mySkin = e === ents[0] ? CHARACTER_SKINS.find(x=>x.id===SAVE.characterSkin) : null;
-      ctx.fillStyle = e.zombie ? '#79a84f' : e.bot ? '#a8443a' : e.rem ? '#9a5ad0' : (mySkin ? mySkin.color : '#6fc3d9'); ctx.beginPath(); ctx.arc(0, 0, e.r, 0, 6.283); ctx.fill();
-      ctx.strokeStyle = '#0c0e0f'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.fillStyle = e.zombie ? '#1b2b13' : e.bot ? '#2a1210' : e.rem ? '#1d1030' : '#0f2a33'; ctx.beginPath(); ctx.arc(3, 0, 6, 0, 6.283); ctx.fill();
+      const bodyColor = e.zombie ? '#79a84f' : e.bot ? '#a8443a' : e.rem ? '#9a5ad0' : (mySkin ? mySkin.color : agent.color);
+      drawOperatorInMatch(ctx,e,agent,agentIndex,bodyColor);
       if (e.ar > 0) { ctx.strokeStyle = '#9fd4e6'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, e.r + 1, -1.1, 1.1); ctx.stroke(); }
       if (e.kflash > 0) { ctx.strokeStyle = '#e7e1d3'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, e.r + 16, -.8, .8); ctx.stroke(); }
       if (e.flash > 0) { ctx.fillStyle = '#ffe9a8'; ctx.beginPath(); ctx.arc(28, 0, 6 + Math.random() * 3, 0, 6.283); ctx.fill(); }
