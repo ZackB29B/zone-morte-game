@@ -9672,6 +9672,7 @@ button.sec{border-radius:3px}
         agentId: agent ? agent.id : null,
         agentName: agent ? agent.name : (e.name || 'OPÉRATEUR'),
         agentColor: agent ? agent.color : null,
+        agentIndex: ai,
         role,
         skin: lookPick(LOOK.skin, r(1)), hair: lookPick(LOOK.hair, r(2)),
         suit: lookPick(suitPalette, r(4)),
@@ -9841,7 +9842,7 @@ button.sec{border-radius:3px}
         // Visage renforcé : volumes de pommettes, arcade, oreilles et détails propres à chaque agent.
         if (!z) {
           const faceTone = col(skin, .88), shadowTone = col(skin, .68);
-          const eyeTone = ['#6c8c8d','#8b704b','#4c6250','#7a5547','#a1a8a0'][ai % 5];
+          const eyeTone = ['#6c8c8d','#8b704b','#4c6250','#7a5547','#a1a8a0'][V.agentIndex % 5];
           for (const sd of [-1, 1]) {
             knob(H3(2.0, -1.15, sd * 4.45), 1.55, faceTone, .78); // pommettes
             knob(H3(-.25, -.45, sd * 5.0), 1.55, shadowTone, .9); // oreilles
@@ -9851,12 +9852,12 @@ button.sec{border-radius:3px}
           }
           seg(H3(4.85, .2, 0), H3(5.55, -1.05, 0), .46, shadowTone, 1); // arête du nez
           seg(H3(4.55, -2.45, -1.15), H3(4.55, -2.45, 1.15), .42, col('#422b27'), 1); // bouche
-          if (ai % 5 === 0 || ai % 5 === 3) {
+          if (V.agentIndex % 5 === 0 || V.agentIndex % 5 === 3) {
             // Cicatrice discrète, différente selon l'identité.
-            const side = ai % 2 ? -1 : 1;
+            const side = V.agentIndex % 2 ? -1 : 1;
             seg(H3(4.2, 2.5, side * 3.0), H3(4.8, -1.5, side * 2.5), .32, col('#8d5145'), .8);
           }
-          if (ai % 4 === 1) {
+          if (V.agentIndex % 4 === 1) {
             // Micro-écouteur et câble radio sur une tempe.
             knob(H3(-.1, .2, -5.15), 1.05, col('#171f22'), 1);
             seg(H3(-.1, .2, -5.15), H3(-1.1, -3.2, -5.0), .32, col('#303a3d'), 1);
