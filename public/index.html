@@ -2372,7 +2372,7 @@ button.sec{border-radius:3px}
             </div>
             <div class="setting">
               <h4>Touches PC · AZERTY ou QWERTY</h4><p class="setting-note">Clique sur une touche puis appuie sur la nouvelle touche. Les modifications sont sauvegardées automatiquement.</p>
-              <div class="setting" id="streakLoadoutSetting"><h4>Séries de points · équipement</h4><p class="setting-note">Choisis 3 séries différentes. Chaque élimination rapporte 100 points. La progression et les séries disponibles sont perdues à ta mort.</p><label for="settingStreak1">Série 1</label><select id="settingStreak1"></select><label for="settingStreak2">Série 2</label><select id="settingStreak2"></select><label for="settingStreak3">Série 3</label><select id="settingStreak3"></select><span class="setting-note">Activation : touche configurable ci-dessous. Les séries se débloquent en atteignant leur score requis.</span></div><div class="bind-grid" id="settingBinds"></div>
+<div class="bind-grid" id="settingBinds"></div>
               <button type="button" class="sec small" id="settingResetBinds">Rétablir les touches par défaut</button>
             </div>
             <p class="note" id="settingsMessage" role="status" aria-live="polite">Réglages enregistrés automatiquement.</p>
@@ -2601,7 +2601,7 @@ button.sec{border-radius:3px}
   // absente du HTML ne doit jamais casser le jeu.
   const $id = id => document.getElementById(id);
   const SETTINGS_KEY = 'RIVERS.settings.v1';
-  const DEFAULT_SETTINGS = { quality:'medium', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{streak:'x',stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',jump:'code:Space',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',grenade:'mouse:middle',map:'m',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
+  const DEFAULT_SETTINGS = { quality:'medium', cameraSensitivity:1, verticalSensitivity:1, aimSensitivity:1, fovScale:1, musicVolume:.62, sfxVolume:.9, minimap:true, showFeed:true, showSlots:true, showFPS:false, invertY:false, hudOpacity:1, touchScale:1, touchOpacity:1, showTouchStance:true, weather:'auto', timeOfDay:'auto', lookSide:'left', crosshairStyle:'auto', crosshairColor:'#eef7f3', crosshairScale:1, crosshairThickness:1, crosshairOpacity:1, crosshairDot:true, crosshairOutline:true, keybinds:{abilityBasic1:'v',abilityBasic2:'b',abilitySignature:'n',abilityUltimate:'x',stance:'code:Tab',up:'z',down:'s',left:'q',right:'d',jump:'code:Space',sprint:'code:ShiftLeft',reload:'r',interact:'e',knife:'f',drop:'a',grenadeCycle:'g',grenade:'mouse:middle',map:'m',weapon1:'1',weapon2:'2',weapon3:'3',weapon4:'4',weapon5:'5',weapon6:'6'} };
   let SETTINGS = {...DEFAULT_SETTINGS,keybinds:{...DEFAULT_SETTINGS.keybinds}};
   try { const saved=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'null'); if(saved&&typeof saved==='object'){SETTINGS={...SETTINGS,...saved,keybinds:{...DEFAULT_SETTINGS.keybinds,...(saved.keybinds||{})}};} } catch (_) {}
   // Migration : l'ancien raccourci B devient G pour changer de grenade.
@@ -2612,6 +2612,8 @@ button.sec{border-radius:3px}
   const saveSettings=()=>{try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(_){}};
   const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
   const keyMatches=(e,k)=>keyToken(e)===k;
+  window.ZMAbilityKeyMatches=(e,slot)=>{const id=({basic1:'abilityBasic1',basic2:'abilityBasic2',signature:'abilitySignature',ultimate:'abilityUltimate'})[slot];return !!id&&keyMatches(e,SETTINGS.keybinds[id]);};
+  window.ZMAbilityBindText=slot=>{const id=({basic1:'abilityBasic1',basic2:'abilityBasic2',signature:'abilitySignature',ultimate:'abilityUltimate'})[slot];return id?bindText(SETTINGS.keybinds[id]):'';};
   function applySettings(){
     const qualityScale={low:.6,medium:.8,high:1,ultra:1.15}[SETTINGS.quality]||.8;dpr=(window.devicePixelRatio||1)*qualityScale;
     const wrap=$('mmwrap');if(wrap)wrap.hidden=!SETTINGS.minimap;
@@ -2944,23 +2946,12 @@ button.sec{border-radius:3px}
     for (const ally of allies) { ally._radioOrderUntil=0; ally.aiT=0; ally._radioAckAt=now; ally._radioAckText=id; }
     return { gameOver:false, allies:allies.length, time:now };
   };
-  const STREAK_DEFS={uav:{name:'UAV',cost:375},rcxd:{name:'RC-XD',cost:325},hunter:{name:'Hunter Killer',cost:400},deathmachine:{name:'Machine de mort',cost:600},warmachine:{name:'Machine de guerre',cost:700},dogs:{name:'Chiens K9',cost:1275}};
+  // Les séries de points et leurs modules (UAV, véhicules, chiens, armes spéciales) ont été retirés.
   const STREAK={score:0,ready:[],used:[],dogsT:0,dogsHits:0,activeUntil:0,restoreWeapon:null,activeWeapon:null,radarUntil:0,radar:[]};
-  const selectedStreaks=()=>{const a=Array.isArray(SETTINGS.streakLoadout)?SETTINGS.streakLoadout:['deathmachine','warmachine','dogs'];return a.length===3&&new Set(a).size===3&&a.every(k=>STREAK_DEFS[k])?a:['deathmachine','warmachine','dogs'];};
-  function resetStreaks(){const p=typeof P==='function'?P():null;const weapon=STREAK.activeWeapon,restore=STREAK.restoreWeapon;if(p&&weapon){if(p.cur===weapon&&restore&&p.ws&&p.ws[restore])switchTo(p,restore);if(p.ws)delete p.ws[weapon];}STREAK.score=0;STREAK.ready=[];STREAK.used=[];STREAK.dogsT=0;STREAK.dogsHits=0;STREAK.activeUntil=0;STREAK.restoreWeapon=null;STREAK.activeWeapon=null;STREAK.radar=[];STREAK.radarUntil=0;}
-  function updateStreakState(q){if(!q)return;STREAK.score=Math.max(0,Number(q.score)||0);STREAK.ready=Array.isArray(q.ready)?q.ready.filter(k=>STREAK_DEFS[k]):[];STREAK.used=Array.isArray(q.used)?q.used.filter(k=>STREAK_DEFS[k]):[];}
-  function awardStreakKill(){if(ONLINE)return;STREAK.score+=100;for(const id of selectedStreaks()){if(STREAK.score>=STREAK_DEFS[id].cost&&!STREAK.ready.includes(id)&&!STREAK.used.includes(id)){STREAK.ready.push(id);toast('SÉRIE DISPONIBLE · '+STREAK_DEFS[id].name);}}}
-  function nearestStreakTarget(range){const p=P();return (ents||[]).filter(e=>e&&e!==p&&e.alive&&!e.rem&&(!Number.isInteger(p.teamId)||!Number.isInteger(e.teamId)||e.teamId!==p.teamId)).map(e=>({e,d:Math.hypot(e.x-p.x,e.y-p.y)})).filter(q=>q.d<=range).sort((a,b)=>a.d-b.d)[0]?.e||null;}
-  function activateSelectedStreak(){const p=P();if(!p||!p.alive||p.downed||G.state!=='play'||G.over)return;const id=selectedStreaks().find(k=>STREAK.ready.includes(k)&&!STREAK.used.includes(k));if(!id){toast('Aucune série prête · '+STREAK.score+' points');return;}if(ONLINE){if(NET.sock)NET.sock.emit('streak-activate',{id});return;}STREAK.used.push(id);STREAK.ready=STREAK.ready.filter(k=>k!==id);applyStreakEffect(id,p);}
-  function applyStreakEffect(id,owner){const p=owner||P();if(!p)return;const def=STREAK_DEFS[id];if(!def)return;
-    if(id==='deathmachine'||id==='warmachine'){const weapon=id==='deathmachine'?'special_minimi':'special_grenadelauncher';STREAK.restoreWeapon=p.cur;STREAK.activeWeapon=weapon;STREAK.activeUntil=G.time+(id==='deathmachine'?22:25);p.ws[weapon]={mag:id==='deathmachine'?100:4,res:id==='deathmachine'?300:20};switchTo(p,weapon);toast(def.name.toUpperCase()+' · '+(id==='deathmachine'?'22':'25')+' s');return;}
-    if(id==='uav'){STREAK.radarUntil=G.time+12;STREAK.radar=(ents||[]).filter(e=>e&&e!==p&&e.alive).map(e=>({x:e.x,y:e.y}));toast('UAV · positions ennemies révélées pendant 12 s');return;}
-    if(id==='rcxd'||id==='hunter'){const target=nearestStreakTarget(id==='rcxd'?520:780);if(!target){toast(def.name+' · aucune cible à portée');return;}hurt(target,id==='rcxd'?68:95,p,'bullet','streak-'+id,'torso');toast(def.name.toUpperCase()+' · cible frappée');return;}
-    if(id==='dogs'){STREAK.dogsT=12;STREAK.dogsHits=0;toast('CHIENS K9 · attaque pendant 12 s');}
-  }
-  function tickStreaks(dt){const p=P();if(!p)return;if(STREAK.activeUntil>0&&G.time>=STREAK.activeUntil){const weapon=STREAK.activeWeapon,restore=STREAK.restoreWeapon;STREAK.activeUntil=0;STREAK.activeWeapon=null;STREAK.restoreWeapon=null;if(weapon&&p.cur===weapon){if(restore&&p.ws[restore])switchTo(p,restore);else{delete p.ws[weapon];const next=ownedWeaponIds(p)[0];if(next)switchTo(p,next);}}delete p.ws[weapon];toast('SÉRIE TERMINÉE');}
-    if(STREAK.dogsT>0&&!ONLINE){STREAK.dogsT=Math.max(0,STREAK.dogsT-dt);STREAK._dogTick=(STREAK._dogTick||0)-dt;if(STREAK._dogTick<=0){STREAK._dogTick=2.1;const target=nearestStreakTarget(620);if(target){hurt(target,42,p,'bullet','streak-dogs','torso');STREAK.dogsHits++;}}}
-  }
+  function resetStreaks(){STREAK.score=0;STREAK.ready=[];STREAK.used=[];STREAK.dogsT=0;STREAK.dogsHits=0;STREAK.activeUntil=0;STREAK.restoreWeapon=null;STREAK.activeWeapon=null;STREAK.radar=[];STREAK.radarUntil=0;}
+  function updateStreakState(){}
+  function awardStreakKill(){}
+  function tickStreaks(){}
 
   let DOMINATION = null;
   // Musiques du lobby : les pistes sont chargées depuis les fichiers audio du dossier du jeu.
@@ -5472,8 +5463,6 @@ button.sec{border-radius:3px}
   addEventListener('keydown', e => {
     if (isTyping(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     KEYS['custom:' + keyToken(e)] = true;
-    if (G.state === 'play' && !G.over && !e.repeat && e.code === 'KeyF') { e.preventDefault(); activateAgentAbility(); return; }
-    if (G.state === 'play' && !G.over && !e.repeat && keyMatches(e,SETTINGS.keybinds.streak)) { e.preventDefault(); activateSelectedStreak(); return; }
     if (G.state === 'play' && !G.over && !e.repeat && keyMatches(e,SETTINGS.keybinds.map)) {
       e.preventDefault(); toggleExpandedMap(); return;
     }
@@ -5937,7 +5926,7 @@ button.sec{border-radius:3px}
   function setupAgentAbilityButton(){
     let wrap=document.getElementById('agentAbilityControls');
     if(!wrap){wrap=document.createElement('div');wrap.id='agentAbilityControls';wrap.style.cssText='position:fixed;z-index:10020;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 108px);display:grid;grid-template-columns:repeat(2,minmax(105px,1fr));gap:5px;max-width:45vw;pointer-events:auto;';document.body.appendChild(wrap);}
-    wrap.innerHTML=[['basic1','Q'],['basic2','C'],['signature','E'],['ultimate','X']].map(([id,key])=>'<button type="button" data-agent-slot="'+id+'" style="padding:8px 9px;border:1px solid #d5ad61;border-radius:5px;background:#17252beF;color:#f1d69b;font:700 10px var(--mono);letter-spacing:.02em;touch-action:none">'+key+' · '+agentKit(selectedAgent())[id].name+'</button>').join('');
+    wrap.innerHTML=[['basic1'],['basic2'],['signature'],['ultimate']].map(([id])=>'<button type="button" data-agent-slot="'+id+'" style="padding:8px 9px;border:1px solid #d5ad61;border-radius:5px;background:#17252beF;color:#f1d69b;font:700 10px var(--mono);letter-spacing:.02em;touch-action:none">'+(window.ZMAbilityBindText?.(id)||'')+' · '+agentKit(selectedAgent())[id].name+'</button>').join('');
     wrap.querySelectorAll('[data-agent-slot]').forEach(btn=>btn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();activateAgentAbility(btn.dataset.agentSlot);},{passive:false}));
     updateAgentAbilityHud();
   }
@@ -5946,7 +5935,7 @@ button.sec{border-radius:3px}
     const active=G.state==='play'&&!G.over,p=P();wrap.hidden=!active;if(!active)return;
     wrap.querySelectorAll('[data-agent-slot]').forEach(btn=>{const slot=btn.dataset.agentSlot,left=slot==='ultimate'?0:Math.max(0,(p?.agentCooldowns?.[slot]||0)-G.time),ready=slot==='ultimate'?(p?.agentUlt||0)>=7:left<=0;btn.disabled=!p||!p.alive||!ready;btn.style.opacity=ready?'1':'.48';btn.title=slot==='ultimate'?'Points ultimes : '+(p?.agentUlt||0)+'/7':left>0?'Recharge '+Math.ceil(left)+' s':'';btn.textContent=({basic1:'Q',basic2:'C',signature:'E',ultimate:'X'})[slot]+' · '+agentKit(selectedAgent())[slot].name+(slot==='ultimate'?' '+(p?.agentUlt||0)+'/7':left>0?' '+Math.ceil(left)+'s':'');});
   }
-  addEventListener('keydown',e=>{if(G.state!=='play'||e.repeat)return;const slot=({'KeyQ':'basic1','KeyC':'basic2','KeyE':'signature','KeyX':'ultimate'})[e.code]||({'a':'basic1','c':'basic2','e':'signature','x':'ultimate'})[e.key.toLowerCase()];if(slot){e.preventDefault();activateAgentAbility(slot);}});
+  addEventListener('keydown',e=>{if(G.state!=='play'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const slot=['basic1','basic2','signature','ultimate'].find(id=>window.ZMAbilityKeyMatches?.(e,id));if(slot){e.preventDefault();activateAgentAbility(slot);}});
 
   function update(dt) {
     const p = ents[0];
@@ -7878,7 +7867,7 @@ button.sec{border-radius:3px}
   });
 
   let LOBBY_TAB = 'offline';
-  const BIND_LABELS={streak:'Activer une série de points',stance:'Accroupir / s’allonger',jump:'Saut / glissade',up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',grenadeCycle:'Changer de grenade',grenade:'Lancer une grenade',map:'Ouvrir / fermer la carte',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6',streak:'Activer une série de points'};
+  const BIND_LABELS={abilityBasic1:'Capacité basique 1',abilityBasic2:'Capacité basique 2',abilitySignature:'Capacité signature',abilityUltimate:'Capacité ultime',stance:'Accroupir / s’allonger',jump:'Saut / glissade',up:'Avancer',down:'Reculer',left:'Gauche',right:'Droite',sprint:'Sprinter',reload:'Recharger',interact:'Interagir / ouvrir',knife:'Action rapprochée',drop:'Jeter arme',grenadeCycle:'Changer de grenade',grenade:'Lancer une grenade',map:'Ouvrir / fermer la carte',weapon1:'Arme 1',weapon2:'Arme 2',weapon3:'Arme 3',weapon4:'Arme 4',weapon5:'Arme 5',weapon6:'Arme 6'};
   let waitingBind=null;
   function bindText(value){if(value==='mouse:middle')return 'Clic molette';return value.startsWith('code:')?value.slice(5).replace('ShiftLeft','Maj gauche').replace('ShiftRight','Maj droite').replace('Space','Espace'):value.toUpperCase();}
   function renderSettings(){
@@ -7901,9 +7890,6 @@ button.sec{border-radius:3px}
     $('settingTouchOpacity').value=Math.round(SETTINGS.touchOpacity*100);$('settingTouchOpacityVal').textContent=$('settingTouchOpacity').value+' %';
     $('settingLookSide').value=SETTINGS.lookSide||'left';LOOKSIDE=SETTINGS.lookSide||LOOKSIDE;
     $('settingTouchScale').value=Math.round(SETTINGS.touchScale*100);$('settingTouchVal').textContent=$('settingTouchScale').value+' %';
-    const streakCatalog=[{id:'uav',name:'UAV',cost:375},{id:'rcxd',name:'RC-XD',cost:325},{id:'hunter',name:'Hunter Killer',cost:400},{id:'deathmachine',name:'Machine de mort',cost:600},{id:'warmachine',name:'Machine de guerre',cost:700},{id:'dogs',name:'Chiens K9',cost:1275}];
-    const savedStreaks=Array.isArray(SETTINGS.streakLoadout)?SETTINGS.streakLoadout:[];const chosenStreaks=[0,1,2].map(i=>streakCatalog.some(q=>q.id===savedStreaks[i])?savedStreaks[i]:['deathmachine','warmachine','dogs'][i]);
-    for(let i=0;i<3;i++){const sel=$('settingStreak'+(i+1));if(sel){sel.innerHTML=streakCatalog.map(q=>'<option value="'+q.id+'">'+q.name+' · '+q.cost+' pts</option>').join('');sel.value=chosenStreaks[i];}}
     $('settingBinds').innerHTML=Object.entries(BIND_LABELS).map(([id,label])=>'<button type="button" class="sec" data-bind="'+id+'"><small>'+label+'</small><b>'+bindText(SETTINGS.keybinds[id])+'</b></button>').join('');
     applySettings();
   }
@@ -8095,7 +8081,6 @@ button.sec{border-radius:3px}
   $('settingTouchOpacity').addEventListener('input',e=>{SETTINGS.touchOpacity=Number(e.target.value)/100;$('settingTouchOpacityVal').textContent=e.target.value+' %';applySettings();saveSettings();});
   $('settingLookSide').addEventListener('change',e=>{SETTINGS.lookSide=e.target.value;LOOKSIDE=e.target.value;try{localStorage.setItem('zm3dLook',LOOKSIDE);}catch(_){}saveSettings();});
   $('settingTouchScale').addEventListener('input',e=>{SETTINGS.touchScale=Number(e.target.value)/100;$('settingTouchVal').textContent=e.target.value+' %';applySettings();saveSettings();});
-  for(let i=1;i<=3;i++)$('settingStreak'+i).addEventListener('change',()=>{const vals=[1,2,3].map(n=>$('settingStreak'+n).value);if(new Set(vals).size!==3){toast('Choisis trois séries différentes');renderSettings();return;}SETTINGS.streakLoadout=vals;saveSettings();$('settingsMessage').textContent='Tes trois séries de points sont enregistrées.';});
   $('settingBinds').addEventListener('click',e=>{const b=e.target.closest('[data-bind]');if(!b)return;waitingBind=b.dataset.bind;b.classList.add('waiting');b.textContent=BIND_LABELS[waitingBind]+' · appuie sur une touche…';$('settingsMessage').textContent='Appuie sur la touche à utiliser, ou Échap pour annuler.';});
   addEventListener('keydown',e=>{if(!waitingBind)return;e.preventDefault();e.stopImmediatePropagation();const id=waitingBind;waitingBind=null;if(e.key==='Escape'){renderSettings();$('settingsMessage').textContent='Modification annulée.';return;}SETTINGS.keybinds[id]=keyToken(e);saveAndRenderSettings();$('settingsMessage').textContent=BIND_LABELS[id]+' : '+bindText(SETTINGS.keybinds[id]);},true);
   $('settingBinds').addEventListener('pointerdown',e=>{if(!waitingBind||e.pointerType!=='mouse'||e.button!==1)return;e.preventDefault();e.stopPropagation();const id=waitingBind;waitingBind=null;SETTINGS.keybinds[id]='mouse:middle';saveAndRenderSettings();$('settingsMessage').textContent=BIND_LABELS[id]+' : Clic molette';},true);
@@ -8144,7 +8129,7 @@ button.sec{border-radius:3px}
     s.on('domination-respawn', q => { if(!NET.inMatch||NET.mode!=='domination'||!q)return; const e=remById(q.i); if(!e)return; e.x=e.tx=q.x;e.y=e.ty=q.y;e.lv=q.lv||0;e.bi=q.bi??-1;e.alive=true;e.downed=false;e.hp=e.mhp||(e.d?e.d.hp:100);e._deathCause=null;if(window.WASTELAND_BODY)window.WASTELAND_BODY.reset(e);if(e===ents[0])toast('RÉAPPARITION · REPRENDS LES SECTEURS'); });
     s.on('team-respawn', q => { if(!NET.inMatch||!['team-deathmatch','team-gun'].includes(NET.mode)||!q)return; const e=remById(q.i);if(!e)return;e.x=e.tx=q.x;e.y=e.ty=q.y;e.lv=q.lv||0;e.bi=q.bi??-1;e.alive=true;e.downed=false;e.hp=e.mhp||(e.d?e.d.hp:100);e._deathCause=null;if(window.WASTELAND_BODY)window.WASTELAND_BODY.reset(e);if(e===ents[0])toast(NET.mode==='team-gun'?'RÉAPPARITION · GARDE TON RANG':'RÉAPPARITION · RETOUR AU COMBAT'); });
     s.on('team-score', q => { if(!NET.inMatch||!q||q.mode!=='team-deathmatch')return; if(q.scores)G.teamScores=q.scores; toast('SCORE ÉQUIPE · BLEU '+(q.scores?.[0]||0)+' — '+(q.scores?.[1]||0)+' ROUGE'); });
-    s.on('streak-state',updateStreakState);s.on('streak-fired',q=>{if(!NET.inMatch||!q)return;if(q.i===NET.id){if(q.id==='deathmachine'||q.id==='warmachine')applyStreakEffect(q.id,P());else if(q.id==='dogs'){STREAK.dogsT=12;toast('CHIENS K9 · attaque pendant 12 s');}else if(q.id==='uav'){STREAK.radarUntil=G.time+12;STREAK.radar=q.targets||[];toast('UAV · positions ennemies révélées');}else if(q.id==='rcxd'||q.id==='hunter')toast(STREAK_DEFS[q.id].name+' · frappe confirmée');}else if(q.id==='dogs')feed('CHIENS K9 ENNEMIS DÉPLOYÉS',false);});
+
     s.on('st', onSt); s.on('shot', onShot); s.on('door', onDoor); s.on('pk', onPk); s.on('ba', onBa); s.on('wd', onWeaponDrop); s.on('ch', onCh);
     s.on('quick-call', q => { if(!q||!q.text||q.teamId!==P()?.teamId)return; const line='RADIO · '+String(q.name||'Allié')+' : '+String(q.text); const node=$('radioLast'); if(node)node.textContent=line; feed(line,false); toast(line); }); s.on('dead', onDead); s.on('gun-game-progress', onGunGameProgress); s.on('hit', onHit); s.on('downed', onDowned); s.on('revived', onRevived); s.on('gone', onGone); s.on('match-end', onEnd);
   }
@@ -8231,7 +8216,7 @@ button.sec{border-radius:3px}
     NET.players=m.players;NET.seed=m.seed|0;NET.mm=null;NET.party=null;NET.cd=m.startIn||5;NET.mode=m.mode&&MODES[m.mode]?m.mode:'br';NET.mapIndex=Number.isInteger(m.mapIndex)?m.mapIndex:null;NET.matchTime=m.timeOfDay||null;
     ZR=mulberry((NET.seed^0x5bd1e995)|0);
     const me=m.players.find(q=>q.id===NET.id);NET.name=NET.spectator?(m.targetName||m.players[0]?.name||'Ami'):(me?me.name:NET.name);
-    const launch=()=>{init();if(!NET.spectator&&NET.sock)NET.sock.emit('streak-loadout',{ids:selectedStreaks()});
+    const launch=()=>{init();
       if(!NET.spectator && ONLINE && NET.sock && ['domination','ctf','data','convoy','extraction'].includes(NET.mode)){
         const oldRandom=Math.random; Math.random=mulberry((NET.seed^0x2f6e2b1)|0);
         const point=()=>{const q=freePoint();return{x:q.x,y:q.y,lv:q.lv||0,bi:q.bi??-1};};
@@ -8327,7 +8312,6 @@ button.sec{border-radius:3px}
   }
   function onDead(m) {
     if (!NET.inMatch || !m) return; const e=NET.spectator&&m.i===NET.spectatorTargetId?ents[0]:remById(m.i);if(!e||!e.alive)return;
-    if(e===ents[0])resetStreaks();
     e.dropsIn = (m.dr || []).map(d => ({ x: d.x, y: d.y, k: d.k, lv: Number(d.lv) || 0, bi: d.bi, id: d.id }));
     kill(e, m.b === NET.id ? ents[0] : (m.b ? remById(m.b) : null));
   }
