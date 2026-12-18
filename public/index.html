@@ -5856,12 +5856,18 @@ button.sec{border-radius:3px}
         #agentSelectScreen .as-center{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden}
         #agentSelectScreen .as-center:before{content:"";position:absolute;inset:5% 0 0;background:radial-gradient(ellipse at 50% 70%,#f2f4dfbb 0,transparent 58%);pointer-events:none}
         #agentSelectScreen .as-skyline{position:absolute;bottom:5%;left:-5%;right:-5%;height:28%;border-top:5px solid #d5e0d9;background:linear-gradient(180deg,#667d7c,#293c42);clip-path:polygon(0 35%,10% 18%,23% 28%,35% 4%,48% 26%,60% 10%,75% 30%,88% 12%,100% 25%,100% 100%,0 100%)}
-        #agentSelectScreen .as-figure{--ac:#d8b15e;position:relative;z-index:1;width:min(360px,68%);height:min(440px,86%);min-height:300px;filter:drop-shadow(0 22px 18px #16364766);display:flex;align-items:flex-end;justify-content:center}
-        #agentSelectScreen .as-body{position:absolute;bottom:0;width:78%;height:70%;border-radius:38% 38% 9% 9%;background:linear-gradient(110deg,color-mix(in srgb,var(--ac) 85%,#fff),#263b4b 52%,color-mix(in srgb,var(--ac) 50%,#182b36));clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);border-top:8px solid #e8eee8}
-        #agentSelectScreen .as-head{position:absolute;top:3%;width:31%;height:28%;border-radius:44% 44% 38% 38%;background:linear-gradient(110deg,#e1b99a,#8e6655);border:8px solid #243b49;z-index:2;box-shadow:0 0 0 3px #d9e8e5}
-        #agentSelectScreen .as-head:before{content:"";position:absolute;top:25%;left:-12%;width:124%;height:24%;background:#172d39;border:3px solid #d6e5e3;border-radius:8px}
-        #agentSelectScreen .as-arm{position:absolute;z-index:3;bottom:15%;width:24%;height:43%;border-radius:35px;background:linear-gradient(90deg,#d9b59a,#344b56);border:5px solid #243b49}
-        #agentSelectScreen .as-arm.left{left:8%;transform:rotate(22deg)}#agentSelectScreen .as-arm.right{right:8%;transform:rotate(-22deg)}
+        #agentSelectScreen .as-figure{--ac:#d8b15e;position:relative;z-index:1;width:min(490px,82%);height:min(540px,98%);min-height:300px;filter:drop-shadow(0 26px 24px #102b3aaa);display:flex;align-items:flex-end;justify-content:center;isolation:isolate}
+        #agentSelectScreen .as-figure:before{content:"";position:absolute;inset:2% 8% 0;border-radius:48% 48% 8% 8%;background:radial-gradient(ellipse at 50% 25%,color-mix(in srgb,var(--ac) 55%,#fff) 0,transparent 42%),linear-gradient(145deg,#d7e8df55,#0c202cdd 68%);clip-path:polygon(18% 0,82% 0,100% 100%,0 100%);border:1px solid #ffffff55;box-shadow:inset 0 0 55px #081c2c88}
+        #agentSelectScreen .as-figure:after{content:"";position:absolute;z-index:4;top:28%;left:18%;width:64%;height:5px;background:linear-gradient(90deg,transparent,var(--ac),#fff,var(--ac),transparent);box-shadow:0 0 20px var(--ac);opacity:.85}
+        #agentSelectScreen .as-body{position:absolute;bottom:-1%;width:88%;height:69%;border-radius:42% 42% 5% 5%;background:linear-gradient(105deg,#0b1924 0%,color-mix(in srgb,var(--ac) 68%,#233d4b) 22%,#263d4c 48%,#101e29 76%,color-mix(in srgb,var(--ac) 45%,#152a37));clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);border-top:10px solid #dce8df;box-shadow:inset 0 12px 24px #ffffff22}
+        #agentSelectScreen .as-body:before{content:"";position:absolute;left:34%;top:10%;width:32%;height:75%;background:linear-gradient(90deg,#ffffff22,transparent 48%,#0007);clip-path:polygon(0 0,100% 0,78% 100%,22% 100%)}
+        #agentSelectScreen .as-head{position:absolute;top:4%;width:30%;height:29%;border-radius:46% 46% 40% 40%;background:radial-gradient(ellipse at 32% 28%,#f0cbb0,#b98568 48%,#654a43 100%);border:9px solid #182e3b;z-index:2;box-shadow:0 0 0 3px #d9e8e5,0 12px 24px #071a27aa}
+        #agentSelectScreen .as-head:before{content:"";position:absolute;top:27%;left:-13%;width:126%;height:25%;background:linear-gradient(180deg,#0c1c27,#304d5b 55%,#091720);border:3px solid #c9ddd9;border-radius:7px;box-shadow:0 4px 10px #0009}
+        #agentSelectScreen .as-head:after{content:"";position:absolute;top:-12%;left:-8%;width:116%;height:37%;border-radius:55% 55% 15% 15%;background:linear-gradient(115deg,#101d25,#425461 45%,#111b24);clip-path:polygon(0 0,100% 0,88% 75%,58% 100%,40% 76%,12% 100%)}
+        #agentSelectScreen .as-arm{position:absolute;z-index:3;bottom:13%;width:25%;height:45%;border-radius:30px;background:linear-gradient(90deg,#0b1924,#536b75 35%,#172b38 80%);border:5px solid #1a303d;box-shadow:inset 0 0 12px #ffffff22}
+        #agentSelectScreen .as-arm:after{content:"";position:absolute;top:24%;left:8%;width:84%;height:17%;background:linear-gradient(90deg,var(--ac),#e6d9a1,var(--ac));box-shadow:0 0 12px var(--ac)}
+        #agentSelectScreen .as-arm.left{left:3%;transform:rotate(19deg)}#agentSelectScreen .as-arm.right{right:3%;transform:rotate(-19deg)}
+        #agentSelectScreen .as-figure .as-name{z-index:5}
         #agentSelectScreen .as-name{position:absolute;z-index:4;bottom:4%;left:0;right:0;text-align:center;font-size:clamp(34px,5vw,68px);font-weight:1000;letter-spacing:.06em;text-shadow:0 3px 12px #102e43aa;color:white}
         #agentSelectScreen .as-info{align-self:center;color:#f8fbf6;text-shadow:0 2px 8px #183d4e66}
         #agentSelectScreen .as-role{font-size:10px;letter-spacing:.24em;font-weight:800}
@@ -5897,7 +5903,7 @@ button.sec{border-radius:3px}
           <div class="as-member"><i>04</i><div><b>ÉQUIPIER</b><small>CHOIX DE L’AGENT…</small></div></div>
           <div class="as-member"><i>05</i><div><b>ÉQUIPIER</b><small>CHOIX DE L’AGENT…</small></div></div>
         </aside>
-        <main class="as-center"><div class="as-skyline"></div><div class="as-figure" style="--ac:${a.color||'#c6a45e'}"><div class="as-body"></div><div class="as-head"></div><div class="as-arm left"></div><div class="as-arm right"></div><div class="as-name">${a.name}</div></div></main>
+        <main class="as-center"><div class="as-skyline"></div><div class="as-figure" style="--ac:${a.color||'#c6a45e'}" data-agent-role="${a.role}"><div class="as-body"></div><div class="as-head"></div><div class="as-arm left"></div><div class="as-arm right"></div><div class="as-name">${a.name}</div></div></main>
         <section class="as-info"><div class="as-role">${a.role.toUpperCase()} · ${a.specialty.toUpperCase()}</div><h2>${a.name}</h2><p>${a.desc||'Opérateur spécialisé dans les engagements tactiques.'}</p>
           <div class="as-passive"><b>PASSIVE</b> · ${role.passive}</div>
           <div class="as-skills">${[['Q · BASIQUE',kit.basic1],['C · BASIQUE',kit.basic2],['E · SIGNATURE',kit.signature],['X · ULTIME',kit.ultimate]].map(([label,v])=>'<div class="as-skill"><b>'+label+' · '+v.name+'</b><small>'+((v.desc||'Capacité tactique.') )+'</small></div>').join('')}</div>
