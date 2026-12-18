@@ -6555,39 +6555,8 @@ button.sec{border-radius:3px}
         ctx.strokeStyle = 'rgba(207,221,218,.22)'; ctx.lineWidth = 1;
         for (let j=0;j<7;j++){const a=-2.7+j*.19;ctx.beginPath();ctx.moveTo(cx0+Math.cos(a)*RR*.91,cy0+Math.sin(a)*RR*.91);ctx.lineTo(cx0+Math.cos(a)*RR*.95,cy0+Math.sin(a)*RR*.95);ctx.stroke();}
       } else if (ZM3D.ads) {
-        // Viseur optique dédié en ADS pour l'AK-47 et la batteuse.
-        // Double contour sombre + tracé lumineux pour rester lisible sur tous les décors.
-        const ax = W / 2, ay = H / 2;
-        const isBatteuse = p.cur === 'special_minimi';
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        const drawAdsMark = (color, width) => {
-          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
-          if (isBatteuse) {
-            const r = Math.min(19, Math.max(13, W * .014));
-            for (let k = 0; k < 4; k++) {
-              const a = k * Math.PI / 2 + .22;
-              ctx.arc(ax, ay, r, a, a + Math.PI / 2 - .44);
-            }
-            const arm = r + 5;
-            ctx.moveTo(ax-arm-5,ay);ctx.lineTo(ax-arm,ay);
-            ctx.moveTo(ax+arm,ay);ctx.lineTo(ax+arm+5,ay);
-            ctx.moveTo(ax,ay-arm-5);ctx.lineTo(ax,ay-arm);
-            ctx.moveTo(ax,ay+arm);ctx.lineTo(ax,ay+arm+5);
-          } else {
-            const r = Math.min(15, Math.max(11, W * .011));
-            ctx.arc(ax, ay, r, -.72, .72);
-            ctx.arc(ax, ay, r, Math.PI-.72, Math.PI+.72);
-            ctx.moveTo(ax-5,ay+7);ctx.lineTo(ax,ay+13);ctx.lineTo(ax+5,ay+7);
-          }
-          ctx.stroke();
-        };
-        drawAdsMark('rgba(0,0,0,.96)', 5);
-        drawAdsMark(isBatteuse ? 'rgba(255,205,92,.98)' : 'rgba(255,91,76,.98)', 2);
-        ctx.fillStyle = 'rgba(0,0,0,.95)'; ctx.beginPath(); ctx.arc(ax, ay, 4.2, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = isBatteuse ? '#ffe19a' : '#ff7668'; ctx.beginPath(); ctx.arc(ax, ay, 2.1, 0, Math.PI*2); ctx.fill();
-        ctx.restore();
+        // En visée ADS, aucun réticule HUD superposé :
+        // le joueur aligne directement la cible avec les organes de visée 3D de l'arme.
       } else {
         drawCrosshair(ctx, p);
       }    } else { ctx.fillStyle = '#0b0d0e'; ctx.fillRect(0, 0, W, H); }
@@ -12117,6 +12086,27 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
   }
   body.touch #mmwrap{z-index:70!important}
   body.touch #mmwrap:not(.map-expanded){cursor:pointer}
+}
+</style>
+
+<style id="hud-feed-under-survivors-and-clean-ads">
+/* Les communications restent sous le compteur Survivants, dans son propre panneau. */
+#tally{display:grid!important;grid-auto-flow:row!important;align-content:start!important}
+#tally #feed{
+  position:static!important;inset:auto!important;display:grid!important;
+  width:min(300px,38vw)!important;max-width:38vw!important;
+  margin:8px 0 0!important;padding:0!important;
+  justify-items:end!important;text-align:right!important;
+  gap:4px!important;z-index:auto!important;pointer-events:none!important;
+}
+#tally #feed div{
+  width:fit-content;max-width:100%;text-align:right!important;
+  border-left:0!important;border-right:3px solid var(--steel)!important;
+  white-space:normal!important;
+}
+#tally #feed div.me,#tally #feed div.radio-log{border-right-color:var(--brass)!important}
+@media(max-width:640px){
+  #tally #feed{display:grid!important;width:min(240px,58vw)!important;max-width:58vw!important}
 }
 </style>
 </body>
