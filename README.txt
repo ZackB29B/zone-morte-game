@@ -63,3 +63,17 @@ MODIFICATION DU PASSE DE COMBAT
 - Interface du passe gratuit modernisée avec cartes de récompenses et progression visuelle.
 - Ajout d'un onglet Pass Pro de présentation (activation et achats non intégrés).
 - Les parcours Pass Chance Classé et Non classé restent accessibles.
+
+
+OPÉRATEURS ET CAPACITÉS · SYSTÈME INTÉGRÉ
+- Sélection disponible avant le déploiement : 30 opérateurs répartis en 4 rôles.
+- Duellistes : ROOK, MUZZLE, FLARE, DRIFT, VOLT, WRAITH, BLITZ, MAKO, ONYX, NOVA.
+- Initiateurs : SPECTRE, ECHO, RANGER, ORACLE, KESTREL.
+- Sentinelles : PATCH, BASTION, ANCHOR, MENDER, FORGE, DOC, TITAN, SUTURE, BULWARK.
+- Contrôleurs : VIPER, CIPHER, MEDUSA, GLITCH, RIVET, ATLAS.
+- Chaque opérateur dispose de deux capacités tactiques (Q et C), d'une signature (E), d'un ultime (X) et d'une passive liée à son rôle.
+- Les capacités sont activables au clavier (Q/C/E/X) et via les boutons tactiles pendant la partie.
+- Les capacités tactiques et la signature ont des temps de recharge propres ; l'ultime se charge avec les éliminations et coûte 7 points.
+- Les effets disponibles comprennent mobilité, soin, armure, ravitaillement, reconnaissance, cadence de tir, discrétion et impulsion de neutralisation.
+- La sélection sauvegarde l'identifiant de l'opérateur dans la progression du joueur.
+- Le panneau de sélection affiche le rôle, la spécialité, la capacité signature et le détail des quatre capacités avant verrouillage.
