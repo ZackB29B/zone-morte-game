@@ -10144,6 +10144,51 @@ button.sec{border-radius:3px}
         for (const py of [shY + .5 + bob, shY + 2.5 + bob]) {
           knob([patch[0] + ufx, py, patch[2] + ufz], .22, metalFix, 1);
         }
+        // Signature propre à chacun des 30 opérateurs : insigne, silhouette et équipement dédiés.
+        const sig = V.agentIndex % 10, tier = Math.floor(V.agentIndex / 10);
+        const signatureColor = col(V.agentColor || roleAccent, 1.18);
+        const chest = at(lean + 8.35, 0);
+        if (sig === 0) {
+          rbox(chest[0], 36.2 + bob, chest[2], 2.8, 3.8, 1.2, ua, armorDark);
+          knob([chest[0] + ufx * 1.1, 36.2 + bob, chest[2] + ufz * 1.1], 1.15, signatureColor, 1);
+        } else if (sig === 1) {
+          for (const sd of [-1,1]) { const q=at(lean+6.8,sd*5.2); rbox(q[0],39+bob,q[2],3.2,5.8,2.1,ua,signatureColor); }
+          rbox(pack[0]-ufx*2,43+bob,pack[2]-ufz*2,7,3,7,ua,armorDark);
+        } else if (sig === 2) {
+          const q=at(lean+7.5,-5.7); rbox(q[0],35+bob,q[2],4.8,7.2,2.4,ua,signatureColor);
+          seg(at(lean+7.8, -6.8),at(lean+7.8,-6.8),.8,signatureColor,1);
+        } else if (sig === 3) {
+          for(const sd of [-1,1]) { const q=at(lean-1,sd*9.2); rbox(q[0],shY+bob,q[2],5.2,2.4,7.8,ua,signatureColor); }
+          const q=at(lean-9,0); rbox(q[0],46+bob,q[2],3.8,6.8,8,ua,armorDark);
+        } else if (sig === 4) {
+          for(let n=0;n<3;n++){const q=at(lean+8.1,-4.5+n*4.5); knob([q[0],33+bob,q[2]],1.15,signatureColor,1);}
+          const q=at(lean-8.8,0); cyl(q[0],37+bob,q[2],q[0],46+bob,q[2],1.2,1.2,signatureColor,8);
+        } else if (sig === 5) {
+          const q=at(lean-9.2,0); rbox(q[0],40+bob,q[2],8,12,11,ua,signatureColor);
+          for(const sd of [-1,1]) seg(at(lean-10,sd*5.4),at(lean-5,sd*5.4),.9,armorLight,1);
+        } else if (sig === 6) {
+          const q=at(lean+8.1,0); rbox(q[0],33+bob,q[2],2.2,9.5,8,ua,signatureColor);
+          rbox(q[0]+ufx,37+bob,q[2]+ufz,1,1.2,5.5,armorLight);
+        } else if (sig === 7) {
+          for(const sd of [-1,1]){const q=at(lean-8,sd*5.8);cyl(q[0],35+bob,q[2],q[0],44+bob,q[2],1.7,1.7,signatureColor,8);}
+          const q=at(lean+7.8,0); knob([q[0],39+bob,q[2]],2.2,signatureColor,1);
+        } else if (sig === 8) {
+          const q=at(lean-9,0); rbox(q[0],40+bob,q[2],7,14,9,ua,armorDark);
+          for(let n=0;n<4;n++)seg(at(lean-10, -4+n*2.7),at(lean-10,-4+n*2.7),.7,signatureColor,1);
+        } else {
+          const q=at(lean+8.4,0); rbox(q[0],35+bob,q[2],2.4,4.2,6.8,ua,signatureColor);
+          for(const sd of [-1,1]){const sh=at(lean-1,sd*9);knob([sh[0],shY+2+bob,sh[2]],4.6,armorDark,.72);seg([sh[0],shY+2+bob,sh[2]],[sh[0]+ufx*2,shY+2+bob,sh[2]+ufz*2],.8,signatureColor,1);}
+        }
+        // Trois familles de finition supplémentaires pour éviter les silhouettes clonées.
+        if (tier === 0) {
+          const q=at(lean+8.7,0); seg([q[0],31+bob,q[2]],[q[0],42+bob,q[2]],.72,signatureColor,1);
+        } else if (tier === 1) {
+          const q=at(lean-9.8,0); rbox(q[0],39+bob,q[2],8.5,5.5,12,ua,armorDark);
+          for(const sd of [-1,1]){const side=at(lean-9,sd*6.2);knob([side[0],39+bob,side[2]],1.35,signatureColor,1);}
+        } else {
+          for(const sd of [-1,1]){const q=at(lean-1,sd*9.2);rbox(q[0],shY+2+bob,q[2],6.4,3.2,8.2,ua,signatureColor);}
+          const q=at(lean+8.6,0); knob([q[0],36+bob,q[2]],1.65,signatureColor,1);
+        }
       }
       if(e.airDrop && e.airDrop.stage==='parachute'){
         const canopyY=132,ca=e.airDrop.heading,fx=Math.cos(ca),fz=Math.sin(ca),rx=-fz,rz=fx;
