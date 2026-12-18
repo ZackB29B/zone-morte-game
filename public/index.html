@@ -3173,7 +3173,7 @@ button.sec{border-radius:3px}
   // toutes les 50 ms pendant ~5 s, puis on le redessine du point de vue du tueur
   // avec les vrais murs / portes / décors. Aucune capture d'écran n'est stockée.
   let killSnaps = [], killReplay = null, kcFx = null, lastKillCapture = 0, lastElimShot = null;
-  const KC_DURATION = 5000, KC_CAPTURE_EVERY = 66, KC_HISTORY = 5000, KC_SLOW_TAIL = 850, KC_SLOW_REAL = 1600;
+  const KC_DURATION = 5000, KC_CAPTURE_EVERY = 100, KC_HISTORY = 5000, KC_SLOW_TAIL = 850, KC_SLOW_REAL = 1600;
   let killActionHistory = [];
   let killCauseHint = null;
   function recordKillAction(type, actor, data = {}) {
@@ -8395,7 +8395,7 @@ button.sec{border-radius:3px}
     $('play').focus();
   }
 
-  const QUALITY_FPS = window.matchMedia('(pointer:coarse)').matches ? 30 : 50;
+  const QUALITY_FPS = window.matchMedia('(pointer:coarse)').matches ? 45 : 60;
   let last = performance.now(), fpsLast = last, fpsFrames = 0, loopDiagnostic = '', loopDiagnosticT = 0, lastFramePaint = 0;
   function showLoopDiagnostic() {
     const fpsNode = $('fpsCounter');
