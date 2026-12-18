@@ -5324,7 +5324,7 @@ button.sec{border-radius:3px}
         if (skill >= 1 && window.ZoneMorteGrenades.throwBot(b, t, skill)) b.grenadeT = rnd(10, 16) * (1 - Math.min(.25, skill * .045));
         else b.grenadeT = 2.5;
       }
-      if ((!crossFloor || stairFight) && Math.abs(diff) < .25 && d < WP[b.cur].rng) {
+      if ((!crossFloor || stairFight) && Math.abs(diff) < .25 && d < WP[b.cur].rng && (b.agentSuppressedUntil||0)<=G.time) {
         if (stairFight) b._stairShotBi = blds.indexOf(stairBuilding);
         fire(b);
         b._stairShotBi = null;
@@ -5931,7 +5931,7 @@ button.sec{border-radius:3px}
       if (p.exh && p.st > bodyMaxStamina * .25) p.exh = false;
       if (wantSprint && !p.exh && p.st > 0) { p.st = Math.max(0, p.st - 28 * dt); p.stD = .8; if (p.st <= 0) { p.exh = true; toast('Essoufflé'); } }
       else { sp = Math.min(sp, 215); if (p.stD > 0) p.stD -= dt; else p.st = Math.min(bodyMaxStamina, p.st + 20 * bodyRecovery * dt); }
-      p.sprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0); p.noisy = p.sprint || (stance === 'stand' && (mx !== 0 || my !== 0));
+      p.sprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0); p.noisy = (p.agentQuietUntil||0)<=G.time && (p.sprint || (stance === 'stand' && (mx !== 0 || my !== 0)));
       const stairFromX = p.x, stairFromY = p.y;
       const grade = terrainGrade(p.x, p.y); sp *= 1 - Math.min(.34, grade * 1.8); if (window.WASTELAND_BODY) sp *= window.WASTELAND_BODY.speed(p); p.x += mx / l * sp * dt; p.y += my / l * sp * dt;
       useStairs(p, stairFromX, stairFromY); collide(p); unstick(p); p.sprint = false;
