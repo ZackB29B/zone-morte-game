@@ -5378,7 +5378,7 @@ button.sec{border-radius:3px}
       // temporairement un déplacement tactique avant de reprendre leur IA normale.
       const radioOrder = window.ZMOfflineSquadOrder;
       if (!ONLINE && radioOrder && radioOrder.until > G.time && human && human.alive &&
-          b.teamId === human.teamId && (modeNow === 'squad' || modeNow === 'domination' || modeNow === 'br')) {
+          b.teamId === human.teamId && (modeNow === 'squad' || modeNow === 'domination' || modeNow === 'br' || modeNow === 'ctf')) {
         let orderDest = null;
         if (radioOrder.id === 'regroup' || radioOrder.id === 'help') {
           orderDest = {x:human.x,y:human.y,lv:human.lv||0,bi:human.bi??-1};
@@ -5397,7 +5397,11 @@ button.sec{border-radius:3px}
         } else if (radioOrder.x != null && radioOrder.y != null) {
           orderDest = {x:radioOrder.x,y:radioOrder.y,lv:0,bi:-1};
         }
-        if (orderDest) dest = orderDest;
+        if (orderDest) {
+          dest = orderDest;
+          b._radioOrderTarget = {x:orderDest.x,y:orderDest.y,lv:orderDest.lv||0,bi:orderDest.bi??-1};
+          b._radioOrderUntil = radioOrder.until;
+        }
       }
       const wp = botWaypoint(b, dest);
       const dx = wp.x - b.x, dy = wp.y - b.y, d = Math.hypot(dx, dy);
@@ -11838,7 +11842,11 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     else if(id==='sector-b'){x+=forward.x*260-side.x*120;y+=forward.y*260-side.y*120;}
     else if(id==='sector-c'){x+=forward.x*340;y+=forward.y*340;}
     else if(id==='enemy'&&player.lastSeen){x=player.lastSeen.x;y=player.lastSeen.y;}
-    window.ZMOfflineSquadOrder={id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:G.time+(id==='capture'?45:18)};
+    const activeMode=window.ZMGetMode?.()||'br';
+    const duration=['capture','sector-a','sector-b','sector-c'].includes(id)?75:35;
+    window.ZMOfflineSquadOrder={id,x:clamp(x,55,MAP-55),y:clamp(y,55,MAP-55),until:G.time+duration,issuedAt:G.time,teamId:player.teamId,mode:activeMode};
+    // Un nouvel ordre remplace immédiatement le précédent et force le recalcul du chemin.
+    for(const ally of ents||[])if(ally&&ally.bot&&ally.alive&&ally.teamId===player.teamId){ally._radioOrderUntil=0;ally.aiT=0;}
   }
   function sendRadioCall(button){
     const id=button&&button.dataset.call;
@@ -11857,10 +11865,15 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     const player=typeof P==='function'?P():null;
     const allies=Array.isArray(ents)?ents.filter(e=>e&&e.bot&&e.alive&&player&&e.teamId===player.teamId):[];
     const acknowledgement=allies.length
-      ? 'ESCOUADE IA · '+allies.length+' allié(s) · ordre reçu : '+label
-      : 'RADIO · '+label+' · aucun bot dans ton équipe pour ce mode';
+      ? 'ESCOUADE IA · '+allies.length+' allié(s) · ORDRE REÇU : '+label+' · déplacement en cours'
+      : 'RADIO · '+label+' · aucun bot allié disponible';
     if(node)node.textContent=acknowledgement;
     if(typeof feed==='function')feed(acknowledgement,true);
+    // Chaque équipier confirme visuellement sa prise en compte dans le journal.
+    if(allies.length) for(const ally of allies){
+      ally._radioAckAt=G.time;
+      ally._radioAckText=label;
+    }
   }
   // Le clic natif est la source unique d'activation : pointerdown + click
   // provoquaient des doubles déclenchements et certains navigateurs perdaient
@@ -12101,3 +12114,14 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 </style>
 </body>
 </html>
+<style id="radio-log-and-damage-report-position">
+/* Journal de communication lisible à gauche ; rapport des impacts au coin supérieur gauche. */
+#damageReport{position:fixed!important;top:14px!important;left:14px!important;right:auto!important;bottom:auto!important;z-index:120!important}
+#feed{position:fixed!important;top:230px!important;left:14px!important;right:auto!important;bottom:auto!important;width:min(330px,42vw)!important;justify-items:start!important;text-align:left!important;z-index:115!important;pointer-events:none}
+#feed div{border-right:0!important;border-left:3px solid var(--steel)!important;text-align:left!important;white-space:normal!important;max-width:100%;padding:5px 9px!important}
+#feed div.me,#feed div.radio-log{border-left-color:var(--brass)!important}
+@media(max-width:640px){
+ #damageReport{top:8px!important;left:8px!important;right:auto!important;width:205px!important}
+ #feed{top:190px!important;left:8px!important;right:auto!important;width:min(270px,72vw)!important}
+}
+</style>
