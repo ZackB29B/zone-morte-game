@@ -11798,7 +11798,6 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     if(e.stopImmediatePropagation)e.stopImmediatePropagation();
     sendRadioCall(button);
   };
-  wrap.style.pointerEvents='auto';
   const radio=document.getElementById('mapRadio');
   if(radio)radio.style.pointerEvents='auto';
   wrap.querySelectorAll('[data-call]').forEach(button=>{
