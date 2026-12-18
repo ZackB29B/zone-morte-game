@@ -2929,7 +2929,11 @@ button.sec{border-radius:3px}
   window.ZMDispatchRadioOrder = function(id) {
     const player = P();
     if (!player || G.over) return { gameOver: !!G.over, allies: 0 };
-    if (ONLINE) return { gameOver: false, allies: 0 };
+    // ONLINE/NET sont privés à ce script : la communication réseau doit rester ici.
+    if (ONLINE) {
+      if (NET.sock && NET.inMatch) { NET.sock.emit('quick-call',{id}); return {online:true,sent:true,allies:0}; }
+      return {online:true,sent:false,allies:0};
+    }
     if (!['squad','domination','br'].includes(window.ZMGetMode?.() || 'br')) return { gameOver: false, allies: 0 };
     const a = Number(player.a) || 0;
     const forward = {x:Math.cos(a),y:Math.sin(a)}, side = {x:-Math.sin(a),y:Math.cos(a)};
@@ -11820,12 +11824,12 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
     if(node)node.textContent=line;
     if(typeof feed==='function')feed('RADIO · '+line,true);
     if(typeof toast==='function')toast('RADIO · '+line);
-    if(ONLINE){
-      if(NET.sock&&NET.inMatch)NET.sock.emit('quick-call',{id});
-      else if(node)node.textContent='RADIO · connexion en attente';
+    const result=window.ZMDispatchRadioOrder?.(id)||{allies:0};
+    if(result.online){
+      if(!result.sent&&node)node.textContent='RADIO · connexion en attente';
+      else if(node)node.textContent='RADIO · message envoyé à l’équipe';
       return;
     }
-    const result=window.ZMDispatchRadioOrder?.(id)||{allies:0};
     const acknowledgement=result.gameOver
       ? 'RADIO · partie terminée'
       : result.allies
