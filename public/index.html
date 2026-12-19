@@ -5867,6 +5867,15 @@ button.sec{border-radius:3px}
       window.__riversAgentPreviewCleanup=()=>{dead=true;cancelAnimationFrame(raf);if(ro)ro.disconnect();else removeEventListener('resize',resize);root.traverse(o=>{if(o.geometry)o.geometry.dispose();});[dark,armor,trim,glow,skin,cloth].forEach(m=>m.dispose());floor.geometry.dispose();floor.material.dispose();renderer.dispose();};
     }).catch(()=>{canvas.dataset.fallback='true';});
   }
+  function operatorPortrait(a){
+    const i=Math.max(0,AGENTS.findIndex(x=>x.id===a.id)),v=i%6;
+    const skin=['#bd886b','#e2b79a','#98684f','#d4a080','#754b39','#c79576'][i%6],hair=['#252b35','#57443b','#151c26','#795344','#24202b'][Math.floor(i/5)%5],c=a.color;
+    return '<svg viewBox="0 0 100 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="100" height="120" fill="#243947"/><path fill="'+c+'" opacity=".35" d="M0 75L85 0h15v30L0 115z"/><path fill="'+c+'" d="M0 120l8-27 24-16 18-5 18 5 24 16 8 27z"/><path fill="#263641" d="M30 80l20 12 20-12-8 40H38z"/><path fill="'+skin+'" d="M40 64h20v18l-10 9-10-9z"/>'+
+    ((v===3||v===5)?'<path fill="#182733" d="M20 70V35Q20 5 50 5t30 30v35L65 82H35z"/>':'')+
+    '<path fill="'+skin+'" d="M28 35q0-22 22-22t22 22l-4 24-9 13-9 4-9-4-9-13z"/><path fill="'+hair+'" d="M27 42l-2-15 7-13 15-6 18 5 10 13-3 16-6-12-9 2-12-5-11 13z"/>'+
+    ((v===1||v===4)?'<path fill="#182733" d="M27 37l23-4 23 4-4 13-19 4-19-4z"/><path fill="'+c+'" d="M31 41l18 2 19-2-4 5-14 2-15-2z"/><path fill="#293d48" d="M32 54l18 5 18-5-8 17-10 5-10-5z"/>':'<path stroke="#302a2b" stroke-width="2.5" fill="none" d="M34 43l10-2m12 0 10 2"/><path stroke="#44302e" stroke-width="2" d="M37 47h6m14 0h6"/><path stroke="#875b49" fill="none" d="M50 46l-3 12 5 1m-9 6q7 3 14 0"/>')+
+    '<path fill="#b9c9cc" d="M46 99h8v8h-8z"/></svg>';
+  }
   function showAgentSelect(done){
     let panel=document.getElementById('agentSelectScreen');
     if(!panel){panel=document.createElement('section');panel.id='agentSelectScreen';panel.className='screen';document.body.appendChild(panel);}
@@ -5915,13 +5924,24 @@ button.sec{border-radius:3px}
         #agentSelectScreen .as-pick.selected{outline:3px solid #f5d477;background:#fff}
         #agentSelectScreen .as-actions{display:flex;flex-direction:column;gap:7px;min-width:160px}
         #agentSelectScreen .as-actions button{padding:12px 15px;border:0;background:#e6c46e;color:#172d38;font-weight:900;letter-spacing:.08em;cursor:pointer}
+        #agentSelectScreen .as-browser{min-width:0;display:grid;gap:8px}
+        #agentSelectScreen .as-filters{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+        #agentSelectScreen .as-filters button,#agentSelectScreen .as-filters input{border:1px solid #b9d1d6;background:#173747;color:#fff;padding:7px 10px;font:700 11px Arial,sans-serif;min-height:32px}
+        #agentSelectScreen .as-filters button.active{background:#e6c46e;color:#172d38}
+        #agentSelectScreen .as-filters input{flex:1;min-width:100px}
+        #agentSelectScreen .as-agentbar{display:flex;overflow-x:auto;gap:7px;align-items:stretch;padding:4px 3px 6px;scrollbar-width:thin}
+        #agentSelectScreen .as-pick{flex:0 0 clamp(58px,6.1vw,88px);height:auto;aspect-ratio:100 / 128;padding:0;position:relative;overflow:hidden;border:1px solid #b7cbd0;background:#243947;display:block}
+        #agentSelectScreen .as-pick svg{display:block;width:100%;height:100%}
+        #agentSelectScreen .as-pick b{position:absolute;bottom:0;left:0;right:0;max-width:none;padding:4px 1px;background:#10232de8;color:#fff;font-size:9px;text-align:center}
+        #agentSelectScreen .as-pick.selected{outline:2px solid #f5d477;outline-offset:1px}
+        @media(max-width:850px){#agentSelectScreen .as-pick{flex-basis:60px}}
         #agentSelectScreen .as-actions .as-back{background:#173747;color:#fff;border:1px solid #c9dcda}
         @media(max-width:850px){#agentSelectScreen .as-shell{grid-template-columns:110px minmax(0,1fr);grid-template-rows:minmax(330px,1fr) auto auto;padding:12px;gap:8px}#agentSelectScreen .as-info{grid-column:2;grid-row:2}#agentSelectScreen .as-roster{grid-column:1;grid-row:1}#agentSelectScreen .as-center{grid-column:2;grid-row:1}#agentSelectScreen .as-bottom{grid-column:1/-1;grid-template-columns:1fr}#agentSelectScreen .as-agentbar{grid-template-columns:repeat(10,minmax(0,1fr))}#agentSelectScreen .as-pick{height:49px}#agentSelectScreen .as-pick span{width:23px;height:23px}#agentSelectScreen .as-actions{flex-direction:row}#agentSelectScreen .as-actions button{flex:1}}
         @media(max-width:520px){#agentSelectScreen .as-shell{grid-template-columns:1fr;grid-template-rows:300px auto auto auto}#agentSelectScreen .as-roster{display:none}#agentSelectScreen .as-center{grid-column:1;grid-row:1}#agentSelectScreen .as-info{grid-column:1;grid-row:2}#agentSelectScreen .as-bottom{grid-column:1;grid-row:3}#agentSelectScreen .as-agentbar{grid-template-columns:repeat(6,minmax(0,1fr))}#agentSelectScreen .as-pick{height:48px}#agentSelectScreen .as-figure{height:280px;min-height:250px}#agentSelectScreen .as-info p{max-width:none}}
       `;
       document.head.appendChild(style);
     }
-    let locked=false;
+    let locked=false,filterRole="Tous",filterText="";
     const render=()=>{
       const a=selectedAgent(),kit=agentKit(a),role=ROLE_KITS[a.role]||ROLE_KITS.Duelliste;
       panel.innerHTML=`<div class="as-shell">
@@ -5937,10 +5957,14 @@ button.sec{border-radius:3px}
           <div class="as-passive"><b>PASSIVE</b> · ${role.passive}</div>
           <div class="as-skills">${[['Q · BASIQUE',kit.basic1],['C · BASIQUE',kit.basic2],['E · SIGNATURE',kit.signature],['X · ULTIME',kit.ultimate]].map(([label,v])=>'<div class="as-skill"><b>'+label+' · '+v.name+'</b><small>'+((v.desc||'Capacité tactique.') )+'</small></div>').join('')}</div>
         </section>
-        <footer class="as-bottom"><div class="as-agentbar">${AGENTS.map(x=>'<button type="button" class="as-pick '+(x.id===SAVE.agentId?'selected':'')+'" data-pick-agent="'+x.id+'" style="--ac:'+x.color+'"><span>'+x.name.slice(0,2).toUpperCase()+'</span><b>'+x.name+'</b></button>').join('')}</div>
+        <footer class="as-bottom"><div class="as-browser"><div class="as-filters"><input type="search" id="asSearch" placeholder="Chercher un opérateur…" aria-label="Chercher un opérateur">${["Tous","Duelliste","Contrôleur","Initiateur","Sentinelle"].map(r=>'<button type="button" data-role-filter="'+r+'">'+r+'</button>').join("")}</div><div class="as-agentbar">${AGENTS.map(x=>'<button type="button" class="as-pick '+(x.id===SAVE.agentId?'selected':'')+'" data-pick-agent="'+x.id+'" style="--ac:'+x.color+'">'+operatorPortrait(x)+'<b>'+x.name+'</b></button>').join('')}</div></div>
           <div class="as-actions"><button type="button" class="as-back" id="agentCancelPick">RETOUR</button><button type="button" id="agentLockPick">VERROUILLER L’AGENT ›</button></div>
         </footer>
       </div>`;
+      const search=panel.querySelector('#asSearch');search.value=filterText;
+      const applyFilter=()=>{panel.querySelectorAll('[data-pick-agent]').forEach(b=>{const x=AGENTS.find(t=>t.id===b.dataset.pickAgent);b.hidden=!(x&&(filterRole==='Tous'||x.role===filterRole)&&x.name.toLowerCase().includes(filterText.toLowerCase()));b.style.display=b.hidden?'none':'';});panel.querySelectorAll('[data-role-filter]').forEach(b=>b.classList.toggle('active',b.dataset.roleFilter===filterRole));};
+      search.addEventListener('input',()=>{filterText=search.value;applyFilter();});
+      panel.querySelectorAll('[data-role-filter]').forEach(b=>b.addEventListener('click',()=>{filterRole=b.dataset.roleFilter;applyFilter();}));applyFilter();
       requestAnimationFrame(()=>setupAgent3DPreview(a));
       panel.querySelectorAll('[data-pick-agent]').forEach(btn=>btn.addEventListener('click',()=>{if(locked)return;SAVE.agentId=btn.dataset.pickAgent;persist();render();}));
       panel.querySelector('#agentCancelPick').addEventListener('click',()=>{panel.style.display='none';if(ONLINE&&NET.inMatch){leaveMatch();return;}G.state='lobby';$('lobby').hidden=false;});
