@@ -9660,6 +9660,60 @@ button.sec{border-radius:3px}
           box(ax - 9, top + 8, az - 7, ax + 9, top + 16, az + 7, col('#657177'));
           box(ax - 7, top + 16, az - 5, ax + 7, top + 17, az + 5, col('#20282b'));
         }
+
+        // Habillage architectural rapproché : soubassement, joints, descentes
+        // métalliques, luminaires et gaines. Ces éléments donnent une échelle
+        // humaine aux façades au lieu de laisser de grands blocs uniformes.
+        const concrete = col('#858078', .94), concreteD = col('#454846', 1.02);
+        const steelPipe = col('#343d40', 1.12), lampGlow = col('#f5c982', 1.55);
+        const baseY = two ? 182 : 88;
+        box(x0 + 8, 7, y0 + 7, x1 - 8, 10, y0 + 10, concreteD);
+        box(x0 + 8, 7, y1 - 10, x1 - 8, 10, y1 - 7, concreteD);
+        box(x0 + 7, 7, y0 + 10, x0 + 10, 10, y1 - 10, concreteD);
+        box(x1 - 10, 7, y0 + 10, x1 - 7, 10, y1 - 10, concreteD);
+        // Piliers de façade espacés hors des baies (les fenêtres restent dégagées).
+        for (const f of [.12, .5, .88]) {
+          const px = x0 + b.w * f, pz = y0 + b.h * f;
+          box(px - 2.2, 12, y0 - 1.5, px + 2.2, baseY - 5, y0 + 1.5, concreteD);
+          box(px - 1.2, 12, y0 - 2.2, px + 1.2, baseY - 5, y0 + 2.2, concrete);
+          box(px - 2.2, 12, y1 - 1.5, px + 2.2, baseY - 5, y1 + 1.5, concreteD);
+          box(px - 1.2, 12, y1 - 2.2, px + 1.2, baseY - 5, y1 + 2.2, concrete);
+          box(x0 - 1.5, 12, pz - 2.2, x0 + 1.5, baseY - 5, pz + 2.2, concreteD);
+          box(x0 - 2.2, 12, pz - 1.2, x0 + 2.2, baseY - 5, pz + 1.2, concrete);
+          box(x1 - 1.5, 12, pz - 2.2, x1 + 1.5, baseY - 5, pz + 2.2, concreteD);
+          box(x1 - 2.2, 12, pz - 1.2, x1 + 2.2, baseY - 5, pz + 1.2, concrete);
+        }
+        // Descentes d'eau et colliers de fixation aux quatre angles.
+        for (const [px,pz] of [[x0+7,y0+7],[x1-7,y0+7],[x0+7,y1-7],[x1-7,y1-7]]) {
+          vcyl(px, 9, pz, 1.45, baseY - 3, steelPipe, 7);
+          for (const yy of [24, 52, 80]) if (yy < baseY - 8) {
+            box(px - 2.1, yy, pz - 2.1, px + 2.1, yy + 1.5, pz + 2.1, col('#9a9b91'));
+          }
+        }
+        // Éclairage extérieur protégé, placé sur les zones pleines des murs.
+        for (const f of [.12, .88]) {
+          const lx = x0 + b.w * f, lz = y0 + b.h * f;
+          box(lx - 3, 43, y0 - 5, lx + 3, 51, y0 - 1, steelPipe);
+          box(lx - 2.2, 39, y0 - 5.5, lx + 2.2, 43, y0 - 1.2, lampGlow);
+          box(lx - 3, 43, y1 + 1, lx + 3, 51, y1 + 5, steelPipe);
+          box(lx - 2.2, 39, y1 + 1.2, lx + 2.2, 43, y1 + 5.5, lampGlow);
+        }
+        // Gaines et conduits sur les murs latéraux, avec coudes courts.
+        if (b.h > 220) {
+          const gx = x1 + 3, gz = y0 + b.h * .5;
+          vcyl(gx, 14, gz - 15, 1.1, baseY - 8, steelPipe, 6);
+          box(gx - 3, 24, gz - 16, gx + 3, 26, gz + 16, concreteD);
+          box(gx - 3, baseY - 15, gz - 16, gx + 3, baseY - 13, gz + 16, concreteD);
+        }
+        // Ventilation de toiture plus lisible : conduits arrondis et grille.
+        if (b.w > 300) {
+          const dx = x0 + b.w * (.72 + (bi % 3) * .035), dz = y0 + b.h * .72;
+          box(dx - 16, top + 5, dz - 13, dx + 16, top + 8, dz + 13, concreteD);
+          box(dx - 12, top + 8, dz - 9, dx + 12, top + 16, dz + 9, steelPipe);
+          vcyl(dx - 7, top + 16, dz, 2.3, top + 25, col('#737b7b'), 8);
+          vcyl(dx + 7, top + 16, dz, 2.3, top + 25, col('#737b7b'), 8);
+          for (let k = -2; k <= 2; k++) box(dx - 10, top + 11 + k * 1.5, dz - 10, dx + 10, top + 12 + k * 1.5, dz + 10, col('#222a2c'));
+        }
       }
     });
     for (const o of obs) {
