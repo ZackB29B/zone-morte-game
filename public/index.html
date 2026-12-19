@@ -9864,7 +9864,15 @@ button.sec{border-radius:3px}
         }
       }
       else if (d.t === 'stain') rbox(d.x,0,d.y,q*1.5,.4,q,d.a,col('#1d1a17'));
-      else if (d.t === 'tree') { rbox(d.x,0,d.y,q*.24,q*2.8,q*.24,d.a,col('#59412d')); rbox(d.x,q*1.5,d.y,q*1.1,q*2.1,q*1.05,d.a,col('#244b30')); rbox(d.x,q*2.55,d.y,q*.76,q*1.35,q*.74,d.a+.5,col('#32623c')); }
+      else if (d.t === 'tree') {
+        vcyl(d.x,0,d.y,q*.16,q*2.85,col('#59412d'),9);
+        limb3D(d.x,q*1.25,d.y,d.x-q*.72,q*2.05,d.y+q*.18,q*.065,col('#59412d'),1);
+        limb3D(d.x,q*1.5,d.y,d.x+q*.68,q*2.18,d.y-q*.2,q*.06,col('#59412d'),1);
+        ball(d.x,q*2.35,d.y,q*.95,col('#244b30'),.86);
+        ball(d.x-q*.48,q*2.48,d.y+q*.12,q*.64,col('#32623c'),.8);
+        ball(d.x+q*.48,q*2.58,d.y-q*.12,q*.66,col('#3d7041'),.82);
+        ball(d.x,q*2.95,d.y,q*.55,col('#587b3e'),.9);
+      }
       else if (d.t === 'spore') { rbox(d.x,0,d.y,q*.18,q*1.4,q*.18,0,col('#b6a58a')); rbox(d.x,q*1.1,d.y,q*.9,q*.45,q*.9,d.a,col('#8fbd6a',1.3)); rbox(d.x,q*1.45,d.y,q*.22,q*.28,q*.22,0,col('#d9f29a',1.5)); }
       else if (d.t === 'toxic') { rbox(d.x,0,d.y,q*.8,q*.7,q*.8,d.a,col('#4b593c')); rbox(d.x,q*.7,d.y,q*.55,q*1.4,q*.55,d.a,col('#9bc94c',1.45)); rbox(d.x,q*1.7,d.y,q*.2,q*.2,q*.2,0,col('#d9ff7c',2)); }
       else if (d.t === 'lava') { rbox(d.x,0,d.y,q*2.2,.55,q*1.5,d.a,col('#3d2521')); rbox(d.x,.6,d.y,q*1.25,.35,q*.65,d.a,col('#d44b25',1.6)); rbox(d.x,1,d.y,q*.48,.3,q*.28,d.a+.5,col('#ffb34e',1.8)); }
@@ -9892,21 +9900,30 @@ button.sec{border-radius:3px}
       YO = heightAt ? heightAt(f.x,f.y) : 0;
       const q = f.s, a = f.a, env = f.t;
       if (env === 'bush') {
-        // Feuillage volumétrique dense, assez haut pour masquer un combattant accroupi.
-        rbox(f.x,0,f.y,q*1.35,q*1.05,q*1.15,a,col('#263f27'));
-        rbox(f.x-q*.55,q*.48,f.y+q*.18,q*.9,q*1.25,q*.82,a+.45,col('#365d31'));
-        rbox(f.x+q*.55,q*.42,f.y-q*.12,q*.92,q*1.18,q*.86,a-.4,col('#456b36'));
-        rbox(f.x,q*.92,f.y-q*.45,q*.85,q*.72,q*.82,a+.2,col('#587b3e'));
-        rbox(f.x-q*.15,q*.68,f.y+q*.58,q*.78,q*.82,q*.65,a-.25,col('#304f2c'));
+        // Buisson en volumes organiques : masses de feuillage arrondies superposées.
+        ball(f.x,q*.58,f.y,q*.82,col('#263f27'),.72);
+        ball(f.x-q*.48,q*.72,f.y+q*.16,q*.62,col('#365d31'),.78);
+        ball(f.x+q*.48,q*.68,f.y-q*.14,q*.64,col('#456b36'),.76);
+        ball(f.x-q*.12,q*1.02,f.y-q*.42,q*.55,col('#587b3e'),.72);
+        ball(f.x+q*.12,q*.98,f.y+q*.42,q*.56,col('#365d31'),.7);
+        ball(f.x-q*.22,q*.38,f.y-q*.48,q*.38,col('#66864a'),.72);
+        ball(f.x+q*.36,q*.42,f.y+q*.38,q*.34,col('#304f2c'),.75);
       } else if (env === 'snow') {
-        rbox(f.x,0,f.y,q*.16,q*2.7,q*.16,a,col('#594f48'));
-        for(let k=0;k<3;k++) rbox(f.x,q*(.65+k*.72),f.y,q*(1.15-k*.25),q*(1.55+k*.55),q*(1.15-k*.25),a,col(k===2?'#d6e4e8':'#456d79'));
-        rbox(f.x,q*2.65,f.y,q*.18,q*2.95,q*.18,a,col('#dbe8eb'));
+        // Conifère enneigé : tronc fuselé et couronne de branches arrondies.
+        vcyl(f.x,0,f.y,q*.13,q*3.1,col('#594f48'),9);
+        for(let k=0;k<3;k++) { const yy=q*(.55+k*.78), rr=q*(1.08-k*.24); ball(f.x,yy,f.y,rr,col('#456d79'),.82); ball(f.x-q*.18,yy+q*.34,f.y-q*.12,rr*.78,col('#d6e4e8'),.72); ball(f.x+q*.22,yy+q*.38,f.y+q*.16,rr*.66,col('#e4edf0'),.68); }
+        ball(f.x,q*2.95,f.y,q*.22,col('#dbe8eb'),1.45);
       } else if (env === 'jungle' || env === 'radioactive') {
-        rbox(f.x,0,f.y,q*.22,q*3.1,q*.22,a,col(env==='radioactive'?'#514c38':'#59412d'));
-        rbox(f.x,q*1.65,f.y,q*1.05,q*2.3,q*1.05,a,col(env==='radioactive'?'#536b3c':'#244b30'));
-        rbox(f.x+q*.5,q*2.65,f.y-q*.25,q*.72,q*1.45,q*.72,a+.35,col(env==='radioactive'?'#91b64c':'#32623c'));
-        if(env==='radioactive'){rbox(f.x,q*3.8,f.y,q*.18,q*4.05,q*.18,a,col('#9bc94c',1.3));rbox(f.x,q*4.1,f.y,q*.48,q*4.35,q*.48,a,col('#d9ff7c',1.8));}
+        // Tronc cylindrique, branches inclinées et feuillage en grappes.
+        const bark=col(env==='radioactive'?'#514c38':'#59412d');
+        vcyl(f.x,0,f.y,q*.19,q*3.15,bark,10);
+        limb3D(f.x,q*1.65,f.y,f.x-q*.92,q*2.55,f.y+q*.28,q*.075,bark,1);
+        limb3D(f.x,q*1.9,f.y,f.x+q*.88,q*2.72,f.y-q*.3,q*.07,bark,1);
+        ball(f.x,q*2.75,f.y,q*1.05,col(env==='radioactive'?'#536b3c':'#244b30'),.86);
+        ball(f.x-q*.68,q*2.85,f.y+q*.12,q*.72,col('#32623c'),.82);
+        ball(f.x+q*.62,q*3.02,f.y-q*.22,q*.78,col('#3d7041'),.8);
+        ball(f.x+q*.08,q*3.52,f.y+q*.12,q*.68,col(env==='radioactive'?'#91b64c':'#477b43'),.88);
+        if(env==='radioactive'){vcyl(f.x,q*3.5,f.y,q*.11,q*4.05,col('#9bc94c',1.3),8);ball(f.x,q*4.12,f.y,q*.38,col('#d9ff7c',1.8),1.15);}
       } else if (env === 'desert' || env === 'ash') {
         rbox(f.x,0,f.y,q*.9,q*1.25,q*.8,a,col(env==='desert'?'#9b704b':'#514c43'));
         rbox(f.x+q*.28,q*1.1,f.y-q*.12,q*.55,q*2.1,q*.5,a+.2,col(env==='desert'?'#bd8b5a':'#716a5c'));
