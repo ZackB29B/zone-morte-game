@@ -6093,17 +6093,27 @@ button.sec{border-radius:3px}
     render();G.state='agent-select';$('lobby').hidden=true;$('menu').hidden=true;panel.style.display='grid';
   }
   function agentAbilityReady(p,slot){return !!p&&p.alive&&!p.downed&&G.time>=(p.agentCooldowns?.[slot]||0);}
+  // Équilibrage individuel : durée, puissance, rayon et teinte propres à chaque opérateur.
+  const AGENT_PERSONAL_TUNING={
+    rook:[5.2,1.42,1.04],viper:[7.8,1.08,1.16],medic:[5.4,1.16,1.02],bastion:[5.8,1.14,.94],spectre:[7.4,1.12,1.18],
+    muzzle:[5.6,1.28,.96],echo:[7.8,1.08,1.24],anchor:[6.2,1.18,.92],flare:[4.8,1.48,.98],mender:[5.8,1.22,1.04],
+    cipher:[8.2,1.12,1.12],drift:[5.1,1.52,.9],forge:[6.1,1.26,.9],medusa:[8.4,1.1,1.2],volt:[6.2,1.34,.94],
+    ranger:[7.6,1.14,1.22],wraith:[7.8,1.16,1.08],doc:[5.6,1.2,1.02],titan:[6.4,1.3,.88],blitz:[5.2,1.56,.96],
+    oracle:[9.2,1.18,1.28],rivet:[5.4,1.24,.92],mako:[5.4,1.38,.94],suture:[5.8,1.18,1.02],glitch:[5.4,1.2,1.14],
+    kestrel:[7.8,1.16,1.26],onyx:[8.2,1.18,1.1],bulwark:[6.6,1.34,.9],nova:[7.2,1.42,1.02],atlas:[5.8,1.3,.94]
+  };
+  function agentAbilityColor(a){return a&&/^#[0-9a-f]{6}$/i.test(a.color||'')?a.color:'#75cfff';}
   function applyAgentEffect(p,a,effect,power,target){
-    const duration=power?9:5, cx=target?target.x:p.x, cy=target?target.y:p.y;
-    if(effect==='smoke'||effect==='scan'||effect==='shock')abilityFxAdd(effect,cx,cy,power?(effect==='smoke'?230:effect==='scan'?900:700):(effect==='smoke'?170:effect==='scan'?600:450),p);
-    if(effect==='dash'){p.agentSpeedUntil=G.time+duration;p.agentSpeedMultiplier=power?1.55:1.35;}
-    else if(effect==='heal'){p.hp=Math.min(p.mhp||100,p.hp+(power?65:35));if(power)p.ar=Math.min(100,(p.ar||0)+25);}
-    else if(effect==='armor')p.ar=Math.min(100,(p.ar||0)+(power?75:45));
-    else if(effect==='ammo'){const w=weaponStats(p.cur),slot=p.ws&&p.ws[p.cur];if(slot){slot.mag=w.mag;slot.res=Math.min(w.mag*5,(slot.res||0)+w.mag*2);p.rl=0;}}
-    else if(effect==='scan'){const targets=ents.filter(e=>e&&e!==p&&e.alive&&Math.hypot(e.x-cx,e.y-cy)<(target?(power?900:600):(power?2100:1400)));for(const e of targets)e.agentMarkedUntil=G.time+(power?12:7);p.agentScanUntil=G.time+(power?12:7);toast('REPÉRAGE · '+targets.length+' cible(s)');}
-    else if(effect==='focus'){p.agentFocusUntil=G.time+duration;p.agentFireMultiplier=power?1.45:1.2;}
-    else if(effect==='smoke'){p.agentQuietUntil=G.time+(power?12:7);p.noisy=false;try{const C=window.ZoneMorteGrenades&&window.ZoneMorteGrenades.clouds;if(C)C.push({type:'smoke',x:cx,y:cy,r:15,maxR:power?230:170,life:power?14:9,max:power?14:9,lv:p.lv||0});}catch(_){}}
-    else if(effect==='shock'){let n=0;for(const e of ents){if(e&&e.bot&&e.alive&&e.teamId!==p.teamId&&Math.hypot(e.x-cx,e.y-cy)<(target?(power?700:450):(power?1600:900))){e.agentSuppressedUntil=G.time+(power?6:3.5);e.aimErr=Math.max(e.aimErr||0,1.8);n++;}}toast('IMPULSION · '+n+' adversaire(s) neutralisé(s)');}
+    const tune=AGENT_PERSONAL_TUNING[a.id]||[5,1,1], duration=tune[0]*(power?1.8:1), strength=tune[1]*(power?1.16:1), radius=tune[2]*(power?1.45:1), cx=target?target.x:p.x, cy=target?target.y:p.y;
+    abilityFxAdd(effect,cx,cy,(effect==='smoke'?170:effect==='scan'?600:effect==='shock'?450:110)*radius,p,a);
+    if(effect==='dash'){p.agentSpeedUntil=G.time+duration;p.agentSpeedMultiplier=(power?1.55:1.35)*Math.min(1.16,strength);}
+    else if(effect==='heal'){p.hp=Math.min(p.mhp||100,p.hp+(power?65:35)*strength);if(power)p.ar=Math.min(100,(p.ar||0)+25*strength);}
+    else if(effect==='armor')p.ar=Math.min(100,(p.ar||0)+(power?75:45)*strength);
+    else if(effect==='ammo'){const w=weaponStats(p.cur),slot=p.ws&&p.ws[p.cur];if(slot){slot.mag=w.mag;slot.res=Math.min(w.mag*5,(slot.res||0)+Math.ceil(w.mag*2*strength));p.rl=0;}}
+    else if(effect==='scan'){const scanRadius=(target?(power?900:600):(power?2100:1400))*radius,scanDuration=duration*(power?1.25:1);const targets=ents.filter(e=>e&&e!==p&&e.alive&&Math.hypot(e.x-cx,e.y-cy)<scanRadius);for(const e of targets)e.agentMarkedUntil=G.time+scanDuration;p.agentScanUntil=G.time+scanDuration;toast(a.name+' · '+targets.length+' cible(s) repérée(s)');}
+    else if(effect==='focus'){p.agentFocusUntil=G.time+duration;p.agentFireMultiplier=(power?1.45:1.2)*Math.min(1.18,strength);}
+    else if(effect==='smoke'){p.agentQuietUntil=G.time+duration*(power?1.35:1);p.noisy=false;try{const C=window.ZoneMorteGrenades&&window.ZoneMorteGrenades.clouds;if(C)C.push({type:'smoke',x:cx,y:cy,r:15,maxR:(power?230:170)*radius,life:power?14:9,max:power?14:9,lv:p.lv||0});}catch(_){}}
+    else if(effect==='shock'){let n=0;const shockRadius=(target?(power?700:450):(power?1600:900))*radius;for(const e of ents){if(e&&e.bot&&e.alive&&e.teamId!==p.teamId&&Math.hypot(e.x-cx,e.y-cy)<shockRadius){e.agentSuppressedUntil=G.time+(power?6:3.5)*Math.min(1.25,strength);e.aimErr=Math.max(e.aimErr||0,1.8*strength);n++;}}toast(a.name+' · '+n+' adversaire(s) perturbé(s)');}
   }
   function activateAgentAbility(slot,target){
     const p=P(),a=selectedAgent(),kit=agentKit(a),key=slot||'signature',ability=kit[key];
@@ -6137,7 +6147,7 @@ button.sec{border-radius:3px}
   // ---- Capacités : appui rapide = immédiat · maintenir = viser · relâcher = lancer · Échap / clic droit = annuler ----
   const AIMABLE={smoke:{range:900,r:170,rU:230},scan:{range:1100,r:600,rU:900},shock:{range:800,r:450,rU:700}};
   let abPrep=null; const abFx=[];
-  function abilityFxAdd(kind,x,y,r,p){abFx.push({kind,x,y,r,t0:performance.now(),lv:p.lv||0});if(abFx.length>8)abFx.shift();}
+  function abilityFxAdd(kind,x,y,r,p,a){abFx.push({kind,x,y,r,t0:performance.now(),lv:p.lv||0,color:agentAbilityColor(a),agent:a&&a.id});if(abFx.length>12)abFx.shift();}
   function abilityAimPoint(p,rng){
     const pit=(window.ZM3D&&ZM3D.pitch)||0, eye=46+((p.lv||0)*94);
     let d=pit>-.05?rng:Math.min(rng,Math.max(140,46/Math.tan(-pit)));
@@ -6196,7 +6206,7 @@ button.sec{border-radius:3px}
     const now=performance.now();
     // effets lancés : onde qui s'étend
     for(let i=abFx.length-1;i>=0;i--){const f=abFx[i],k=(now-f.t0)/1100;if(k>=1){abFx.splice(i,1);continue;}
-      if((f.lv||0)!==(p.lv||0))continue; g.save();g.lineWidth=3;const col=f.kind==='smoke'?'200,210,215':f.kind==='scan'?'90,200,255':'255,190,70';
+      if((f.lv||0)!==(p.lv||0))continue; g.save();g.lineWidth=3;const hex=(f.color||'#75cfff').replace('#',''),rr=parseInt(hex.slice(0,2),16)||117,gg=parseInt(hex.slice(2,4),16)||207,bb=parseInt(hex.slice(4,6),16)||255,col=rr+','+gg+','+bb;
       abRing(g,f,f.r*(.15+.85*k),p,'rgba('+col+','+(1-k).toFixed(2)+')','rgba('+col+','+((1-k)*.16).toFixed(2)+')');g.restore();}
     if(!abPrep)return; const q=abPrep;
     if(!q.active){ if(now-q.t0<220)return; q.active=true; }
