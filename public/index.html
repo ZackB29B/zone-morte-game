@@ -8054,6 +8054,51 @@ button.sec{border-radius:3px}
     if (!r.ok) { const e = new Error(j.error || 'Erreur ' + r.status); e.status = r.status; throw e; }
     return j;
   }
+  // Mode test local : aucun mot de passe ni aucune capture n'est envoyé au serveur.
+  // L'interface n'est disponible qu'après connexion au compte propriétaire.
+  (() => {
+    const owner = () => typeof AUTH.user === 'string' && AUTH.user.toLowerCase() === 'zackb29b';
+    let frames = 0, last = performance.now(), fps = 0, worst = 0, samples = 0, errors = [], pending = false;
+    const tick = () => {
+      if (!owner() || G.state !== 'play') { last = performance.now(); frames = 0; return; }
+      const now = performance.now(), delta = now - last; last = now;
+      if (delta > 0 && delta < 2000) { frames++; samples++; worst = Math.max(worst, delta); }
+      if (!window.__riversTestStart) window.__riversTestStart = now;
+      const elapsed = now - window.__riversTestStart;
+      if (elapsed >= 1000) { fps = Math.round(frames * 1000 / elapsed); frames = 0; window.__riversTestStart = now; }
+    };
+    addEventListener('error', e => { if (owner() && errors.length < 20) errors.push(String(e.message || 'Erreur').slice(0,200)); });
+    addEventListener('unhandledrejection', () => { if (owner() && errors.length < 20) errors.push('Promesse rejetée'); });
+    const loop = () => { if (owner()) tick(); requestAnimationFrame(loop); }; requestAnimationFrame(loop);
+    const root = document.createElement('div');
+    root.style.cssText = 'position:fixed;right:8px;top:8px;z-index:10000;font:13px system-ui;color:white;display:none';
+    root.innerHTML = '<button type="button" data-test="toggle" style="background:#263b40;color:white;border:1px solid #729093;border-radius:6px;padding:7px">Test RIVERS</button><div data-test="panel" hidden style="background:#101b20;padding:12px;border:1px solid #729093;border-radius:8px;max-width:250px"><div data-test="stats"></div><button type="button" data-test="shot">Capture du jeu</button> <button type="button" data-test="report">Rapport</button><div data-test="msg" role="status"></div></div>';
+    document.body.appendChild(root);
+    const el = k => root.querySelector('[data-test="'+k+'"]');
+    const save = (blob, name) => { if (!blob) return; const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 30000); };
+    el('toggle').onclick = () => { el('panel').hidden = !el('panel').hidden; };
+    el('shot').onclick = () => {
+      if (!owner() || G.state !== 'play' || pending) { el('msg').textContent = 'Lance une partie pour capturer le jeu.'; return; }
+      pending = true; el('msg').textContent = 'Capture en cours…';
+      window.__riversCaptureFrame = canvas => {
+        pending = false;
+        canvas.toBlob(blob => { if (blob) { save(blob, 'RIVERS-capture.png'); el('msg').textContent = 'Capture préparée.'; } else el('msg').textContent = 'Capture impossible.'; }, 'image/png');
+      };
+      setTimeout(() => { if (pending) { pending = false; window.__riversCaptureFrame = null; el('msg').textContent = 'Aucune image 3D disponible.'; } }, 2500);
+    };
+    el('report').onclick = () => {
+      if (!owner()) return;
+      const report = { game: 'RIVERS', state: G.state, fps, worstFrameMs: Math.round(worst), samples, errors, date: new Date().toISOString() };
+      save(new Blob([JSON.stringify(report,null,2)], {type:'application/json'}), 'RIVERS-rapport.json');
+      el('msg').textContent = 'Rapport préparé.';
+    };
+    setInterval(() => {
+      const visible = owner() && (G.state === 'lobby' || G.state === 'play');
+      root.style.display = visible ? 'block' : 'none';
+      if (!visible) { el('panel').hidden = true; window.__riversCaptureFrame = null; pending = false; }
+      if (visible && !el('panel').hidden) el('stats').textContent = 'FPS : '+fps+' · Pic : '+Math.round(worst)+' ms · Erreurs : '+errors.length;
+    }, 500);
+  })();
   // Présence active : actualise le compte depuis la session serveur toutes les 10 secondes.
   let presenceBusy = false;
   async function sendPresenceHeartbeat() {
@@ -11807,6 +11852,8 @@ button.sec{border-radius:3px}
     if (uCam) gl.uniform3f(uCam, 0, 0, 0);
     gl.uniform4f(uFl, 6, -6, -55, flashK * .7);
     gl.uniformMatrix4fv(uM, false, wproj); flush();
+    // Capture demandée explicitement depuis le mode test du compte propriétaire.
+    if (window.__riversCaptureFrame) { const capture = window.__riversCaptureFrame; window.__riversCaptureFrame = null; try { capture(cv); } catch (_) {} }
     // Étalonnage final : flash d'orage sur toute l'image (sauf en insertion aérienne).
     if (SKY.storm && !dropPhase) {
       const cyc = (now / 1000) % 13.5;
