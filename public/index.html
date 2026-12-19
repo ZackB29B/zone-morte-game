@@ -7036,6 +7036,23 @@ button.sec{border-radius:3px}
       if(armor){ctx.fillStyle='#d5dce0';ctx.fillRect(-e.r*.9,-e.r*.18,3,e.r*.42);ctx.fillRect(e.r*.72,-e.r*.18,3,e.r*.42);}
       if(control){ctx.fillStyle=hue;ctx.fillRect(-e.r*.9,e.r*.48,e.r*.22,3);ctx.fillRect(e.r*.68,e.r*.48,e.r*.22,3);}
       if(n%3===0){ctx.strokeStyle=hue;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-e.r*.72,e.r*.65);ctx.lineTo(e.r*.72,e.r*.65);ctx.stroke();}
+      // Relief textile et reflets légers, dessinés dans le repère de l'opérateur.
+      ctx.save();
+      const r=e.r;
+      const fabric=ctx.createLinearGradient(-r,-r,r,r);
+      fabric.addColorStop(0,'rgba(255,255,255,.19)');
+      fabric.addColorStop(.46,'rgba(255,255,255,0)');
+      fabric.addColorStop(1,'rgba(0,0,0,.26)');
+      ctx.fillStyle=fabric;
+      ctx.beginPath();ctx.ellipse(0,0,r*.69,r*.84,0,0,Math.PI*2);ctx.fill();
+      // Coutures et sangles sur le gilet, avec contraste discret.
+      ctx.strokeStyle='rgba(8,12,14,.68)';ctx.lineWidth=Math.max(1,r*.07);
+      for(const side of [-1,1]){
+        ctx.beginPath();ctx.moveTo(side*r*.49,-r*.58);ctx.lineTo(side*r*.55,r*.55);ctx.stroke();
+        ctx.fillStyle='rgba(224,225,209,.35)';
+        ctx.fillRect(side*r*.53-r*.05,r*.16,r*.1,r*.18);
+      }
+      ctx.restore();
       ctx.restore();
     }
 
