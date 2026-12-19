@@ -5860,13 +5860,13 @@ button.sec{border-radius:3px}
       const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.1,30);camera.position.set(2.45,2.0,6.1);camera.lookAt(0,1.13,0);
       scene.add(new T.HemisphereLight(0xd8ecff,0x26303a,1.8));const key=new T.DirectionalLight(0xffdfb8,2.6);key.position.set(3,5,4);scene.add(key);const fill=new T.DirectionalLight(0x9dc9df,1.15);fill.position.set(-3,2,4);scene.add(fill);const rim=new T.DirectionalLight(agent.color,2.5);rim.position.set(-4,3,-3);scene.add(rim);
       const root=new T.Group();scene.add(root);const accent=new T.Color(agent.color),dark=new T.MeshStandardMaterial({color:0x17212a,metalness:.6,roughness:.4}),armor=new T.MeshStandardMaterial({color:accent.clone().multiplyScalar(.7),metalness:.55,roughness:.38}),trim=new T.MeshStandardMaterial({color:0xb8c6c7,metalness:.8}),glow=new T.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.7}),skin=new T.MeshStandardMaterial({color:0xb98268}),cloth=new T.MeshStandardMaterial({color:0x303b40});
-      const idx=Math.max(0,AGENTS.findIndex(x=>x.id===agent.id)),v=idx%6,role=agent.role;
+      const idx=Math.max(0,AGENTS.findIndex(x=>x.id===agent.id)),v=idx,kit=idx%10,era=Math.floor(idx/10),role=agent.role;
       const box=(x,y,z,w,h,d,m,rz=0)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.rotation.z=rz;root.add(o);return o;};
       const ball=(x,y,z,sx,sy,sz,m)=>{const o=new T.Mesh(new T.SphereGeometry(1,20,14),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);root.add(o);return o;};
       const limb=(a,b,r,m)=>{const p=new T.Vector3(...a),q=new T.Vector3(...b),d=new T.Vector3().subVectors(q,p),mid=p.clone().add(q).multiplyScalar(.5);const mesh=new T.Mesh(new T.CylinderGeometry(r*.82,r,d.length(),12),m);mesh.position.copy(mid);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());root.add(mesh);ball(...p.toArray(),r,r,r,m);ball(...q.toArray(),r,r,r,m);return mesh;};
-      const fabric=new T.MeshStandardMaterial({color:[0x34434a,0x596052,0x3c4657,0x6a5945,0x263e42,0x4b4d50][v],roughness:.92});
+      const fabric=new T.MeshStandardMaterial({color:[0x34434a,0x596052,0x3c4657,0x6a5945,0x263e42,0x4b4d50][v%6],roughness:.92});
       const accent2=new T.MeshStandardMaterial({color:accent.clone().lerp(new T.Color(0xffffff),.24),metalness:.35,roughness:.48});
-      const visor=new T.MeshStandardMaterial({color:[0x162c36,0x253c48,0x3b2930,0x182b25,0x302a20,0x192c3b][v],metalness:.72,roughness:.2,emissive:accent,emissiveIntensity:.12});
+      const visor=new T.MeshStandardMaterial({color:[0x162c36,0x253c48,0x3b2930,0x182b25,0x302a20,0x192c3b][v%6],metalness:.72,roughness:.2,emissive:accent,emissiveIntensity:.12});
       // Silhouette humaine avec volumes arrondis et proportions plus naturelles.
       ball(0,.91,0,.31,.22,.2,dark);ball(0,1.34,0,.34,.48,.22,fabric);ball(0,1.48,.105,.31,.31,.16,armor);
       box(0,1.34,.235,.38,.39,.045,dark);box(0,1.42,.265,.29,.055,.025,accent2);box(0,1.22,.245,.2,.12,.035,glow);
@@ -5895,6 +5895,25 @@ button.sec{border-radius:3px}
       box(.43,1.12,.31,.52,.075,.085,dark,-.08);box(.69,1.12,.31,.2,.045,.05,trim,-.08);box(.34,1.02,.31,.09,.16,.07,dark,-.08);box(.43,1.18,.31,.22,.025,.025,glow,-.08);
       if(v===2||v===5){box(-.61,1.32,-.02,.12,.48,.14,accent2);ball(-.61,1.58,-.02,.09,.09,.09,glow);}
       if(v===4){box(0,1.73,-.44,.5,.5,.18,armor);box(0,1.74,-.55,.28,.22,.04,trim);}
+      // Signature visuelle par opérateur : palettes et modules d'équipement combinés.
+      const clothPalette=[0x35434a,0x596052,0x3c4657,0x6a5945,0x263e42,0x4b4d50,0x344b5a,0x51443b,0x46534a,0x55515b];
+      const signatureMat=new T.MeshStandardMaterial({color:clothPalette[kit],metalness:.28,roughness:.72});
+      const detailMat=new T.MeshStandardMaterial({color:kit%2?0x202a30:0xc2b38b,metalness:.55,roughness:.4});
+      // Dix silhouettes d'équipement, combinées à trois séries de teintes et aux rôles.
+      if(kit===0){ball(-.39,1.88,-.02,.105,.17,.12,signatureMat);ball(.39,1.88,-.02,.105,.17,.12,signatureMat);box(0,2.29,-.02,.42,.09,.3,detailMat);}
+      if(kit===1){box(0,1.34,-.48,.5,.5,.18,signatureMat);box(0,1.55,-.58,.3,.08,.04,glow);ball(.22,1.03,-.25,.12,.17,.12,detailMat);}
+      if(kit===2){ball(0,2.22,0,.24,.1,.22,signatureMat);box(0,2.0,.22,.38,.07,.07,detailMat);box(-.48,1.42,.02,.13,.35,.15,glow);}
+      if(kit===3){box(-.48,1.45,-.03,.22,.55,.3,signatureMat);box(-.48,1.62,.15,.13,.12,.05,detailMat);box(.46,1.18,-.05,.17,.32,.2,detailMat);}
+      if(kit===4){ball(0,1.35,-.49,.28,.38,.2,signatureMat);box(0,1.61,-.58,.35,.08,.06,detailMat);ball(0,1.13,-.65,.11,.11,.1,glow);}
+      if(kit===5){box(-.42,1.77,-.03,.16,.42,.16,glow);box(.42,1.77,-.03,.16,.42,.16,glow);ball(0,2.27,-.02,.1,.12,.1,signatureMat);}
+      if(kit===6){ball(-.23,2.02,.16,.09,.12,.07,glow);box(.25,2.05,.14,.18,.1,.07,detailMat);box(0,1.05,-.4,.48,.18,.18,signatureMat);}
+      if(kit===7){box(0,1.88,-.2,.46,.25,.25,signatureMat);box(0,1.98,-.34,.3,.08,.05,detailMat);ball(.49,1.36,-.03,.13,.2,.13,glow);}
+      if(kit===8){ball(-.43,1.58,0,.22,.28,.22,signatureMat);box(.43,1.58,0,.22,.28,.22,detailMat);box(0,2.25,0,.28,.12,.22,glow);}
+      if(kit===9){box(0,1.2,-.48,.46,.5,.2,signatureMat);box(-.3,1.42,.23,.12,.24,.06,detailMat);box(.3,1.42,.23,.12,.24,.06,detailMat);}
+      if(era===1){box(-.57,1.23,.02,.12,.35,.13,detailMat);box(.57,1.23,.02,.12,.35,.13,detailMat);}
+      if(era===2){ball(0,2.32,-.02,.08,.08,.08,glow);box(0,.98,-.29,.5,.1,.13,signatureMat);}
+      if(role==='Contrôleur'&&kit%2===0){ball(-.49,1.9,-.04,.1,.1,.1,glow);ball(.49,1.9,-.04,.1,.1,.1,glow);}
+      signatureMat.dispose();detailMat.dispose();
       const floor=new T.Mesh(new T.CircleGeometry(2.3,40),new T.MeshStandardMaterial({color:0x26343a,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;scene.add(floor);
       let raf=0,dead=false,last=0;const resize=()=>{if(dead)return;const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;if(ro)ro.observe(canvas);else addEventListener('resize',resize);resize();
       const frame=now=>{if(dead)return;raf=requestAnimationFrame(frame);if(now-last<30)return;last=now;root.rotation.y=-.2+Math.sin(now*.00045)*.13;root.position.y=Math.sin(now*.002)*.018;renderer.render(scene,camera);};frame(performance.now());
