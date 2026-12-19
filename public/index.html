@@ -5842,12 +5842,79 @@ button.sec{border-radius:3px}
     shock:['Impulsion maximale','shock','Neutralise brièvement les adversaires proches.']
   };
   const AGENT_KIT_OVERRIDES = {"rook":[["Percée tactique","dash","Accélère ta progression pendant 4 s."],["Tir de suppression","focus","Améliore la cadence de tir pendant 5 s."]],"viper":[["Brouillard corrosif","smoke","Masque tes déplacements pendant 7 s."],["Nuage aveuglant","shock","Désoriente les bots proches."]],"medic":[["Auto-injecteur","heal","Restaure 35 PV."],["Plaque d’urgence","armor","Ajoute 30 points d’armure."]],"bastion":[["Plaques composites","armor","Ajoute 45 points d’armure."],["Position fortifiée","focus","Améliore la cadence pendant 4 s."]],"spectre":[["Balise sonar","scan","Marque les ennemis proches pendant 7 s."],["Impulsion de brèche","shock","Désoriente les bots proches."]],"muzzle":[["Rafale contrôlée","focus","Augmente la cadence pendant 5 s."],["Repli éclair","dash","Accélère pendant 4 s."]],"echo":[["Sonde acoustique","scan","Révèle les ennemis proches pendant 7 s."],["Leurre sonore","smoke","Masque ta signature sonore."]],"anchor":[["Blindage portatif","armor","Ajoute 40 points d’armure."],["Ravitaillement","ammo","Recharge ton arme active."]],"flare":[["Ruée incendiaire","dash","Augmente ta vitesse pendant 5 s."],["Adrénaline","heal","Restaure 25 PV."]],"mender":[["Nanites de soin","heal","Restaure 40 PV."],["Coque protectrice","armor","Ajoute 30 points d’armure."]],"cipher":[["Micro-drone","scan","Marque les adversaires pendant 8 s."],["Brouilleur radio","shock","Désoriente les bots proches."]],"drift":[["Glissade propulsée","dash","Accélération forte pendant 4 s."],["Rechargement mobile","ammo","Recharge ton arme active."]],"forge":[["Plaque réactive","armor","Ajoute 50 points d’armure."],["Munitions perforantes","focus","Améliore la cadence pendant 4 s."]],"medusa":[["Voile spectral","smoke","Masque tes déplacements pendant 8 s."],["Onde de panique","shock","Désoriente les bots proches."]],"volt":[["Surcharge","focus","Augmente la cadence pendant 6 s."],["Décharge cinétique","shock","Désoriente les bots proches."]],"ranger":[["Fléchette de pistage","scan","Marque les ennemis pendant 7 s."],["Kit de terrain","ammo","Recharge ton arme active."]],"wraith":[["Pas silencieux","smoke","Masque tes bruits pendant 8 s."],["Esquive fantôme","dash","Accélère pendant 4 s."]],"doc":[["Poche médicale","heal","Restaure 35 PV."],["Injection stimulante","focus","Améliore la cadence pendant 4 s."]],"titan":[["Carapace lourde","armor","Ajoute 55 points d’armure."],["Ravitaillement lourd","ammo","Recharge ton arme et sa réserve."]],"blitz":[["Charge éclair","dash","Augmente fortement la vitesse pendant 4 s."],["Tir réflexe","focus","Améliore la cadence pendant 4 s."]],"oracle":[["Vision thermique","scan","Marque les adversaires pendant 9 s."],["Impulsion de repérage","shock","Désoriente les bots proches."]],"rivet":[["Chargeur tactique","ammo","Recharge ton arme et ravitaille la réserve."],["Blindage léger","armor","Ajoute 30 points d’armure."]],"mako":[["Instinct de chasseur","focus","Améliore la cadence pendant 5 s."],["Poussée","dash","Accélère pendant 4 s."]],"suture":[["Pansement compressif","heal","Restaure 30 PV."],["Plaque hémostatique","armor","Ajoute 25 points d’armure."]],"glitch":[["IEM de proximité","shock","Désoriente les bots proches."],["Brouillage actif","smoke","Masque ta signature sonore."]],"kestrel":[["Marqueur aérien","scan","Marque les adversaires pendant 7 s."],["Repositionnement","dash","Accélère pendant 4 s."]],"onyx":[["Camouflage sonore","smoke","Masque tes bruits pendant 8 s."],["Munitions fantômes","ammo","Recharge ton arme active."]],"bulwark":[["Mur portatif","armor","Ajoute 55 points d’armure."],["Ancrage","shock","Désoriente les bots proches."]],"nova":[["Adrénaline","focus","Améliore la cadence pendant 6 s."],["Impulsion","dash","Accélère pendant 5 s."]],"atlas":[["Réserve mobile","ammo","Recharge ton arme et sa réserve."],["Balise de soutien","scan","Marque les ennemis proches pendant 5 s."]]};
+  // Kits individuels : chaque opérateur possède sa propre signature et son ultime.
+  // Les effets réutilisent les systèmes de combat existants pour rester compatibles avec le moteur.
+  const AGENT_SIGNATURES = {
+    rook:['Bélier cinétique','dash','Percée courte et agressive pour prendre un angle.'],
+    viper:['Brume corrosive','smoke','Déploie un écran toxique qui masque les déplacements.'],
+    medic:['Stim d’urgence','heal','Injection rapide pour récupérer des PV en combat.'],
+    bastion:['Fortification mobile','armor','Renforce immédiatement le blindage personnel.'],
+    spectre:['Balise spectrale','scan','Pulse de reconnaissance qui marque les adversaires.'],
+    muzzle:['Verrouillage balistique','focus','Stabilise le tir et accélère les rafales.'],
+    echo:['Résonance sonar','scan','Un écho révèle les positions ennemies proches.'],
+    anchor:['Ancrage renforcé','armor','Consolide l’armure avant de tenir une position.'],
+    flare:['Propulseur incendiaire','dash','Une poussée explosive permet de franchir un angle.'],
+    mender:['Essaim nanite','heal','Les nanites réparent les blessures en urgence.'],
+    cipher:['Piratage de balise','scan','Intercepte les signatures ennemies à proximité.'],
+    drift:['Glissade vectorielle','dash','Repositionnement rapide à haute vitesse.'],
+    forge:['Alliage réactif','armor','Déploie une couche de blindage supplémentaire.'],
+    medusa:['Voile neurotoxique','smoke','Brouille les sons et masque la progression.'],
+    volt:['Surcharge électrique','focus','Augmente temporairement la cadence de tir.'],
+    ranger:['Fléchette traçante','scan','Marque une cible pour faciliter sa traque.'],
+    wraith:['Pas du néant','smoke','Étouffe les bruits de déplacement.'],
+    doc:['Injection trauma','heal','Restaure rapidement une partie des PV.'],
+    titan:['Peau de titane','armor','Active une protection lourde temporaire.'],
+    blitz:['Percuteur','dash','Charge éclair pour engager ou décrocher.'],
+    oracle:['Spectre thermique','scan','Détecte et marque les ennemis dans la zone.'],
+    rivet:['Chargeur express','ammo','Recharge immédiatement l’arme et ses réserves.'],
+    mako:['Instinct prédateur','focus','Accélère les tirs pour gagner le duel.'],
+    suture:['Patch hémostatique','heal','Stoppe les dégâts et restaure des PV.'],
+    glitch:['Onde IEM','shock','Perturbe les adversaires proches.'],
+    kestrel:['Marqueur faucon','scan','Balise de repérage longue portée.'],
+    onyx:['Manteau silencieux','smoke','Réduit fortement la signature sonore.'],
+    bulwark:['Rempart personnel','armor','Renforce le blindage pour tenir la ligne.'],
+    nova:['Survoltage','focus','Libère une impulsion qui accélère les tirs.'],
+    atlas:['Ravitaillement tactique','ammo','Réapprovisionne le chargeur en pleine action.']
+  };
+  const AGENT_ULTIMATE_OVERRIDES = {
+    rook:['Impact terminal','shock','Une onde de choc massive désoriente les adversaires.'],
+    viper:['Dôme de contamination','smoke','Une vaste zone de brouillage couvre l’approche.'],
+    medic:['Seconde chance','heal','Récupération majeure de PV et renfort défensif.'],
+    bastion:['Citadelle','armor','Blindage maximal pour survivre à une poussée.'],
+    spectre:['Réseau omniscient','scan','Révèle les ennemis dans un très large rayon.'],
+    muzzle:['Tempête de plomb','focus','Cadence de tir fortement augmentée.'],
+    echo:['Cartographie totale','scan','Pulse longue portée qui marque les cibles.'],
+    anchor:['Dernier bastion','armor','Surblindage pour tenir un site sous pression.'],
+    flare:['Comète','dash','Accélération extrême pour traverser le champ de bataille.'],
+    mender:['Renaissance nanite','heal','Restauration massive des PV et protection.'],
+    cipher:['Mainmise réseau','shock','Impulsion électronique qui neutralise les bots proches.'],
+    drift:['Rupture dimensionnelle','dash','Sprint extrême pour un repositionnement décisif.'],
+    forge:['Exosquelette Aegis','armor','Armure renforcée au maximum.'],
+    medusa:['Nuit toxique','smoke','Brouillage étendu pour masquer une attaque.'],
+    volt:['Orage voltaïque','shock','Décharge de zone qui désoriente les ennemis.'],
+    ranger:['Chasse totale','scan','Marquage prolongé des adversaires proches.'],
+    wraith:['Disparition','smoke','Couverture sonore prolongée pour une percée.'],
+    doc:['Protocole sauvetage','heal','Récupération majeure en situation critique.'],
+    titan:['Colosse','armor','Protection maximale pour encaisser l’assaut.'],
+    blitz:['Assaut éclair','dash','Boost de vitesse puissant et prolongé.'],
+    oracle:['Œil absolu','scan','Révèle les positions ennemies à très longue portée.'],
+    rivet:['Arsenal complet','ammo','Recharge complète et ravitaillement important.'],
+    mako:['Frénésie','focus','Cadence de tir extrême pendant la fenêtre d’assaut.'],
+    suture:['Protocole de survie','heal','Soins renforcés pour repartir au combat.'],
+    glitch:['Blackout','shock','IEM de grande portée contre les adversaires proches.'],
+    kestrel:['Surveillance aérienne','scan','Révèle les cibles sur une zone étendue.'],
+    onyx:['Fantôme absolu','smoke','Brouillage sonore maximal pour infiltrer.'],
+    bulwark:['Forteresse','armor','Blindage massif pour verrouiller une position.'],
+    nova:['Supernova','focus','Surcharge offensive avec cadence maximale.'],
+    atlas:['Réarmement stratégique','ammo','Recharge et réserves maximales pour continuer le combat.']
+  };
   function agentKit(a){
     const r=ROLE_KITS[a.role]||ROLE_KITS.Duelliste, custom=AGENT_KIT_OVERRIDES[a.id]||[];
-    const signature={...AGENT_KITS.signature,name:a.ability,effect:a.effect,desc:a.desc,cooldown:35};
-    const ult=AGENT_ULTIMATES[a.effect]||AGENT_ULTIMATES.focus;
+    const signatureData=AGENT_SIGNATURES[a.id]||[a.ability,a.effect,a.desc];
+    const ult=AGENT_ULTIMATE_OVERRIDES[a.id]||AGENT_ULTIMATES[a.effect]||AGENT_ULTIMATES.focus;
     const make=(v,base,cooldown)=>({...base,name:v?.[0]||base.name,effect:v?.[1]||base.effect,desc:v?.[2]||base.desc,cooldown});
-    return {basic1:make(custom[0]||r.one,AGENT_KITS.basic1,24),basic2:make(custom[1]||r.two,AGENT_KITS.basic2,30),signature,ultimate:{...AGENT_KITS.ultimate,name:ult[0],effect:ult[1],desc:ult[2],cost:7}};
+    const signature=make(signatureData,AGENT_KITS.signature,35);
+    return {basic1:make(custom[0]||r.one,AGENT_KITS.basic1,24),basic2:make(custom[1]||r.two,AGENT_KITS.basic2,30),signature,ultimate:{...make(ult,AGENT_KITS.ultimate,0),cost:7}};
   }
   let riversThreeLoading=false,riversThreeWait=[];
   function loadRiversThree(){if(window.THREE)return Promise.resolve(window.THREE);return new Promise((resolve,reject)=>{riversThreeWait.push({resolve,reject});if(riversThreeLoading)return;riversThreeLoading=true;const el=document.createElement('script');el.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';el.onload=()=>{riversThreeLoading=false;riversThreeWait.splice(0).forEach(x=>x.resolve(window.THREE));};el.onerror=()=>{riversThreeLoading=false;riversThreeWait.splice(0).forEach(x=>x.reject(new Error('3D indisponible')));};document.head.appendChild(el);});}
