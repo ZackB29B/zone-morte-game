@@ -9753,6 +9753,18 @@ button.sec{border-radius:3px}
           for (let k = -2; k <= 2; k++) box(dx - 10, top + 11 + k * 1.5, dz - 10, dx + 10, top + 12 + k * 1.5, dz + 10, col('#222a2c'));
         }
 
+        // Détails de toiture à courte portée uniquement : acrotères et gravier.
+        // Limité à un bâtiment proche pour préserver le budget de triangles mobile.
+        if (dd < 260 && b.w > 150 && b.h > 150 && !two) {
+          const roofGrain = col('#656968', .92), cap = col('#858b87', 1.03);
+          const rx = x0 + b.w * .32, rz = y0 + b.h * .28;
+          box(rx - 15, top + 5.2, rz - 10, rx + 15, top + 6, rz + 10, roofGrain);
+          box(rx - 13, top + 6, rz - 8, rx + 13, top + 7, rz + 8, cap);
+          // Bordure de protection autour de la trappe technique.
+          box(rx - 12, top + 7, rz - 7, rx + 12, top + 7.5, rz + 7, steelPipe);
+          box(rx - 9, top + 7.5, rz - 5, rx + 9, top + 8, rz + 5, roofGrain);
+        }
+
         // Matériaux de façade : joints irréguliers, coulures, éclats et renforts
         // arrondis. Les graines liées au bâtiment gardent le décor stable en ligne.
         const grime = col('#292d2d', .72), stain = col('#514f49', .82);
