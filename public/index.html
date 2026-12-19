@@ -9598,10 +9598,19 @@ button.sec{border-radius:3px}
         nx/=nl;ny/=nl;nz/=nl;if(ny<0){nx=-nx;ny=-ny;nz=-nz;}
         for(const P of [A,B,C]){buf[n++]=P[0];buf[n++]=P[1];buf[n++]=P[2];buf[n++]=nx*3;buf[n++]=ny*3;buf[n++]=nz*3;buf[n++]=gc[0];buf[n++]=gc[1];buf[n++]=gc[2];buf[n++]=1;}
       };
+      // Réutilise les sommets communs aux cellules voisines : une seule
+      // évaluation du relief par sommet et par image, même sur mobile.
+      const stride = cells + 1, heights = new Float64Array(stride * stride);
+      const known = new Uint8Array(stride * stride);
+      const vertex = (ix, iz) => {
+        const k = ix * stride + iz, x = ix * step, z = iz * step;
+        if (!known[k]) { heights[k] = Ht(x,z); known[k] = 1; }
+        return [x, heights[k], z];
+      };
       for(let ix=0;ix<cells;ix++) for(let iz=0;iz<cells;iz++){
-        const x=ix*step,z=iz*step,x1=x+step,z1=z+step;
+        const x=ix*step,z=iz*step;
         if(!inR(x+step*.5,z+step*.5)) continue;
-        const a=[x,Ht(x,z),z],b=[x1,Ht(x1,z),z],c=[x1,Ht(x1,z1),z1],d=[x,Ht(x,z1),z1];
+        const a=vertex(ix,iz),b=vertex(ix+1,iz),c=vertex(ix+1,iz+1),d=vertex(ix,iz+1);
         tri(a,c,b);tri(a,d,c);
       }
     }
