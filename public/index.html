@@ -9433,6 +9433,30 @@ button.sec{border-radius:3px}
     seg(s0, s1, 0, 29); seg(s0, s1, 65, h);
     let cur = s0; for (const w of ws) { const c = hz ? w.x : w.y; seg(cur, c - 19.5, 29, 65); cur = c + 19.5; } seg(cur, s1, 29, 65);
     const near = Math.hypot(rx + rw / 2 - CX, ry + rh / 2 - CY) < 650;
+
+    // Façades : soubassement, joints et corniche, uniquement à proximité.
+    // Les bandes sont posées sur les deux faces sans boucher les fenêtres.
+    if (near && s1 - s0 > 70) {
+      const strip = (u0,u1,z0,z1,c) => {
+        if (u1 <= u0 || z1 <= z0) return;
+        if (hz) {
+          box(u0,z0,a0-.18,u1,z1,a0-.04,c,1);
+          box(u0,z0,a1+.04,u1,z1,a1+.18,c,1);
+        } else {
+          box(a0-.18,z0,u0,a0-.04,z1,u1,c,1);
+          box(a1+.04,z0,u0,a1+.18,z1,u1,c,1);
+        }
+      };
+      strip(s0,s1,1,7,PLINTH);
+      strip(s0,s1,24,26,SILL);
+      strip(s0,s1,h-5,h-2,RIM);
+      // Joints de maçonnerie irréguliers, déterministes et sans tirage aléatoire.
+      for (let u=s0+20;u<s1-8;u+=46) {
+        const j=(Math.abs(Math.floor(u*13))%4);
+        strip(u,u+.7,9+j,22,FRAME);
+        if (h>85) strip(u+8,u+8.7,69,Math.min(h-7,86+j),FRAME);
+      }
+    }
     for (const w of ws) winGlass(w, hz, a0, a1, ((w.x * 31 + w.y * 17) | 0) % 5 === 0, near);
   }
   // Porte à charnière : le battant pivote ; une porte défoncée ne laisse que des moignons (les planches sont des débris).
