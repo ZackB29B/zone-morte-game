@@ -12291,3 +12291,40 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
  #feed{top:190px!important;left:8px!important;right:auto!important;width:min(270px,72vw)!important}
 }
 </style>
+
+<style id="rivers-responsive-hud-2026">
+/* HUD compact : conserver le centre libre et les commandes tactiles accessibles. */
+@media (pointer:fine) and (min-width:701px) {
+  #zone { top:10px!important; min-width:130px!important; padding:4px 12px!important; }
+  #tally { top:10px!important; right:10px!important; min-width:90px!important; padding:6px 9px!important; }
+  #tally .big { font-size:26px!important; }
+  #damageReport { top:76px!important; left:10px!important; width:205px!important; padding:6px 8px!important; }
+  #feed { top:220px!important; left:10px!important; width:min(250px,25vw)!important; max-width:25vw!important; }
+  #mmwrap:not(.map-expanded) #mm { width:125px!important; height:125px!important; }
+  #bodyIntegrityHud { width:245px!important; padding:6px 8px!important; bottom:10px!important; left:10px!important; }
+  #status { left:265px!important; bottom:10px!important; width:240px!important; max-width:calc(100vw - 460px)!important; padding:6px 8px!important; gap:3px!important; }
+  #status #weapon { position:static!important; width:auto!important; font-size:18px!important; }
+  #status #slots { position:static!important; width:auto!important; gap:2px!important; }
+  #status #apanel > div { padding:2px 4px!important; }
+}
+@media (pointer:coarse) {
+  body.touch #zone { top:6px!important; left:6px!important; min-width:100px!important; padding:3px 7px!important; scale:.8!important; transform-origin:top left!important; }
+  body.touch #tally { top:6px!important; right:6px!important; min-width:75px!important; padding:5px 7px!important; scale:.72!important; transform-origin:top right!important; }
+  body.touch #damageReport { top:60px!important; left:6px!important; width:205px!important; scale:.52!important; transform-origin:top left!important; }
+  body.touch #feed { top:145px!important; left:6px!important; width:min(180px,42vw)!important; max-width:42vw!important; }
+  body.touch #mmwrap:not(.map-expanded) { top:62px!important; right:6px!important; bottom:auto!important; scale:.58!important; transform-origin:top right!important; }
+  body.touch #status { left:auto!important; right:8px!important; bottom:104px!important; width:185px!important; max-width:none!important; padding:5px 6px!important; gap:2px!important; scale:.72!important; transform-origin:bottom right!important; }
+  body.touch #status #weapon { position:static!important; width:auto!important; font-size:17px!important; }
+  body.touch #status #slots { position:static!important; width:auto!important; grid-template-columns:repeat(6,minmax(0,1fr))!important; gap:2px!important; }
+  body.touch #status #apanel > div { padding:2px 3px!important; }
+  body.touch #tbtns { left:auto!important; right:6px!important; bottom:max(6px,env(safe-area-inset-bottom))!important; width:auto!important; flex-direction:row!important; gap:4px!important; }
+  body.touch #tbtns .tb { width:38px!important; min-width:38px!important; height:38px!important; padding:0!important; }
+  body.touch #bodyIntegrityHud { left:6px!important; bottom:6px!important; scale:.42!important; transform-origin:bottom left!important; }
+  body.touch #grenadeHud { left:145px!important; bottom:6px!important; scale:.65!important; transform-origin:bottom left!important; }
+  body.touch #tswap { top:6px!important; scale:.65!important; transform-origin:top center!important; }
+}
+@media (pointer:coarse) and (max-height:390px) {
+  body.touch #status { bottom:90px!important; scale:.62!important; }
+  body.touch #feed { top:120px!important; }
+}
+</style>
