@@ -9714,6 +9714,60 @@ button.sec{border-radius:3px}
           vcyl(dx + 7, top + 16, dz, 2.3, top + 25, col('#737b7b'), 8);
           for (let k = -2; k <= 2; k++) box(dx - 10, top + 11 + k * 1.5, dz - 10, dx + 10, top + 12 + k * 1.5, dz + 10, col('#222a2c'));
         }
+
+        // Matériaux de façade : joints irréguliers, coulures, éclats et renforts
+        // arrondis. Les graines liées au bâtiment gardent le décor stable en ligne.
+        const grime = col('#292d2d', .72), stain = col('#514f49', .82);
+        const scar = col('#aaa398', .82), seam = col('#343b3c', .95);
+        const seedB = bi * 137.31 + Math.floor(x0 * .17 + y0 * .23);
+        // Joints de dilatation verticaux, placés sur les pans pleins.
+        for (let j = 1; j <= 3; j++) {
+          const fx = x0 + b.w * j / 4;
+          for (const fz of [y0 + 1.1, y1 - 1.1]) {
+            box(fx - .55, 12, fz - 1.2, fx + .55, baseY - 4, fz + 1.2, seam);
+            box(fx - .18, 12, fz - 1.4, fx + .18, baseY - 4, fz - 1.15, scar);
+          }
+          const fz = y0 + b.h * j / 4;
+          for (const fx2 of [x0 + 1.1, x1 - 1.1]) {
+            box(fx2 - 1.2, 12, fz - .55, fx2 + 1.2, baseY - 4, fz + .55, seam);
+          }
+        }
+        // Coulures sous les rebords : petites stries de longueurs différentes,
+        // sans ajouter de géométrie aux fenêtres ni aux passages.
+        for (let k = 0; k < 8; k++) {
+          const u = .08 + hash3(seedB + k * 11.7) * .84;
+          const h0 = 5 + hash3(seedB + k * 23.1) * 25;
+          const xx = x0 + b.w * u, zz = y0 + 2.4;
+          if (b.w > 150) {
+            box(xx, Math.max(12, 67 - h0), zz - 1.1, xx + .7 + hash3(seedB + k) * 1.2, 67, zz + 1.1, grime);
+            box(xx + 2, Math.max(14, 63 - h0 * .65), y1 - 2.4, xx + 2.8, 63, y1 + .2, stain);
+          }
+        }
+        // Éclats de béton et réparations : formes rondes incrustées dans le mur.
+        for (let k = 0; k < 5; k++) {
+          const u = .12 + hash3(seedB + 71 + k * 7) * .76;
+          const yy = 18 + hash3(seedB + 91 + k * 13) * Math.max(8, baseY - 42);
+          const xx = x0 + b.w * u;
+          if (yy < 29 || (yy > 29 && yy < 68 && b.windows && b.windows.some(w => w.lv === 0 && Math.abs(w.x - xx) < 30 && Math.abs(w.y - y0) < 12))) continue;
+          ball(xx, yy, y0 + 1.2, 2.1 + hash3(seedB + k * 19) * 2.1, k % 2 ? scar : stain, .55);
+          ball(xx, yy - 1.8, y0 + 1.8, 1.1, grime, .8);
+        }
+        // Équipements de toiture moins cubiques : gaines, évents et chapeaux.
+        if (b.w > 240) {
+          const ex0 = x0 + b.w * (.18 + hash3(seedB + 201) * .12);
+          const ez0 = y0 + b.h * (.72 + hash3(seedB + 203) * .1);
+          vcyl(ex0, top + 5, ez0, 5.2, top + 13, steelPipe, 10);
+          vcyl(ex0, top + 13, ez0, 3.2, top + 23, concrete, 10);
+          cyl(ex0 - 9, top + 23, ez0, ex0 + 9, top + 23, ez0, 5.4, 5.4, concreteD, 10);
+          for (let q = -2; q <= 2; q++) {
+            vcyl(ex0 + q * 2.1, top + 7, ez0 - 4, .55, top + 12, col('#a6aaa4'), 5);
+          }
+        }
+        // Renforts arrondis aux angles : ils cassent les arêtes trop parfaites.
+        for (const [cx0, cz0] of [[x0 + 4, y0 + 4], [x1 - 4, y0 + 4], [x0 + 4, y1 - 4], [x1 - 4, y1 - 4]]) {
+          limb(cx0, 10, cz0, 2.1, baseY - 7, concreteD, 1.16);
+          ball(cx0, 13, cz0, 3.1, concrete, .72);
+        }
       }
     });
     for (const o of obs) {
