@@ -5845,7 +5845,7 @@ button.sec{border-radius:3px}
   // Kits individuels : chaque opérateur possède sa propre signature et son ultime.
   // Les effets réutilisent les systèmes de combat existants pour rester compatibles avec le moteur.
   const AGENT_SIGNATURES = {
-    rook:['Bélier cinétique','dash','Percée courte et agressive pour prendre un angle.'],
+    rook:['Tourelle sentinelle','turret','Déploie une tourelle alliée qui verrouille et attaque les ennemis proches.'],
     viper:['Brume corrosive','smoke','Déploie un écran toxique qui masque les déplacements.'],
     medic:['Stim d’urgence','heal','Injection rapide pour récupérer des PV en combat.'],
     bastion:['Fortification mobile','armor','Renforce immédiatement le blindage personnel.'],
@@ -5855,7 +5855,7 @@ button.sec{border-radius:3px}
     anchor:['Ancrage renforcé','armor','Consolide l’armure avant de tenir une position.'],
     flare:['Propulseur incendiaire','dash','Une poussée explosive permet de franchir un angle.'],
     mender:['Essaim nanite','heal','Les nanites réparent les blessures en urgence.'],
-    cipher:['Piratage de balise','scan','Intercepte les signatures ennemies à proximité.'],
+    cipher:['Drone éclaireur','drone','Envoie un drone qui patrouille et révèle les adversaires proches.'],
     drift:['Glissade vectorielle','dash','Repositionnement rapide à haute vitesse.'],
     forge:['Alliage réactif','armor','Déploie une couche de blindage supplémentaire.'],
     medusa:['Voile neurotoxique','smoke','Brouille les sons et masque la progression.'],
@@ -5869,7 +5869,7 @@ button.sec{border-radius:3px}
     rivet:['Chargeur express','ammo','Recharge immédiatement l’arme et ses réserves.'],
     mako:['Instinct prédateur','focus','Accélère les tirs pour gagner le duel.'],
     suture:['Patch hémostatique','heal','Stoppe les dégâts et restaure des PV.'],
-    glitch:['Onde IEM','shock','Perturbe les adversaires proches.'],
+    glitch:['Mine à impulsion','mine','Pose une mine de proximité qui explose au passage d’un ennemi.'],
     kestrel:['Marqueur faucon','scan','Balise de repérage longue portée.'],
     onyx:['Manteau silencieux','smoke','Réduit fortement la signature sonore.'],
     bulwark:['Rempart personnel','armor','Renforce le blindage pour tenir la ligne.'],
@@ -6103,10 +6103,34 @@ button.sec{border-radius:3px}
     kestrel:[7.8,1.16,1.26],onyx:[8.2,1.18,1.1],bulwark:[6.6,1.34,.9],nova:[7.2,1.42,1.02],atlas:[5.8,1.3,.94]
   };
   function agentAbilityColor(a){return a&&/^#[0-9a-f]{6}$/i.test(a.color||'')?a.color:'#75cfff';}
+  const AGENT_GADGETS=[];
+  function deployAgentGadget(kind,p,a,target,power){
+    const x=target?target.x:p.x+Math.cos(p.a||0)*115,y=target?target.y:p.y+Math.sin(p.a||0)*115;
+    const c=kind==='turret'?{life:power?42:28,hp:power?180:110,range:power?1050:760,fire:power?.48:.72,radius:power?46:32}:kind==='drone'?{life:power?38:25,hp:1,range:power?1700:1250,fire:.7,radius:power?520:390}:{life:power?36:24,hp:1,range:power?260:190,fire:0,radius:power?235:175};
+    AGENT_GADGETS.push({kind,x,y,lv:p.lv||0,bi:p.bi??-1,teamId:Number.isInteger(p.teamId)?p.teamId:0,owner:p,agent:a,life:c.life,hp:c.hp,range:c.range,fire:c.fire,radius:c.radius,tick:0,angle:p.a||0,phase:0,triggered:false,color:agentAbilityColor(a)});
+    if(AGENT_GADGETS.length>24)AGENT_GADGETS.shift();toast(kind==='turret'?'TOURELLE DÉPLOYÉE':kind==='drone'?'DRONE ÉCLAIREUR EN VOL':'MINE ARMÉE');
+  }
+  function tickAgentGadgets(dt){
+    for(let i=AGENT_GADGETS.length-1;i>=0;i--){const d=AGENT_GADGETS[i];d.life-=dt;d.tick-=dt;d.phase+=dt;
+      if(d.life<=0||d.hp<=0||!d.owner||!d.owner.alive){AGENT_GADGETS.splice(i,1);continue;}
+      if(d.kind==='drone'){d.x+=Math.cos(d.phase*1.35)*dt*34;d.y+=Math.sin(d.phase*1.1)*dt*34;if(d.tick<=0){d.tick=.65;for(const e of ents){if(!e||!e.alive||e===d.owner||e.lv!==d.lv||e.teamId===d.teamId)continue;const dx=e.x-d.x,dy=e.y-d.y;if(dx*dx+dy*dy<d.range*d.range)e.agentMarkedUntil=Math.max(e.agentMarkedUntil||0,G.time+2.2);}}}
+      else if(d.kind==='turret'&&d.tick<=0){d.tick=d.fire;let best=null,bestSq=d.range*d.range;for(const e of ents){if(!e||!e.alive||e===d.owner||e.lv!==d.lv||e.teamId===d.teamId||e.downed)continue;const dx=e.x-d.x,dy=e.y-d.y,ds=dx*dx+dy*dy;if(ds<bestSq){best=e;bestSq=ds;}}if(best){d.angle=Math.atan2(best.y-d.y,best.x-d.x);try{hurt(best,9,d.owner,null,'ability','torso');}catch(_){}}}
+      else if(d.kind==='mine'&&!d.triggered){for(const e of ents){if(!e||!e.alive||e===d.owner||e.lv!==d.lv||e.teamId===d.teamId)continue;const dx=e.x-d.x,dy=e.y-d.y;if(dx*dx+dy*dy<d.radius*d.radius){d.triggered=true;d.life=.18;try{hurt(e,d.radius>200?62:48,d.owner,null,'ability','torso');}catch(_){}for(const n of ents){if(n&&n!==e&&n.alive&&n.teamId!==d.teamId&&n.lv===d.lv&&Math.hypot(n.x-d.x,n.y-d.y)<d.radius*.72)try{hurt(n,24,d.owner,null,'ability','torso');}catch(_){}}abilityFxAdd('shock',d.x,d.y,d.radius,d.owner,d.agent);break;}}}
+    }
+  }
+  function drawAgentGadgets(g,p){
+    for(const d of AGENT_GADGETS){if(d.lv!==(p.lv||0))continue;const q=abProject(d,abGroundY(d,p)+8);if(!q)continue;g.save();g.globalAlpha=Math.max(.25,Math.min(1,d.life/(d.kind==='turret'?28:d.kind==='drone'?25:24)));g.strokeStyle=d.color;g.fillStyle='rgba(8,18,24,.86)';g.lineWidth=2;
+      if(d.kind==='turret'){g.beginPath();g.arc(q.x,q.y,10,0,Math.PI*2);g.fill();g.stroke();g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x+Math.cos(d.angle)*20,q.y+Math.sin(d.angle)*20);g.stroke();g.fillStyle='#fff';g.font='9px monospace';g.textAlign='center';g.fillText('T',q.x,q.y+3);}
+      else if(d.kind==='drone'){g.beginPath();g.moveTo(q.x,q.y-9);g.lineTo(q.x+9,q.y);g.lineTo(q.x,q.y+9);g.lineTo(q.x-9,q.y);g.closePath();g.fill();g.stroke();g.fillStyle='#fff';g.font='9px monospace';g.textAlign='center';g.fillText('D',q.x,q.y+3);}
+      else{g.beginPath();g.arc(q.x,q.y,7,0,Math.PI*2);g.fill();g.stroke();g.beginPath();g.moveTo(q.x-11,q.y);g.lineTo(q.x+11,q.y);g.moveTo(q.x,q.y-11);g.lineTo(q.x,q.y+11);g.stroke();}
+      g.restore();
+    }
+  }
   function applyAgentEffect(p,a,effect,power,target){
     const tune=AGENT_PERSONAL_TUNING[a.id]||[5,1,1], duration=tune[0]*(power?1.8:1), strength=tune[1]*(power?1.16:1), radius=tune[2]*(power?1.45:1), cx=target?target.x:p.x, cy=target?target.y:p.y;
     abilityFxAdd(effect,cx,cy,(effect==='smoke'?170:effect==='scan'?600:effect==='shock'?450:110)*radius,p,a);
-    if(effect==='dash'){p.agentSpeedUntil=G.time+duration;p.agentSpeedMultiplier=(power?1.55:1.35)*Math.min(1.16,strength);}
+    if(effect==='turret'||effect==='drone'||effect==='mine'){deployAgentGadget(effect,p,a,target,power);}
+    else if(effect==='dash'){p.agentSpeedUntil=G.time+duration;p.agentSpeedMultiplier=(power?1.55:1.35)*Math.min(1.16,strength);}
     else if(effect==='heal'){p.hp=Math.min(p.mhp||100,p.hp+(power?65:35)*strength);if(power)p.ar=Math.min(100,(p.ar||0)+25*strength);}
     else if(effect==='armor')p.ar=Math.min(100,(p.ar||0)+(power?75:45)*strength);
     else if(effect==='ammo'){const w=weaponStats(p.cur),slot=p.ws&&p.ws[p.cur];if(slot){slot.mag=w.mag;slot.res=Math.min(w.mag*5,(slot.res||0)+Math.ceil(w.mag*2*strength));p.rl=0;}}
@@ -6145,7 +6169,7 @@ button.sec{border-radius:3px}
     wrap.querySelectorAll('[data-agent-slot]').forEach(btn=>{const slot=btn.dataset.agentSlot,left=slot==='ultimate'?0:Math.max(0,(p?.agentCooldowns?.[slot]||0)-G.time),ready=slot==='ultimate'?(p?.agentUlt||0)>=7:left<=0;btn.disabled=!p||!p.alive||!ready;btn.style.opacity=ready?'1':'.48';btn.title=slot==='ultimate'?'Points ultimes : '+(p?.agentUlt||0)+'/7':left>0?'Recharge '+Math.ceil(left)+' s':'';btn.textContent=(window.ZMAbilityBindText?.(slot)||({basic1:'Q',basic2:'C',signature:'E',ultimate:'X'})[slot])+' · '+agentKit(selectedAgent())[slot].name+(slot==='ultimate'?' '+(p?.agentUlt||0)+'/7':left>0?' '+Math.ceil(left)+'s':'');});
   }
   // ---- Capacités : appui rapide = immédiat · maintenir = viser · relâcher = lancer · Échap / clic droit = annuler ----
-  const AIMABLE={smoke:{range:900,r:170,rU:230},scan:{range:1100,r:600,rU:900},shock:{range:800,r:450,rU:700}};
+  const AIMABLE={smoke:{range:900,r:170,rU:230},scan:{range:1100,r:600,rU:900},shock:{range:800,r:450,rU:700},turret:{range:900,r:90,rU:130},drone:{range:1000,r:90,rU:120},mine:{range:650,r:70,rU:95}};
   let abPrep=null; const abFx=[];
   function abilityFxAdd(kind,x,y,r,p,a){abFx.push({kind,x,y,r,t0:performance.now(),lv:p.lv||0,color:agentAbilityColor(a),agent:a&&a.id});if(abFx.length>12)abFx.shift();}
   function abilityAimPoint(p,rng){
@@ -6203,6 +6227,7 @@ button.sec{border-radius:3px}
     if(n<4)return; g.closePath(); if(fill){g.fillStyle=fill;g.fill();} g.strokeStyle=col;g.stroke();
   }
   function drawAbilityOverlay(g,p){
+    drawAgentGadgets(g,p);
     const now=performance.now();
     // effets lancés : onde qui s'étend
     for(let i=abFx.length-1;i>=0;i--){const f=abFx[i],k=(now-f.t0)/1100;if(k>=1){abFx.splice(i,1);continue;}
@@ -6226,7 +6251,7 @@ button.sec{border-radius:3px}
     const p = ents[0];
     tickStreaks(dt);
     updateRevive(dt);
-    G.time += dt; WEATHER.time = (WEATHER.time || 0) + dt; advanceWeatherCycle(dt); updateAgentAbilityHud();
+    G.time += dt; WEATHER.time = (WEATHER.time || 0) + dt; advanceWeatherCycle(dt); updateAgentAbilityHud(); tickAgentGadgets(dt);
     // Saut au sol : impulsion verticale courte avec gravité et retour au niveau du terrain.
     if (p && (p.jumpZ || 0) > 0) {
       p.jumpV = (p.jumpV || 0) - 620 * dt;
