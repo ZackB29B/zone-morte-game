@@ -2643,7 +2643,9 @@ button.sec{border-radius:3px}
     const r = $('stage').getBoundingClientRect();
     dpr=qualityDpr();
     W = Math.max(1, r.width); H = Math.max(1, r.height);
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    const nw = Math.round(W * dpr), nh = Math.round(H * dpr);
+    if (cv.width !== nw) cv.width = nw;   // évite de réallouer le canvas inutilement
+    if (cv.height !== nh) cv.height = nh;
   }
   addEventListener('resize', resize); resize();
 
@@ -6206,8 +6208,19 @@ button.sec{border-radius:3px}
           if(a.altitude<=0){const land=safeDropLanding(e.x,e.y);e.x=land.x;e.y=land.y;e.a=a.heading;collide(e);e.airDrop=null;}
         }
       } else if (e.bot) {
-        try { ai(e, dt); }
-        catch (botErr) { console.error('IA bot isolée, simulation poursuivie:', e.name, botErr); e.aiT = .25; }
+        try {
+          // Bots lointains (battle royale solo, tous ennemis) : IA et collisions espacées, dt cumulé pour garder la même vitesse.
+          const pl = ents[0];
+          if (!ONLINE && SAVE.mode === 'br' && !e.zombie && pl && pl !== e) {
+            const dd = (e.x - pl.x) * (e.x - pl.x) + (e.y - pl.y) * (e.y - pl.y);
+            if (dd > 1300 * 1300) {
+              e._lodT = (e._lodT || 0) + dt;
+              if (e._lodT < (dd > 2400 * 2400 ? .12 : .08)) throw 0;   // on saute cette image
+              const step = e._lodT; e._lodT = 0; ai(e, step);
+            } else { e._lodT = 0; ai(e, dt); }
+          } else ai(e, dt);
+        }
+        catch (botErr) { if (botErr === 0) { /* image sautée volontairement */ } else { console.error('IA bot isolée, simulation poursuivie:', e.name, botErr); e.aiT = .25; } }
       }
       if (e.cd > 0) e.cd -= dt;
       if (e.flash > 0) e.flash -= dt;
