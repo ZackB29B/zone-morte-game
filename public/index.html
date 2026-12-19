@@ -9763,6 +9763,41 @@ button.sec{border-radius:3px}
             vcyl(ex0 + q * 2.1, top + 7, ez0 - 4, .55, top + 12, col('#a6aaa4'), 5);
           }
         }
+        // Équipements de toit crédibles : cuves cylindriques, conduites, antennes et panneaux.
+        // Leur placement est déterministe afin de ne pas faire scintiller la scène entre les frames.
+        if (b.w > 270 && b.h > 190) {
+          const tankX = x0 + b.w * (.24 + (bi % 4) * .095), tankZ = y0 + b.h * (.28 + (bi % 3) * .12);
+          const tankMetal = col('#687276', 1.08), tankDark = col('#303a3e', 1.02);
+          // Cuve verticale avec fonds bombés et cerclages métalliques.
+          vcyl(tankX, top + 8, tankZ, 11, top + 34, tankMetal, 12);
+          ball(tankX, top + 9, tankZ, 10.8, tankMetal, .38);
+          ball(tankX, top + 33, tankZ, 10.8, tankMetal, .38);
+          for (const yy of [top + 15, top + 28]) cyl(tankX - 10, yy, tankZ, tankX + 10, yy, tankZ, 1.25, 1.25, tankDark, 10);
+          vcyl(tankX + 8, top + 12, tankZ + 3, 1.7, top + 42, tankDark, 7);
+          // Antenne radio fine, avec traverse et petite balise.
+          const mastX = x0 + b.w * (.78 - (bi % 3) * .07), mastZ = y0 + b.h * (.72 - (bi % 2) * .1);
+          vcyl(mastX, top + 7, mastZ, 1.5, top + 49, tankDark, 7);
+          cyl(mastX - 10, top + 33, mastZ, mastX + 10, top + 33, mastZ, 1.1, 1.1, tankMetal, 6);
+          ball(mastX, top + 50, mastZ, 2.4, col('#d47a55', 1.25), .9);
+          // Petit groupe de climatisation aux angles, avec grilles visibles.
+          const acX = x0 + b.w * .58, acZ = y0 + b.h * .78;
+          box(acX - 15, top + 6, acZ - 12, acX + 15, top + 9, acZ + 12, tankDark);
+          box(acX - 12, top + 9, acZ - 10, acX + 12, top + 22, acZ + 10, col('#8a9290', 1.02));
+          for (let gi = 0; gi < 5; gi++) {
+            const gx = acX - 8 + gi * 4;
+            vcyl(gx, top + 11, acZ - 10.8, .75, top + 20, tankDark, 5);
+          }
+          // Deux panneaux photovoltaïques inclinés, montés sur de vrais pieds.
+          for (let pi = 0; pi < 2; pi++) {
+            const px = x0 + b.w * (.38 + pi * .13), pz = y0 + b.h * .66;
+            limb3D(px - 10, top + 7, pz + 7, px - 7, top + 17, pz - 7, 1.1, tankDark);
+            limb3D(px + 10, top + 7, pz + 7, px + 7, top + 17, pz - 7, 1.1, tankDark);
+            rbox(px, top + 17, pz, 12, top + 19, 9, -.24, col('#263b4a', 1.12));
+            for (let cell = -1; cell <= 1; cell++) {
+              box(px + cell * 6 - .35, top + 19, pz - 8, px + cell * 6 + .35, top + 19.5, pz + 8, col('#82949a', .9));
+            }
+          }
+        }
         // Renforts arrondis aux angles : ils cassent les arêtes trop parfaites.
         for (const [cx0, cz0] of [[x0 + 4, y0 + 4], [x1 - 4, y0 + 4], [x0 + 4, y1 - 4], [x1 - 4, y1 - 4]]) {
           limb(cx0, 10, cz0, 2.1, baseY - 7, concreteD, 1.16);
