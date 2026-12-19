@@ -9666,6 +9666,20 @@ button.sec{border-radius:3px}
       box(x0 - 3, top + 5, y0 - 3, x1 + 3, top + 9, y0 - .5, RIM); box(x0 - 3, top + 5, y1 + .5, x1 + 3, top + 9, y1 + 3, RIM);
       box(x0 - 3, top + 5, y0 - .5, x0 - .5, top + 9, y1 + .5, RIM); box(x1 + .5, top + 5, y0 - .5, x1 + 3, top + 9, y1 + .5, RIM);
       box(x0 + b.w * .35, top + 5, y0 + b.h * .3, x0 + b.w * .35 + 28, top + 19, y0 + b.h * .3 + 20, AC);
+      // Toiture : joints d'étanchéité et couvertines, réservés aux bâtiments proches.
+      if (nearB[bi] === 1 && !two && dd < 420) {
+        const roofY = top + 5.12;
+        const seam = col('#41494b'), edge = col('#62696a');
+        for (let k=1;k<5;k++) {
+          const xx=x0+b.w*k/5;
+          box(xx,roofY,y0+5,xx+.65,roofY+.25,y1-5,seam,3);
+        }
+        // Capots de ventilation avec grille et petits pieds.
+        const vx=x0+b.w*.35, vz=y0+b.h*.3;
+        box(vx-2,top+5,vz-2,vx+30,top+7,vz+22,edge,3);
+        box(vx+2,top+19,vz+2,vx+26,top+19.7,vz+18,seam,3);
+        for(let k=0;k<4;k++) box(vx+4+k*5,top+19.7,vz+3,vx+6+k*5,top+20.1,vz+17,edge,3);
+      }
       // Détails architecturaux visibles de près : unités de ventilation et bandes de façade.
       if (nearB[bi] === 1) {
         const ventX = x0 + b.w * (.62 + (bi % 3) * .06), ventZ = y0 + b.h * (.58 + (bi % 2) * .08);
