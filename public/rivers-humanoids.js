@@ -28,8 +28,17 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
   s.camera.matrixAutoUpdate=false;s.camera.matrixWorldAutoUpdate=false;
   s.scene.add(new THREE.HemisphereLight(0xdce7ed,0x30352e,1.2));
   const sun=new THREE.DirectionalLight(0xffe6c6,1.8);sun.position.set(-180,260,120);s.scene.add(sun);
-  const loader=new GLTFLoader(),loaded=await Promise.all(urls.map(u=>loader.loadAsync(u)));
-  s.models=loaded.map((g,i)=>{const b=new THREE.Box3().setFromObject(g.scene),v=b.getSize(new THREE.Vector3());return {root:g.scene,clips:g.animations||[],minY:b.min.y,scale:55/Math.max(.1,v.y),i};});
+  const loader=new GLTFLoader();
+  // Un modèle qui échoue ne doit pas empêcher les autres de se charger.
+  const loaded=await Promise.all(urls.map(async (url,i)=>{
+   try{return {g:await loader.loadAsync(url),i};}
+   catch(err){console.warn('[RIVERS] modèle indisponible:',url,err);return null;}
+  }));
+  s.models=loaded.filter(Boolean).map(({g,i})=>{
+   const b=new THREE.Box3().setFromObject(g.scene),v=b.getSize(new THREE.Vector3());
+   return {root:g.scene,clips:g.animations||[],minY:b.min.y,scale:55/Math.max(.1,v.y),i};
+  });
+  if(!s.models.length)throw Error('Aucun modèle soldat n’a pu être chargé');
   s.ready=true;console.info('[RIVERS] soldats 3D chargés',s.models.length);
  }
  function create(e,i){
