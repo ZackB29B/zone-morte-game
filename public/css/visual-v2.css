@@ -478,3 +478,162 @@ body{
   #damageReport .dr-body{min-height:64px!important}
   #damageReport svg{width:46px!important;height:62px!important}
 }
+
+
+/* =========================================================================
+   RIVERS // CYBER MILITARY 2077 — direction artistique globale
+   Couche 100% visuelle : aucun état, événement, sélecteur de gameplay
+   ou comportement interactif n'est modifié ici.
+   ========================================================================= */
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;600;700;800;900&family=Rajdhani:wght@400;500;600;700&display=swap');
+
+:root{
+  --v2-ink:#0A0E1A;
+  --v2-ink-2:#0e1728;
+  --v2-panel:#111c30;
+  --v2-panel-2:#17243a;
+  --v2-line:#25445a;
+  --v2-line-hot:#00F0FF;
+  --v2-brass:#00F0FF;
+  --v2-brass-dim:#087f91;
+  --v2-bone:#e9f6ff;
+  --v2-mute:#8da8bb;
+  --v2-rust:#ff405c;
+  --v2-ice:#00F0FF;
+  --v2-good:#69f5c5;
+  --v2-bevel:inset 1px 1px 0 rgba(150,240,255,.12),inset -1px -1px 0 rgba(0,0,0,.7);
+  --v2-bevel-hot:inset 1px 1px 0 rgba(255,255,255,.18),inset -1px -1px 0 rgba(0,0,0,.72);
+  --v2-shadow:0 12px 32px rgba(0,0,0,.58),0 0 22px rgba(0,240,255,.055);
+  --v2-shadow-lg:0 28px 80px rgba(0,0,0,.78),0 0 44px rgba(0,240,255,.09);
+}
+html,body{
+  background:#070b14;
+  color:var(--v2-bone);
+  font-family:'Rajdhani','IBM Plex Mono',sans-serif;
+}
+h1,h2,h3,h4,.tag,.label,.hud button,.hud b,
+#menu h1,#menu .tag,[class*="title"],[class*="heading"]{
+  font-family:'Orbitron','Rajdhani',sans-serif;
+  letter-spacing:.055em;
+}
+button,.btn,input,select,textarea{
+  font-family:'Rajdhani','IBM Plex Mono',sans-serif;
+}
+button,.btn{
+  border-radius:2px!important;
+  border:1px solid rgba(0,240,255,.42)!important;
+  background:linear-gradient(145deg,rgba(17,35,53,.98),rgba(7,15,28,.98))!important;
+  color:#e9fbff!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 5px 18px rgba(0,0,0,.36);
+  text-transform:uppercase;
+  letter-spacing:.075em;
+  transition:border-color .16s ease,box-shadow .16s ease,filter .16s ease,transform .16s ease;
+}
+button:hover,.btn:hover{
+  border-color:#00F0FF!important;
+  box-shadow:0 0 0 1px rgba(0,240,255,.12),0 0 22px rgba(0,240,255,.2);
+  filter:brightness(1.12);
+}
+button:active,.btn:active{transform:translateY(1px)}
+button.primary,.btn.primary,#menu button:not(.sec){
+  color:#07131c!important;
+  border-color:#8fffff!important;
+  background:linear-gradient(110deg,#00F0FF,#00a9c5 65%,#ff6b00 150%)!important;
+  box-shadow:0 0 24px rgba(0,240,255,.2),inset 0 1px rgba(255,255,255,.55);
+}
+input,select,textarea{
+  color:#eafaff!important;
+  background:rgba(5,13,25,.94)!important;
+  border:1px solid #28516a!important;
+  border-radius:2px!important;
+  accent-color:#00F0FF;
+}
+input:focus,select:focus,textarea:focus{
+  outline:1px solid #00F0FF!important;
+  box-shadow:0 0 0 3px rgba(0,240,255,.12)!important;
+}
+#stage{
+  background:
+    radial-gradient(ellipse at 50% 30%,rgba(0,116,151,.14),transparent 54%),
+    linear-gradient(180deg,#0a0e1a,#050812 78%,#02040a)!important;
+}
+#stage:before{
+  background:
+    linear-gradient(90deg,transparent 49.8%,rgba(0,240,255,.045) 50%,transparent 50.2%),
+    repeating-linear-gradient(0deg,rgba(0,240,255,.025) 0 1px,transparent 1px 5px),
+    radial-gradient(ellipse at center,transparent 48%,rgba(0,0,0,.48) 100%)!important;
+}
+#stage:after{
+  background:repeating-linear-gradient(0deg,rgba(0,240,255,.025) 0 1px,transparent 1px 4px)!important;
+  opacity:.45;
+}
+#c3{filter:saturate(1.2) contrast(1.09)}
+.hud{
+  color:#e7faff;
+  font-family:'Rajdhani',sans-serif;
+  text-shadow:0 2px 7px #000,0 0 8px rgba(0,240,255,.12);
+}
+#zone,#tally,#status,#apanel,#mmwrap,#toast,#weaponPickupHint,#fpsCounter,
+#feed div,.slot{
+  border-color:rgba(0,240,255,.34)!important;
+  background:linear-gradient(155deg,rgba(13,28,47,.96),rgba(5,11,22,.96))!important;
+  box-shadow:var(--v2-shadow),var(--v2-bevel)!important;
+  border-radius:2px!important;
+}
+#zone{border-top:2px solid #00F0FF!important;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+#zone b,#tally .big,#weapon{color:#00F0FF!important;text-shadow:0 0 12px rgba(0,240,255,.35)}
+#zone.shrink,#zone.shrink b{border-color:#ff405c!important;color:#ff6078!important}
+#status{border-left:3px solid #ff6b00!important}
+.bar{background:#050a14!important;border-color:#264459!important}
+.bar:not(.ar):not(.st)>i{background:linear-gradient(90deg,#ff6b00,#ffc06b)!important;box-shadow:0 0 12px #ff6b0066}
+.bar.ar>i{background:linear-gradient(90deg,#087dba,#00F0FF)!important;box-shadow:0 0 12px #00f0ff66}
+.bar.st>i{background:linear-gradient(90deg,#a84bff,#e2a4ff)!important}
+.slot.on{background:linear-gradient(140deg,#00F0FF,#087d91)!important;color:#04111b!important;border-color:#baffff!important;box-shadow:0 0 18px #00f0ff55!important}
+#mmwrap{border-color:#00F0FF!important}
+#mm{image-rendering:auto;filter:saturate(1.18) contrast(1.08)}
+#fpsCounter{color:#8cefff!important}
+#toast,#weaponPickupHint{border-color:#ff6b00!important}
+#menu.screen{
+  background:
+    radial-gradient(ellipse 52% 62% at 78% 30%,rgba(0,240,255,.17),transparent 70%),
+    radial-gradient(ellipse 48% 52% at 14% 82%,rgba(255,107,0,.12),transparent 70%),
+    linear-gradient(145deg,#0a0e1a,#101b30 52%,#050812)!important;
+}
+#menu.screen:before{
+  background:
+    repeating-linear-gradient(0deg,transparent 0 4px,rgba(0,240,255,.055) 4px 5px),
+    repeating-linear-gradient(90deg,transparent 0 58px,rgba(0,240,255,.045) 58px 59px),
+    radial-gradient(ellipse at 50% 45%,transparent 28%,rgba(0,0,0,.82) 100%)!important;
+}
+#menu .card{
+  border:1px solid rgba(0,240,255,.5)!important;
+  background:linear-gradient(145deg,rgba(15,29,49,.97),rgba(5,10,20,.985))!important;
+  box-shadow:var(--v2-shadow-lg),inset 0 0 32px rgba(0,240,255,.045)!important;
+}
+#menu .card:before{background:linear-gradient(90deg,#00F0FF,#ff6b00)!important;box-shadow:0 0 22px #00f0ff77!important}
+#menu .card:after{border-color:rgba(0,240,255,.22)!important}
+#menu h1{font-family:'Orbitron',sans-serif!important;color:#eafaff!important;text-shadow:0 0 22px rgba(0,240,255,.25),0 6px 24px #000!important}
+#menu h1 span,#menu .tag,#menu dt{color:#00F0FF!important}
+#menu .lead,#menu dd{color:#b4cad8!important}
+#menu dl{border-color:#24516a!important;background:rgba(3,10,21,.65)!important}
+.screen:not(#menu),.modal,.dialog,.panel,.card{
+  --panel-neon:rgba(0,240,255,.4);
+}
+.screen .card,.modal,.dialog,.panel{
+  border-color:rgba(0,240,255,.28);
+}
+#killcam .kc-vignette{
+  background:radial-gradient(ellipse at 50% 50%,transparent 44%,rgba(0,0,0,.7) 100%);
+}
+#killcam .kc-scan{
+  background:repeating-linear-gradient(0deg,rgba(0,240,255,.045) 0 1px,transparent 1px 4px);
+}
+@media(max-width:700px){
+  html,body{font-size:14px}
+  #menu .card{padding:clamp(16px,4vw,25px)!important}
+  button,.btn{min-height:38px}
+  .hud{ text-shadow:0 2px 6px #000,0 0 5px rgba(0,240,255,.1)}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
