@@ -44,14 +44,15 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
  }
  // Armures cyberpunk légères : plaques, visière et circuits lumineux.
  // Le groupe est compensé par l'échelle du modèle pour utiliser des dimensions communes.
- function addCyberArmor(root, model, variant){
+ function addCyberArmor(root, model, variant, agentId){
   const palettes=[
    {base:0x182b3d,edge:0x00d9ff,glow:0x00bfff,accent:0xff315f},
    {base:0x30213c,edge:0xff3fcf,glow:0xe82cff,accent:0x20e6ff},
    {base:0x30332b,edge:0xffa52f,glow:0xff6a00,accent:0xb8ff38},
    {base:0x202c32,edge:0x79ffdf,glow:0x25f5c5,accent:0xffd34d}
   ];
-  const p=palettes[variant%palettes.length],g=new THREE.Group();
+  const agentIds=['rook','viper','medic','bastion','spectre','muzzle','echo','anchor','flare','mender','cipher','drift','forge','medusa','volt','ranger','wraith','doc','titan','blitz','oracle','rivet','mako','suture','glitch','kestrel','onyx','bulwark','nova','atlas'];
+  const profile=Math.max(0,agentIds.indexOf(String(agentId||'rook'))),p=palettes[profile%palettes.length],g=new THREE.Group();
   g.scale.setScalar(1/model.scale);
   const armor=new THREE.MeshStandardMaterial({color:p.base,metalness:.78,roughness:.3});
   const trim=new THREE.MeshStandardMaterial({color:p.edge,metalness:.55,roughness:.24,emissive:p.glow,emissiveIntensity:2.1});
@@ -91,13 +92,32 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
   core.position.set(0,34.4,4.05);g.add(core);
   // Petits points lumineux d'identification.
   for(let n=0;n<3;n++)plate(.55,.55,.3,(n-1)*1.5,31.2,3.9,n===1?trim:dark);
+  // Silhouette propre à l'agent : modules visibles aussi pendant les combats,
+  // pas uniquement dans l'écran de sélection.
+  const signature=new THREE.MeshStandardMaterial({color:p.accent,metalness:.62,roughness:.28,emissive:p.glow,emissiveIntensity:1.15});
+  const secondary=new THREE.MeshStandardMaterial({color:[0x1b2b38,0x29302a,0x302438,0x34302a,0x23343a][profile%5],metalness:.48,roughness:.48});
+  const style=profile%10;
+  // Dix silhouettes d'équipement combinées aux trois palettes et aux 30 agents.
+  if(style===0){plate(4.5,2.4,3.8,-9.6,42.8,.1,signature);plate(4.5,2.4,3.8,9.6,42.8,.1,secondary);plate(7,.8,2.2,0,49.5,0,signature);}
+  else if(style===1){plate(6,7,3.8,0,34,-6.8,secondary);plate(4,.9,1,0,38,-8,signature);plate(2,4,2,-11,28,0,signature);}
+  else if(style===2){plate(5,5,3,-10.8,28,0,signature);plate(5,5,3,10.8,28,0,secondary);plate(5,.9,1,0,48,1.8,signature);}
+  else if(style===3){plate(7,9,4,0,35,-6.5,secondary);plate(3,5,1.5,-11,28,1.8,signature);plate(3,5,1.5,11,28,1.8,signature);}
+  else if(style===4){plate(5,8,3,0,35,-7,signature);plate(2,2,2,0,49,0,signature);plate(3,4,2,-11,31,0,secondary);}
+  else if(style===5){plate(2,8,2,-11,30,1.8,signature);plate(2,8,2,11,30,1.8,signature);plate(5,2,2,0,49,0,secondary);}
+  else if(style===6){plate(4,4,3,-9.5,42,0,signature);plate(4,4,3,9.5,42,0,signature);plate(7,5,3,0,34,-6.5,secondary);}
+  else if(style===7){plate(7,8,4,0,35,-7,signature);plate(4,2,2,0,49,0,secondary);plate(4,6,2,11,28,0,signature);}
+  else if(style===8){plate(4,7,3,-11,29,0,signature);plate(4,7,3,11,29,0,secondary);plate(6,2,2,0,47,0,signature);}
+  else{plate(6,8,4,0,35,-7,secondary);plate(2,7,2,-11,28,1.8,signature);plate(2,7,2,11,28,1.8,signature);}
+  // Une marque lumineuse distincte sur le casque et un module d'avant-bras.
+  plate(4.5,.8,2.4,0,49.8,1.4,signature);
+  plate(1.1,4.2,2.4,(profile%2?10.8:-10.8),26,1.9,signature);
   root.add(g);
   return g;
  }
  function create(e,i){
   const m=s.models[i%s.models.length],root=SkeletonUtils.clone(m.root);root.scale.setScalar(m.scale);
   root.traverse(n=>{if(n.isMesh){n.frustumCulled=true;n.castShadow=false;n.receiveShadow=false;if(n.material)n.material=Array.isArray(n.material)?n.material.map(x=>x.clone()):n.material.clone();}});
-  addCyberArmor(root,m,i);
+  addCyberArmor(root,m,i,e.agentId);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(10,12),new THREE.MeshBasicMaterial({color:0x080c0e,transparent:true,opacity:.28,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.12;root.add(shadow);s.scene.add(root);
   const mixer=new THREE.AnimationMixer(root),a={idle:null,walk:null,run:null};
