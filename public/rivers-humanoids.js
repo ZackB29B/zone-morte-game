@@ -128,7 +128,8 @@ import { SkeletonUtils } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
           a.mixer.stopAllAction();
           a.root.traverse(n => {
             if (n.isMesh) {
-              n.geometry && n.geometry.dispose();
+              // Les géométries sont partagées entre clones : ne pas les libérer
+              // tant que d'autres bots utilisent le même modèle source.
               const mats=Array.isArray(n.material)?n.material:[n.material];
               for(const m of mats) if(m) m.dispose();
             }
