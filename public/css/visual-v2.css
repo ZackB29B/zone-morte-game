@@ -654,3 +654,33 @@ input:focus,select:focus,textarea:focus{
 #over .duel-marks { justify-content:flex-start; }
 @media(max-width:600px){#over .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#over .card{padding:16px;max-height:94vh}#over .modes button{flex:1;min-width:110px}#over .stats .label{padding:8px}#over .card:before{margin-bottom:10px;padding-bottom:8px}}
 @media(max-height:480px) and (orientation:landscape){#over .card{padding:12px 20px}#over .card:before{margin-bottom:5px;padding-bottom:5px}#over .card h1{font-size:30px;margin:5px 0 8px}#over .stats{margin:8px 0}#over .stats .label{padding:6px}#over .stats b{font-size:22px}#over .modes{margin-top:8px}}
+
+/* Rapport final V3 : hiérarchie et identité visuelle */
+#over[data-result="win"]{--report-accent:#39e5d0}
+#over[data-result="loss"]{--report-accent:#ff775e}
+#over .card{width:min(760px,94vw);padding:clamp(18px,3vw,34px);border:1px solid #3b5062;border-top:0;border-radius:4px;background:linear-gradient(125deg,#172636fa,#0a111dfa 65%);box-shadow:0 24px 80px #000b;position:relative}
+#over .card:before{display:none}
+#over .card:after{content:"";position:absolute;top:0;left:0;width:100%;height:3px;background:linear-gradient(90deg,var(--report-accent),transparent 80%);pointer-events:none}
+#over .report-brand{display:flex;align-items:center;gap:12px;border-bottom:1px solid #354858;padding-bottom:14px;color:#eef8ff;font:800 19px/1.1 var(--display,system-ui);letter-spacing:.13em}
+#over .report-brand small{display:block;color:#a1b6c6;font:600 9px/1.5 var(--mono,monospace);letter-spacing:.12em;margin-top:3px}
+#over .report-mark{display:grid;place-items:center;width:40px;height:40px;color:#09121d;background:var(--report-accent);font:900 26px var(--display,system-ui);clip-path:polygon(0 0,100% 0,100% 75%,75% 100%,0 100%)}
+#over .report-live{margin-left:auto;color:var(--report-accent);font:700 10px var(--mono,monospace);letter-spacing:.12em;border:1px solid #405464;padding:7px 9px}
+#over .report-heading{padding:20px 0 8px;position:relative}
+#over .report-heading .tag{font-size:12px;color:#b5c8d6}
+#over .report-heading h1{font-size:clamp(44px,8vw,82px);margin:7px 0 10px;letter-spacing:.025em;color:var(--report-accent);text-shadow:none}
+#over .report-section{display:flex;gap:12px;align-items:center;color:var(--report-accent);font:700 11px var(--mono,monospace);letter-spacing:.14em;margin:16px 0 8px}
+#over .report-section span{color:#b8cbd7}
+#over .report-section:after{content:"";height:1px;background:#354858;flex:1}
+#over .stats{margin:0;gap:8px}
+#over .stats .label{position:relative;background:linear-gradient(145deg,#192b3a,#0c1723);border:1px solid #33495b;border-radius:3px;padding:14px 12px;min-height:70px;display:flex;flex-direction:column;justify-content:space-between}
+#over .stats .label span{font-size:10px;letter-spacing:.07em;color:#b5c8d6}
+#over .stats b{font-size:clamp(26px,4vw,40px);font-weight:800;font-variant-numeric:tabular-nums;margin:5px 0 0}
+#over .modes{margin:8px 0 0;gap:10px}
+#over .modes button{min-height:46px;border-radius:3px;box-shadow:none}
+#over .modes button:not(.sec){background:var(--report-accent,#00e5ef);color:#07121c;border:1px solid transparent}
+#over .modes button.sec{background:#142331;border:1px solid #425769;color:#e3edf5}
+#over .card:has(.duel-marks){text-align:center}
+#over .card:has(.duel-marks) .modes{justify-content:center}
+#over .card:has(.duel-marks) .duel-marks{justify-content:center}
+@media(max-width:600px){#over .report-brand{gap:8px;font-size:15px}#over .report-brand small{font-size:8px}#over .report-live{font-size:8px;padding:5px}#over .report-heading{padding:12px 0 2px}#over .stats .label{min-height:48px;padding:8px}#over .report-section{margin:9px 0 5px}}
+@media(max-height:480px) and (orientation:landscape){#over .card{padding:10px 18px;max-height:94vh}#over .report-brand{padding-bottom:5px}#over .report-mark{width:26px;height:26px;font-size:18px}#over .report-heading{padding:6px 0 0}#over .report-heading h1{font-size:34px;margin:2px 0}#over .report-section{margin:5px 0 3px}#over .stats .label{min-height:38px;padding:5px 8px}#over .stats b{font-size:22px}#over .modes button{min-height:34px;padding:5px 14px}}
