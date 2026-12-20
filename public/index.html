@@ -10448,7 +10448,7 @@ button.sec{border-radius:3px}
       const k = px * ux + py * uy + pz * uz; let qx = px - ux * k, qy = py - uy * k, qz = pz - uz * k; const ql = Math.hypot(qx, qy, qz) || 1;
       return [sx + ux * a + qx / ql * h, sy + uy * a + qy / ql * h, sz + uz * a + qz / ql * h];
     };
-    for (const e of (window.RIVERS_HUMANOIDS && window.RIVERS_HUMANOIDS.ready ? ents.filter(x => x && x.zombie) : ents)) {
+    for (const e of ents) {
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0) || (e.airDrop && e.airDrop.stage === 'plane')) continue;
       YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0) + (e.airDrop ? e.airDrop.altitude : 0);
       const z = e.zombie, ya = e.a || 0;
@@ -11901,11 +11901,6 @@ button.sec{border-radius:3px}
         gl.uniform3fv(uF, FOGC); gl.uniform1f(uK, (dropPhase ? (dropFar ? 6e-7 : 5e-9) : 2.4e-6) * (1 + zOut * 1.8)); gl.uniform1f(uT, 1);
       }
     }
-    // Personnages GLB riggés : même canvas et même depth buffer que le décor WebGL.
-    // En cas d'échec de chargement, le rendu procédural historique reste actif.
-    if (window.RIVERS_HUMANOIDS && window.RIVERS_HUMANOIDS.ready) {
-      window.RIVERS_HUMANOIDS.render({ ents, p, zOf, heightAt, inR, view, proj, pw, ph, dt, now });
-    }
     return true;
   }
   let lastRenderError = '';
@@ -11915,7 +11910,6 @@ button.sec{border-radius:3px}
 })();
 
 </script>
-<script type="module" src="/rivers-humanoids.js?v=1"></script>
 <script src="/grenades.js?v=11"></script>
 <script src="/wiiu.js?v=1"></script>
 <style id="mobile-hud-compact">
