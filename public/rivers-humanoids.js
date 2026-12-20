@@ -73,11 +73,11 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
       }
     });
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(12, 12),
+      new THREE.CircleGeometry(0.42, 12),
       new THREE.MeshBasicMaterial({ color:0x090d0d, transparent:true, opacity:0.27, depthWrite:false })
     );
     shadow.rotation.x = -Math.PI / 2;
-    shadow.position.y = 0.6;
+    shadow.position.y = 0.02;
     root.add(shadow);
     state.scene.add(root);
     const mixer = new THREE.AnimationMixer(root);
