@@ -118,7 +118,7 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
       const visible = [];
       for (let i=0;i<ents.length;i++) {
         const e=ents[i];
-        if (!e || e===p || !e.alive || !inR(e.x,e.y) || (e.lv||0)!==(p.lv||0) || (e.airDrop && e.airDrop.stage==='plane')) continue;
+        if (!e || e===p || e.zombie || !e.alive || !inR(e.x,e.y) || (e.lv||0)!==(p.lv||0) || (e.airDrop && e.airDrop.stage==='plane')) continue;
         visible.push({ e, i });
       }
       const active = new Set(visible.map(v=>v.e));
