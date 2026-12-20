@@ -2199,6 +2199,7 @@ button.sec{border-radius:3px}
 <div id="stage">
     <div id="weaponPickupHint" aria-live="polite"><b></b><small>ARME AU SOL · E POUR RAMASSER</small></div>
   <canvas id="c3"></canvas>
+  <canvas id="riversHumanoidCanvas" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none"></canvas>
   <div id="cineFrame" aria-hidden="true"><div class="cf-vig"></div><div class="cf-grain"></div><div class="cf-bleed"></div></div>
   <canvas id="c"></canvas>
   <div id="fpsCounter" hidden aria-live="off">0 FPS</div>
@@ -10455,6 +10456,7 @@ button.sec{border-radius:3px}
       return [sx + ux * a + qx / ql * h, sy + uy * a + qy / ql * h, sz + uz * a + qz / ql * h];
     };
     for (const e of ents) {
+      if (window.RIVERS_HUMANOIDS && window.RIVERS_HUMANOIDS.ready && !e.zombie) continue;
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0) || (e.airDrop && e.airDrop.stage === 'plane')) continue;
       YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0) + (e.airDrop ? e.airDrop.altitude : 0);
       const z = e.zombie, ya = e.a || 0;
@@ -10848,6 +10850,10 @@ button.sec{border-radius:3px}
         }
         rbox(e.x,86,e.y,9,13,7,ca,col('#293b38'));
       }
+    }
+    // Rendu des vrais modèles humanoïdes, sur un canvas WebGL séparé pour isoler le moteur principal.
+    if (window.RIVERS_HUMANOIDS && window.RIVERS_HUMANOIDS.ready) {
+      window.RIVERS_HUMANOIDS.render({ ents, p, view, proj, pw, ph, W, H, dt, now, zOf, heightAt, inR });
     }
     // Sac de largage retiré automatiquement à l'atterrissage et laissé au sol derrière le joueur.
     if (p.dropPack && inR(p.dropPack.x, p.dropPack.y)) {
@@ -11916,6 +11922,7 @@ button.sec{border-radius:3px}
 })();
 
 </script>
+<script type="module" src="/rivers-humanoids.js?v=2"></script>
 <script src="/grenades.js?v=11"></script>
 <script src="/wiiu.js?v=1"></script>
 <style id="mobile-hud-compact">
