@@ -5981,6 +5981,111 @@ button.sec{border-radius:3px}
       if(era===1){box(-.57,1.23,.02,.12,.35,.13,detailMat);box(.57,1.23,.02,.12,.35,.13,detailMat);}
       if(era===2){ball(0,2.32,-.02,.08,.08,.08,glow);box(0,.98,-.29,.5,.1,.13,signatureMat);}
       if(role==='Contrôleur'&&kit%2===0){ball(-.49,1.9,-.04,.1,.1,.1,glow);ball(.49,1.9,-.04,.1,.1,.1,glow);}
+      // Identité individuelle renforcée : 30 profils d'équipement combinant casque,
+      // protection, sac et modules de spécialité. Aperçu uniquement : aucun gameplay touché.
+      const operatorProfiles=[
+        ['ASSAUT','FAST','LOW'],['TOXINE','SEALED','FILTER'],['MEDICAL','MED','CROSS'],
+        ['FORTRESS','HEAVY','SHIELD'],['RECON','SENSOR','RADAR'],['BREACH','OPEN','SPIKE'],
+        ['SONAR','COMMS','PULSE'],['ANCHOR','HEAVY','PLATE'],['PYRO','SEALED','FLARE'],
+        ['NANITE','MED','NANO'],['CIPHER','SENSOR','DRONE'],['VECTOR','OPEN','VECTOR'],
+        ['FORGE','HEAVY','FORGE'],['MEDUSA','SEALED','FILTER'],['VOLT','COMMS','VOLT'],
+        ['RANGER','SCOUT','SCOPE'],['WRAITH','LOW','GHOST'],['DOC','MED','CROSS'],
+        ['TITAN','HEAVY','PLATE'],['BLITZ','FAST','SPIKE'],['ORACLE','SENSOR','SCOPE'],
+        ['RIVET','COMMS','AMMO'],['MAKO','SCOUT','FANG'],['SUTURE','MED','NANO'],
+        ['GLITCH','COMMS','IEM'],['KESTREL','SCOUT','WING'],['ONYX','LOW','GHOST'],
+        ['BULWARK','HEAVY','SHIELD'],['NOVA','OPEN','NOVA'],['ATLAS','COMMS','AMMO']
+      ];
+      const profile=operatorProfiles[idx]||operatorProfiles[0],helmetStyle=profile[1],moduleStyle=profile[2];
+      const profileMetal=new T.MeshStandardMaterial({color:accent.clone().lerp(new T.Color(0x26343b),.48),metalness:.78,roughness:.3});
+      const profileDark=new T.MeshStandardMaterial({color:0x101a22,metalness:.62,roughness:.38});
+      const profileGlow=new T.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:1.15,metalness:.3,roughness:.24});
+      const profileLight=new T.MeshStandardMaterial({color:0xc5d2d3,metalness:.82,roughness:.25});
+      // Dix architectures de casque, réparties avec des variantes de visière et de modules.
+      if(helmetStyle==='FAST'||helmetStyle==='LOW'){
+        ball(0,2.18,-.005,.235,.13,.215,profileMetal);
+        box(0,2.25,-.015,.32,.045,.24,profileLight);
+      }else if(helmetStyle==='SEALED'){
+        ball(0,2.04,0,.235,.245,.22,profileMetal);
+        ball(0,1.91,.145,.19,.09,.075,profileDark);
+        box(0,1.94,.205,.28,.035,.025,profileGlow);
+      }else if(helmetStyle==='MED'){
+        ball(0,2.16,-.015,.23,.16,.22,profileLight);
+        box(0,2.22,-.02,.34,.055,.27,profileMetal);
+        box(0,1.91,.19,.22,.07,.045,profileDark);
+      }else if(helmetStyle==='HEAVY'){
+        ball(0,2.05,0,.25,.25,.23,profileMetal);
+        box(0,2.23,-.015,.42,.09,.3,profileDark);
+        ball(-.22,2.0,0,.075,.13,.12,profileLight);ball(.22,2.0,0,.075,.13,.12,profileLight);
+      }else if(helmetStyle==='SENSOR'){
+        ball(0,2.17,-.015,.22,.16,.21,profileMetal);
+        box(0,2.04,.2,.34,.09,.055,profileGlow);
+        ball(0,2.31,-.02,.075,.075,.075,profileLight);
+      }else if(helmetStyle==='OPEN'){
+        box(0,2.18,-.025,.4,.1,.31,profileMetal);
+        ball(-.2,2.0,0,.055,.1,.07,profileDark);ball(.2,2.0,0,.055,.1,.07,profileDark);
+      }else if(helmetStyle==='COMMS'){
+        ball(0,2.18,0,.22,.15,.21,profileMetal);
+        ball(-.245,2.0,0,.085,.12,.1,profileLight);ball(.245,2.0,0,.085,.12,.1,profileLight);
+        box(0,2.29,-.015,.26,.04,.2,profileGlow);
+      }else if(helmetStyle==='SCOUT'){
+        ball(0,2.13,0,.22,.18,.21,profileMetal);
+        box(0,2.08,.19,.32,.05,.035,profileDark);
+        box(.17,2.02,.22,.12,.08,.04,profileGlow);
+      }
+      // Chaque opérateur reçoit un dispositif de casque propre à son identité.
+      const antenna=new T.Mesh(new T.CylinderGeometry(.012,.02,.22,6),profileLight);
+      antenna.position.set(idx%2?.2:-.2,2.38,-.02);root.add(antenna);
+      const beacon=ball(idx%2?.2:-.2,2.5,-.02,.035,.035,.035,profileGlow);
+      if(idx%4===0){const mount=box(0,2.37,.02,.16,.12,.12,profileDark);mount.rotation.x=-.25;}
+      // Épaulières asymétriques et marquages propres à chaque profil.
+      const shoulderSide=idx%2?1:-1;
+      ball(shoulderSide*.43,1.62,0,.22,.17,.22,profileMetal);
+      box(shoulderSide*.45,1.69,.13,.22,.075,.12,profileGlow,shoulderSide*.12);
+      if(idx%3===0)ball(-shoulderSide*.43,1.59,0,.17,.13,.18,profileLight);
+      else box(-shoulderSide*.43,1.62,.02,.19,.13,.2,profileDark,-shoulderSide*.08);
+      // Sac dorsal : reconnaissance, médical, lourd ou logistique selon l'opérateur.
+      if(moduleStyle==='SHIELD'||moduleStyle==='PLATE'||moduleStyle==='FORGE'){
+        box(0,1.36,-.34,.52,.52,.2,profileMetal);
+        box(0,1.38,-.46,.38,.28,.045,profileDark);
+        box(0,1.53,-.49,.22,.045,.035,profileGlow);
+      }else if(moduleStyle==='DRONE'||moduleStyle==='RADAR'||moduleStyle==='SCOPE'||moduleStyle==='WING'){
+        box(0,1.48,-.34,.43,.48,.18,profileDark);
+        const sensor=ball(0,1.68,-.46,.12,.12,.1,profileGlow);
+        if(moduleStyle==='WING'){box(-.3,1.48,-.3,.16,.42,.12,profileMetal);box(.3,1.48,-.3,.16,.42,.12,profileMetal);}
+      }else if(moduleStyle==='CROSS'||moduleStyle==='NANO'){
+        box(0,1.38,-.34,.42,.42,.18,profileLight);
+        box(0,1.38,-.45,.09,.31,.025,profileGlow);
+        box(0,1.38,-.46,.3,.08,.025,profileGlow);
+      }else if(moduleStyle==='AMMO'){
+        box(0,1.38,-.34,.5,.46,.2,profileMetal);
+        for(let n=-1;n<=1;n++)box(n*.14,1.38,-.46,.075,.28,.035,profileLight);
+      }else if(moduleStyle==='FILTER'){
+        ball(0,1.37,-.36,.25,.28,.17,profileMetal);
+        box(0,1.25,-.48,.28,.12,.05,profileGlow);
+      }else{
+        box(0,1.39,-.34,.43,.4,.17,profileDark);
+        box(0,1.48,-.45,.25,.08,.035,profileGlow);
+      }
+      // Module d'avant-bras distinctif : écran, injecteur, bobine ou lame énergétique.
+      if(moduleStyle==='NANO'||moduleStyle==='CROSS'){
+        box(-.53,1.3,.1,.13,.24,.13,profileLight);
+        box(-.53,1.3,.18,.08,.14,.025,profileGlow);
+      }else if(moduleStyle==='VOLT'||moduleStyle==='IEM'||moduleStyle==='NOVA'){
+        box(.53,1.3,.1,.16,.27,.15,profileDark);
+        box(.53,1.3,.19,.09,.2,.035,profileGlow);
+      }else if(moduleStyle==='SPIKE'||moduleStyle==='FANG'){
+        const blade=new T.Mesh(new T.ConeGeometry(.075,.34,5),profileLight);
+        blade.position.set(-.53,1.34,.13);blade.rotation.z=Math.PI/2;root.add(blade);
+      }else{
+        box(.53,1.3,.1,.14,.22,.13,profileMetal);
+        box(.53,1.3,.18,.08,.1,.025,profileGlow);
+      }
+      // Insigne central : forme et couleur changent selon le profil.
+      if(idx%4===0)ball(0,1.42,.315,.095,.095,.035,profileGlow);
+      else if(idx%4===1)box(0,1.42,.315,.17,.1,.035,profileGlow);
+      else if(idx%4===2){const crest=new T.Mesh(new T.OctahedronGeometry(.105,0),profileGlow);crest.position.set(0,1.42,.32);root.add(crest);}
+      else{const stripe=box(0,1.42,.315,.055,.22,.025,profileLight);stripe.rotation.z=.18;}
+      profileMetal.dispose();profileDark.dispose();profileGlow.dispose();profileLight.dispose();
       signatureMat.dispose();detailMat.dispose();
       const floor=new T.Mesh(new T.CircleGeometry(2.3,40),new T.MeshStandardMaterial({color:0x26343a,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;scene.add(floor);
       let raf=0,dead=false,last=0;const resize=()=>{if(dead)return;const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;if(ro)ro.observe(canvas);else addEventListener('resize',resize);resize();
