@@ -9386,36 +9386,64 @@ button.sec{border-radius:3px}
     }
   }
   // Coque arrondie orientée (membres penchés, canons, crosses) : même principe le long de A→B.
+  // Volumes humanoïdes haute définition : sections plus nombreuses et surfaces
+  // plus rondes pour éviter l'aspect octogonal des anciens mannequins.
   function limb3D(ax, ay, az, bx, by, bz, r, c, bulge) {
-    const n = 3, B0 = bulge == null ? 1 : bulge;
-    for (let i = 0; i < n; i++) {
-      const t0 = i / n, t1 = (i + 1) / n;
-      const ra = r * (1 + (B0 - 1) * Math.sin(t0 * Math.PI)), rb = r * (1 + (B0 - 1) * Math.sin(t1 * Math.PI));
-      cyl(ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0, ax + (bx - ax) * t1, ay + (by - ay) * t1, az + (bz - az) * t1, ra, rb, c, 8);
+    const sections = 5, B0 = bulge == null ? 1 : bulge;
+    for (let i = 0; i < sections; i++) {
+      const t0 = i / sections, t1 = (i + 1) / sections;
+      const ra = r * (1 + (B0 - 1) * Math.sin(t0 * Math.PI));
+      const rb = r * (1 + (B0 - 1) * Math.sin(t1 * Math.PI));
+      cyl(ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0,
+          ax + (bx - ax) * t1, ay + (by - ay) * t1, az + (bz - az) * t1,
+          ra, rb, c, 12);
     }
   }
-  // Sphère grossière (icosaèdre aplati) pour les têtes, casques et articulations.
+  // Sphéroïdes lisses : tête, visage, épaules, articulations et équipement.
   function ball(x, y, z, r, c, squash) {
-    const sy = squash == null ? 1 : squash, lat = [[-.7, .72], [-.28, .96], [.28, .96], [.7, .72]];
-    const ring = (la, rr) => { const o = []; for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; o.push([x + Math.cos(a) * rr * r, y + la * r * sy, z + Math.sin(a) * rr * r]); } return o; };
+    const sy = squash == null ? 1 : squash;
+    const lat = [[-.88,.42],[-.66,.72],[-.34,.92],[0,1],[.34,.92],[.66,.72],[.88,.42]];
+    const sides = 12;
+    const ring = (la, rr) => {
+      const o = [];
+      for (let i = 0; i < sides; i++) {
+        const a = i / sides * TAU;
+        o.push([x + Math.cos(a) * rr * r, y + la * r * sy, z + Math.sin(a) * rr * r]);
+      }
+      return o;
+    };
     const rings = lat.map(([la, rr]) => ring(la, rr));
     const R = c[0], G = c[1], B = c[2];
-    const put = (V, nx, ny, nz) => { if (n + 10 > buf.length) return; buf[n++] = V[0]; buf[n++] = V[1] + YO; buf[n++] = V[2]; buf[n++] = nx; buf[n++] = 1 + ny; buf[n++] = nz; buf[n++] = R; buf[n++] = G; buf[n++] = B; buf[n++] = CA; };
-    const N = V => { const dx = V[0] - x, dy = V[1] - y, dz = V[2] - z, l = Math.hypot(dx, dy, dz) || 1; return [dx / l, dy / l, dz / l]; };
+    const put = (V, nx, ny, nz) => {
+      if (n + 10 > buf.length) return;
+      buf[n++] = V[0]; buf[n++] = V[1] + YO; buf[n++] = V[2];
+      buf[n++] = nx; buf[n++] = 1 + ny; buf[n++] = nz;
+      buf[n++] = R; buf[n++] = G; buf[n++] = B; buf[n++] = CA;
+    };
+    const N = V => {
+      const dx = V[0] - x, dy = (V[1] - y) / Math.max(.01, sy), dz = V[2] - z;
+      const l = Math.hypot(dx, dy, dz) || 1;
+      return [dx / l, dy / l, dz / l];
+    };
     for (let k = 0; k < rings.length - 1; k++) {
-      for (let i = 0; i < 8; i++) {
-        const A0 = rings[k][i], A1 = rings[k][(i + 1) % 8], B0 = rings[k + 1][i], B1 = rings[k + 1][(i + 1) % 8];
-        const nn = N([(A0[0] + A1[0] + B0[0] + B1[0]) / 4, (A0[1] + A1[1] + B0[1] + B1[1]) / 4, (A0[2] + A1[2] + B0[2] + B1[2]) / 4]);
+      for (let i = 0; i < sides; i++) {
+        const A0 = rings[k][i], A1 = rings[k][(i + 1) % sides];
+        const B0 = rings[k + 1][i], B1 = rings[k + 1][(i + 1) % sides];
+        const nn = N([(A0[0] + A1[0] + B0[0] + B1[0]) / 4,
+          (A0[1] + A1[1] + B0[1] + B1[1]) / 4,
+          (A0[2] + A1[2] + B0[2] + B1[2]) / 4]);
         put(A0, nn[0], nn[1], nn[2]); put(B0, nn[0], nn[1], nn[2]); put(B1, nn[0], nn[1], nn[2]);
         put(A0, nn[0], nn[1], nn[2]); put(B1, nn[0], nn[1], nn[2]); put(A1, nn[0], nn[1], nn[2]);
       }
     }
-    const top = [x, y + r * sy * 1.02, z], bot = [x, y - r * sy * 1.02, z];
-    for (let i = 0; i < 8; i++) {
-      const nn = N([(rings[0][i][0] + rings[0][(i + 1) % 8][0]) / 2, y + r * sy * .4, (rings[0][i][2] + rings[0][(i + 1) % 8][2]) / 2]);
-      put(top, nn[0], 1, nn[2]); put(rings[0][i], nn[0], nn[1], nn[2]); put(rings[0][(i + 1) % 8], nn[0], nn[1], nn[2]);
-      const nn2 = N([(rings[3][i][0] + rings[3][(i + 1) % 8][0]) / 2, y - r * sy * .4, (rings[3][i][2] + rings[3][(i + 1) % 8][2]) / 2]);
-      put(bot, nn2[0], -1, nn2[2]); put(rings[3][(i + 1) % 8], nn2[0], nn2[1], nn2[2]); put(rings[3][i], nn2[0], nn2[1], nn2[2]);
+    const top = [x, y + r * sy, z], bot = [x, y - r * sy, z];
+    for (let i = 0; i < sides; i++) {
+      const next = (i + 1) % sides;
+      const nt = N([(rings[0][i][0] + rings[0][next][0]) / 2, y + r * sy * .9, (rings[0][i][2] + rings[0][next][2]) / 2]);
+      put(top, nt[0], 1, nt[2]); put(rings[0][i], nt[0], nt[1], nt[2]); put(rings[0][next], nt[0], nt[1], nt[2]);
+      const nb = N([(rings[rings.length-1][i][0] + rings[rings.length-1][next][0]) / 2,
+        y - r * sy * .9, (rings[rings.length-1][i][2] + rings[rings.length-1][next][2]) / 2]);
+      put(bot, nb[0], -1, nb[2]); put(rings[rings.length-1][next], nb[0], nb[1], nb[2]); put(rings[rings.length-1][i], nb[0], nb[1], nb[2]);
     }
   }
   // Sprite rond face caméra (octogone : centre opaque, bord transparent -> halo doux)
