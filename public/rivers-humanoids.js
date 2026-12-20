@@ -4,10 +4,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.m
 import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js';
 (() => {
+ // Variantes militaires mid-poly, plus détaillées que les modèles de secours :
+ // trois silhouettes masculines et une silhouette féminine, toutes riggées et texturées.
  const urls=[
-  'https://models.codelove.in/models/military-male-02.glb',
-  'https://models.codelove.in/models/military-male-05.glb',
-  'https://models.codelove.in/models/military-male-06.glb'
+  'https://models.codelove.in/models/military-male-01.glb',
+  'https://models.codelove.in/models/military-male-03.glb',
+  'https://models.codelove.in/models/military-male-04.glb',
+  'https://models.codelove.in/models/military-female-01.glb'
  ];
  const s={ready:false,failed:false,renderer:null,scene:null,camera:null,models:[],actors:new Map(),w:0,h:0};
  window.RIVERS_HUMANOIDS=s;
