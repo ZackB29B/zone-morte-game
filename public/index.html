@@ -9301,7 +9301,13 @@ button.sec{border-radius:3px}
   const FOG = [.72, .67, .55];
   const WALL = col('#6d6862'), DOOR = col('#6f5230'), CRATE = col('#5c4b34'), ROOF = col('#33383a'), FLOOR = col('#55585a'), SLAB = col('#474b4c'), FRAME = col('#2b2926'), PLINTH = col('#37342f'), GLASS = col('#7497a6', 1.3), WARM = col('#ffc870', 1.4), SILL = col('#8b867c'), RIM = col('#454c4f'), LIGHT = col('#fff2c0', 2.4), STEP = col('#6d5a43'), HANDLE = col('#d6b34a', 1.4), AC = col('#767c80');
   // La résolution suit strictement le niveau choisi dans les paramètres via dpr.
-  function renderScale() { return 1; }
+  function renderScale() {
+    // Réduit le nombre de pixels WebGL sur les appareils tactiles :
+    // la scène reste identique, mais le GPU calcule moins de fragments.
+    const quality = (SETTINGS && SETTINGS.quality) || (mobileGPU ? 'medium' : 'ultra');
+    const scale = ({ low: .62, medium: .74, high: .88, ultra: 1 })[quality] || 1;
+    return mobileGPU ? Math.min(scale, .78) : scale;
+  }
   let zfx = null;
   let vmW = 0, vmR = 0, vmSway = 0, vmLa = null, adsV = 0, rlv = 0, kick2 = 0, bob = 0, kick = 0, lx = 0, ly = 0, tPrev = performance.now(), zOut = 0;
 
