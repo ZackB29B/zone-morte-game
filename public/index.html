@@ -6822,16 +6822,18 @@ button.sec{border-radius:3px}
       ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
     }
     const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), agents: AGENTS, agentId: SAVE.agentId, zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight, gadgets: AGENT_GADGETS }));
-    // Le rendu 2D historique n'est plus un mode de jeu de secours :
-    // si WebGL n'est pas prêt ou échoue, on garde l'image vide plutôt que
-    // de basculer silencieusement RIVERS en 2D.
+    // Secours d'affichage : si WebGL échoue sur un GPU ou perd son contexte,
+    // conserver immédiatement la scène 2D déjà dessinée au lieu d'effacer l'écran.
+    // Le rendu 3D reprend automatiquement dès qu'une image WebGL redevient valide.
+    const glCanvas = document.getElementById('c3');
     if (!R3) {
-      ctx.clearRect(0, 0, W, H);
+      if (glCanvas) glCanvas.style.visibility = 'hidden';
+      if (cv.style.opacity !== '1') cv.style.opacity = '1';
       return;
     }
     if (R3) {
-      // Ne révèle le canvas qu'après la première image 3D valide :
-      // évite le flash du calque vide pendant l'initialisation WebGL.
+      if (glCanvas && glCanvas.style.visibility !== 'visible') glCanvas.style.visibility = 'visible';
+      // Ne révèle le canvas qu'après la première image 3D valide.
       if (cv.style.opacity !== '1') cv.style.opacity = '1';
       ctx.clearRect(0, 0, W, H);
       if ((ZM3D.scopeA || 0) > .6) {
@@ -8096,7 +8098,7 @@ button.sec{border-radius:3px}
       const visible = owner() && (G.state === 'lobby' || G.state === 'play');
       root.style.display = visible ? 'block' : 'none';
       if (!visible) { el('panel').hidden = true; window.__riversCaptureFrame = null; pending = false; }
-      if (visible && !el('panel').hidden) el('stats').textContent = 'FPS : '+fps+' · Pic : '+Math.round(worst)+' ms · Erreurs : '+errors.length;
+      if (visible && !el('panel').hidden) { const renderError = window.ZM3D && ZM3D.lastError ? String(ZM3D.lastError).split('\\n')[0].slice(0,90) : ''; el('stats').textContent = 'FPS : '+fps+' · Pic : '+Math.round(worst)+' ms · Erreurs : '+errors.length+(renderError ? ' · WebGL : '+renderError : ''); }
     }, 500);
   })();
   // Présence active : actualise le compte depuis la session serveur toutes les 10 secondes.
