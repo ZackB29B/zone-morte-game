@@ -42,9 +42,62 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
   if(!s.models.length)throw Error('Aucun modèle soldat n’a pu être chargé');
   s.ready=true;console.info('[RIVERS] soldats 3D chargés',s.models.length);
  }
+ // Armures cyberpunk légères : plaques, visière et circuits lumineux.
+ // Le groupe est compensé par l'échelle du modèle pour utiliser des dimensions communes.
+ function addCyberArmor(root, model, variant){
+  const palettes=[
+   {base:0x182b3d,edge:0x00d9ff,glow:0x00bfff,accent:0xff315f},
+   {base:0x30213c,edge:0xff3fcf,glow:0xe82cff,accent:0x20e6ff},
+   {base:0x30332b,edge:0xffa52f,glow:0xff6a00,accent:0xb8ff38},
+   {base:0x202c32,edge:0x79ffdf,glow:0x25f5c5,accent:0xffd34d}
+  ];
+  const p=palettes[variant%palettes.length],g=new THREE.Group();
+  g.scale.setScalar(1/model.scale);
+  const armor=new THREE.MeshStandardMaterial({color:p.base,metalness:.78,roughness:.3});
+  const trim=new THREE.MeshStandardMaterial({color:p.edge,metalness:.55,roughness:.24,emissive:p.glow,emissiveIntensity:2.1});
+  const dark=new THREE.MeshStandardMaterial({color:0x080f18,metalness:.65,roughness:.42});
+  function plate(w,h,d,x,y,z,mat,bevel=0){
+   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+   mesh.position.set(x,y,z);g.add(mesh);return mesh;
+  }
+  // Torse tactique segmenté, harnais dorsal et réacteur compact.
+  plate(15,13,5,0,34,0,armor);
+  plate(10,2,5.25,0,40.2,0,trim);
+  plate(8,5,1.2,0,35,3.05,dark);
+  plate(5.8,.65,.25,0,36.4,3.72,trim);
+  plate(2.4,3.8,.3,-2.1,34.8,3.76,trim);
+  plate(2.4,3.8,.3,2.1,34.8,3.76,trim);
+  plate(5,7,3.5,0,34,-3.6,dark);
+  plate(3.2,4,1,-1.9,34,-5.5,trim);
+  plate(3.2,4,1,1.9,34,-5.5,trim);
+  // Épaulières asymétriques, couleur et marquage distinctifs.
+  for(const side of [-1,1]){
+   const pad=new THREE.Mesh(new THREE.SphereGeometry(1,8,6),armor);
+   pad.scale.set(4.6,2.8,3.8);pad.position.set(side*9.2,41,0);g.add(pad);
+   plate(5.2,.65,4.2,side*9.2,42.4,.15,trim);
+   // Brassard lumineux et modules d'avant-bras.
+   plate(3.1,6.8,3.3,side*10.4,27.5,.1,dark);
+   plate(.55,5.2,3.5,side*10.4,27.5,1.85,trim);
+   // Poche tactique sur les cuisses.
+   plate(4.2,5.5,3.2,side*4.1,15.2,.2,armor);
+   plate(3.3,.55,3.35,side*4.1,17.4,1.8,trim);
+   // Renfort de genou.
+   plate(4.4,2.8,3.2,side*4.1,8.5,.1,dark);
+  }
+  // Visière fine au niveau du visage, sans masquer le casque ni la tête.
+  plate(8.5,1.25,2.3,0,48.2,1.25,trim);
+  // Insigne central variant : chevron / noyau énergétique.
+  const core=new THREE.Mesh(new THREE.OctahedronGeometry(1.35,0),trim);
+  core.position.set(0,34.4,4.05);g.add(core);
+  // Petits points lumineux d'identification.
+  for(let n=0;n<3;n++)plate(.55,.55,.3,(n-1)*1.5,31.2,3.9,n===1?trim:dark);
+  root.add(g);
+  return g;
+ }
  function create(e,i){
   const m=s.models[i%s.models.length],root=SkeletonUtils.clone(m.root);root.scale.setScalar(m.scale);
   root.traverse(n=>{if(n.isMesh){n.frustumCulled=true;n.castShadow=false;n.receiveShadow=false;if(n.material)n.material=Array.isArray(n.material)?n.material.map(x=>x.clone()):n.material.clone();}});
+  addCyberArmor(root,m,i);
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(10,12),new THREE.MeshBasicMaterial({color:0x080c0e,transparent:true,opacity:.28,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.12;root.add(shadow);s.scene.add(root);
   const mixer=new THREE.AnimationMixer(root),a={idle:null,walk:null,run:null};
