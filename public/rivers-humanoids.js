@@ -9,7 +9,7 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
  const urls=[
   'https://models.codelove.in/models/military-male-01.glb',
   'https://models.codelove.in/models/military-male-03.glb',
-  'https://models.codelove.in/models/military-male-04.glb',
+  'https://models.codelove.in/models/military-male-05.glb',
   'https://models.codelove.in/models/military-female-01.glb'
  ];
  const s={ready:false,failed:false,renderer:null,scene:null,camera:null,models:[],actors:new Map(),w:0,h:0};
@@ -22,12 +22,13 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
    ||canvas.getContext('webgl',{alpha:true,antialias:false,depth:true,powerPreference:'low-power'});
   if(!gl) throw Error('WebGL indisponible');
   s.renderer=new THREE.WebGLRenderer({canvas,context:gl,alpha:true,antialias:false,powerPreference:'low-power'});
-  s.renderer.setPixelRatio(1);s.renderer.setClearColor(0,0);s.renderer.autoClear=true;
+  s.renderer.setPixelRatio(1);s.renderer.setClearColor(0x000000,0);s.renderer.autoClear=true;
+  s.renderer.toneMapping=THREE.ACESFilmicToneMapping;s.renderer.toneMappingExposure=1.12;
   s.renderer.outputColorSpace=THREE.SRGBColorSpace;
   s.scene=new THREE.Scene();s.camera=new THREE.Camera();
   s.camera.matrixAutoUpdate=false;s.camera.matrixWorldAutoUpdate=false;
-  s.scene.add(new THREE.HemisphereLight(0xdce7ed,0x30352e,1.2));
-  const sun=new THREE.DirectionalLight(0xffe6c6,1.8);sun.position.set(-180,260,120);s.scene.add(sun);
+  s.scene.add(new THREE.HemisphereLight(0xe4edf4,0x27302d,1.45));
+  const sun=new THREE.DirectionalLight(0xffe6c6,2.15);sun.position.set(-180,260,120);s.scene.add(sun);
   const loader=new GLTFLoader();
   // Un modèle qui échoue ne doit pas empêcher les autres de se charger.
   const loaded=await Promise.all(urls.map(async (url,i)=>{
@@ -70,10 +71,13 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
     a.mixer.update(Math.min(.05,Math.max(0,dt)));
     const ground=(heightAt?heightAt(e.x,e.y):0)+(zOf?zOf(e):0)+(e.airDrop?(e.airDrop.altitude||0):0);
     a.root.position.set(e.x,ground-a.model.minY*a.model.scale,e.y);
+    // Les modèles de la collection sont orientés vers -Z ; on aligne leur avant sur la direction de déplacement.
+    a.root.rotation.order='YXZ';
     a.root.rotation.y=Math.PI/2-(e.a||0);
    }
    s.renderer.resetState();s.renderer.render(s.scene,s.camera);
-  }catch(err){console.error('[RIVERS] GLB rendu en échec, retour aux modèles intégrés',err);s.failed=true;s.ready=false;for(const a of s.actors.values())s.scene.remove(a.root);s.actors.clear();}
+  }catch(err){console.error('[RIVERS] GLB rendu en échec, retour aux modèles intégrés',err);s.failed=true;s.ready=false;for(const a of s.actors.values())s.scene.remove(a.root);s.actors.clear();
+   if(s.renderer){s.renderer.dispose();s.renderer=null;}}
  };
  boot().catch(err=>{console.warn('[RIVERS] GLB indisponibles, modèles de secours conservés',err);s.failed=true;s.ready=false;});
 })();
