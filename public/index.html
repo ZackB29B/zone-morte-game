@@ -6034,8 +6034,8 @@ button.sec{border-radius:3px}
       }
       // Chaque opérateur reçoit un dispositif de casque propre à son identité.
       const antenna=new T.Mesh(new T.CylinderGeometry(.012,.02,.22,6),profileLight);
-      antenna.position.set(idx%2?.2:-.2,2.38,-.02);root.add(antenna);
-      const beacon=ball(idx%2?.2:-.2,2.5,-.02,.035,.035,.035,profileGlow);
+      antenna.position.set(idx%2 ? 0.2 : -0.2,2.38,-.02);root.add(antenna);
+      const beacon=ball(idx%2 ? 0.2 : -0.2,2.5,-.02,.035,.035,.035,profileGlow);
       if(idx%4===0){const mount=box(0,2.37,.02,.16,.12,.12,profileDark);mount.rotation.x=-.25;}
       // Épaulières asymétriques et marquages propres à chaque profil.
       const shoulderSide=idx%2?1:-1;
