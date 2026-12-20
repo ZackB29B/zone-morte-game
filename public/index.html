@@ -9078,7 +9078,9 @@ button.sec{border-radius:3px}
     '}' +
     'else{k*=.9+.14*h(floor(vp.xz*1.3)+floor(vp.y*.4));}' +
     'k*=mix(.72+.28*smoothstep(0.,55.,vp.y),1.,vn);}' +
-    'k*=br;if(vm<5.5&&fl.w>.001){vec3 dv=vp-fl.xyz;k+=(vc+.05)*vec3(1.,.64,.3)*fl.w*1.5/(1.+dot(dv,dv)/9000.);}float lm=dot(k,vec3(.3,.59,.11));k=mix(vec3(lm),k,.82)*vec3(1.08,1.,.86);' +
+    'k*=br;if(vm<5.5&&fl.w>.001){vec3 dv=vp-fl.xyz;k+=(vc+.05)*vec3(1.,.64,.3)*fl.w*1.5/(1.+dot(dv,dv)/9000.);}float lm=dot(k,vec3(.3,.59,.11));k=mix(vec3(lm),k,.86)*vec3(1.07,1.005,.91);' +
+    // Contraste local léger pour mieux séparer les matériaux et limiter l'image délavée.
+    'k=(k-.5)*1.045+.5;' +
     'k=k/(1.+max(k-.8,0.)*.45);' +
     // Courbe filmique : noirs légèrement relevés en bleu, hautes lumières chaudes.
     'k=clamp(k,0.,1.);k=pow(k,vec3(.96,.98,1.03));k+=vec3(-.006,.002,.012)*(1.-k);' +
