@@ -2487,14 +2487,17 @@ button.sec{border-radius:3px}
 
   <div class="screen" id="over" hidden>
     <div class="card">
-      <div class="tag" id="otag">Rapport de mission</div>
-      <h1 id="otitle">Éliminé</h1>
+      <div class="report-brand"><span class="report-mark" aria-hidden="true">R</span><span>RIVERS <small>COMMANDEMENT / FIN DE MISSION</small></span><span class="report-live">RAPPORT FINAL</span></div>
+      <div class="report-heading"><div class="tag" id="otag">Rapport de mission</div>
+      <h1 id="otitle">Éliminé</h1></div>
+      <div class="report-section">01 <span>STATISTIQUES DE PARTIE</span></div>
       <div class="stats">
-        <div class="label">XP gagnée<b id="oxp">+0 XP</b></div>
-        <div class="label">Classement<b id="oplace">#1</b></div>
-        <div class="label">Éliminations<b id="okills">0</b></div>
-        <div class="label">Durée<b id="otime">0:00</b></div>
+        <div class="label"><span>XP gagnée</span><b id="oxp">+0 XP</b></div>
+        <div class="label"><span>Classement</span><b id="oplace">#1</b></div>
+        <div class="label"><span>Éliminations</span><b id="okills">0</b></div>
+        <div class="label"><span>Durée</span><b id="otime">0:00</b></div>
       </div>
+      <div class="report-section">02 <span>SUITE DE LA MISSION</span></div>
       <div class="modes"><button id="again" type="button">Rejouer</button><button id="quit" class="sec" type="button">Quitter</button></div>
     </div>
   </div>
@@ -7619,7 +7622,7 @@ button.sec{border-radius:3px}
         }, 0);
       }, 650);
       endMovieTimer = null;
-    }, 4350);
+    }, 1850);
   }
 
   function showDuelRoundIntro(onStart) {
@@ -7737,6 +7740,7 @@ button.sec{border-radius:3px}
     // La cinématique plein écran est réservée à la victoire : en défaite,
     // on garde le résultat compact pour ne pas recouvrir la dernière action.
     if (G.win) playEndCinematic(true);
+    $('over').dataset.result = G.win ? 'win' : 'loss';
     $('otitle').textContent = G.win ? 'Victoire' : 'Éliminé';
     $('otag').textContent = (G.win ? 'Dernier survivant' : 'Rapport de mission') + ' · ' + (ONLINE ? 'En ligne · ' + NET.players.length + ' joueurs' : (MODES[SAVE.mode] || MODE_RULES_FALLBACK.br).n + ' · ' + DIFF[SAVE.diff].n) + (MAPT.th ? ' · ' + MAPT.th.n : '');
     $('again').textContent = ONLINE ? 'Retour au salon' : 'Rejouer';
