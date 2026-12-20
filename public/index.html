@@ -9389,21 +9389,21 @@ button.sec{border-radius:3px}
   // Volumes humanoïdes haute définition : sections plus nombreuses et surfaces
   // plus rondes pour éviter l'aspect octogonal des anciens mannequins.
   function limb3D(ax, ay, az, bx, by, bz, r, c, bulge) {
-    const sections = 5, B0 = bulge == null ? 1 : bulge;
+    const sections = 4, B0 = bulge == null ? 1 : bulge;
     for (let i = 0; i < sections; i++) {
       const t0 = i / sections, t1 = (i + 1) / sections;
       const ra = r * (1 + (B0 - 1) * Math.sin(t0 * Math.PI));
       const rb = r * (1 + (B0 - 1) * Math.sin(t1 * Math.PI));
       cyl(ax + (bx - ax) * t0, ay + (by - ay) * t0, az + (bz - az) * t0,
           ax + (bx - ax) * t1, ay + (by - ay) * t1, az + (bz - az) * t1,
-          ra, rb, c, 12);
+          ra, rb, c, 10);
     }
   }
   // Sphéroïdes lisses : tête, visage, épaules, articulations et équipement.
   function ball(x, y, z, r, c, squash) {
     const sy = squash == null ? 1 : squash;
-    const lat = [[-.88,.42],[-.66,.72],[-.34,.92],[0,1],[.34,.92],[.66,.72],[.88,.42]];
-    const sides = 12;
+    const lat = [[-.82,.56],[-.42,.88],[0,1],[.42,.88],[.82,.56]];
+    const sides = 10;
     const ring = (la, rr) => {
       const o = [];
       for (let i = 0; i < sides; i++) {
