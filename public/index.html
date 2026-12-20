@@ -10448,7 +10448,7 @@ button.sec{border-radius:3px}
       const k = px * ux + py * uy + pz * uz; let qx = px - ux * k, qy = py - uy * k, qz = pz - uz * k; const ql = Math.hypot(qx, qy, qz) || 1;
       return [sx + ux * a + qx / ql * h, sy + uy * a + qy / ql * h, sz + uz * a + qz / ql * h];
     };
-    for (const e of (window.RIVERS_HUMANOIDS && window.RIVERS_HUMANOIDS.ready ? [] : ents)) {
+    for (const e of (window.RIVERS_HUMANOIDS && window.RIVERS_HUMANOIDS.ready ? ents.filter(x => x && x.zombie) : ents)) {
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0) || (e.airDrop && e.airDrop.stage === 'plane')) continue;
       YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0) + (e.airDrop ? e.airDrop.altitude : 0);
       const z = e.zombie, ya = e.a || 0;
