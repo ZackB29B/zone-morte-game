@@ -3122,6 +3122,29 @@ button.sec{border-radius:3px}
       noiseHit(.24, .055, t + .70, bus, 7600, 'highpass');
     }
   }
+  // Sons des capacités : synthèse légère (aucun fichier à charger), via le bus SFX donc volume réglable.
+  let lastAbilitySfx = 0;
+  function playAbilitySound(kind, power) {
+    if (!audioReady() || !AUDIO.sfx || !AUDIO.sfxBus) return;
+    const c = AUDIO.ctx, nowMs = performance.now(); if (nowMs - lastAbilitySfx < 90) return; lastAbilitySfx = nowMs;
+    const t = c.currentTime + .01, bus = AUDIO.sfxBus, g = power ? 1.25 : 1;
+    switch (kind) {
+      case 'dash':  noiseHit(.28, .10 * g, t, bus, 900, 'bandpass'); tone(180, .22, 'sawtooth', .05 * g, t, bus); tone(420, .18, 'triangle', .05 * g, t + .06, bus); break;
+      case 'heal':  [523.25, 659.25, 783.99].forEach((f, i) => tone(f, .28, 'sine', .06 * g, t + i * .07, bus)); break;
+      case 'armor': noiseHit(.07, .16 * g, t, bus, 2600, 'highpass'); tone(210, .16, 'square', .05 * g, t, bus); tone(330, .12, 'square', .04 * g, t + .07, bus); break;
+      case 'ammo':  for (let i = 0; i < 3; i++) noiseHit(.04, .12, t + i * .08, bus, 3800, 'highpass'); tone(150, .12, 'square', .05, t + .24, bus); break;
+      case 'scan':  tone(880, .35, 'sine', .08 * g, t, bus); tone(880, .35, 'sine', .04 * g, t + .22, bus); tone(1320, .18, 'sine', .035, t + .05, bus); break;
+      case 'focus': tone(300, .30, 'triangle', .05 * g, t, bus); tone(600, .26, 'sine', .045 * g, t + .10, bus); break;
+      case 'smoke': noiseHit(.9, .13 * g, t, bus, 1800, 'lowpass'); noiseHit(.5, .06, t + .15, bus, 4200, 'highpass'); tone(95, .35, 'sine', .06, t, bus); break;
+      case 'shock': tone(70, .45, 'sine', .22 * g, t, bus); noiseHit(.22, .16 * g, t, bus, 600, 'lowpass'); tone(1200, .10, 'sawtooth', .05, t + .02, bus); tone(900, .10, 'sawtooth', .04, t + .08, bus); break;
+      case 'turret':noiseHit(.08, .15, t, bus, 1400, 'highpass'); tone(140, .20, 'square', .06, t, bus); tone(280, .12, 'square', .05, t + .12, bus); break;
+      case 'drone': tone(320, .40, 'sawtooth', .035, t, bus); tone(480, .40, 'sawtooth', .03, t + .05, bus); noiseHit(.3, .05, t, bus, 2400, 'bandpass'); break;
+      case 'mine':  tone(110, .10, 'square', .06, t, bus); tone(990, .08, 'sine', .05, t + .12, bus); break;
+      case 'aim':   tone(660, .05, 'square', .025, t, bus); break;
+      case 'cancel':tone(300, .10, 'triangle', .04, t, bus); tone(200, .12, 'triangle', .035, t + .07, bus); break;
+      case 'deny':  tone(120, .18, 'square', .05, t, bus); break;
+    }
+  }
   // Effets de jeu : rechargement, ouverture et défoncement des portes.
   function playReloadSound() {
     if (!audioReady() || !AUDIO.sfx || !AUDIO.sfxBus) return;
@@ -6273,6 +6296,7 @@ button.sec{border-radius:3px}
   }
   function applyAgentEffect(p,a,effect,power,target){
     const tune=AGENT_PERSONAL_TUNING[a.id]||[5,1,1], duration=tune[0]*(power?1.8:1), strength=tune[1]*(power?1.16:1), radius=tune[2]*(power?1.45:1), cx=target?target.x:p.x, cy=target?target.y:p.y;
+    try{playAbilitySound(effect,power);}catch(_){}
     abilityFxAdd(effect,cx,cy,(effect==='smoke'?170:effect==='scan'?600:effect==='shock'?450:110)*radius,p,a);
     if(effect==='turret'||effect==='drone'||effect==='mine'){deployAgentGadget(effect,p,a,target,power);}
     else if(effect==='dash'){p.agentSpeedUntil=G.time+duration;p.agentSpeedMultiplier=(power?1.55:1.35)*Math.min(1.16,strength);}
@@ -6333,17 +6357,18 @@ button.sec{border-radius:3px}
     if(!cfg||abPrep){ if(!abPrep)activateAgentAbility(slot); return; }
     if(slot!=='ultimate'&&!agentAbilityReady(p,slot)){toast('CAPACITÉ EN RECHARGE');return;}
     if(slot==='ultimate'&&(p.agentUlt||0)<7){toast('ULTIME · '+(p.agentUlt||0)+'/7 POINTS');return;}
+    try{playAbilitySound('aim');}catch(_){}
     abPrep={slot,src,pid,btn,t0:performance.now(),cfg,effect:ab.effect,name:ab.name,power:slot==='ultimate',active:false,ok:false,pt:null};
   }
   function abilityRelease(src,pid,ev){
     const q=abPrep; if(!q||q.src!==src||(pid!=null&&q.pid!=null&&q.pid!==pid))return; abPrep=null;
     const p=P(); if(!p||!p.alive||G.state!=='play')return;
     if(!q.active){activateAgentAbility(q.slot);return;}            // appui rapide : immédiat
-    if(src==='btn'&&ev&&q.btn){const r=q.btn.getBoundingClientRect();if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom){toast('CAPACITÉ ANNULÉE');return;}}  // relâché sur le bouton = annuler
-    if(!q.ok){toast('EMPLACEMENT IMPOSSIBLE · capacité conservée');return;}
+    if(src==='btn'&&ev&&q.btn){const r=q.btn.getBoundingClientRect();if(ev.clientX>=r.left&&ev.clientX<=r.right&&ev.clientY>=r.top&&ev.clientY<=r.bottom){toast('CAPACITÉ ANNULÉE');try{playAbilitySound('cancel');}catch(_){}return;}}  // relâché sur le bouton = annuler
+    if(!q.ok){toast('EMPLACEMENT IMPOSSIBLE · capacité conservée');try{playAbilitySound('deny');}catch(_){}return;}
     activateAgentAbility(q.slot,{x:q.pt.x,y:q.pt.y});
   }
-  function abilityCancel(){if(abPrep){abPrep=null;toast('CAPACITÉ ANNULÉE');}}
+  function abilityCancel(){if(abPrep){abPrep=null;toast('CAPACITÉ ANNULÉE');try{playAbilitySound('cancel');}catch(_){}}}
   addEventListener('keydown',e=>{
     if(G.state!=='play'||e.ctrlKey||e.metaKey||e.altKey)return;
     if(e.key==='Escape'&&abPrep){abilityCancel();return;}
@@ -10962,7 +10987,7 @@ button.sec{border-radius:3px}
           for(const sd of [-1,1]) seg(at(lean-10,sd*5.4),at(lean-5,sd*5.4),.9,armorLight,1);
         } else if (sig === 6) {
           const q=at(lean+8.1,0); rbox(q[0],33+bob,q[2],2.2,9.5,8,ua,signatureColor);
-          rbox(q[0]+ufx,37+bob,q[2]+ufz,1,1.2,5.5,armorLight);
+          rbox(q[0]+ufx,37+bob,q[2]+ufz,1,1.2,5.5,ua,armorLight);
         } else if (sig === 7) {
           for(const sd of [-1,1]){const q=at(lean-8,sd*5.8);cyl(q[0],35+bob,q[2],q[0],44+bob,q[2],1.7,1.7,signatureColor,8);}
           const q=at(lean+7.8,0); knob([q[0],39+bob,q[2]],2.2,signatureColor,1);
@@ -13023,6 +13048,18 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 
 
 
+<style id="mobile-ability-hud">
+/* HUD mobile : capacités compactes sous la mini-carte, centre de l'écran dégagé. */
+#agentAbilityControls[hidden]{display:none!important}   /* masqué hors partie (rapport de fin, menus) */
+body.touch #agentAbilityControls{top:calc(env(safe-area-inset-top,0px) + 118px)!important;right:8px!important;max-width:132px!important;grid-template-columns:repeat(2,62px)!important;gap:4px!important;opacity:.9}
+body.touch #agentAbilityControls button{width:62px;height:40px;padding:3px 4px!important;font-size:8px!important;line-height:1.15;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;text-align:left;touch-action:none;-webkit-user-select:none;user-select:none}
+@media (pointer:coarse) and (max-height:430px){
+  body.touch #agentAbilityControls{top:calc(env(safe-area-inset-top,0px) + 100px)!important}
+  body.touch #weapon{font-size:11px!important}
+  body.touch #slots{transform:translateY(-52px);left:292px!important;right:auto!important;width:240px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important}   /* au-dessus des boutons d'action : aucun chevauchement */
+  body.touch #weapon{transform:translateY(-52px)}
+}
+</style>
 <style id="mobile-map-tap-reliability">
 @media(max-width:700px){
   body.touch #mmwrap, body.touch #mmwrap #mm, #mmwrap, #mm{
