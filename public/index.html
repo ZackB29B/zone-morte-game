@@ -2177,7 +2177,19 @@ button.sec{border-radius:3px}
     #partyAdminSettings .note{margin:0;font-size:11px;line-height:1.45}
     @media(max-width:640px){#partyAdminSettings{padding:10px}}
   </style>
-</head>
+<style id="rivers-lobby-refresh">
+#lobby .lobby{width:min(1120px,100%);margin:auto;box-sizing:border-box}
+#lobby .lobby-hero{min-height:145px;border-radius:20px;overflow:hidden;background:radial-gradient(ellipse at 85% 20%,#427b86 0%,transparent 48%),linear-gradient(125deg,#20394b,#18252e 55%,#111b24);border:1px solid #547783;box-shadow:0 10px 24px #0005}
+#lobby .hero-copy{position:relative;z-index:1}
+#lobby .lobby-nav{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#lobby .lobby-nav button{border-radius:12px;min-height:42px;padding:8px 14px;font-size:17px;background:#23343f;color:#e5f2f5;border:1px solid #435c6a}
+#lobby .lobby-nav button:hover,#lobby .lobby-nav button.active{background:#356779}
+#lobby .playbar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px;background:#111e28;border:1px solid #466372;border-radius:16px;box-shadow:0 -4px 20px #0005}
+#lobby #play{background:linear-gradient(#ffdf65,#f4a928);color:#242016;border:2px solid #ffe58d;border-radius:13px;min-height:50px;min-width:145px;box-shadow:0 4px 0 #9c631a;font-size:26px}
+#lobby #modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+#lobby #modes button{border-radius:12px;min-height:48px}
+@media(max-width:700px){#lobby .lobby-hero{min-height:90px}#lobby .hero-copy p,#lobby .hero-chips,#lobby .hero-mark{display:none}#lobby .lobby-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#lobby .lobby-nav button{font-size:13px;padding:5px;min-width:0}#lobby .nav-index{display:none}#lobby .playbar{gap:6px;flex-wrap:wrap}#lobby #play{min-width:110px;min-height:44px;font-size:22px}#lobby .play-kicker{display:none}#lobby #modes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style></head>
 <body>
   <div id="dominationHud" hidden aria-live="polite"></div>
 <div id="bootIntro" aria-live="polite">
@@ -6961,7 +6973,7 @@ button.sec{border-radius:3px}
     if (!R3) {
       if (glCanvas) glCanvas.style.visibility = 'hidden';
       if (cv.style.opacity !== '1') cv.style.opacity = '1';
-      return;
+      // Continuer vers le rendu de secours 2D : ne jamais laisser seulement le ciel.
     }
     if (R3) {
       if (glCanvas && glCanvas.style.visibility !== 'visible') glCanvas.style.visibility = 'visible';
@@ -7439,7 +7451,7 @@ button.sec{border-radius:3px}
     ctx.restore();
     }
 
-    if (!(window.ZM3D && ZM3D.on)) drawWeatherOverlay(ctx); // secours uniquement pour le rendu 2D
+    if (!R3) drawWeatherOverlay(ctx); // secours uniquement pour le rendu 2D
     else if (WEATHER && WEATHER.rain && G.state === 'play') drawRain3D(ctx);
     else if (WEATHER && WEATHER.snow && G.state === 'play') drawSnow3D(ctx);
 
