@@ -2800,12 +2800,32 @@ button.sec{border-radius:3px}
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ weapons: SAVE.weapons, unlocked: SAVE.unlocked, loadout: SAVE.loadout, loadoutSlots: SAVE.loadoutSlots, xp: SAVE.xp, games: SAVE.games, wins: SAVE.wins, kills: SAVE.kills, characterSkin: SAVE.characterSkin, weaponSkin: SAVE.weaponSkin, weaponAttachments: SAVE.weaponAttachments, battlePass: SAVE.battlePass })
+          body: JSON.stringify({ agentId: SAVE.agentId, weapons: SAVE.weapons, unlocked: SAVE.unlocked, loadout: SAVE.loadout, loadoutSlots: SAVE.loadoutSlots, xp: SAVE.xp, games: SAVE.games, wins: SAVE.wins, kills: SAVE.kills, characterSkin: SAVE.characterSkin, weaponSkin: SAVE.weaponSkin, weaponAttachments: SAVE.weaponAttachments, battlePass: SAVE.battlePass })
         });
       } catch (_) {}
     }
   }
   const BP_TIER_COSMETICS={5:{id:'bp_urban',type:'personnage',name:'Urbain'},10:{id:'bp_retrovirus',type:'arme',name:'Rétrovirus'},15:{id:'bp_hazmat',type:'personnage',name:'Combinaison Hazmat'},20:{id:'bp_cryo',type:'arme',name:'Cryo'},25:{id:'bp_shadow',type:'personnage',name:'Ombre'},30:{id:'bp_apocalypse',type:'arme',name:'Apocalypse · Légendaire'}};
+  // Récompenses de jeu du pass : les opérateurs de départ restent accessibles.
+  const BP_GEAR={3:{weapon:'rifle',agent:'echo'},7:{weapon:'smg_mp5',agent:'anchor'},12:{weapon:'shotgun',agent:'flare'},18:{weapon:'rifle_scar',agent:'mender'},24:{weapon:'sniper',agent:'cipher'},30:{weapon:'sniper_heavy',agent:'nova'}};
+  const BP_LOCKED_AGENTS=new Set(Object.values(BP_GEAR).map(g=>g.agent));
+  function passAgentUnlocked(id){
+    if(!BP_LOCKED_AGENTS.has(id))return true;
+    const tiers=Object.keys(BP_GEAR).filter(t=>BP_GEAR[t].agent===id).map(Number);
+    const b=SAVE.battlePass||{};
+    return tiers.some(t=>(b.claimed||[]).includes(t)||(b.rankedFreeClaimed||[]).includes(t));
+  }
+  function grantPassGear(tier){
+    const g=BP_GEAR[tier]; if(!g)return;
+    if(g.weapon&&WP[g.weapon])SAVE.unlocked[g.weapon]=true;
+  }
+  function passGearLabel(tier){
+    const g=BP_GEAR[tier]; if(!g)return '';
+    const a=AGENTS.find(x=>x.id===g.agent);
+    return '<small>Arme : '+WP[g.weapon].n+'</small><small>Opérateur : '+(a?a.name:g.agent)+'</small>';
+  }
+  if(!passAgentUnlocked(SAVE.agentId))SAVE.agentId='rook';
+  for(const t of [...(SAVE.battlePass.claimed||[]),...(SAVE.battlePass.rankedFreeClaimed||[])])grantPassGear(t);
   const BATTLE_PASS_REWARDS = Array.from({length:30},(_,i)=>({tier:i+1, xp:(i+1)%5===0?100:50, title:(i+1)%5===0?['Recrue','Pisteur','Survivant','Chasseur','Légende','Inflexible'][Math.floor(i/5)]+' · S1':null, cosmetic:BP_TIER_COSMETICS[i+1]||null}));
   const BATTLE_PASS_XP_PER_TIER=250;
   const BATTLE_PASS_MAX_XP=30*BATTLE_PASS_XP_PER_TIER;
@@ -2821,12 +2841,12 @@ button.sec{border-radius:3px}
   function claimBattlePassTier(tier){
     if(!SEASON_1_LIVE())return;
     const reward=BATTLE_PASS_REWARDS.find(x=>x.tier===tier); if(!reward||battlePassLevel()<tier||SAVE.battlePass.claimed.includes(tier))return;
-    SAVE.battlePass.claimed.push(tier); SAVE.xp+=reward.xp;
+    SAVE.battlePass.claimed.push(tier); grantPassGear(tier); SAVE.xp+=reward.xp;
     if(reward.title) SAVE.battlePass.titles.push(reward.title);
     if(reward.cosmetic && !SAVE.battlePass.cosmetics.includes(reward.cosmetic.id)) SAVE.battlePass.cosmetics.push(reward.cosmetic.id);
     persist(); renderLobby(); toast('Palier '+tier+' récupéré · +'+reward.xp+' XP'+(reward.title?' · Titre débloqué':'')+(reward.cosmetic?' · Skin '+reward.cosmetic.name+' débloqué':''));
   }
-  function claimRankedFreeTier(tier){ if(!SEASON_1_LIVE())return; const r=BATTLE_PASS_REWARDS.find(x=>x.tier===tier), claimed=SAVE.battlePass.rankedFreeClaimed; if(!r||battlePassLevel()<tier||claimed.includes(tier))return; claimed.push(tier); SAVE.xp+=r.xp; const title=(r.title||'Soldat')+' · Classé gratuit'; SAVE.battlePass.titles.push(title); persist(); renderLobby(); toast('Pass classé gratuit · palier '+tier+' récupéré · +'+r.xp+' XP compte'); }
+  function claimRankedFreeTier(tier){ if(!SEASON_1_LIVE())return; const r=BATTLE_PASS_REWARDS.find(x=>x.tier===tier), claimed=SAVE.battlePass.rankedFreeClaimed; if(!r||battlePassLevel()<tier||claimed.includes(tier))return; claimed.push(tier); grantPassGear(tier); SAVE.xp+=r.xp; const title=(r.title||'Soldat')+' · Classé gratuit'; SAVE.battlePass.titles.push(title); persist(); renderLobby(); toast('Pass classé gratuit · palier '+tier+' récupéré · +'+r.xp+' XP compte'); }
   const CHANCE_PASS_TITLES = ['Chanceux','Fouille-coffre','Pilleur','Collectionneur','Survivant doré','Chasseur de jetons','Fortune noire','Maître du butin','Élite du hasard','Trésor vivant','Explorateur','Pisteur de reliques','Fouilleur expert','Gardien du coffre','Prospecteur','Chasseur de fortune','Roi du butin','Pilleur légendaire','Maître des trouvailles','Chance incarnée','Éclaireur doré','Collectionneur royal','Traqueur de trésors','Survivant chanceux','Seigneur du butin','Expert des coffres','Héritier des ruines','Fortune éternelle','Légende du hasard','Trésor ultime'];
   const CHANCE_PASS_REWARDS = Array.from({length:30},(_,i)=>({tier:i+1,xp:(i+1)%5===0?100:50,title:CHANCE_PASS_TITLES[i]}));
   function unlockChancePass(kind){ if(!['unranked','ranked'].includes(kind)||SAVE.battlePass.chanceUnlocked[kind]||SAVE.battlePass.chanceTokens[kind]<1)return; SAVE.battlePass.chanceTokens[kind]=0; SAVE.battlePass.chanceUnlocked[kind]=true; persist(); renderLobby(); toast(kind==='ranked'?'Pass Chance Classé débloqué !':'Pass Chance Non classé débloqué !'); }
@@ -2856,10 +2876,10 @@ button.sec{border-radius:3px}
     }
     if(!SEASON_1_LIVE()){
       const days=Math.max(0,Math.ceil((SEASON_1_START-Date.now())/86400000));
-      host.innerHTML='<div class="bp-hero"><div><span class="bp-season">ZONE MORTE · SAISON 1</span><h3>OPÉRATION AUBE MORTE</h3><p>Le Passe de combat et le classement de la Saison 1 ouvriront le 1er janvier 2027. Prépare ton équipement.</p></div><div class="bp-level"><small>OUVERTURE</small><strong>01<i>/01</i></strong></div></div><div class="bp-progress-head"><b>SAISON 1 · 2027</b><span>Du 1 janvier au 31 mars 2027</span></div><p class="note">Début dans '+days+' jour'+(days>1?'s':'')+'. 30 paliers gratuits, parcours classé et non classé, récompenses cosmétiques exclusives.</p><div class="bp-lane-title"><b>🎁 APERÇU DES RÉCOMPENSES</b><span>Déblocage le 01/01/2027</span></div><div class="bp-grid">'+BATTLE_PASS_REWARDS.slice(0,6).map(r=>'<div class="bp-tier locked"><div class="bp-reward-icon">'+(r.cosmetic?(r.cosmetic.type==='arme'?'🔫':'🧥'):'🏅')+'</div><b>PALIER '+r.tier+'</b><strong>À DÉBLOQUER</strong><small>'+(r.cosmetic?'Skin '+r.cosmetic.name:r.title||'Récompense de saison')+'</small><button type="button" class="small" disabled>🔒 OUVRE LE 01/01</button></div>').join('')+'</div>';
+      host.innerHTML='<div class="bp-hero"><div><span class="bp-season">ZONE MORTE · SAISON 1</span><h3>OPÉRATION AUBE MORTE</h3><p>Le Passe de combat et le classement de la Saison 1 ouvriront le 1er janvier 2027. Prépare ton équipement.</p></div><div class="bp-level"><small>OUVERTURE</small><strong>01<i>/01</i></strong></div></div><div class="bp-progress-head"><b>SAISON 1 · 2027</b><span>Du 1 janvier au 31 mars 2027</span></div><p class="note">Début dans '+days+' jour'+(days>1?'s':'')+'. 30 paliers gratuits, parcours classé et non classé, récompenses cosmétiques exclusives.</p><div class="bp-lane-title"><b>🎁 APERÇU DES RÉCOMPENSES</b><span>Déblocage le 01/01/2027</span></div><div class="bp-grid">'+BATTLE_PASS_REWARDS.slice(0,6).map(r=>'<div class="bp-tier locked"><div class="bp-reward-icon">'+(r.cosmetic?(r.cosmetic.type==='arme'?'🔫':'🧥'):'🏅')+'</div><b>PALIER '+r.tier+'</b><strong>À DÉBLOQUER</strong><small>'+(r.cosmetic?'Skin '+r.cosmetic.name:r.title||'Récompense de saison')+'</small>'+passGearLabel(r.tier)+'<button type="button" class="small" disabled>🔒 OUVRE LE 01/01</button></div>').join('')+'</div>';
       return;
     }
-    host.innerHTML='<div class="bp-hero"><div><span class="bp-season">ZONE MORTE · SAISON 1</span><h3>'+(rankedFree?'PASS CLASSÉ GRATUIT':'PASS NON CLASSÉ GRATUIT')+'</h3><p>'+(rankedFree?'Parcours gratuit du mode classé.':'Parcours gratuit du mode non classé.')+' Joue, gagne de l’XP et récupère tes récompenses.</p></div><div class="bp-level"><small>NIVEAU</small><strong>'+level+'<i>/30</i></strong></div></div><div class="bp-progress-head"><b>PROGRESSION DU PASS</b><span>'+xp.toLocaleString('fr-FR')+' / '+BATTLE_PASS_MAX_XP.toLocaleString('fr-FR')+' XP</span></div><div class="bp-progress"><i style="width:'+Math.min(100,(xp/BATTLE_PASS_MAX_XP)*100).toFixed(1)+'%"></i></div><small class="bp-next">'+(level>=30?'Tous les paliers sont terminés !':Math.max(0,battlePassXpForTier(level+1)-xp).toLocaleString('fr-FR')+' XP avant le prochain palier')+'</small><div class="bp-lane-title"><b>🎁 PARCOURS '+(rankedFree?'CLASSÉ GRATUIT':'NON CLASSÉ GRATUIT')+'</b><span>Accessible à tous</span></div><div class="bp-grid">'+BATTLE_PASS_REWARDS.map(r=>{const claimed=claimedList.includes(r.tier), unlocked=level>=r.tier, icon=r.cosmetic?(r.cosmetic.type==='arme'?'🔫':'🧥'):(r.title?'🏅':'🪙');return '<div class="bp-tier '+(unlocked?'unlocked ':'locked ')+(claimed?'claimed':'')+'"><div class="bp-reward-icon">'+icon+'</div><b>PALIER '+r.tier+'</b><strong>+'+r.xp+' XP compte</strong>'+(r.title?'<small>Titre : '+r.title+'</small>':'<small>Récompense gratuite</small>')+(r.cosmetic?'<small>Skin '+r.cosmetic.type+' : '+r.cosmetic.name+'</small>':'')+'<button type="button" class="small" data-bp-claim="'+r.tier+'" '+(!unlocked||claimed?'disabled':'')+'>'+(claimed?'✓ RÉCUPÉRÉ':unlocked?'RÉCUPÉRER':'🔒 VERROUILLÉ')+'</button></div>';}).join('')+'</div>';
+    host.innerHTML='<div class="bp-hero"><div><span class="bp-season">ZONE MORTE · SAISON 1</span><h3>'+(rankedFree?'PASS CLASSÉ GRATUIT':'PASS NON CLASSÉ GRATUIT')+'</h3><p>'+(rankedFree?'Parcours gratuit du mode classé.':'Parcours gratuit du mode non classé.')+' Joue, gagne de l’XP et récupère tes récompenses.</p></div><div class="bp-level"><small>NIVEAU</small><strong>'+level+'<i>/30</i></strong></div></div><div class="bp-progress-head"><b>PROGRESSION DU PASS</b><span>'+xp.toLocaleString('fr-FR')+' / '+BATTLE_PASS_MAX_XP.toLocaleString('fr-FR')+' XP</span></div><div class="bp-progress"><i style="width:'+Math.min(100,(xp/BATTLE_PASS_MAX_XP)*100).toFixed(1)+'%"></i></div><small class="bp-next">'+(level>=30?'Tous les paliers sont terminés !':Math.max(0,battlePassXpForTier(level+1)-xp).toLocaleString('fr-FR')+' XP avant le prochain palier')+'</small><div class="bp-lane-title"><b>🎁 PARCOURS '+(rankedFree?'CLASSÉ GRATUIT':'NON CLASSÉ GRATUIT')+'</b><span>Accessible à tous</span></div><div class="bp-grid">'+BATTLE_PASS_REWARDS.map(r=>{const claimed=claimedList.includes(r.tier), unlocked=level>=r.tier, icon=r.cosmetic?(r.cosmetic.type==='arme'?'🔫':'🧥'):(r.title?'🏅':'🪙');return '<div class="bp-tier '+(unlocked?'unlocked ':'locked ')+(claimed?'claimed':'')+'"><div class="bp-reward-icon">'+icon+'</div><b>PALIER '+r.tier+'</b><strong>+'+r.xp+' XP compte</strong>'+(r.title?'<small>Titre : '+r.title+'</small>':'<small>Récompense gratuite</small>')+(r.cosmetic?'<small>Skin '+r.cosmetic.type+' : '+r.cosmetic.name+'</small>':'')+passGearLabel(r.tier)+'<button type="button" class="small" data-bp-claim="'+r.tier+'" '+(!unlocked||claimed?'disabled':'')+'>'+(claimed?'✓ RÉCUPÉRÉ':unlocked?'RÉCUPÉRER':'🔒 VERROUILLÉ')+'</button></div>';}).join('')+'</div>';
   }
   const DAILY_CHALLENGES = [
     {id:'d_kills',title:'Éliminer 3 adversaires',metric:'kills',goal:3,reward:50},
@@ -2922,10 +2942,13 @@ button.sec{border-radius:3px}
           if (typeof d.games === 'number') SAVE.games = d.games;
           if (typeof d.wins === 'number') SAVE.wins = d.wins;
           if (typeof d.kills === 'number') SAVE.kills = d.kills;
+          if (typeof d.agentId==='string' && AGENTS.some(a=>a.id===d.agentId)) SAVE.agentId=d.agentId;
           if (typeof d.characterSkin === 'string' && skinUnlocked(CHARACTER_SKINS,d.characterSkin)) SAVE.characterSkin=d.characterSkin;
           if (typeof d.weaponSkin === 'string' && skinUnlocked(WEAPON_SKINS,d.weaponSkin)) SAVE.weaponSkin=d.weaponSkin;
           if (d.weaponAttachments && typeof d.weaponAttachments === 'object') SAVE.weaponAttachments=d.weaponAttachments;
           if (d.battlePass && typeof d.battlePass === 'object') { SAVE.battlePass={season:d.battlePass.season||'S1-2026',xp:Math.max(0,Math.floor(Number(d.battlePass.xp)||0)),claimed:Array.isArray(d.battlePass.claimed)?[...new Set(d.battlePass.claimed.filter(n=>Number.isInteger(n)&&n>=1&&n<=30))]:[],titles:Array.isArray(d.battlePass.titles)?[...new Set(d.battlePass.titles.filter(x=>typeof x==='string').slice(0,30))]:[],cosmetics:Array.isArray(d.battlePass.cosmetics)?[...new Set(d.battlePass.cosmetics.filter(x=>BP_COSMETIC_IDS.includes(x)))]:[],proUnlocked:!!d.battlePass.proUnlocked,chanceTokens:d.battlePass.chanceTokens&&typeof d.battlePass.chanceTokens==='object'?{unranked:Math.min(1,Math.max(0,Number(d.battlePass.chanceTokens.unranked)||0)),ranked:Math.min(1,Math.max(0,Number(d.battlePass.chanceTokens.ranked)||0))}:{unranked:0,ranked:0},chanceUnlocked:d.battlePass.chanceUnlocked&&typeof d.battlePass.chanceUnlocked==='object'?{unranked:!!d.battlePass.chanceUnlocked.unranked,ranked:!!d.battlePass.chanceUnlocked.ranked}:{unranked:false,ranked:false},chanceClaimed:d.battlePass.chanceClaimed&&typeof d.battlePass.chanceClaimed==='object'?{unranked:[...new Set((d.battlePass.chanceClaimed.unranked||[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=30))],ranked:[...new Set((d.battlePass.chanceClaimed.ranked||[]).filter(n=>Number.isInteger(n)&&n>=1&&n<=30))]}:{unranked:[],ranked:[]}}; if(SAVE.battlePass.season!=='S1-2027'){SAVE.battlePass.season='S1-2027';SAVE.battlePass.xp=0;SAVE.battlePass.claimed=[];SAVE.battlePass.rankedFreeClaimed=[];SAVE.battlePass.chanceTokens={unranked:0,ranked:0};SAVE.battlePass.chanceUnlocked={unranked:false,ranked:false};SAVE.battlePass.chanceClaimed={unranked:[],ranked:[]};} }
+          for(const t of [...(SAVE.battlePass.claimed||[]),...(SAVE.battlePass.rankedFreeClaimed||[])])grantPassGear(t);
+          if(!passAgentUnlocked(SAVE.agentId))SAVE.agentId='rook';
           try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch (_) {}
         }
       }
@@ -6186,7 +6209,7 @@ button.sec{border-radius:3px}
           <div class="as-passive"><b>PASSIVE</b> · ${role.passive}</div>
           <div class="as-skills">${[['Q · BASIQUE',kit.basic1],['C · BASIQUE',kit.basic2],['E · SIGNATURE',kit.signature],['X · ULTIME',kit.ultimate]].map(([label,v])=>'<div class="as-skill"><b>'+label+' · '+v.name+'</b><small>'+((v.desc||'Capacité tactique.') )+'</small></div>').join('')}</div>
         </section>
-        <footer class="as-bottom"><div class="as-browser"><div class="as-filters"><input type="search" id="asSearch" placeholder="Chercher un opérateur…" aria-label="Chercher un opérateur">${["Tous","Duelliste","Contrôleur","Initiateur","Sentinelle"].map(r=>'<button type="button" data-role-filter="'+r+'">'+r+'</button>').join("")}</div><div class="as-agentbar">${AGENTS.map(x=>'<button type="button" class="as-pick '+(x.id===SAVE.agentId?'selected':'')+'" data-pick-agent="'+x.id+'" style="--ac:'+x.color+'">'+operatorPortrait(x)+'<b>'+x.name+'</b></button>').join('')}</div></div>
+        <footer class="as-bottom"><div class="as-browser"><div class="as-filters"><input type="search" id="asSearch" placeholder="Chercher un opérateur…" aria-label="Chercher un opérateur">${["Tous","Duelliste","Contrôleur","Initiateur","Sentinelle"].map(r=>'<button type="button" data-role-filter="'+r+'">'+r+'</button>').join("")}</div><div class="as-agentbar">${AGENTS.map(x=>'<button type="button" class="as-pick '+(x.id===SAVE.agentId?'selected':'')+'" data-pick-agent="'+x.id+'" '+(!passAgentUnlocked(x.id)?'disabled title="À débloquer dans le pass"':'')+' style="--ac:'+x.color+'">'+operatorPortrait(x)+'<b>'+x.name+'</b></button>').join('')}</div></div>
           <div class="as-actions"><button type="button" class="as-back" id="agentCancelPick">RETOUR</button><button type="button" id="agentLockPick">VERROUILLER L’AGENT ›</button></div>
         </footer>
       </div>`;
@@ -6195,7 +6218,7 @@ button.sec{border-radius:3px}
       search.addEventListener('input',()=>{filterText=search.value;applyFilter();});
       panel.querySelectorAll('[data-role-filter]').forEach(b=>b.addEventListener('click',()=>{filterRole=b.dataset.roleFilter;applyFilter();}));applyFilter();
       requestAnimationFrame(()=>setupAgent3DPreview(a));
-      panel.querySelectorAll('[data-pick-agent]').forEach(btn=>btn.addEventListener('click',()=>{if(locked)return;SAVE.agentId=btn.dataset.pickAgent;persist();render();}));
+      panel.querySelectorAll('[data-pick-agent]').forEach(btn=>btn.addEventListener('click',()=>{if(locked||!passAgentUnlocked(btn.dataset.pickAgent))return;SAVE.agentId=btn.dataset.pickAgent;persist();render();}));
       panel.querySelector('#agentCancelPick').addEventListener('click',()=>{panel.style.display='none';if(ONLINE&&NET.inMatch){leaveMatch();return;}G.state='lobby';$('lobby').hidden=false;});
       panel.querySelector('#agentLockPick').addEventListener('click',()=>{if(locked)return;locked=true;persist();panel.style.display='none';done();});
     };
@@ -8519,7 +8542,7 @@ button.sec{border-radius:3px}
   $('shop').addEventListener('click', e => {
     const buy = e.target.closest('[data-buy]'), equip = e.target.closest('[data-equip]');
     const slot = e.target.closest('[data-slot]'), agent=e.target.closest('[data-agent]'), charSkin=e.target.closest('[data-character-skin]'), weaponSkin=e.target.closest('[data-weapon-skin]'), attachment=e.target.closest('[data-attachment]');
-    if (agent) { const id=agent.dataset.agent; if(!AGENTS.some(a=>a.id===id))return; SAVE.agentId=id; persist(); renderLobby(); toast('Agent sélectionné : '+selectedAgent().name); return; }
+    if (agent) { const id=agent.dataset.agent; if(!AGENTS.some(a=>a.id===id)||!passAgentUnlocked(id))return; SAVE.agentId=id; persist(); renderLobby(); toast('Agent sélectionné : '+selectedAgent().name); return; }
     if (attachment) { const [k,id]=attachment.dataset.attachment.split('|'); if (!WP[k] || !ATTACHMENTS.some(a=>a.id===id) || !SAVE.loadoutSlots.includes(k)) return; const list=weaponAttachments(k).slice(); const at=list.indexOf(id); if(at>=0) list.splice(at,1); else { if(list.length>=3){toast('3 accessoires maximum par arme');return;} list.push(id); } SAVE.weaponAttachments[k]=list; persist(); renderLobby(); toast((at>=0?'Accessoire retiré':'Accessoire équipé')+' : '+ATTACHMENTS.find(a=>a.id===id).name); return; }
     if (charSkin) { const id=charSkin.dataset.characterSkin; if (!skinUnlocked(CHARACTER_SKINS,id)) return; SAVE.characterSkin=id; persist(); renderLobby(); toast('Skin personnage équipé'); return; }
     if (weaponSkin) { const id=weaponSkin.dataset.weaponSkin; if (!skinUnlocked(WEAPON_SKINS,id)) return; SAVE.weaponSkin=id; persist(); renderLobby(); toast('Skin d’arme équipé'); return; }
