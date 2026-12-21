@@ -4707,9 +4707,9 @@ button.sec{border-radius:3px}
   function hurt(e, d, by, weapon, cause, hitPart) {
     if (cause) e._deathCause = cause;
     else if (weapon) e._deathCause = 'bullet';
-    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, hitPart || 'torso'); } return; }    hurtLocal(e, d, by, cause, hitPart);
+    if (ONLINE && e.rem) { if (by === ents[0]) { netHit(e, d, 0, weapon); showHitMarker(false); showDamageReport(d, hitPart || 'torso'); } return; }    hurtLocal(e, d, by, cause, hitPart, weapon);
   }
-  function hurtLocal(e, d, by, cause, hitPart) {
+  function hurtLocal(e, d, by, cause, hitPart, weapon) {
     if (cause) e._deathCause = cause;
     if (!e.alive || e.downed || (e.shieldUntil && Date.now() < e.shieldUntil)) return;
     // Un bot touché identifie immédiatement son agresseur et interrompt brièvement son objectif pour riposter.
@@ -9854,8 +9854,10 @@ button.sec{border-radius:3px}
       box(x0-fw,foot,y0+fw,x0+fw,0,y1-fw,PLINTH,1);
       box(x1-fw,foot,y0+fw,x1+fw,0,y1-fw,PLINTH,1);
       if (p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1) ins = true;
+      const hash3 = v => { const q = Math.sin(v * 127.1 + 311.7) * 43758.5453; return q - Math.floor(q); };
+      const dd = Math.hypot(b.x + b.w / 2 - p.x, b.y + b.h / 2 - p.y);   // distance joueur-bâtiment (utilisée aussi pour les détails de toit)
       { // niveaux de détail : derrière la caméra = ignoré, loin = simple volume + toit, près = détail complet
-        const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2, dd = Math.hypot(bcx - p.x, bcy - p.y), rad = Math.max(b.w, b.h) * .6;
+        const bcx = b.x + b.w / 2, bcy = b.y + b.h / 2, rad = Math.max(b.w, b.h) * .6;
         if (dd > 260 && ((bcx - ex) * ca + (bcy - ez) * sa) < -rad) { nearB[bi] = 3; return; }
         if (dd > NEARD + rad) { nearB[bi] = 2; const tp = two ? 182 : 88; lay('a', () => bShadow(x0, y0, x1, y1, tp)); box(x0, 0, y0, x1, tp, y1, WALL, 1); box(x0 - 3, tp, y0 - 3, x1 + 3, tp + 5, y1 + 3, ROOF, 3); return; }
         nearB[bi] = 1; lay('a', () => bShadow(x0, y0, x1, y1, two ? 182 : 88));
