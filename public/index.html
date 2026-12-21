@@ -2819,7 +2819,7 @@ button.sec{border-radius:3px}
   }
   const BP_TIER_COSMETICS={5:{id:'bp_urban',type:'personnage',name:'Urbain'},10:{id:'bp_retrovirus',type:'arme',name:'Rétrovirus'},15:{id:'bp_hazmat',type:'personnage',name:'Combinaison Hazmat'},20:{id:'bp_cryo',type:'arme',name:'Cryo'},25:{id:'bp_shadow',type:'personnage',name:'Ombre'},30:{id:'bp_apocalypse',type:'arme',name:'Apocalypse · Légendaire'}};
   // Récompenses de jeu du pass : les opérateurs de départ restent accessibles.
-  const BP_GEAR={3:{weapon:'rifle',agent:'echo'},7:{weapon:'smg_mp5',agent:'anchor'},12:{weapon:'shotgun',agent:'flare'},18:{weapon:'rifle_scar',agent:'mender'},24:{weapon:'sniper',agent:'cipher'},30:{weapon:'sniper_heavy',agent:'nova'}};
+  const BP_GEAR={7:{weapon:'smg_mp5',agent:'anchor'},24:{weapon:'sniper',agent:'cipher'}};
   const BP_LOCKED_AGENTS=new Set(Object.values(BP_GEAR).map(g=>g.agent));
   function passAgentUnlocked(id){
     if(!BP_LOCKED_AGENTS.has(id))return true;
