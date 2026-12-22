@@ -1,3 +1,56 @@
+PASSE 52 · PERSONNAGES RÉALISTES : OPÉRATEURS, VISAGES ET ANIMATIONS
+
+Note préalable : le fichier « rivers-humanoids.js » mentionné dans la demande
+n'existe pas dans le dépôt (vérifié sur toutes les branches et tout l'historique),
+et aucun fichier .glb n'est présent. Le moteur RIVERS est un rasterizer WebGL
+maison (un seul programme, pas de loader de modèles, pas de textures, pas de
+skinning) : intégrer des modèles GLB exigerait de réécrire le moteur. Conformément
+à la consigne de secours, la refonte est donc 100 % procédurale.
+
+- Système d'opérateurs dans le moteur 3D : chaque skin correspond à une identité
+  complète (camouflage parmi 7, gilet assorti, teinte de peau, coiffure, barbe,
+  couvre-chef, sac à dos, lunettes). Le joueur garde son opérateur ; chaque bot
+  reçoit une identité déterministe (hash de son nid/pseudo) : même bot = même
+  soldat toute la partie. Les ennemis « rem » gardent leur silhouette sombre.
+- Visages détaillés : crâne, mâchoire, pommettes, nez complet (arête, pointe,
+  ailes), lèvres haute/basse, plis naso-géniaux, oreilles, cou. Le teint varie
+  par opérateur ; les cagoules reçoivent un tissu avec fente des yeux et valve
+  de respiration.
+- Coiffures : coup court, buzz, chignon, mohawk, crête rasée — aucune pour
+  cagoule/capuche. Couvre-chefs : casque avec bourrelet arrière, casquette
+  (dôme + visière + bouton), béret incliné avec insigne, capuche, cagoule.
+  Barbes : complète, goatee, naissante.
+- Équipement tactique : veste à plis (deux bandes sombres qui glissent avec
+  l'allure), fermeture éclair de gilet, poches cargo sur les deux jambes,
+  plaques de tibia avec sangle, sac à dos (1 ou 3 plaques selon l'opérateur),
+  bottes renforcées et gants.
+- Postures : accroupi (0.66) et ventral (0.52) compactent tout le corps, la
+  barre de vie suit la taille réelle, penché en sprint, inclinaison en plein
+  ventre. Saut : tout le corps monte avec jumpZ.
+- Animation de rechargement : l'arme s'abaisse et s'incline, la main d'appui
+  vient chercher le chargeur au puits puis remonte — visible sur tous les
+  personnages (joueur en TPS, bots, killcam).
+- Boutique : les nuanciers de skin passent en dégradé camouflage + gilet pour
+  représenter visuellement chaque opérateur.
+
+- Fusion avec les travaux parallèles (scorestreaks, nouvelles armes, radio, PWA)
+  : les deux systèmes d'apparence ont été unifiés. Sont conservés du travail
+  parallèle : le léger balancement d'attente propre à chaque soldat, la
+  réaction du corps et de la tête aux tirs, le bonnet et le bandeau d'équipe
+  (avec brassard coloré), la variation de teinte du casque, et les
+  prévisualisations SVG des opérateurs dans la boutique (les nuanciers en
+  dégradé sont retirés, remplacés par ces aperçus plus complets).
+- Corrections au passage : le code fusionné référencait des variables jamais
+  définies (V, swayS, idleW, seed, cd, st.fl) qui auraient fait échouer le
+  rendu de tous les personnages — toutes définies/gérées maintenant.
+  L'aperçu du viseur dans les réglages, revenu en canvas 2D, est de nouveau
+  en SVG pur (règle « zéro canvas 2D » respectée).
+
+Vérifié : syntaxe 0 erreur sur les 8 blocs de script, harness 3D OK (opérateurs,
+visages, postures, rechargement, corps au sol, impacts, ennemis « rem » et
+bots d'équipe exercés, projection écran valide), serveur testé (page 200,
+tous les marqueurs présents, 0 canvas 2D).
+
 PASSE 51 · BÂTIMENTS ENRICHERS ET IMPACTS PERSISTANTS
 
 - Auvents en toile au-dessus des entrées (un bâtiment sur deux) : toile inclinée
