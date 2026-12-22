@@ -6397,6 +6397,8 @@ button.sec{border-radius:3px}
   function updateAgentAbilityHud(){
     const now = performance.now(); if (now - lastAbilityHudPaint < 120) return; lastAbilityHudPaint = now;
     const wrap=document.getElementById('agentAbilityControls');if(!wrap)return;
+    // Position sous la mini-carte : relue au plus une fois par seconde (évite de forcer la mise en page).
+    if(now-(wrap._abAt||0)>1000){wrap._abAt=now;const mm=document.getElementById('mmwrap');if(mm){const r=mm.getBoundingClientRect();if(r.height>0)wrap.style.setProperty('--ab-top',Math.round(r.bottom+6)+'px');}}
     const active=G.state==='play'&&!G.over,p=P();wrap.hidden=!active;if(!active)return;
     wrap.querySelectorAll('[data-agent-slot]').forEach(btn=>{const slot=btn.dataset.agentSlot,left=slot==='ultimate'?0:Math.max(0,(p?.agentCooldowns?.[slot]||0)-G.time),ready=slot==='ultimate'?(p?.agentUlt||0)>=7:left<=0;btn.disabled=!p||!p.alive||!ready;btn.style.opacity=ready?'1':'.48';btn.title=slot==='ultimate'?'Points ultimes : '+(p?.agentUlt||0)+'/7':left>0?'Recharge '+Math.ceil(left)+' s':'';btn.textContent=(window.ZMAbilityBindText?.(slot)||({basic1:'Q',basic2:'C',signature:'E',ultimate:'X'})[slot])+' · '+agentKit(selectedAgent())[slot].name+(slot==='ultimate'?' '+(p?.agentUlt||0)+'/7':left>0?' '+Math.ceil(left)+'s':'');});
   }
@@ -13115,11 +13117,13 @@ body:has(#killcam:not([hidden])) :is(#status,#weapon,#apanel,#slots,#reload,#hpb
 
 <style id="mobile-ability-hud">
 /* HUD mobile : capacités compactes sous la mini-carte, centre de l'écran dégagé. */
-#agentAbilityControls[hidden]{display:none!important}   /* masqué hors partie (rapport de fin, menus) */
-body.touch #agentAbilityControls{top:calc(env(safe-area-inset-top,0px) + 118px)!important;right:8px!important;max-width:132px!important;grid-template-columns:repeat(2,62px)!important;gap:4px!important;opacity:.9}
+#agentAbilityControls[hidden]{display:none!important}
+#agentAbilityControls{top:var(--ab-top,118px)!important}   /* posé par le script juste sous la mini-carte, quelle que soit sa taille */
+body:not(.touch) #agentAbilityControls{max-width:240px!important}   /* masqué hors partie (rapport de fin, menus) */
+body.touch #agentAbilityControls{top:var(--ab-top,118px)!important;right:8px!important;max-width:132px!important;grid-template-columns:repeat(2,62px)!important;gap:4px!important;opacity:.9}
 body.touch #agentAbilityControls button{width:62px;height:40px;padding:3px 4px!important;font-size:8px!important;line-height:1.15;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;text-align:left;touch-action:none;-webkit-user-select:none;user-select:none}
 @media (pointer:coarse) and (max-height:430px){
-  body.touch #agentAbilityControls{top:calc(env(safe-area-inset-top,0px) + 100px)!important}
+  body.touch #agentAbilityControls{top:var(--ab-top,100px)!important}
   body.touch #weapon{font-size:11px!important}
   body.touch #slots{transform:translateY(-52px);left:292px!important;right:auto!important;width:240px!important;grid-template-columns:repeat(6,minmax(0,1fr))!important}   /* au-dessus des boutons d'action : aucun chevauchement */
   body.touch #weapon{transform:translateY(-52px)}
