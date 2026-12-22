@@ -3716,12 +3716,36 @@ button.sec{border-radius:3px}
     const c = glassTileAt(w, x, y) & 3;
     return !!(t[c] && t[c].broken && t[c + 4] && t[c + 4].broken);
   }
+  // Grille spatiale des obstacles (statiques après génération ; ouvert/détruit restent des drapeaux testés ensuite).
+  // Les indices sont renvoyés dans l'ordre d'origine : le résultat est strictement identique au parcours complet.
+  const OGRID = { src: null, n: -1, cells: null, cs: 128, nx: 0 };
+  function obsCand(x0, y0, x1, y1) {
+    if (OGRID.src !== obs || OGRID.n !== obs.length) {
+      const cs = OGRID.cs, nx = Math.ceil(MAP / cs) + 1, cells = new Array(nx * nx);
+      for (let i = 0; i < obs.length; i++) {
+        const o = obs[i];
+        const a0 = Math.max(0, Math.floor(o.x / cs)), a1 = Math.min(nx - 1, Math.floor((o.x + o.w) / cs));
+        const b0 = Math.max(0, Math.floor(o.y / cs)), b1 = Math.min(nx - 1, Math.floor((o.y + o.h) / cs));
+        for (let cy = b0; cy <= b1; cy++) for (let cx = a0; cx <= a1; cx++) (cells[cy * nx + cx] || (cells[cy * nx + cx] = [])).push(i);
+      }
+      OGRID.src = obs; OGRID.n = obs.length; OGRID.cells = cells; OGRID.nx = nx;
+    }
+    const cs = OGRID.cs, nx = OGRID.nx, cells = OGRID.cells;
+    const a0 = Math.max(0, Math.min(nx - 1, Math.floor(x0 / cs))), a1 = Math.max(0, Math.min(nx - 1, Math.floor(x1 / cs)));
+    const b0 = Math.max(0, Math.min(nx - 1, Math.floor(y0 / cs))), b1 = Math.max(0, Math.min(nx - 1, Math.floor(y1 / cs)));
+    if (a0 === a1 && b0 === b1) return cells[b0 * nx + a0] || OBS_EMPTY;
+    const out = [];
+    for (let cy = b0; cy <= b1; cy++) for (let cx = a0; cx <= a1; cx++) { const c = cells[cy * nx + cx]; if (c) for (let k = 0; k < c.length; k++) if (out.indexOf(c[k]) < 0) out.push(c[k]); }
+    return out.sort((a, b) => a - b);
+  }
+  const OBS_EMPTY = [];
   function inObs(x, y, pad, lv, seeThru) {
-    for (const o of obs) if (!o.dead && !o.open && !o.rail && (o.lv || 0) === (lv || 0) && x > o.x - pad && x < o.x + o.w + pad && y > o.y - pad && y < o.y + o.h + pad) {
+    const cand = obsCand(x - pad, y - pad, x + pad, y + pad);
+    for (let ci = 0; ci < cand.length; ci++) { const o = obs[cand[ci]]; if (!o.dead && !o.open && !o.rail && (o.lv || 0) === (lv || 0) && x > o.x - pad && x < o.x + o.w + pad && y > o.y - pad && y < o.y + o.h + pad) {
       const gw = glassWindowAt(o, x, y, pad, lv);
       if (gw && (seeThru || glassTileBroken(gw, x, y))) continue;
       return true;
-    }
+    } }
     return false;
   }
   function freePoint(rad) {
@@ -3840,8 +3864,39 @@ button.sec{border-radius:3px}
   }
   function lootVis(l, p) { const ll = l.lv || 0; if (!p.lv) return ll === 0; if (ll) return ll === p.lv && l.bi === p.bi; return !insideB(l, blds[p.bi]); }
   function nearSt(b, x, y, m, stair) { const s = stair || b.st; return !!s && x > s.x - m && x < s.x + s.w + m && y > s.y - m && y < s.y + s.h + m; }
+  // Grille spatiale des bâtiments : évite de parcourir les ~180 bâtiments à chaque appel (douilles, balles, personnages…).
+  const BGRID = { src: null, n: -1, cells: null, cs: 256, nx: 0 };
+  function bldCandidates(x, y) {
+    if (BGRID.src !== blds || BGRID.n !== blds.length) {
+      const cs = BGRID.cs, nx = Math.ceil(MAP / cs) + 1, cells = new Array(nx * nx);
+      for (let i = 0; i < blds.length; i++) {
+        const b = blds[i];
+        const x0 = Math.max(0, Math.floor(b.x / cs)), x1 = Math.min(nx - 1, Math.floor((b.x + b.w) / cs));
+        const y0 = Math.max(0, Math.floor(b.y / cs)), y1 = Math.min(nx - 1, Math.floor((b.y + b.h) / cs));
+        for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) (cells[cy * nx + cx] || (cells[cy * nx + cx] = [])).push(i);
+      }
+      BGRID.src = blds; BGRID.n = blds.length; BGRID.cells = cells; BGRID.nx = nx;
+    }
+    const cx = Math.floor(x / BGRID.cs), cy = Math.floor(y / BGRID.cs);
+    if (cx < 0 || cy < 0 || cx >= BGRID.nx || cy >= BGRID.nx) return null;
+    return BGRID.cells[cy * BGRID.nx + cx] || null;
+  }
+  function bldsNear(x, y, m, out) {
+    out.length = 0;
+    for (let k = 0; k < 4; k++) {
+      const c = bldCandidates(x + (k & 1 ? m : -m), y + (k & 2 ? m : -m)); if (!c) continue;
+      for (let j = 0; j < c.length; j++) if (out.indexOf(c[j]) < 0) out.push(c[j]);
+    }
+    return out.sort((a, b) => a - b);
+  }
+  const _nearTmp = [];
+  function stairBldAt(e) {
+    const c = bldCandidates(e.x, e.y); if (!c) return undefined;
+    for (let k = 0; k < c.length; k++) { const bb = blds[c[k]]; if (bb.st && insideB(e, bb)) return bb; }
+    return undefined;
+  }
   function stairZ(e) {
-    const b = e.lv ? blds[e.bi] : blds.find(bb => bb.st && insideB(e, bb));
+    const b = e.lv ? blds[e.bi] : stairBldAt(e);
     if (!b) return 0;
     const on = (st, base) => st && e.x >= st.x - 12 && e.x <= st.x + st.w + 12 && e.y >= st.y - 18 && e.y <= st.y + st.h + 18
       ? base + clamp((e.x - st.x) / st.w, 0, 1) * 94 : null;
@@ -3858,9 +3913,13 @@ button.sec{border-radius:3px}
     let bi = Number.isInteger(e.bi) && e.bi >= 0 ? e.bi : -1;
     let b = bi >= 0 ? blds[bi] : null;
     if (!b || !(e.lv ? (near(b.st,fromX,fromY) || near(b.st2,fromX,fromY) || near(b.st) || near(b.st2)) : insideB(e,b) || near(b.st,fromX,fromY) || near(b.st))) {
-      bi = blds.findIndex(bb => bb.st && (e.lv
+      // Seuls les bâtiments proches de la position actuelle ou précédente peuvent convenir (grille spatiale).
+      const cand = bldsNear(e.x, e.y, 64, _nearTmp).slice(); for (const k of bldsNear(fromX, fromY, 64, _nearTmp)) if (cand.indexOf(k) < 0) cand.push(k);
+      cand.sort((a, b2) => a - b2);
+      bi = -1;
+      for (const k of cand) { const bb = blds[k]; if (bb.st && (e.lv
         ? (near(bb.st,fromX,fromY) || near(bb.st2,fromX,fromY) || near(bb.st) || near(bb.st2))
-        : (insideB(e,bb) || near(bb.st,fromX,fromY) || near(bb.st))));
+        : (insideB(e,bb) || near(bb.st,fromX,fromY) || near(bb.st)))) { bi = k; break; } }
       b = bi >= 0 ? blds[bi] : null;
     }
     if (!b || !b.st) return;
@@ -3974,7 +4033,8 @@ button.sec{border-radius:3px}
     if (!door) for (let i = 0; i < 3; i++) parts.push({ x, y, vx: nx * rnd(40, 150) + rnd(-60, 60), vy: ny * rnd(40, 150) + rnd(-60, 60), z: zz, vz: rnd(10, 70), phys: true, spark: true, size: rnd(1.1, 2), life: rnd(.1, .24), maxLife: .24, bounce: 0, fz });
   }
   function hitObs(x, y, lv, z, vx, vy) {
-    for (const o of obs) if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) {
+    const cand = obsCand(x, y, x, y);
+    for (let ci = 0; ci < cand.length; ci++) { const o = obs[cand[ci]]; if (!o.dead && !o.open && (o.lv || 0) === (lv || 0) && x > o.x && x < o.x + o.w && y > o.y && y < o.y + o.h) {
       const floorBase = lv === 2 ? 188 : lv ? 94 : 0;
       if (o.height && Number.isFinite(z) && z > floorBase + o.height) continue;
       const gw = glassWindowAt(o, x, y, 0, lv);
@@ -3983,7 +4043,7 @@ button.sec{border-radius:3px}
         shatterWindow(gw, x, y, vx, vy, z); return null;
       }
       return o;
-    }
+    } }
     return null;
   }
   function nearChest(p) {
@@ -4574,7 +4634,9 @@ button.sec{border-radius:3px}
   function collide(e) {
     const halfX=(e.hitW||20)/2,halfY=(e.hitL||24)/2;
     e.x = clamp(e.x, halfX, MAP - halfX); e.y = clamp(e.y, halfY, MAP - halfY);
-    for (const o of obs) {
+    const ocand = obsCand(e.x - halfX - 24, e.y - halfY - 24, e.x + halfX + 24, e.y + halfY + 24);
+    for (let ci = 0; ci < ocand.length; ci++) {
+      const o = obs[ocand[ci]];
       if (o.dead || o.open || o.rail || (o.lv || 0) !== (e.lv || 0)) continue;
       const overlapX=Math.min(e.x+halfX,o.x+o.w)-Math.max(e.x-halfX,o.x);
       const overlapY=Math.min(e.y+halfY,o.y+o.h)-Math.max(e.y-halfY,o.y);
@@ -5023,7 +5085,8 @@ button.sec{border-radius:3px}
   // coffres et objets, s'équipent, se soignent, enquêtent sur les bruits et ne campent pas.
   const WRANK = Object.fromEntries(WEAPON_IDS.map(k => [k, WP[k].type === 'pistol' ? 1 : WP[k].type === 'shotgun' ? 2 : (WP[k].type === 'rifle' || WP[k].type === 'smg') ? 3 : 4]));
   function bldAt(x, y) {
-    for (let i = 0; i < blds.length; i++) { const b = blds[i]; if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return i; }
+    const c = bldCandidates(x, y); if (!c) return -1;
+    for (let k = 0; k < c.length; k++) { const b = blds[c[k]]; if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return c[k]; }
     return -1;
   }
   function extDoors(i) {
@@ -5248,7 +5311,7 @@ button.sec{border-radius:3px}
       for (const o of ents) {
         if (o === b || !o.alive) continue;
         const sameFloor = (o.lv || 0) === (b.lv || 0) && (!(b.lv || o.lv) || o.bi === b.bi);
-        const sharedStairBuilding = (o.lv || 0) !== (b.lv || 0) && blds.some(bl => bl.st && insideB(b, bl) && insideB(o, bl));
+        const sharedStairBuilding = (o.lv || 0) !== (b.lv || 0) && (() => { const ib = bldAt(b.x, b.y); const bl = ib >= 0 ? blds[ib] : null; return !!(bl && bl.st && insideB(o, bl)); })();
         // Règle universelle d'équipe : un bot ne prend jamais un allié pour une cible,
         // qu'il s'agisse du joueur ou d'un autre bot.
         if (b.bot && b.teamId !== undefined && o.teamId !== undefined && b.teamId === o.teamId) continue;
@@ -5408,7 +5471,7 @@ button.sec{border-radius:3px}
     if (obeyingRadioOrder && t && t.alive) { b.tgt=null; b.lastSeen=null; b.rush=false; }
     if (t && t.alive && !obeyingRadioOrder) {
       const crossFloor = (t.lv || 0) !== (b.lv || 0) || ((b.lv || 0) && t.bi !== b.bi);
-      const stairBuilding = crossFloor ? blds.find(bl => bl.st && insideB(b, bl) && insideB(t, bl)) : null;
+      const stairBuilding = crossFloor ? (() => { const ib = bldAt(b.x, b.y); const bl = ib >= 0 ? blds[ib] : null; return bl && bl.st && insideB(t, bl) ? bl : null; })() : null;
       const stairFlight = stairBuilding ? (b.lv === 0 ? stairBuilding.st : ((b.lv === 2 || t.lv === 2) ? stairBuilding.st2 : stairBuilding.st)) : null;
       const stairTarget = botWaypoint(b, t);
       const dx = stairTarget.x - b.x, dy = stairTarget.y - b.y, d = Math.hypot(dx, dy) || 1;
@@ -9061,7 +9124,7 @@ button.sec{border-radius:3px}
     requestAnimationFrame(loop);
   }
   init();
-  window.__zm = window.__zmAPI = { G, kill, get ents() { return ents; }, get obs() { return obs; }, get blds() { return blds; }, get loot() { return loot; }, get chests() { return chests; }, start, update, grenadeHurt: hurt, grenadeToast: toast, grenadeGetParts: () => parts, grenadeHitObs: hitObs, get zone() { return zone; }, breakDoor, shatterWindow, get bullets() { return bullets; }, get Z() { return Z; } };
+  window.__zm = window.__zmAPI = { G, kill, bldAt, stairZ, inObs, get ents() { return ents; }, get obs() { return obs; }, get blds() { return blds; }, get loot() { return loot; }, get chests() { return chests; }, start, update, grenadeHurt: hurt, grenadeToast: toast, grenadeGetParts: () => parts, grenadeHitObs: hitObs, get zone() { return zone; }, breakDoor, shatterWindow, get bullets() { return bullets; }, get Z() { return Z; } };
   const tf = document.createElement('button'), ts = document.createElement('button'), ta = document.createElement('button');
   tf.id = 'tf'; tf.textContent = '●'; tf.setAttribute('aria-label','Tirer'); tf.title = 'Tirer'; ts.id = 'tswap'; ts.setAttribute('aria-label','Changer le côté de la caméra'); ta.id = 'tads'; ta.textContent = '⊕'; ta.setAttribute('aria-label','Activer ou désactiver la visée'); ta.title = 'Viser';
   // Les boutons TIR / VISER se placent du même côté que la caméra (le pouce qui regarde tire aussi).
@@ -10629,6 +10692,8 @@ button.sec{border-radius:3px}
     for (const e of ents) {
       if (window.RIVERS_HUMANOIDS && window.RIVERS_HUMANOIDS.ready && !e.zombie) continue;
       if (e === p || !e.alive || !inR(e.x, e.y) || (e.lv || 0) !== (p.lv || 0) || (e.airDrop && e.airDrop.stage === 'plane')) continue;
+      // Frustum : un personnage nettement derrière la caméra (et à plus de 150 u) n'est ni visible ni ombragé à l'écran.
+      if (!dropPhase && (e.x - ex) * ca + (e.y - ez) * sa < -150) continue;
       YO = zOf(e) + (heightAt ? heightAt(e.x,e.y) : 0) + (e.airDrop ? e.airDrop.altitude : 0);
       const z = e.zombie, ya = e.a || 0;
       // Animation pilotée par le déplacement réel : immobile = jambes au repos, course = grandes foulées.

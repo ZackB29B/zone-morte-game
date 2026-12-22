@@ -626,8 +626,22 @@
     }
   }
 
+  // Rectangle du canvas mis en cache : getBoundingClientRect() force un recalcul de mise en page,
+  // il n'est donc relu que sur resize / orientation ou toutes les 500 ms.
+  let cachedRect = null, rectAt = 0, overlayDirty = true;
+  const refreshRect = () => { cachedRect = gameCanvas.getBoundingClientRect(); rectAt = performance.now(); };
+  addEventListener('resize', () => { cachedRect = null; });
+  addEventListener('orientationchange', () => { cachedRect = null; });
   function draw(now) {
-    const rect = gameCanvas.getBoundingClientRect();
+    // Rien à dessiner (menus, ou aucune grenade / fumée / feu / explosion) : on efface une seule fois et on sort.
+    const hasFx = api.G.state === 'play' && (grenades.length || fires.length || clouds.length || blasts.length || blind > 0 || replayGrenades);
+    if (!hasFx) {
+      if (overlayDirty) { gx.setTransform(1, 0, 0, 1, 0, 0); gx.clearRect(0, 0, overlay.width, overlay.height); overlayDirty = false; }
+      return;
+    }
+    overlayDirty = true;
+    if (!cachedRect || now - rectAt > 500) refreshRect();
+    const rect = cachedRect;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     if (
@@ -796,7 +810,8 @@
       updateEffects(dt);
     }
 
-    hud.style.display = api.G.state === 'play' ? 'flex' : 'none';
+    const hudWant = api.G.state === 'play' ? 'flex' : 'none';
+    if (hud.style.display !== hudWant) hud.style.display = hudWant;
 
     draw(now);
     requestAnimationFrame(loop);
