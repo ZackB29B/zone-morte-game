@@ -116,8 +116,10 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
  }
  function create(e,i){
   const m=s.models[i%s.models.length],root=SkeletonUtils.clone(m.root);root.scale.setScalar(m.scale);
-  root.traverse(n=>{if(n.isMesh){n.frustumCulled=true;n.castShadow=false;n.receiveShadow=false;if(n.material)n.material=Array.isArray(n.material)?n.material.map(x=>x.clone()):n.material.clone();}});
-  addCyberArmor(root,m,i,e.agentId);
+  root.traverse(n=>{if(n.isMesh){n.frustumCulled=true;n.castShadow=false;n.receiveShadow=false;/* Matériaux partagés entre les clones. */}});
+  // Les plaques procédurales étaient fixes dans le repère du modèle, sans suivre les os.
+  // Conserver les matériaux et l’équipement du GLB pour éviter les blocs flottants.
+
   const shadow=new THREE.Mesh(new THREE.CircleGeometry(10,12),new THREE.MeshBasicMaterial({color:0x080c0e,transparent:true,opacity:.28,depthWrite:false}));
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.12;root.add(shadow);s.scene.add(root);
   const mixer=new THREE.AnimationMixer(root),a={idle:null,walk:null,run:null};
