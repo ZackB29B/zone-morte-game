@@ -115,7 +115,9 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
   return g;
  }
  function create(e,i){
-  const m=s.models[i%s.models.length],root=SkeletonUtils.clone(m.root);root.scale.setScalar(m.scale);
+  const ids=['rook','viper','medic','bastion','spectre','muzzle','echo','anchor','flare','mender','cipher','drift','forge','medusa','volt','ranger','wraith','doc','titan','blitz','oracle','rivet','mako','suture','glitch','kestrel','onyx','bulwark','nova','atlas'];
+  const agentIndex=ids.indexOf(String(e.agentId||'').toLowerCase());
+  const m=s.models[(agentIndex>=0?agentIndex:i)%s.models.length],root=SkeletonUtils.clone(m.root);root.scale.setScalar(m.scale);
   root.traverse(n=>{if(n.isMesh){n.frustumCulled=true;n.castShadow=false;n.receiveShadow=false;/* Matériaux partagés entre les clones. */}});
   // Les plaques procédurales étaient fixes dans le repère du modèle, sans suivre les os.
   // Conserver les matériaux et l’équipement du GLB pour éviter les blocs flottants.
@@ -124,6 +126,26 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.12;root.add(shadow);s.scene.add(root);
   const mixer=new THREE.AnimationMixer(root),a={idle:null,walk:null,run:null};
   for(const [k,words] of Object.entries({idle:['idle','stand'],walk:['walk'],run:['run']})){const c=clip(m.clips,words);if(c)a[k]=mixer.clipAction(c);}
+  // Certains GLB ne contiennent aucune animation : éviter une pose en T.
+  // Aligner les bras sur les os enfants, dans le repère du parent.
+  if(!a.idle&&!a.walk&&!a.run){
+   root.updateMatrixWorld(true);
+   const arms=[];
+   root.traverse(n=>{
+    if(!n.isBone||!/(upper.?arm|arm[._ ]?[lr]$|leftarm$|rightarm$)/i.test(n.name)||!n.parent)return;
+    const child=n.children.find(c=>c.isBone&&/(fore.?arm|lower.?arm|elbow)/i.test(c.name))||n.children.find(c=>c.isBone);
+    if(child)arms.push([n,child]);
+   });
+   for(const [bone,child] of arms){
+    const from=new THREE.Vector3(),to=new THREE.Vector3(),q=new THREE.Quaternion();
+    bone.getWorldPosition(from);child.getWorldPosition(to);to.sub(from).normalize();
+    if(to.lengthSq()<.5)continue;
+    const delta=new THREE.Quaternion().setFromUnitVectors(to,new THREE.Vector3(0,-1,0));
+    bone.parent.getWorldQuaternion(q);
+    bone.quaternion.premultiply(q.clone().invert().multiply(delta).multiply(q));
+    bone.updateMatrixWorld(true);
+   }
+  }
   const first=a.idle||a.walk||a.run;if(first)first.play();
   const actor={root,mixer,actions:a,current:first,model:m,x:e.x,z:e.y,speed:0};
   s.actors.set(e,actor);return actor;
