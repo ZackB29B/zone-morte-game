@@ -7464,6 +7464,16 @@ button.sec{border-radius:3px}
         ctx.fillStyle=palette.gear;ctx.beginPath();ctx.roundRect(side*r*.09-r*.075,-r*.08,r*.15,r*.22,r*.045);ctx.fill();ctx.strokeStyle='rgba(220,225,210,.22)';ctx.stroke();
         ctx.fillStyle='rgba(220,225,210,.25)';ctx.fillRect(side*r*.09-r*.045,-r*.035,r*.09,Math.max(1,r*.035));
       }
+      // Coutures et attaches du gilet : détails légers du rendu de secours.
+      ctx.strokeStyle='rgba(12,17,18,.48)';ctx.lineWidth=Math.max(.6,r*.035);
+      for(const side of [-1,1]){
+        ctx.beginPath();ctx.moveTo(side*r*.24,-r*.31);ctx.lineTo(side*r*.19,-r*.14);
+        ctx.moveTo(side*r*.25,r*.27);ctx.quadraticCurveTo(side*r*.12,r*.34,side*r*.04,r*.34);ctx.stroke();
+        ctx.strokeStyle='rgba(218,222,204,.24)';
+        ctx.beginPath();ctx.moveTo(side*r*.23,-r*.29);ctx.lineTo(side*r*.19,-r*.17);
+        ctx.moveTo(side*r*.29,r*.48);ctx.lineTo(side*r*.34,r*.56);ctx.stroke();
+        ctx.strokeStyle='rgba(12,17,18,.48)';
+      }
       // Col et épaulières.
       ctx.fillStyle=palette.gear;ctx.beginPath();ctx.ellipse(0,-r*.39,r*.19,r*.12,0,0,Math.PI*2);ctx.fill();
       if(armor){ctx.fillStyle='#b8c5c6';ctx.beginPath();ctx.ellipse(-r*.31,-r*.2,r*.09,r*.16,-.2,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(r*.31,-r*.2,r*.09,r*.16,.2,0,Math.PI*2);ctx.fill();}
