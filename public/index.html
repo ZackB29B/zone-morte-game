@@ -7480,9 +7480,11 @@ button.sec{border-radius:3px}
       else if(helmet===4){ctx.ellipse(0,-r*.7,r*.32,r*.29,0,Math.PI,Math.PI*2);ctx.lineTo(r*.29,-r*.55);ctx.quadraticCurveTo(0,-r*.47,-r*.29,-r*.55);}
       else{ctx.ellipse(0,-r*.69,r*.3,r*.26,-.1,Math.PI,Math.PI*2);ctx.lineTo(r*.27,-r*.54);ctx.quadraticCurveTo(0,-r*.48,-r*.27,-r*.54);}
       ctx.closePath();ctx.fill();ctx.stroke();
-      // Visière, attaches latérales et détails du casque.
-      const visor=['#a9d8df','#d8c28b','#a6c9b0','#c7a6d9'][n%4];
-      ctx.fillStyle=visor;ctx.globalAlpha=.88;ctx.beginPath();ctx.ellipse(r*.13,-r*.65,r*.13,r*.075,.12,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+      // Visage visible sous le bord du casque, orienté vers l'avant.
+      ctx.fillStyle=skin;ctx.beginPath();ctx.ellipse(r*.08,-r*.59,r*.16,r*.14,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(62,38,31,.65)';ctx.beginPath();ctx.ellipse(r*.17,-r*.63,r*.075,r*.025,0,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='rgba(244,208,171,.55)';ctx.beginPath();ctx.ellipse(r*.19,-r*.58,r*.045,r*.035,0,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle='rgba(71,43,34,.65)';ctx.lineWidth=Math.max(.6,r*.025);ctx.beginPath();ctx.moveTo(r*.09,-r*.51);ctx.lineTo(r*.17,-r*.51);ctx.stroke();
       ctx.fillStyle=palette.gear;ctx.beginPath();ctx.ellipse(-r*.27,-r*.65,r*.075,r*.11,0,0,Math.PI*2);ctx.fill();
       ctx.strokeStyle='rgba(235,235,218,.35)';ctx.lineWidth=Math.max(.6,r*.035);ctx.beginPath();ctx.arc(0,-r*.7,r*.23,Math.PI*1.08,Math.PI*1.88);ctx.stroke();
       // Patch d'identification et petit module propre au rôle.
