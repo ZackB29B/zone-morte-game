@@ -14,6 +14,9 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
  ];
  const s={ready:false,failed:false,renderer:null,scene:null,camera:null,models:[],actors:new Map(),w:0,h:0};
  window.RIVERS_HUMANOIDS=s;
+ // Géométrie et matériau d'ombre partagés : pas d'allocation par apparition.
+ const shadowGeometry=new THREE.CircleGeometry(10,12);
+ const shadowMaterial=new THREE.MeshBasicMaterial({color:0x080c0e,transparent:true,opacity:.28,depthWrite:false});
  const clip=(clips,words)=>clips.find(c=>words.some(w=>c.name.toLowerCase().includes(w)))||null;
  async function boot(){
   const canvas=document.getElementById('riversHumanoidCanvas');
@@ -122,7 +125,7 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
   // Les plaques procédurales étaient fixes dans le repère du modèle, sans suivre les os.
   // Conserver les matériaux et l’équipement du GLB pour éviter les blocs flottants.
 
-  const shadow=new THREE.Mesh(new THREE.CircleGeometry(10,12),new THREE.MeshBasicMaterial({color:0x080c0e,transparent:true,opacity:.28,depthWrite:false}));
+  const shadow=new THREE.Mesh(shadowGeometry,shadowMaterial);
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.12;root.add(shadow);s.scene.add(root);
   const mixer=new THREE.AnimationMixer(root),a={idle:null,walk:null,run:null};
   for(const [k,words] of Object.entries({idle:['idle','stand'],walk:['walk'],run:['run']})){const c=clip(m.clips,words);if(c)a[k]=mixer.clipAction(c);}
@@ -160,7 +163,7 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
    s.camera.projectionMatrix.fromArray(proj);s.camera.projectionMatrixInverse.copy(s.camera.projectionMatrix).invert();
    const list=[];for(let i=0;i<ents.length;i++){const e=ents[i];if(e&&e!==p&&!e.zombie&&e.alive&&inR(e.x,e.y)&&(e.lv||0)===(p.lv||0)&&!(e.airDrop&&e.airDrop.stage==='plane'))list.push({e,i});}
    const active=new Set(list.map(x=>x.e));
-   for(const [e,a] of s.actors)if(!active.has(e)){s.scene.remove(a.root);a.mixer.stopAllAction();s.actors.delete(e);}
+   for(const [e,a] of s.actors)if(!active.has(e)){s.scene.remove(a.root);a.mixer.stopAllAction();a.mixer.uncacheRoot(a.root);s.actors.delete(e);}
    for(const {e,i} of list){
     const a=s.actors.get(e)||create(e,i),dx=e.x-a.x,dz=e.y-a.z,dist=Math.hypot(dx,dz),v=dt>0?dist/dt:0;
     a.speed+=(v-a.speed)*Math.min(1,dt*8);a.x=e.x;a.z=e.y;
