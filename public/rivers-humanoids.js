@@ -33,16 +33,18 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
   s.scene.add(new THREE.HemisphereLight(0xe4edf4,0x27302d,1.45));
   const sun=new THREE.DirectionalLight(0xffe6c6,2.15);sun.position.set(-180,260,120);s.scene.add(sun);
   const loader=new GLTFLoader();
-  // Un modèle qui échoue ne doit pas empêcher les autres de se charger.
-  const loaded=await Promise.all(urls.map(async (url,i)=>{
-   try{return {g:await loader.loadAsync(url),i};}
-   catch(err){console.warn('[RIVERS] modèle indisponible:',url,err);return null;}
+  // Charger progressivement : un hébergeur lent ne bloque pas tous les soldats.
+  // Les indices restent stables même si certaines ressources sont indisponibles.
+  await Promise.all(urls.map(async (url,i)=>{
+   try{
+    const g=await loader.loadAsync(url);
+    const b=new THREE.Box3().setFromObject(g.scene),v=b.getSize(new THREE.Vector3());
+    if(!Number.isFinite(v.y)||v.y<=0)throw Error('Dimensions du modèle invalides');
+    s.models[i]={root:g.scene,clips:g.animations||[],minY:b.min.y,scale:55/Math.max(.1,v.y),i};
+    s.ready=true;
+   }catch(err){console.warn('[RIVERS] modèle indisponible:',url,err);}
   }));
-  s.models=loaded.filter(Boolean).map(({g,i})=>{
-   const b=new THREE.Box3().setFromObject(g.scene),v=b.getSize(new THREE.Vector3());
-   return {root:g.scene,clips:g.animations||[],minY:b.min.y,scale:55/Math.max(.1,v.y),i};
-  });
-  if(!s.models.length)throw Error('Aucun modèle soldat n’a pu être chargé');
+  if(!s.models.some(Boolean))throw Error('Aucun modèle soldat n’a pu être chargé');
   s.ready=true;console.info('[RIVERS] soldats 3D chargés',s.models.length);
  }
  // Armures cyberpunk légères : plaques, visière et circuits lumineux.
@@ -120,7 +122,8 @@ import * as SkeletonUtils from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examp
  function create(e,i){
   const ids=['rook','viper','medic','bastion','spectre','muzzle','echo','anchor','flare','mender','cipher','drift','forge','medusa','volt','ranger','wraith','doc','titan','blitz','oracle','rivet','mako','suture','glitch','kestrel','onyx','bulwark','nova','atlas'];
   const agentIndex=ids.indexOf(String(e.agentId||'').toLowerCase());
-  const m=s.models[(agentIndex>=0?agentIndex:i)%s.models.length],root=SkeletonUtils.clone(m.root);root.scale.setScalar(m.scale);
+  const available=s.models.filter(Boolean), preferred=s.models[(agentIndex>=0?agentIndex:i)%urls.length];
+  const m=preferred||available[(agentIndex>=0?agentIndex:i)%available.length],root=SkeletonUtils.clone(m.root);root.scale.setScalar(m.scale);
   root.traverse(n=>{if(n.isMesh){n.frustumCulled=true;n.castShadow=false;n.receiveShadow=false;/* Matériaux partagés entre les clones. */}});
   // Les plaques procédurales étaient fixes dans le repère du modèle, sans suivre les os.
   // Conserver les matériaux et l’équipement du GLB pour éviter les blocs flottants.
