@@ -4325,8 +4325,26 @@ button.sec{border-radius:3px}
       case 'spore': ctx.globalAlpha = .18; ctx.fillStyle = '#8fe08a'; ctx.beginPath(); ctx.arc(0, 0, s * 1.6, 0, 6.283); ctx.fill(); ctx.globalAlpha = .6; ctx.beginPath(); ctx.arc(0, 0, 2, 0, 6.283); ctx.fill(); break;
       case 'lava': ctx.globalAlpha = .22; ctx.fillStyle = '#d4552a'; ctx.beginPath(); ctx.ellipse(0, 0, s * 1.8, s * .9, 0, 0, 6.283); ctx.fill(); ctx.globalAlpha = .3; ctx.fillStyle = '#ffb36b'; ctx.beginPath(); ctx.ellipse(0, 0, s * .8, s * .35, 0, 0, 6.283); ctx.fill(); break;
       case 'plate': ctx.globalAlpha = .22; ctx.strokeStyle = '#9aa7b0'; ctx.lineWidth = 1.5; ctx.strokeRect(-s * 1.4, -s, s * 2.8, s * 2); ctx.beginPath(); ctx.moveTo(-s * 1.4, 0); ctx.lineTo(s * 1.4, 0); ctx.stroke(); break;
-      case 'crate': ctx.globalAlpha = .45; ctx.fillStyle = '#8b7651'; ctx.fillRect(-s, -s, s * 2, s * 2); ctx.strokeStyle = '#c0a477'; ctx.strokeRect(-s, -s, s * 2, s * 2); ctx.beginPath(); ctx.moveTo(-s, -s); ctx.lineTo(s, s); ctx.moveTo(s, -s); ctx.lineTo(-s, s); ctx.stroke(); break;
-      case 'barrel': ctx.globalAlpha = .5; ctx.fillStyle = '#8a633e'; ctx.beginPath(); ctx.ellipse(0, 0, s * .75, s, 0, 0, 6.283); ctx.fill(); ctx.strokeStyle = '#c49a62'; ctx.stroke(); break;
+      case 'crate': {
+        // Caisse de fret : ombre, cadre métallique, lattes et marquage.
+        ctx.globalAlpha=.32;ctx.fillStyle='#080d10';ctx.fillRect(-s*.88,-s*.82,s*2,s*2);
+        ctx.globalAlpha=.92;ctx.fillStyle='#4b514c';ctx.fillRect(-s,-s,s*2,s*2);
+        ctx.fillStyle='#777b66';ctx.fillRect(-s*.86,-s*.86,s*1.72,s*1.72);
+        ctx.fillStyle='#555b50';ctx.fillRect(-s*.78,-s*.78,s*1.56,s*.12);
+        ctx.strokeStyle='#353d37';ctx.lineWidth=Math.max(1,s*.065);
+        ctx.beginPath();ctx.moveTo(-s*.8,-s*.38);ctx.lineTo(s*.8,-s*.38);ctx.moveTo(-s*.8,s*.38);ctx.lineTo(s*.8,s*.38);ctx.stroke();
+        ctx.fillStyle='#a5a38a';ctx.fillRect(-s*.9,-s*.88,s*.15,s*1.76);ctx.fillRect(s*.75,-s*.88,s*.15,s*1.76);
+        ctx.fillStyle='#c9a45b';ctx.fillRect(-s*.28,-s*.12,s*.56,s*.24);
+        ctx.fillStyle='#303830';ctx.fillRect(-s*.13,-s*.055,s*.26,s*.11);
+        ctx.globalAlpha=1;break;
+      }
+      case 'barrel': {
+        ctx.globalAlpha=.3;ctx.fillStyle='#090d0d';ctx.beginPath();ctx.ellipse(s*.15,s*.2,s*.8,s,0,0,6.283);ctx.fill();
+        ctx.globalAlpha=.9;ctx.fillStyle='#59635e';ctx.beginPath();ctx.ellipse(0,0,s*.75,s,0,0,6.283);ctx.fill();
+        ctx.strokeStyle='#303b39';ctx.lineWidth=Math.max(1,s*.12);ctx.beginPath();ctx.ellipse(0,0,s*.64,s*.86,0,0,6.283);ctx.stroke();
+        ctx.fillStyle='#929b86';ctx.beginPath();ctx.ellipse(-s*.15,-s*.35,s*.2,s*.14,0,0,6.283);ctx.fill();
+        ctx.fillStyle='#c6a05c';ctx.fillRect(-s*.46,s*.13,s*.92,s*.16);ctx.globalAlpha=1;break;
+      }
       case 'tree': {
         // Couronne en couches : ombre au sol, branches et feuillage texturé.
         ctx.globalAlpha=.24;ctx.fillStyle='#050907';ctx.beginPath();ctx.ellipse(3,s*.62,s*1.38,s*.82,0,0,6.283);ctx.fill();
