@@ -8480,7 +8480,9 @@ button.sec{border-radius:3px}
   function weaponSvg(k) {
     const t = WP[k].type;
     const accent = t === 'special' ? '#ff925c' : t === 'sniper' ? '#9bc8ff' : t === 'shotgun' ? '#ff9f6b' : (t === 'rifle' || t === 'smg') ? '#ffd36b' : '#f0dc9a';
-    return '<svg viewBox="0 0 80 34" aria-hidden="true"><path class="gunbody" d="' + GUN[t === 'smg' ? 'rifle' : t] + '"/><path class="gundetail" d="' + GUN_DETAIL[t === 'smg' ? 'rifle' : t] + '"/><path class="gunaccent" d="M4 5h' + (t === 'sniper' ? '22' : '12') + 'M' + (t === 'sniper' ? '28' : '42') + ' 25h8"/></svg>';
+    const shape = t === 'smg' ? 'rifle' : t;
+    // Icône de collection : silhouette et détails contrastés, sans effet coûteux.
+    return '<svg viewBox="0 0 80 34" aria-hidden="true"><path class="gunbody" d="' + (GUN[shape] || GUN.rifle) + '"/><path class="gundetail" d="' + (GUN_DETAIL[shape] || GUN_DETAIL.rifle) + '"/><path class="gunaccent" style="stroke:' + accent + '" d="M' + (t === 'sniper' ? '30' : '24') + ' 14h10"/></svg>';
   }
 
   // ---- Console admin : tous les contrôles sensibles restent validés par le serveur.
