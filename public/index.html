@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="fr">
 <head>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.min.js"}}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c0e0f">
@@ -6060,12 +6061,31 @@ button.sec{border-radius:3px}
     return {basic1:make(custom[0]||r.one,AGENT_KITS.basic1,24),basic2:make(custom[1]||r.two,AGENT_KITS.basic2,30),signature,ultimate:{...make(ult,AGENT_KITS.ultimate,0),cost:7}};
   }
   let riversThreeLoading=false,riversThreeWait=[];
-  function loadRiversThree(){if(window.THREE)return Promise.resolve(window.THREE);return new Promise((resolve,reject)=>{riversThreeWait.push({resolve,reject});if(riversThreeLoading)return;riversThreeLoading=true;const el=document.createElement('script');el.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';el.onload=()=>{riversThreeLoading=false;riversThreeWait.splice(0).forEach(x=>x.resolve(window.THREE));};el.onerror=()=>{riversThreeLoading=false;riversThreeWait.splice(0).forEach(x=>x.reject(new Error('3D indisponible')));};document.head.appendChild(el);});}
+  function loadRiversThree(){if(window.THREE)return Promise.resolve(window.THREE);return new Promise((resolve,reject)=>{riversThreeWait.push({resolve,reject});if(riversThreeLoading)return;riversThreeLoading=true;const el=document.createElement('script');el.src='/vendor/three/build/three.min.js';el.onload=()=>{riversThreeLoading=false;riversThreeWait.splice(0).forEach(x=>x.resolve(window.THREE));};el.onerror=()=>{if(!el.dataset.cdn){el.dataset.cdn=1;const f=document.createElement('script');f.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';f.onload=el.onload;f.onerror=()=>{riversThreeLoading=false;riversThreeWait.splice(0).forEach(x=>x.reject(new Error('3D indisponible')));};document.head.appendChild(f);}};document.head.appendChild(el);});}
+  function setupHumanoidPreview(canvas,agent,token){
+    const H=window.RIVERS_HUMANOIDS,T=H.THREE;
+    const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.3));renderer.setClearColor(0,0);
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera(28,1,5,600);camera.position.set(0,34,168);camera.lookAt(0,27.5,0);
+    scene.add(new T.HemisphereLight(0xd8ecff,0x3a4650,2.4));const key=new T.DirectionalLight(0xffe3c4,2.8);key.position.set(60,110,120);scene.add(key);const rim=new T.DirectionalLight(new T.Color(agent.color||'#c6a45e'),2.2);rim.position.set(-90,60,-80);scene.add(rim);
+    const idx=Math.max(0,AGENTS.findIndex(x=>x.id===agent.id)),a=H.buildActor(agent.id,idx);
+    a.holder.position.y=-a.model.minY*a.model.scale*a.build[1];scene.add(a.holder);
+    const act=a.actions.idle;if(act){a.current&&a.current.stop();act.reset().play();a.current=act;}
+    let raf=0,dead=false,last=0,prev=0;
+    const resize=()=>{if(dead)return;const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+    const ro=typeof ResizeObserver!=='undefined'?new ResizeObserver(resize):null;if(ro)ro.observe(canvas);else addEventListener('resize',resize);resize();
+    const st={cur:'rifle',stance:'stand',flash:0,rl:0};
+    const frame=now=>{if(dead)return;raf=requestAnimationFrame(frame);if(document.hidden||!canvas.isConnected||!canvas.getClientRects().length)return;const interval=matchMedia('(pointer:coarse)').matches?50:33;if(now-last<interval)return;const dt=Math.min(.1,(now-(prev||now))/1000);prev=now;last=now;
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;a.holder.rotation.y=Math.PI+(reduced?.4:.4+Math.sin(now*.00045)*.25);
+      a.mixer.update(dt);a.holder.updateMatrixWorld(true);H.poseArms(a,st,now);renderer.render(scene,camera);};
+    raf=requestAnimationFrame(frame);
+    window.__riversAgentPreviewCleanup=()=>{dead=true;cancelAnimationFrame(raf);if(ro)ro.disconnect();else removeEventListener('resize',resize);scene.remove(a.holder);renderer.dispose();};
+  }
   function setupAgent3DPreview(agent){
     const canvas=document.getElementById('as3d');if(!canvas)return;const token=(window.__riversAgentPreviewToken||0)+1;window.__riversAgentPreviewToken=token;
     if(window.__riversAgentPreviewCleanup)window.__riversAgentPreviewCleanup();
     loadRiversThree().then(T=>{
       if(token!==window.__riversAgentPreviewToken||!canvas.isConnected)return;
+      if(window.RIVERS_HUMANOIDS&&window.RIVERS_HUMANOIDS.ready){try{setupHumanoidPreview(canvas,agent,token);return;}catch(err){console.warn('[RIVERS] aperçu humanoïde indisponible',err);}}
       const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.3));renderer.setClearColor(0,0);
       const scene=new T.Scene(),camera=new T.PerspectiveCamera(31,1,.1,30);camera.position.set(2.45,2.0,6.1);camera.lookAt(0,1.13,0);
       scene.add(new T.HemisphereLight(0xd8ecff,0x26303a,1.8));const key=new T.DirectionalLight(0xffdfb8,2.6);key.position.set(3,5,4);scene.add(key);const fill=new T.DirectionalLight(0x9dc9df,1.15);fill.position.set(-3,2,4);scene.add(fill);const rim=new T.DirectionalLight(agent.color,2.5);rim.position.set(-4,3,-3);scene.add(rim);
@@ -12198,7 +12218,6 @@ button.sec{border-radius:3px}
 })();
 
 </script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module" src="/rivers-humanoids.js?v=5"></script>
 <script src="/grenades.js?v=11"></script>
 <script src="/wiiu.js?v=1"></script>
