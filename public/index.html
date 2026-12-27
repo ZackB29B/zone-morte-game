@@ -3020,10 +3020,11 @@ button.sec{border-radius:3px}
 
   let DOMINATION = null;
   // Musiques du lobby : les pistes sont chargées depuis les fichiers audio du dossier du jeu.
+  const MUSIC_FALLBACK = '/music/wasteland-opening-radio.mp3';
   const AUDIO = { ctx: null, master: null, musicBus: null, sfxBus: null, music: true, sfx: true, unlocked: false, step: 0, track: 0, timer: null, auto: false, nextAt: 0, player: null };
   const LOBBY_TRACKS = [
-    { name: 'Praying — Hacksaw Ridge', style: 'Bande originale · orchestral', file: 'Hacksaw-Ridge-Praying-Soundtrack.mp3' },
-    { name: 'Deutschland — Rammstein (WW2 EDIT)', style: 'Rock industriel · edit', file: 'Deutschland-WW2-EDIT.mp3' }
+    { name: 'Praying — Hacksaw Ridge', style: 'Bande originale · orchestral', file: '/music/Hacksaw-Ridge-Praying-Soundtrack.mp3' },
+    { name: 'Deutschland — Rammstein (WW2 EDIT)', style: 'Rock industriel · edit', file: '/music/Deutschland-WW2-EDIT.mp3' }
   ];
   function renderSocialMusic() {
     const host = $('socialMusicList'); if (!host) return;
@@ -3060,9 +3061,16 @@ button.sec{border-radius:3px}
         AUDIO.player.loop = true;
         AUDIO.player.preload = 'auto';
         AUDIO.player.volume = 0.62;
+        // Piste absente ou illisible (fichier non ajouté au dépôt) : bascule sur la musique incluse au lieu de rester muet.
+        AUDIO.player.addEventListener('error', () => {
+          const pl = AUDIO.player; if (!pl || pl.dataset.fallback === '1') return;
+          pl.dataset.fallback = '1'; pl.src = MUSIC_FALLBACK; pl.load();
+          if (AUDIO.music && G.state === 'lobby') { const pr = pl.play(); if (pr && pr.catch) pr.catch(() => { AUDIO.autoplayBlocked = true; }); }
+        });
       }
       const wantedTrack = Math.max(0, Math.min(AUDIO.track, LOBBY_TRACKS.length - 1));
       if (AUDIO.player.dataset.track !== String(wantedTrack)) {
+        AUDIO.player.dataset.fallback = '0';
         AUDIO.player.src = LOBBY_TRACKS[wantedTrack].file;
         AUDIO.player.dataset.track = String(wantedTrack);
         AUDIO.player.load();
@@ -9089,6 +9097,7 @@ button.sec{border-radius:3px}
     }
   }
 
+  ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { if (G.state === 'lobby' && AUDIO.music) startLobbyMusic(); }, { passive: true }));
   function setupLobbyOperator(tries){
     const c=document.getElementById('lobbyOp3d');if(!c||$('lobby').hidden)return;
     const H=window.RIVERS_HUMANOIDS;
