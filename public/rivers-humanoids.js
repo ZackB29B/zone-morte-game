@@ -217,7 +217,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   shadow.rotation.x = -Math.PI / 2; shadow.position.y = .12; holder.add(shadow);
   return { holder, root, mixer, actions, current: first, model: m, gear, kind: 'rifle', speed: 0, x: 0, z: 0, fireK: 0, deadT: 0, acc: 0, build, outfit, sh: shadow };
  }
- s.buildActor = buildActor; s.poseArms = poseArms;
+ s.buildActor = buildActor; s.poseArms = poseArms; s.applyPose = (a, e, dt) => applyPose(a, e, dt);
 
  // Pose de l'arme + bras, appliquée après l'animation de jambes/torse.
  const _gp = V3(0, 0, 0), _gq = new THREE.Quaternion(), _tr = V3(0, 0, 0), _tl = V3(0, 0, 0), _hint = V3(0, 0, 0), _off = V3(0, 0, 0), _m4 = new THREE.Matrix4();
@@ -248,6 +248,24 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   solveArm(B.rightarm, B.rightforearm, B.righthand, _tr, hintR);
   solveArm(B.leftarm, B.leftforearm, B.lefthand, _tl, hintL);
   g.muzzle.visible = !!(e && e.flash > 0);
+ }
+
+
+ // Poses procédurales ajoutées après l'animation : accroupi, glissade, saut (appliquées juste après mixer.update).
+ function applyPose(a, e, dt) {
+  const B = a.gear.B, kk = Math.min(1, dt * 10 * 1);
+  const crouch = e.stance === 'crouch' ? 1 : e.stance === 'prone' ? 1.25 : 0, slide = (e.slideT || 0) > 0 ? 1 : 0, jump = Math.min(1, (e.jumpZ || 0) / 25);
+  a.crouch = (a.crouch || 0) + (crouch - (a.crouch || 0)) * kk; a.slide = (a.slide || 0) + (slide - (a.slide || 0)) * kk; a.jump = (a.jump || 0) + (jump - (a.jump || 0)) * Math.min(1, dt * 14);
+  const c = a.crouch, sl = a.slide, j = a.jump, bend = Math.max(c, sl * 1.1) + j * .6;
+  if (bend > .01) {
+   if (B.hips) B.hips.position.y -= (.26 * Math.max(c, sl * 1.2)) ;
+   for (const sd of ['left', 'right']) {
+    const u = B[sd + 'upleg'], l = B[sd + 'leg'], f = B[sd + 'foot'];
+    if (u) u.rotateX(-bend * 1.05); if (l) l.rotateX(bend * 1.7); if (f) f.rotateX(-bend * .6);
+   }
+   if (B.spine && c > .01) B.spine.rotateX(.28 * Math.min(1.2, c));
+  }
+  a.root.rotation.x = -sl * .9; a.root.position.y = -sl * 2.4;
  }
 
  s.render = data => {
@@ -297,9 +315,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
     if ((s.frame = (s.frame | 0) + 1, (s.frame + i) % every === 0)) {
      a.mixer.update(Math.min(.1, a.acc)); a.acc = 0;
      // Accroupi : jambes raccourcies, buste incliné ; course : buste penché vers l'avant.
-     const crouch = e.stance === 'crouch' || e.stance === 'prone' ? 1 : 0;
-     a.crouch = (a.crouch || 0) + (crouch - (a.crouch || 0)) * Math.min(1, dt * 10 * every);
-     a.root.scale.y = a.model.scale * a.build[1] * (1 - a.crouch * .22);
+     applyPose(a, e, dt * every);
      a.holder.updateMatrixWorld(true);
      poseArms(a, e, now);
     }
