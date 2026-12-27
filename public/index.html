@@ -611,6 +611,7 @@
   #lobby .lstats{gap:14px}
   #lobby .lstats .label{font-size:10px;color:var(--ice)}
   #lobby .lstats b{font-size:26px}
+  #lobbyOp3d{position:absolute;right:3%;bottom:-4px;height:112%;width:26%;max-width:300px;pointer-events:none;z-index:1}#lobby .hero-copy{position:relative;z-index:2}
   .lobby-hero{position:relative;overflow:hidden;min-height:150px;padding:22px 24px;border:1px solid #77858a;background:radial-gradient(ellipse at 78% 30%,#8d643b55,transparent 34%),linear-gradient(105deg,#18272d 0%,#293b40 52%,#493a2d 100%);display:flex;align-items:center;justify-content:space-between;gap:18px}
   .lobby-hero:after{content:'☣';position:absolute;right:9%;top:50%;transform:translateY(-55%) rotate(-12deg);font-size:clamp(90px,16vw,170px);font-weight:900;color:#d9a64a18;pointer-events:none}
   .lobby-hero>div{position:relative;z-index:1;max-width:620px}.lobby-hero h3{margin:0 0 7px;font-size:clamp(25px,4vw,38px);color:var(--bone)}
@@ -2326,7 +2327,7 @@ button.sec{border-radius:3px}
         <div class="hero-copy"><div class="hero-tag">BASTION 9 · CENTRE DE COMMANDEMENT</div><h3>Prêt à survivre ?</h3><p>Prépare ton équipement, retrouve ton escouade et lance une opération. Chaque partie te fait progresser dans les passes et débloquer de nouvelles récompenses.</p>
           <div class="hero-chips"><span>INSERTION AÉRIENNE</span><span>ZONE CONTRACTILE</span><span>25 COMBATTANTS</span></div>
         </div>
-        <div class="hero-mark">☣ ZONE DE COMBAT</div>
+        <canvas id="lobbyOp3d" aria-hidden="true"></canvas><div class="hero-mark">☣ ZONE DE COMBAT</div>
       </div>
       <nav class="lobby-nav" aria-label="Navigation du lobby">
         <button type="button" class="sec" data-n="0"><span class="nav-index">01</span><span>Accueil</span></button>
@@ -6062,7 +6063,7 @@ button.sec{border-radius:3px}
   }
   let riversThreeLoading=false,riversThreeWait=[];
   function loadRiversThree(){if(window.THREE)return Promise.resolve(window.THREE);return new Promise((resolve,reject)=>{riversThreeWait.push({resolve,reject});if(riversThreeLoading)return;riversThreeLoading=true;const el=document.createElement('script');el.src='/vendor/three/build/three.min.js';el.onload=()=>{riversThreeLoading=false;riversThreeWait.splice(0).forEach(x=>x.resolve(window.THREE));};el.onerror=()=>{if(!el.dataset.cdn){el.dataset.cdn=1;const f=document.createElement('script');f.src='https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js';f.onload=el.onload;f.onerror=()=>{riversThreeLoading=false;riversThreeWait.splice(0).forEach(x=>x.reject(new Error('3D indisponible')));};document.head.appendChild(f);}};document.head.appendChild(el);});}
-  function setupHumanoidPreview(canvas,agent,token){
+  function setupHumanoidPreview(canvas,agent,token,ckey){ckey=ckey||'__riversAgentPreviewCleanup';
     const H=window.RIVERS_HUMANOIDS,T=H.THREE;
     const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.3));renderer.setClearColor(0,0);
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(28,1,5,600);camera.position.set(0,34,168);camera.lookAt(0,27.5,0);
@@ -6078,7 +6079,7 @@ button.sec{border-radius:3px}
       const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;a.holder.rotation.y=Math.PI+(reduced?.4:.4+Math.sin(now*.00045)*.25);
       a.mixer.update(dt);a.holder.updateMatrixWorld(true);H.poseArms(a,st,now);renderer.render(scene,camera);};
     raf=requestAnimationFrame(frame);
-    window.__riversAgentPreviewCleanup=()=>{dead=true;cancelAnimationFrame(raf);if(ro)ro.disconnect();else removeEventListener('resize',resize);scene.remove(a.holder);renderer.dispose();};
+    window[ckey]=()=>{dead=true;cancelAnimationFrame(raf);if(ro)ro.disconnect();else removeEventListener('resize',resize);scene.remove(a.holder);renderer.dispose();};
   }
   function setupAgent3DPreview(agent){
     const canvas=document.getElementById('as3d');if(!canvas)return;const token=(window.__riversAgentPreviewToken||0)+1;window.__riversAgentPreviewToken=token;
@@ -9088,11 +9089,19 @@ button.sec{border-radius:3px}
     }
   }
 
+  function setupLobbyOperator(tries){
+    const c=document.getElementById('lobbyOp3d');if(!c||$('lobby').hidden)return;
+    const H=window.RIVERS_HUMANOIDS;
+    if(!H||!H.ready){if(H&&H.failed)return;if((tries||0)<40)setTimeout(()=>setupLobbyOperator((tries||0)+1),500);return;}
+    if(window.__riversLobbyCleanup){window.__riversLobbyCleanup();window.__riversLobbyCleanup=null;}
+    try{setupHumanoidPreview(c,selectedAgent(),0,'__riversLobbyCleanup');}catch(err){console.warn('[RIVERS] soldat du lobby indisponible',err);}
+  }
   function showLobby() {
     G.state = 'lobby'; G.over = false;
     $('menu').hidden = true; $('over').hidden = true; $('auth').hidden = true; $('lobby').hidden = false;
     $('auser').hidden = !AUTH.user; $('aname').textContent = AUTH.user || '';
     renderLobby();
+    setupLobbyOperator();
     checkAdminAccess();
     startLobbyMusic();
     $('play').focus();
