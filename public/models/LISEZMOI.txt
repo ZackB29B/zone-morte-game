@@ -1,0 +1,55 @@
+MODELES GLB — ZONE MORTE (moteur RIVERS)
+=========================================
+
+Ce dossier est chargé par le chargeur GLB intégré au moteur (PASSE 53).
+Déposez ici vos fichiers .glb générés par IA (Meshy, etc.) : ils remplaceront
+automatiquement les personnages procéduraux, sans toucher au code.
+
+NOMS DE FICHIERS RECONNUS
+-------------------------
+  bot.glb              -> tous les bots (ennemis + coéquipiers)
+  rem.glb              -> silhouette spéciale "Rem" (si vous en avez une)
+  operator-standard.glb
+  operator-desert.glb
+  operator-forest.glb
+  operator-elite.glb
+  operator-urban.glb   (bp_urban)
+  operator-hazmat.glb  (bp_hazmat)
+  operator-shadow.glb  (bp_shadow)
+                       -> le modèle de votre opérateur (visible en killcam
+                          / spectateur ; en 1ʳᵉ personne vous voyez toujours
+                          les bras du viewmodel)
+  zombie.glb           -> réservé (non branché en v1)
+
+Tout fichier absent ou invalide = fallback automatique sur le corps
+procédural. Aucun risque, aucune erreur bloquante.
+
+COMMENT GÉNÉRER UN PERSONNAGE AVEC MESHY
+----------------------------------------
+1. Créez un compte sur meshy.ai (text-to-3D ou image-to-3D).
+2. Prompt conseillé (text-to-3D) :
+   "full body soldier, low poly game character, military gear, helmet,
+    tactical vest, standing A-pose or T-pose, symmetrical, single mesh"
+   Variante désert : "... desert camo uniform, tan helmet, shemagh ..."
+3. Réglages conseillés : PBR ON, topology QUAD, target 10k–30k triangles.
+4. Export : GLB (binaire, pas .gltf séparé).
+5. Déposez le fichier ici avec le bon nom (ex. bot.glb) et rechargez la page.
+
+CONTRAINTES TECHNIQUES DU MOTEUR (v1)
+-------------------------------------
+- Modèle STATIQUE : pas de squelette ni d'animations (le modèle glisse,
+  tourne, s'accroupit... comme une figurine). Animation squelettale = v2.
+- Textures ignorées : seules les couleurs `baseColorFactor` des matériaux
+  sont utilisées (rendu flat vertex-color du moteur RIVERS).
+- Limite : 40 000 triangles (au-delà, le fichier est refusé).
+- Normalisation automatique : pieds posés à Y=0, hauteur mise à l'échelle
+  sur 52 unités, centré XZ, orientation = modèle face +Z.
+- Au-delà de 1100 unités de distance : retour au corps procédural.
+- Si le fichier est introuvable (404), aucune nouvelle requête n'est faite.
+
+MESHY vs HIGGSFIELD
+-------------------
+- Meshy  -> génère les MODÈLES 3D (.glb) : c'est celui qu'il vous faut ici.
+- Higgsfield -> génère des VIDÉOS / concepts IA : pas d'export 3D. Il sert
+  de référence visuelle (poses, tenues, storyboards) pour écrire vos
+  prompts Meshy, mais ses sorties ne peuvent pas être branchées dans le jeu.

@@ -1,3 +1,45 @@
+PASSE 53 · CHARGEUR DE MODÈLES GLB (IA MESHY / HIGGSFIELD)
+==========================================================
+
+Contexte : l'utilisateur a demandé d'ajouter "Higgsfield et Meshy" pour
+aider à faire les personnages. Aucun de ces services ne peut être appelé
+depuis le code du jeu sans compte/clé API ; en revanche, le moteur peut
+maintenant CHARGER les modèles 3D (.glb) que l'utilisateur génère lui-même
+sur Meshy, et les utiliser à la place du corps procédural.
+
+Moteur (public/index.html, RIVERS) :
+- Nouveau parseur GLB binaire : magic/version, chunks JSON + BIN, accès
+  buffers, matrices hiérarchiques des nodes (matrix ou TRS), primitives
+  TRIANGLES, indices facultatifs, couleurs `baseColorFactor`.
+- Normalisation au chargement : pieds à Y=0, hauteur ramenée à 52 unités,
+  centrage XZ, normales renormalisées ; limite 40 000 triangles
+  (GLB_MAX_TRI) ; fichier refusé (null) si invalide ou corrompu.
+- Registre MODELS avec états none/loading/ready/fail : fetch unique
+  `/models/<nom>.glb`, 404 => état fail sans nouvelle requête.
+- `drawGLBModel` : buffer direct au format 10 floats du moteur, rotation
+  yaw (ra = 1.5708 - yaw) pour orienter le +Z du modèle vers l'avant,
+  avec offset vertical (saut).
+- Passe de rendu dédiée APRES le flush principal + calques alpha/emissif
+  (les uniforms monde y sont valides), avec flush intermédiaire si le
+  buffer déborde ; occlusion gérée par le depth test.
+- Hook dans la boucle personnages : modèle demandé selon l'entité
+  (bot.glb pour les bots, rem.glb, operator-<skin>.glb pour le joueur —
+  visible en killcam/spectateur), distance max 1100 unités ; si le
+  modèle est prêt, barre de vie dessinée inline puis `continue` (le corps
+  procédural est sauté) ; sinon fallback procédural inchangé.
+- Exposition tests : `ZM3D.glb = { want, status, parse }`.
+
+Dossier public/models/ :
+- LISEZMOI.txt : guide complet en français (noms de fichiers reconnus,
+  prompts Meshy conseillés, réglages d'export, contraintes moteur,
+  rôle de Meshy = modèles 3D vs Higgsfield = vidéos/concepts uniquement).
+- Aucun .glb n'est livré : tant qu'aucun fichier n'est déposé, le jeu est
+  STRICTEMENT identique visuellement (fallback procédural partout).
+
+Tests : parseur validé sur GLB synthétique (6 sommets, pieds 0, sommet 52,
+couleurs conservées, GLB tronqué -> null), rendus procédural + GLB +
+killcam, projection OK, 0 canvas 2D, syntaxe des 8 blocs inline OK.
+
 PASSE 52 · PERSONNAGES RÉALISTES : OPÉRATEURS, VISAGES ET ANIMATIONS
 
 Note préalable : le fichier « rivers-humanoids.js » mentionné dans la demande

@@ -9370,6 +9370,19 @@ button.sec{border-radius:3px}
         lay('a', () => blob(e.x - alt * .72, e.y - alt * .08, 15 * (.55 + .45 * shK), .46 * shK));
         YO = yKeep;
       }
+      // Modèle IA (GLB) disponible pour ce soldat ? Il remplace le corps procédural
+      // (à moins de 1100 unités, sinon silhouette procédurale plus légère).
+      e._glbOn = false;
+      if (!z) {
+        const gm = e.rem ? 'rem' : (e === p ? 'operator-' + ((skin && skin.id) || 'standard') : 'bot');
+        const gme = modelWant(gm);
+        if (gme.state === 'ready' && Math.hypot(e.x - p.x, e.y - p.y) < 1100) {
+          e._glbOn = true; e._glbM = gm;
+          const ckH = e.stance === 'crouch' ? .66 : e.stance === 'prone' ? .52 : 1, jzH = e.jumpZ || 0;
+          if (e.hp != null && e.mhp) { const fH = Math.max(0, e.hp / e.mhp); rbox(e.x, 62 * ckH + jzH, e.y, 1.2, 62 * ckH + jzH + 2, 8 * fH, 0, col(fH > .5 ? '#6fb36a' : fH > .25 ? '#d5ad61' : '#c4473d', 1.4)); }
+          continue;
+        }
+      }
       const ax = -Math.sin(ya), az = Math.cos(ya), fx = Math.cos(ya), fz = Math.sin(ya);
       const gait = Math.sin(w), bob = Math.abs(Math.cos(w)) * ((z ? 1.3 : .9) + run * 1.5) * mvK + Math.sin(now / 700 + e.x) * .3 * (1 - mvK);
       const cSuit = col(suit), cPant = col(suit, .72), cDark = col('#23272a'), cSkin = col(skinT), cGlove = col('#202426'), cBelt = col('#3a3128');
@@ -9835,6 +9848,21 @@ button.sec{border-radius:3px}
     gl.enable(gl.BLEND); gl.depthMask(false);
     drawLay('a', gl.ONE_MINUS_SRC_ALPHA); drawLay('e', gl.ONE);
     gl.depthMask(true); gl.disable(gl.BLEND);
+    // Passe modèles GLB : dessinés avec la matrice monde (après le flush principal),
+    // avec purge intermédiaire si le tampon de sommets est plein.
+    {
+      let anyG = false;
+      for (const e of ents) {
+        if (!e || !e._glbOn) continue;
+        const mo = MODELS[e._glbM];
+        if (!mo || mo.state !== 'ready') continue;
+        if (n + mo.triN > buf.length) flush();
+        drawGLBModel(mo, e.x, e.y, e.a || 0, e.jumpZ || 0);
+        anyG = true;
+      }
+      if (anyG) flush();
+    }
+
 
 
 
@@ -10357,6 +10385,122 @@ button.sec{border-radius:3px}
     const cy2 = lastM[1] * x + lastM[5] * y + lastM[9] * z + lastM[13];
     return { x: (cx2 / cw * .5 + .5) * lastW, y: (.5 - cy2 / cw * .5) * lastH, d: cw };
   };
+  // ---- Modèles GLB générés par IA (Meshy / Higgsfield) -----------------------
+  // Fichiers dans public/models/ : bot.glb, rem.glb, operator-<skin>.glb, zombie.glb.
+  // Statique (pas de squelette) : normalisé au chargement (pieds à Y=0, hauteur 52
+  // unités, centré XZ) puis tourné/translaté par entité. Couleurs = facteur de base
+  // du matériau GLB (les textures ne sont pas lues). Aucune requête après un 404.
+  const MODELS = {};
+  const GLB_MAX_TRI = 40000;
+  const parseGLB = ab => {
+    try {
+      if (!ab || ab.byteLength < 20) return null;
+      const dv = new DataView(ab);
+      if (dv.getUint32(0, true) !== 0x46546c67 || dv.getUint32(4, true) !== 2) return null;
+      let off = 12, json = null, bin = null;
+      while (off + 8 <= ab.byteLength) {
+        const len = dv.getUint32(off, true), type = dv.getUint32(off + 4, true);
+        if (type === 0x4e4f534a) json = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, off + 8, len)));
+        else if (type === 0x004e4942) bin = new Uint8Array(ab, off + 8, len);
+        off += 8 + len + ((len & 3) ? 4 - (len & 3) : 0);
+      }
+      if (!json || !json.accessors || !json.meshes || !bin) return null;
+      const NCOMP = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
+      const CT = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+      const readAcc = ai => {
+        const a = json.accessors[ai]; if (!a || a.bufferView == null) return null;
+        const bv = json.bufferViews[a.bufferView]; if (!bv) return null;
+        const start = (bv.byteOffset || 0) + (a.byteOffset || 0);
+        return new CT[a.componentType](bin.buffer, bin.byteOffset + start, a.count * NCOMP[a.type]);
+      };
+      const M4 = () => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+      const mul4 = (P, L) => { const W = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s2 = 0; for (let k = 0; k < 4; k++) s2 += P[k * 4 + r] * L[c * 4 + k]; W[c * 4 + r] = s2; } return W; };
+      const trs = nd => {
+        if (nd.matrix) return nd.matrix.slice();
+        const m = M4(), q = nd.rotation || [0, 0, 0, 1], sc = nd.scale || [1, 1, 1], t = nd.translation || [0, 0, 0];
+        const qx = q[0], qy = q[1], qz = q[2], qw = q[3];
+        m[0] = 1 - 2 * (qy * qy + qz * qz); m[1] = 2 * (qx * qy + qz * qw); m[2] = 2 * (qx * qz - qy * qw);
+        m[4] = 2 * (qx * qy - qz * qw); m[5] = 1 - 2 * (qx * qx + qz * qz); m[6] = 2 * (qy * qz + qx * qw);
+        m[8] = 2 * (qx * qz + qy * qw); m[9] = 2 * (qy * qz - qx * qw); m[10] = 1 - 2 * (qx * qx + qy * qy);
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) m[i * 4 + j] *= sc[j];
+        m[12] = t[0]; m[13] = t[1]; m[14] = t[2];
+        return m;
+      };
+      const jobs = [];
+      const walk = (ni, pm) => {
+        const nd = json.nodes && json.nodes[ni]; if (!nd) return;
+        const m = mul4(pm, trs(nd));
+        if (nd.mesh != null) jobs.push([m, nd.mesh]);
+        (nd.children || []).forEach(c => walk(c, m));
+      };
+      const scene = json.scenes && json.scenes[json.scene || 0];
+      if (!scene) return null;
+      (scene.nodes || []).forEach(ni => walk(ni, M4()));
+      const verts = [];
+      let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9, minZ = 1e9, maxZ = -1e9;
+      for (const jb of jobs) {
+        const m = jb[0], mesh = json.meshes[jb[1]]; if (!mesh) continue;
+        for (const prim of mesh.primitives || []) {
+          if ((prim.mode == null ? 4 : prim.mode) !== 4 || !prim.attributes || prim.attributes.POSITION == null) continue;
+          const P = readAcc(prim.attributes.POSITION); if (!P) continue;
+          const Nn = prim.attributes.NORMAL != null ? readAcc(prim.attributes.NORMAL) : null;
+          const I = prim.indices != null ? readAcc(prim.indices) : null;
+          let bc = [0.62, 0.6, 0.55];
+          const mat = prim.material != null && json.materials ? json.materials[prim.material] : null;
+          if (mat && mat.pbrMetallicRoughness && mat.pbrMetallicRoughness.baseColorFactor) {
+            const f = mat.pbrMetallicRoughness.baseColorFactor; bc = [f[0], f[1], f[2]];
+          }
+          const vc = P.length / 3, idx = I ? I.length : vc;
+          if (verts.length / 10 + idx > GLB_MAX_TRI * 3) break;
+          for (let k = 0; k < idx; k++) {
+            const vi = I ? I[k] : k, x = P[vi * 3], y = P[vi * 3 + 1], z = P[vi * 3 + 2];
+            let nx = 0, ny = 1, nz = 0;
+            if (Nn) { nx = Nn[vi * 3]; ny = Nn[vi * 3 + 1]; nz = Nn[vi * 3 + 2]; }
+            verts.push(
+              m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14],
+              nx, ny, nz, bc[0], bc[1], bc[2], 1);
+            const wx = verts[verts.length - 10], wy = verts[verts.length - 9], wz = verts[verts.length - 8];
+            if (wx < minX) minX = wx; if (wx > maxX) maxX = wx;
+            if (wy < minY) minY = wy; if (wy > maxY) maxY = wy;
+            if (wz < minZ) minZ = wz; if (wz > maxZ) maxZ = wz;
+          }
+        }
+      }
+      const vc2 = verts.length / 10;
+      if (!vc2 || vc2 % 3 || maxY <= minY) return null;
+      const sc2 = 52 / (maxY - minY), cx2 = (minX + maxX) / 2, cz2 = (minZ + maxZ) / 2;
+      const out = new Float32Array(verts.length);
+      for (let i = 0; i < verts.length; i += 10) {
+        const nx = verts[i + 3], ny = verts[i + 4], nz = verts[i + 5], nl = Math.hypot(nx, ny, nz) || 1;
+        out[i] = (verts[i] - cx2) * sc2; out[i + 1] = (verts[i + 1] - minY) * sc2; out[i + 2] = (verts[i + 2] - cz2) * sc2;
+        out[i + 3] = nx / nl; out[i + 4] = ny / nl; out[i + 5] = nz / nl;
+        out[i + 6] = verts[i + 6]; out[i + 7] = verts[i + 7]; out[i + 8] = verts[i + 8]; out[i + 9] = 1;
+      }
+      return { tris: out, triN: out.length };
+    } catch (e2) { return null; }
+  };
+  const modelWant = name => {
+    const m = MODELS[name] || (MODELS[name] = { state: 'none', tris: null, triN: 0, yawOff: 0 });
+    if (m.state === 'none' && typeof fetch === 'function') {
+      m.state = 'loading';
+      fetch('/models/' + name + '.glb').then(r => { if (!r.ok) throw new Error('absent'); return r.arrayBuffer(); })
+        .then(b => { const p = parseGLB(b); if (!p) throw new Error('invalide'); m.tris = p.tris; m.triN = p.triN; m.state = 'ready'; })
+        .catch(() => { m.state = 'fail'; });
+    }
+    return m;
+  };
+  // Rendu d'un modèle : rotation yaw (le +Z du modèle regarde vers l'avant du soldat).
+  const drawGLBModel = (mo, x, z, yaw, dy) => {
+    const t = mo.tris, N = mo.triN, ra = 1.5708 - (yaw + (mo.yawOff || 0));
+    const ca = Math.cos(ra), sa = Math.sin(ra);
+    for (let i = 0; i < N; i += 10) {
+      const px = t[i], py = t[i + 1], pz = t[i + 2], nx = t[i + 3], ny = t[i + 4], nz = t[i + 5];
+      buf[n++] = x + px * ca + pz * sa; buf[n++] = py + YO + dy; buf[n++] = z - px * sa + pz * ca;
+      buf[n++] = nx * ca + nz * sa; buf[n++] = ny; buf[n++] = -nx * sa + nz * ca;
+      buf[n++] = t[i + 6]; buf[n++] = t[i + 7]; buf[n++] = t[i + 8]; buf[n++] = t[i + 9];
+    }
+  };
+  api.glb = { want: modelWant, status: name => (MODELS[name] ? MODELS[name].state : 'none'), parse: parseGLB };
   window.ZM3D = api;
   console.log('ZM3D : rendu 3D actif');
 })();
