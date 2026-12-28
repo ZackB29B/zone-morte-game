@@ -35,6 +35,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
    const t = new THREE.CanvasTexture(c); t.flipY = tex.flipY; t.colorSpace = tex.colorSpace; t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.anisotropy = 1; t.needsUpdate = true; return t;
   } catch (_) { return null; }
  }
+ const FEMALE = new Set(['medic', 'mender', 'medusa', 'nova', 'kestrel', 'glitch', 'oracle', 'wraith']);
  const BUILDS = [ // largeur, hauteur, épaules, jambes
   [1.00, 1.00, 1.00], [1.06, 1.02, 1.08], [.95, 1.04, .94], [1.10, .98, 1.12], [.97, 1.06, .98], [1.03, .96, 1.04]
  ];
@@ -89,7 +90,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
  }
  const gunMat = (color, metal) => { const k = 'gun' + color + metal; let m = matCache.get(k); if (!m) { m = new THREE.MeshStandardMaterial({ color, map: gunTexture(metal), metalness: metal ? .3 : .1, roughness: metal ? .5 : .75 }); matCache.set(k, m); } return m; };
  // ---------- Équipement épousant le corps, monté sur les os (suit l'animation) ----------
- function dress(root, model, outfitIdx, build) {
+ function dress(root, model, outfitIdx, build, female) {
   root.updateMatrixWorld(true);
   const B = bonesOf(root), parts = [];
   const wpos = b => b.getWorldPosition(new THREE.Vector3());
@@ -151,6 +152,16 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   else { mount(B.spine2, geo.sphere, armor, at(-2.6, 0.5, -5.4), [2.2, 4.0, 2.0]); mount(B.spine2, geo.sphere, armor, at(2.6, 0.5, -5.4), [2.2, 4.0, 2.0]); }
   // Casque : coque supplémentaire arrondie (mentonnière + antenne radio) selon le profil.
   if (outfitIdx % 2) mount(B.head, geo.capsule, strap, at(-3.3 * 1, .6, 0), [.35, .35, 1.6], new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, U, L)));
+  // Kit tactique inspiré des références (Warzone x Valorant) : casque-micro, visière lumineuse, trois chargeurs au plastron, bandes de bras, queue de cheval.
+  const glow = stdMat(o.accent, .1, .4, o.accent, 1.6), qHead = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, U, L));
+  if (B.head) {
+   mount(B.head, geo.sphere, glow, at(0, 4.6, 5.0), [2.4, .42, .6]);                                 // visière lumineuse
+   for (const sd of [-1, 1]) mount(B.head, geo.cyl, strap, at(sd * 4.6, 4.2, .2), [1.6, .9, 1.6], new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), Math.PI / 2).premultiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(F, U, L)))); // écouteurs
+   mount(B.head, geo.capsule, strap, at(4.2, 3.2, 2.6), [.22, 1.5, .22], new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), 1.0).premultiply(qHead)); // perche du micro
+   mount(B.head, geo.sphere, glow, at(2.4, 2.2, 4.6), [.34, .34, .34]);                             // capsule micro
+   if (female) { const hair = stdMat(0x3a2418, 0, .85); mount(B.head, geo.capsule, hair, at(0, 2.2, -6.2), [1.6, 4.8, 1.5], new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -.22).premultiply(qHead)); mount(B.head, geo.sphere, strap, at(0, 5.6, -5.4), [.9, .7, .9]); }
+  }
+  for (const x of [-2.3, 0, 2.3]) mount(B.spine2, geo.capsule, cloth, at(x, -3.2, 5.0), [.95, 1.7, .9]);   // chargeurs
   // Arme portée : textures d'acier brossé et de polymère générées une seule fois (canvas), formes arrondies détaillées.
   const gun = new THREE.Group();
   const gm = gunMat(0xc4ccd2, true), gd = gunMat(0x6a7076, false), gw = gunMat(0x9a6c42, false), gl = gunMat(0x8e969c, true);
@@ -228,7 +239,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   root.scale.setScalar(m.scale);
   const tint = OUTFITS[outfit].suit;
   root.traverse(n => { if (n.isMesh) { n.frustumCulled = false; if (n.material) n.material = Array.isArray(n.material) ? n.material.map(x => tintedMaterial(x, tint)) : tintedMaterial(n.material, tint); } });
-  const gear = dress(root, m, outfit, build);
+  const gear = dress(root, m, outfit, build, FEMALE.has(agentId));
   holder.add(gear.gun);                                                   // l'arme vit dans le repère du personnage, positionnée par poseArms
   // Silhouette propre : largeur, hauteur, épaules.
   root.scale.set(m.scale * build[0], m.scale * build[1], m.scale * build[0]);
