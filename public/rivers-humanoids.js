@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '/vendor/three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.js';
 (() => {
- const MODEL_URL = '/models/Soldier.glb?v=1';
+ const MODEL_URL = '/models/Soldier.glb?v=1', MESHY_URL = '/models/Soldier_meshy.glb?v=1';
  const s = { ready:false, failed:false, renderer:null, scene:null, camera:null, models:[], actors:new Map(), w:0, h:0, THREE, buildActor:null, tickActor:null };
  window.RIVERS_HUMANOIDS = s;
 
@@ -101,7 +101,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   const armor = stdMat(o.armor, .25, .62), trim = stdMat(o.accent, .2, .55, o.accent, .35), strap = stdMat(0x1b1d1c, .1, .85), cloth = stdMat(o.armor, .0, .92);
   const at = (l, u, f) => L.clone().multiplyScalar(l).addScaledVector(U, u).addScaledVector(F, f);
   function mount(bone, geometry, material, off, scale, quat) {
-   if (!bone) return null;
+   if (!bone || model.meshy) return null;                       // le modèle Meshy porte déjà son équipement (texture)
    const mesh = new THREE.Mesh(geometry, material);
    const bq = bone.getWorldQuaternion(new THREE.Quaternion()), inv = bq.clone().invert(), ws = bone.getWorldScale(V3(1, 1, 1)).x || 1;
    mesh.position.copy(off).applyQuaternion(inv).divideScalar(ws);
@@ -214,6 +214,55 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
  }
 
  // ---------- Chargement du modèle ----------
+
+ // ---------- Modèle Meshy : maillage texturé non riggé -> rig du soldat (os Mixamo) + poids de peau par distance aux segments d'os ----------
+ const meshyCache = new Map();
+ function meshyTint(base, tint) { const k = base.uuid + '/' + tint; let m = meshyCache.get(k); if (!m) { m = base.clone(); m.color.set(0xffffff).lerp(new THREE.Color(tint), .28); meshyCache.set(k, m); } return m; }
+ function buildMeshyModel(vg, mg, sole, height) {
+  const root = SkeletonUtils.clone(vg.scene), drop = [];
+  root.traverse(o => { if (o.isSkinnedMesh || o.isMesh) drop.push(o); }); drop.forEach(o => o.parent && o.parent.remove(o));
+  root.updateMatrixWorld(true);
+  const B = bonesOf(root), wp = b => b.getWorldPosition(V3(0, 0, 0));
+  for (const sd of ['left', 'right']) for (const k of ['forearm', 'hand']) if (B[sd + k]) B[sd + k].position.multiplyScalar(1.28);   // bras Meshy plus longs que ceux du squelette Mixamo
+  root.updateMatrixWorld(true);
+  // bras le long du corps (le maillage Meshy est en pose debout, bras baissés ; le squelette Mixamo est en T)
+  for (const sd of ['left', 'right']) {
+   const a = B[sd + 'arm'], f = B[sd + 'forearm']; if (!a || !f) continue;
+   root.updateMatrixWorld(true);
+   const cur = wp(f).sub(wp(a)).normalize(), dir = V3(sd === 'left' ? -.16 : .16, -1, 0).normalize();
+   const dq = new THREE.Quaternion().setFromUnitVectors(cur, dir), pq = a.parent.getWorldQuaternion(new THREE.Quaternion()), wq = a.getWorldQuaternion(new THREE.Quaternion());
+   a.quaternion.copy(pq.clone().invert().multiply(dq).multiply(wq));
+  }
+  root.updateMatrixWorld(true);
+  let mesh; mg.scene.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  const geom = mesh.geometry.clone(); geom.computeBoundingBox();
+  const bb = geom.boundingBox, f = 1.09 * height / (bb.max.y - bb.min.y);
+  geom.translate(-(bb.max.x + bb.min.x) / 2, -bb.min.y, -(bb.max.z + bb.min.z) / 2); geom.rotateY(Math.PI); geom.scale(f, f, f); geom.translate(0, sole, 0);
+  const SEG = [['hips', 'spine'], ['spine', 'spine1'], ['spine1', 'spine2'], ['spine2', 'neck'], ['neck', 'head'], ['head', 'headtopend']];
+  for (const sd of ['left', 'right']) SEG.push([sd + 'shoulder', sd + 'arm'], [sd + 'arm', sd + 'forearm'], [sd + 'forearm', sd + 'hand'], [sd + 'hand', null], [sd + 'upleg', sd + 'leg'], [sd + 'leg', sd + 'foot'], [sd + 'foot', sd + 'toebase'], [sd + 'toebase', sd + 'toeend']);
+  const bones = []; root.traverse(o => { if (o.isBone) bones.push(o); });
+  const segs = SEG.filter(([a]) => B[a]).map(([a, b]) => {
+   const p0 = wp(B[a]); let p1 = b && B[b] ? wp(B[b]) : null;
+   if (!p1) { const fa = B[a.replace('hand', 'forearm')]; p1 = p0.clone().add(p0.clone().sub(wp(fa)).multiplyScalar(.5)); }
+   return { idx: bones.indexOf(B[a]), a: p0, ab: p1.clone().sub(p0), l2: Math.max(1e-6, p1.distanceToSquared(p0)), cap: /forearm|hand$/.test(a) ? .16 : /arm$/.test(a) ? .2 : 9 };
+  });
+  const pos = geom.attributes.position, n = pos.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), v = V3(0, 0, 0), q = V3(0, 0, 0);
+  for (let i = 0; i < n; i++) {
+   v.fromBufferAttribute(pos, i);
+   const ds = segs.map(sg => { const t = Math.max(0, Math.min(1, q.copy(v).sub(sg.a).dot(sg.ab) / sg.l2)); return { idx: sg.idx, cap: sg.cap, d: q.copy(sg.ab).multiplyScalar(t).add(sg.a).distanceTo(v) }; }).filter(o => o.d <= o.cap).sort((x, y) => x.d - y.d).slice(0, 4);
+   if (!ds.length) ds.push(...segs.map(sg => ({ idx: sg.idx, d: 9 })).slice(0, 1));
+   let sum = 0; const w = ds.map(o => { const x = 1 / Math.pow(o.d + .012, 4); sum += x; return x; });
+   for (let k = 0; k < 4; k++) { si[i * 4 + k] = ds[k] ? ds[k].idx : 0; sw[i * 4 + k] = ds[k] ? w[k] / sum : 0; }
+  }
+  geom.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); geom.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  const mat = mesh.material.clone(); mat.side = THREE.FrontSide; mat.roughness = Math.max(.6, mat.roughness); mat.metalness = Math.min(.35, mat.metalness);
+  const sm = new THREE.SkinnedMesh(geom, mat); sm.frustumCulled = false;
+  const skel = new THREE.Skeleton(bones);
+  root.add(sm); sm.bind(skel, new THREE.Matrix4());
+  const clips = (vg.animations || []).map(c => { const k = c.clone(); k.tracks = k.tracks.filter(t => !/(shoulder|arm|hand)/i.test(t.name.split('.')[0])); return k; });
+  return { root, clips, meshy: true };
+ }
+
  async function boot() {
   const loader = new GLTFLoader();
   const g = await loader.loadAsync(MODEL_URL);
@@ -223,6 +272,11 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   const top = wy('headtopend') ?? wy('head'), toe = Math.min(wy('lefttoeend') ?? 0, wy('righttoeend') ?? 0, wy('leftfoot') ?? 0, wy('rightfoot') ?? 0);
   const sole = toe - .035 * (top - toe) / 1.75, height = Math.max(.1, top - sole + .06 * (top - toe) / 1.75);
   s.models = [{ root: g.scene, clips: g.animations || [], minY: sole, scale: 55 / height, sy: height }];
+  try {                                                                  // modèle Meshy (réaliste) si disponible ; sinon on garde le soldat de base
+   const mg = await loader.loadAsync(MESHY_URL), mm = buildMeshyModel(g, mg, sole, top - sole + .02);
+   s.models.unshift({ root: mm.root, clips: mm.clips, minY: sole, scale: 55 / height, sy: height, meshy: true });
+   console.info('[RIVERS] soldat Meshy rigué');
+  } catch (err) { console.warn('[RIVERS] modèle Meshy indisponible, soldat de base utilisé', err); }
   s.ready = true;
   console.info('[RIVERS] soldat 3D chargé :', (g.animations || []).map(a => a.name).join(', '));
  }
@@ -238,7 +292,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   const root = SkeletonUtils.clone(m.root);
   root.scale.setScalar(m.scale);
   const tint = OUTFITS[outfit].suit;
-  root.traverse(n => { if (n.isMesh) { n.frustumCulled = false; if (n.material) n.material = Array.isArray(n.material) ? n.material.map(x => tintedMaterial(x, tint)) : tintedMaterial(n.material, tint); } });
+  root.traverse(n => { if (n.isMesh && m.meshy) { n.frustumCulled = false; n.material = meshyTint(n.material, tint); } else if (n.isMesh) { n.frustumCulled = false; if (n.material) n.material = Array.isArray(n.material) ? n.material.map(x => tintedMaterial(x, tint)) : tintedMaterial(n.material, tint); } });
   const gear = dress(root, m, outfit, build, FEMALE.has(agentId));
   holder.add(gear.gun);                                                   // l'arme vit dans le repère du personnage, positionnée par poseArms
   // Silhouette propre : largeur, hauteur, épaules.
