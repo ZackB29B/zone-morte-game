@@ -224,12 +224,13 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   root.updateMatrixWorld(true);
   const B = bonesOf(root), wp = b => b.getWorldPosition(V3(0, 0, 0));
   for (const sd of ['left', 'right']) for (const k of ['forearm', 'hand']) if (B[sd + k]) B[sd + k].position.multiplyScalar(1.28);   // bras Meshy plus longs que ceux du squelette Mixamo
+  for (const k of Object.keys(B)) if (/^(left|right)hand(thumb|index|middle|ring|pinky)\d$/.test(k)) B[k].position.multiplyScalar(1.3);
   root.updateMatrixWorld(true);
   // bras le long du corps (le maillage Meshy est en pose debout, bras baissés ; le squelette Mixamo est en T)
   for (const sd of ['left', 'right']) {
    const a = B[sd + 'arm'], f = B[sd + 'forearm']; if (!a || !f) continue;
    root.updateMatrixWorld(true);
-   const cur = wp(f).sub(wp(a)).normalize(), dir = V3(sd === 'left' ? -.16 : .16, -1, 0).normalize();
+   const cur = wp(f).sub(wp(a)).normalize(), dir = V3(sd === 'left' ? -.36 : .36, -1, 0).normalize();
    const dq = new THREE.Quaternion().setFromUnitVectors(cur, dir), pq = a.parent.getWorldQuaternion(new THREE.Quaternion()), wq = a.getWorldQuaternion(new THREE.Quaternion());
    a.quaternion.copy(pq.clone().invert().multiply(dq).multiply(wq));
   }
@@ -239,17 +240,18 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   const bb = geom.boundingBox, f = 1.09 * height / (bb.max.y - bb.min.y);
   geom.translate(-(bb.max.x + bb.min.x) / 2, -bb.min.y, -(bb.max.z + bb.min.z) / 2); geom.rotateY(Math.PI); geom.scale(f, f, f); geom.translate(0, sole, 0);
   const SEG = [['hips', 'spine'], ['spine', 'spine1'], ['spine1', 'spine2'], ['spine2', 'neck'], ['neck', 'head'], ['head', 'headtopend']];
-  for (const sd of ['left', 'right']) SEG.push([sd + 'shoulder', sd + 'arm'], [sd + 'arm', sd + 'forearm'], [sd + 'forearm', sd + 'hand'], [sd + 'hand', null], [sd + 'upleg', sd + 'leg'], [sd + 'leg', sd + 'foot'], [sd + 'foot', sd + 'toebase'], [sd + 'toebase', sd + 'toeend']);
+  for (const sd of ['left', 'right']) SEG.push([sd + 'shoulder', sd + 'arm'], [sd + 'arm', sd + 'forearm'], [sd + 'forearm', sd + 'hand'], [sd + 'hand', sd + 'handmiddle1'], [sd + 'upleg', sd + 'leg'], [sd + 'leg', sd + 'foot'], [sd + 'foot', sd + 'toebase'], [sd + 'toebase', sd + 'toeend']);
+  for (const sd of ['left', 'right']) for (const fn of ['thumb', 'index', 'middle', 'ring', 'pinky']) for (let i = 1; i <= 3; i++) SEG.push([sd + 'hand' + fn + i, sd + 'hand' + fn + (i + 1)]);
   const bones = []; root.traverse(o => { if (o.isBone) bones.push(o); });
   const segs = SEG.filter(([a]) => B[a]).map(([a, b]) => {
    const p0 = wp(B[a]); let p1 = b && B[b] ? wp(B[b]) : null;
-   if (!p1) { const fa = B[a.replace('hand', 'forearm')]; p1 = p0.clone().add(p0.clone().sub(wp(fa)).multiplyScalar(.5)); }
-   return { idx: bones.indexOf(B[a]), a: p0, ab: p1.clone().sub(p0), l2: Math.max(1e-6, p1.distanceToSquared(p0)), cap: /forearm|hand$/.test(a) ? .16 : /arm$/.test(a) ? .2 : 9 };
+   if (!p1) { const fa = /^(left|right)hand$/.test(a) ? B[a.replace('hand', 'forearm')] : B[a].parent; p1 = p0.clone().add(p0.clone().sub(wp(fa)).multiplyScalar(/^(left|right)hand$/.test(a) ? .5 : .8)); }
+   return { idx: bones.indexOf(B[a]), a: p0, ab: p1.clone().sub(p0), l2: Math.max(1e-6, p1.distanceToSquared(p0)), cap: 9 };
   });
   const pos = geom.attributes.position, n = pos.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), v = V3(0, 0, 0), q = V3(0, 0, 0);
   for (let i = 0; i < n; i++) {
    v.fromBufferAttribute(pos, i);
-   const ds = segs.map(sg => { const t = Math.max(0, Math.min(1, q.copy(v).sub(sg.a).dot(sg.ab) / sg.l2)); return { idx: sg.idx, cap: sg.cap, d: q.copy(sg.ab).multiplyScalar(t).add(sg.a).distanceTo(v) }; }).filter(o => o.d <= o.cap).sort((x, y) => x.d - y.d).slice(0, 4);
+   const ds = segs.map(sg => { const t = Math.max(0, Math.min(1, q.copy(v).sub(sg.a).dot(sg.ab) / sg.l2)); return { idx: sg.idx, cap: 9, d: q.copy(sg.ab).multiplyScalar(t).add(sg.a).distanceTo(v) }; }).filter(o => o.d <= o.cap).sort((x, y) => x.d - y.d).slice(0, 4);
    if (!ds.length) ds.push(...segs.map(sg => ({ idx: sg.idx, d: 9 })).slice(0, 1));
    let sum = 0; const w = ds.map(o => { const x = 1 / Math.pow(o.d + .012, 4); sum += x; return x; });
    for (let k = 0; k < 4; k++) { si[i * 4 + k] = ds[k] ? ds[k].idx : 0; sw[i * 4 + k] = ds[k] ? w[k] / sum : 0; }
