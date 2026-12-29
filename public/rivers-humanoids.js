@@ -340,10 +340,15 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   if (reload) _tl.addScaledVector(up, -3.2).addScaledVector(fw, -3.5);
   const hintR = _hint.copy(lf).multiplyScalar(-.45).addScaledVector(up, -1).normalize().clone(), hintL = lf.clone().multiplyScalar(.35).addScaledVector(up, -1).normalize();   // coudes rentrés, pas d'aile de poulet
   if (kind === 'pistol') _tl.copy(_tr).addScaledVector(lf, .6).addScaledVector(fw, .2).addScaledVector(up, -.3);
+  // Membre inutilisable : le bras pend le long du corps au lieu de tenir l'arme.
+  const WB = window.WASTELAND_BODY, bh = e && e.bodyHealth;
+  const armLost = { left: !!(bh && bh.armL <= 0), right: !!(bh && bh.armR <= 0) };
+  if (armLost.left) _tl.copy(spP).addScaledVector(lf, 6.2).addScaledVector(up, -11).addScaledVector(fw, .6);
+  if (armLost.right) _tr.copy(spP).addScaledVector(lf, -6.2).addScaledVector(up, -11).addScaledVector(fw, .6);
   solveArm(B.rightarm, B.rightforearm, B.righthand, _tr, hintR);
   solveArm(B.leftarm, B.leftforearm, B.lefthand, _tl, hintL);
   // Doigts refermés sur la poignée (main droite) et le garde-main (main gauche) ; pouce moins plié.
-  if (g.fingers) { const ax = V3(0, 0, 1), q = _q1; for (const f of g.fingers) { const open = (kind === 'pistol' && f.side === 'left') ? .5 : 1, ang = (f.thumb ? .5 : 1.05 + (f.i - 1) * .12) * open * (f.side === 'right' ? 1 : 1) * (FINGER_SIGN[f.side]); f.bone.quaternion.copy(f.rest).multiply(q.setFromAxisAngle(ax, ang * f.w)); } }
+  if (g.fingers) { const ax = V3(0, 0, 1), q = _q1; for (const f of g.fingers) { if (armLost[f.side]) { f.bone.quaternion.copy(f.rest).multiply(q.setFromAxisAngle(ax, .35 * FINGER_SIGN[f.side] * f.w)); continue; } const open = (kind === 'pistol' && f.side === 'left') ? .5 : 1, ang = (f.thumb ? .5 : 1.05 + (f.i - 1) * .12) * open * (f.side === 'right' ? 1 : 1) * (FINGER_SIGN[f.side]); f.bone.quaternion.copy(f.rest).multiply(q.setFromAxisAngle(ax, ang * f.w)); } }
   g.muzzle.visible = !!(e && e.flash > 0);
  }
 
@@ -363,6 +368,13 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
    if (B.spine && c > .01) B.spine.rotateX(.28 * Math.min(1.2, c));
   }
   a.root.rotation.x = -sl * .9; a.root.position.y = -sl * 2.4;
+  // Boiterie progressive : bassin qui bascule du côté de la jambe blessée, pas plus court.
+  const bh = e.bodyHealth, lm = bh ? Math.max(0, Math.min(1, (90 - Math.min(bh.legL, bh.legR)) / 90)) : 0;
+  if (lm > .02 && a.speed > 13 && B.hips && B.spine) {
+   const ph = performance.now() * .0075 * Math.min(1.6, .6 + a.speed / 140), weakL = bh.legL < bh.legR ? 1 : -1;
+   B.hips.position.y -= lm * .55 * (.5 + .5 * Math.sin(ph)) * (1 + c * .3);
+   B.hips.rotateZ(weakL * lm * .09 * Math.sin(ph)); B.spine.rotateZ(-weakL * lm * .07 * Math.sin(ph));
+  }
  }
 
  s.render = data => {

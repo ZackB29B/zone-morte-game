@@ -2556,6 +2556,12 @@ button.sec{border-radius:3px}
   function absorb(e,part,amount){if(!e||!PARTS[part])return {absorbed:0,remaining:amount};const a=armorState(e),absorbed=Math.min(a[part],Math.max(0,Number(amount)||0));a[part]=Math.max(0,a[part]-absorbed);if(absorbed)render(e);return {absorbed,remaining:Math.max(0,amount-absorbed),armor:a[part]};}
   function heal(e,amount=50){if(!e)return 0;const hp=state(e),gain=Math.max(0,Number(amount)||0);let restored=0;for(const k of Object.keys(PARTS)){const before=hp[k];hp[k]=Math.min(100,before+gain);restored+=hp[k]-before;}if(restored>0)render(e);return restored;}
   function lost(e,part){return state(e)[part]<=0;}
+  // Gravité de la blessure : 0 sain, 1 légère, 2 modérée, 3 grave, 4 membre inutilisable.
+  function severity(e,part){const v=state(e)[part];return v<=0?4:v<35?3:v<65?2:v<90?1:0;}
+  function legsDown(e){const hp=state(e);return hp.legL<=0&&hp.legR<=0;}
+  // Boiterie 0..1 selon la jambe la plus touchée (progressive, sans changement brutal).
+  function limp(e){const hp=state(e);return Math.max(0,Math.min(1,(90-Math.min(hp.legL,hp.legR))/90));}
+  function headBlur(e){return Math.max(0,Math.min(1,(70-state(e).head)/70));}
   function render(e){
     if(!e||e!==root.__zm?.ents?.[0])return;
     let box=document.getElementById('bodyIntegrityHud');
@@ -2591,6 +2597,10 @@ button.sec{border-radius:3px}
     const summary=Object.values(hp).filter(v=>v>0).length;box.querySelector('.bh-summary').textContent=summary===6?'OPÉRATIONNEL':summary+' / 6 ZONES VALIDES';
     const stageNode=document.getElementById('stage');
     if(stageNode)stageNode.classList.toggle('body-head-injured',hp.head<70);
+    // Tête blessée : vignette floue progressive (léger, aucun filtre sur le canvas).
+    let fx=document.getElementById('headInjuryFx');
+    if(!fx&&stageNode){fx=document.createElement('div');fx.id='headInjuryFx';fx.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 38%,rgba(40,0,0,.55) 100%);backdrop-filter:blur(0px)';stageNode.appendChild(fx);}
+    if(fx){const b=headBlur(e);fx.style.opacity=String(Math.min(.9,b*1.1));}
   }
   function applyDamage(e,part,amount){
     if(!e)return {fatal:false,lost:false,hp:100};part=PARTS[part]?part:'torso';const hp=state(e);if(hp[part]<=0)return {fatal:PARTS[part].fatal,lost:true,hp:0};
@@ -2608,7 +2618,7 @@ button.sec{border-radius:3px}
   function staminaRecovery(e){const v=state(e).torso;return v<30?.48:v<60?.68:v<85?.84:1;}
   function jump(e){const hp=state(e);if(hp.legL<=0&&hp.legR<=0)return 0;let m=1;for(const k of ['legL','legR']){const v=hp[k];m*=v<=0?.72:v<35?.78:v<65?.88:1;}return Math.max(.35,m);}
   function reset(e){if(!e)return; e.bodyHealth=initial(); e.bodyArmor=emptyArmor(); render(e); return e.bodyHealth;}
-  root.WASTELAND_BODY={parts:PARTS,state,armorState,addArmor,absorb,heal,applyDamage,sync,reset,speed,stability,focus,damage,reload,staminaMax,staminaRecovery,jump,canSprint,render,lost};
+  root.WASTELAND_BODY={severity,legsDown,limp,headBlur,parts:PARTS,state,armorState,addArmor,absorb,heal,applyDamage,sync,reset,speed,stability,focus,damage,reload,staminaMax,staminaRecovery,jump,canSprint,render,lost};
 })(window);
 
 </script>
@@ -5621,6 +5631,7 @@ button.sec{border-radius:3px}
     }
     if (b.storm) sp += 45;
     const stairFromXb = b.x, stairFromYb = b.y;
+    if (window.WASTELAND_BODY) sp *= window.WASTELAND_BODY.speed(b);   // jambes blessées : les bots ralentissent aussi
     b.x += mx * sp * dt; b.y += my * sp * dt; useStairs(b, stairFromXb, stairFromYb); collide(b);
   }
 
@@ -6638,6 +6649,7 @@ button.sec{border-radius:3px}
       if (MV.down) my += 1;
       if (MV.left) mx -= 1;
       if (MV.right) mx += 1;
+      if (window.WASTELAND_BODY && !p.downed && window.WASTELAND_BODY.legsDown(p) && p.stance !== 'prone') p.stance = 'prone';   // deux jambes inutilisables : on ne peut plus que ramper
       let l = Math.hypot(mx, my) || 1, stance = p.stance || 'stand', sp = p.downed ? 58 : stance === 'prone' ? 62 : stance === 'crouch' ? 128 : ((KEYS.ShiftLeft || KEYS.ShiftRight) ? 300 : 215);
       if ((p.agentSpeedUntil||0)>G.time) sp*=p.agentSpeedMultiplier||1.35;
       if ((p.agentFocusUntil||0)>G.time) p.agentFireMultiplier=p.agentFireMultiplier||1.2;
