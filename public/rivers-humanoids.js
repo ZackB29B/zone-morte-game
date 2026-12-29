@@ -183,7 +183,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   add(geo.cyl, gd, [0, 3.0, 5.2], [1.6, .5, 1.6], alongZ); add(geo.cyl, gd, [0, 3.0, -2.2], [1.4, .5, 1.4], alongZ);
   const muzzle = new THREE.Mesh(geo.sphere, stdMat(0xffd27a, 0, 1, 0xffb347, 3)); muzzle.position.set(0, .1, 16.4); muzzle.scale.set(1.4, 1.4, 2.4); muzzle.visible = false; gun.add(muzzle);
   const gripR = new THREE.Object3D(); gripR.position.set(.4, -2.6, -3.6); gun.add(gripR);
-  const gripL = new THREE.Object3D(); gripL.position.set(0, -1.2, 6.8); gun.add(gripL);
+  const gripL = new THREE.Object3D(); gripL.position.set(0, -1.7, 6.4); gun.add(gripL);
   gun.scale.setScalar(1);
   const fingers = [];
   for (const sd of ['left', 'right']) for (const [fn, w] of [['thumb', .55], ['index', 1], ['middle', 1], ['ring', 1], ['pinky', 1]]) for (let i = 1; i <= 3; i++) { const b = B[sd + 'hand' + fn + i]; if (b) fingers.push({ bone: b, rest: b.quaternion.clone(), side: sd, w, i, thumb: fn === 'thumb' }); }
@@ -324,17 +324,21 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   const delta = spQ.clone().multiply(g.restQ.clone().invert());
   const fw = g.F.clone().applyQuaternion(delta), up = g.U.clone().applyQuaternion(delta), lf = g.L.clone().applyQuaternion(delta);
   const recoil = a.fireK * 1.6;
-  const gpos = spP.clone().addScaledVector(fw, 12.5 - recoil).addScaledVector(up, -.6 - crouch * .0 - reload * 1.2).addScaledVector(lf, -2.3);
-  const aimUp = a.aimUp || 0;
+  // Position réelle : crosse dans le creux de l'épaule droite, joue contre la crosse, canon légèrement incliné vers l'axe du corps ;
+  // « low ready » (canon vers le bas, crosse à l'épaule) pendant la course sans tir.
+  const firing = a.fireK > .05 || (e && e.flash > 0), sprinting = a.speed > 105 && !firing && !reload;
+  a.lr = (a.lr || 0) + ((sprinting ? 1 : 0) - (a.lr || 0)) * .18; const lr = a.lr;
+  const gpos = spP.clone().addScaledVector(fw, 13.2 - recoil - lr * 1.5).addScaledVector(up, 2.0 - lr * 3.0 - crouch * .0 - reload * 1.6).addScaledVector(lf, -3.9 + lr * .6);
+  const aimUp = (a.aimUp || 0) - lr * .62;
   const holder = g.gun.parent;
   g.gun.position.copy(holder.worldToLocal(gpos.clone()));
   _m4.makeBasis(lf, up, fw);           // repère direct : x = gauche du personnage, y = haut, z = avant
-  _gq.setFromRotationMatrix(_m4).multiply(_q2.setFromAxisAngle(V3(1, 0, 0), -aimUp));
+  _gq.setFromRotationMatrix(_m4).multiply(_q1.setFromAxisAngle(V3(0, 1, 0), .14 + lr * .1)).multiply(_q2.setFromAxisAngle(V3(1, 0, 0), -aimUp));
   g.gun.quaternion.copy(holder.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(_gq));
   g.gun.updateMatrixWorld(true);
   g.gripR.getWorldPosition(_tr); g.gripL.getWorldPosition(_tl);
   if (reload) _tl.addScaledVector(up, -3.2).addScaledVector(fw, -3.5);
-  const hintR = _hint.copy(lf).negate().addScaledVector(up, -.9).normalize().clone(), hintL = lf.clone().addScaledVector(up, -.9).normalize();
+  const hintR = _hint.copy(lf).multiplyScalar(-.45).addScaledVector(up, -1).normalize().clone(), hintL = lf.clone().multiplyScalar(.35).addScaledVector(up, -1).normalize();   // coudes rentrés, pas d'aile de poulet
   if (kind === 'pistol') _tl.copy(_tr).addScaledVector(lf, .6).addScaledVector(fw, .2).addScaledVector(up, -.3);
   solveArm(B.rightarm, B.rightforearm, B.righthand, _tr, hintR);
   solveArm(B.leftarm, B.leftforearm, B.lefthand, _tl, hintL);
