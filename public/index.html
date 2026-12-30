@@ -8356,6 +8356,7 @@ button.sec{border-radius:3px}
   }
 
   function start() {
+    if (!AUTH.user) { showAuth(false); return; }
     const cinematic = true;
     const launch = () => {
       ONLINE = false; NET.inMatch = false;
@@ -8454,7 +8455,7 @@ button.sec{border-radius:3px}
   function showAuth(offline) {
     G.state = 'auth';
     $('menu').hidden = true; $('lobby').hidden = true; $('over').hidden = true; $('auth').hidden = false;
-    $('askip').hidden = !offline; authMode(false);
+    $('askip').hidden = true; authMode(false);
     $('aerr').textContent = offline ? 'Serveur de comptes injoignable : ouvre le jeu depuis ton adresse Render pour te connecter.' : '';
     $('apseudo').focus();
   }
@@ -8483,7 +8484,7 @@ button.sec{border-radius:3px}
   $('treg').addEventListener('click', () => authMode(true));
 
   $('aback').addEventListener('click', () => { $('auth').hidden = true; $('menu').hidden = false; G.state = 'menu'; });
-  $('askip').addEventListener('click', () => { AUTH.user = null; showLobby(); });
+  $('askip').addEventListener('click', () => { showAuth(false); });
   $('aform').addEventListener('submit', async ev => {
     ev.preventDefault(); if (AUTH.busy) return;
     const username = $('apseudo').value.trim(), password = $('apass').value, confirmPassword = $('aconf').value;

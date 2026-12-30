@@ -150,6 +150,7 @@ function currentUser(req) {
   const session = sessions.get(token);
   if (!session) return null;
   if (session.expiresAt <= Date.now()) { sessions.delete(token); return null; }
+  if (String(session.username || "").toLowerCase() !== ADMIN_USERNAME) return null;
   return session.username;
 }
 function authRateLimited(req) {
@@ -177,6 +178,7 @@ app.post("/api/auth/register", async (req, res) => {
     if (password.length < 8 || Buffer.byteLength(password, "utf8") > 128) return res.status(400).json({ error: "Le mot de passe doit contenir entre 8 et 128 caractères." });
     if (password !== confirmPassword) return res.status(400).json({ error: "Les mots de passe ne correspondent pas." });
     const usernameKey = username.toLowerCase();
+    if (usernameKey !== String(process.env.ADMIN_USERNAME || "ZackB29B").trim().toLowerCase()) return res.status(403).json({ error: "RIVERS est actuellement réservé au propriétaire." });
     if (await findUser(usernameKey)) return res.status(409).json({ error: "Ce pseudo est déjà utilisé." });
     const salt = crypto.randomBytes(16);
     const passwordHash = await scrypt(password, salt, 64);
@@ -198,7 +200,8 @@ app.post("/api/auth/login", async (req, res) => {
     if (authRateLimited(req)) return res.status(429).json({ error: "Trop de tentatives. Réessaie dans quelques minutes." });
     const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
     const password = typeof req.body.password === "string" ? req.body.password : "";
-    const user = await findUser(username.toLowerCase());
+    if (username.toLowerCase() !== String(process.env.ADMIN_USERNAME || "ZackB29B").trim().toLowerCase()) return res.status(403).json({ error: "RIVERS est actuellement réservé au propriétaire." });
+    const user = await findUserByUsername(username);
     if (!user || Buffer.byteLength(password, "utf8") > 128) return res.status(401).json({ error: "Pseudo ou mot de passe incorrect." });
     const candidate = await scrypt(password, Buffer.from(user.salt, "hex"), 64);
     const expected = Buffer.from(user.passwordHash, "hex");
