@@ -150,6 +150,7 @@ function currentUser(req) {
   const session = sessions.get(token);
   if (!session) return null;
   if (session.expiresAt <= Date.now()) { sessions.delete(token); return null; }
+  if (String(session.username || "").toLowerCase() !== ADMIN_USERNAME) return null;
   return session.username;
 }
 function authRateLimited(req) {
