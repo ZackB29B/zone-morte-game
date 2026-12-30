@@ -440,6 +440,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
    s.camera.matrixWorldInverse.fromArray(view); s.camera.matrixWorld.copy(s.camera.matrixWorldInverse).invert();
    s.camera.projectionMatrix.fromArray(proj); s.camera.projectionMatrixInverse.copy(s.camera.projectionMatrix).invert();
    const now = performance.now() / 1000;
+   s.frame = (s.frame | 0) + 1;
    // Les personnages vivants proches sont dessinés (au plus 14, les plus proches) ; les morts tombent puis disparaissent.
    const list = [];
    for (let i = 0; i < ents.length; i++) {
@@ -475,7 +476,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
     a.acc += dt; const every = dist > 1300 ? 4 : dist > 700 ? 2 : 1;
     a.fireK = Math.max(0, a.fireK - dt * 9); if (e.flash > 0) a.fireK = 1;
     a.holder.visible = true; a.gear.gun.visible = true;
-    if ((s.frame = (s.frame | 0) + 1, (s.frame + i) % every === 0)) {
+    if ((s.frame + i) % every === 0) {
      a.mixer.update(Math.min(.1, a.acc)); a.acc = 0;
      // Accroupi : jambes raccourcies, buste incliné ; course : buste penché vers l'avant.
      applyPose(a, e, dt * every);
