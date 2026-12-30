@@ -2638,7 +2638,7 @@ button.sec{border-radius:3px}
   window.ZMGraphicsQuality = SETTINGS.quality;
   document.documentElement.dataset.graphicsQuality = SETTINGS.quality;
   const saveSettings=()=>{try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(SETTINGS));}catch(_){}};
-  const keyToken=e=>e.key&&e.key.length===1?e.key.toLowerCase():'code:'+e.code;
+  const keyToken=e=>e.key&&e.key.length===1&&e.key!==' '?e.key.toLowerCase():'code:'+e.code;   // Espace = 'code:Space' (sinon le saut/glissade par défaut ne se déclenchait jamais au clavier)
   const keyMatches=(e,k)=>keyToken(e)===k;
   window.ZMAbilityKeyMatches=(e,slot)=>{const id=({basic1:'abilityBasic1',basic2:'abilityBasic2',signature:'abilitySignature',ultimate:'abilityUltimate'})[slot];return !!id&&keyMatches(e,SETTINGS.keybinds[id]);};
   window.ZMAbilityBindText=slot=>{const id=({basic1:'abilityBasic1',basic2:'abilityBasic2',signature:'abilitySignature',ultimate:'abilityUltimate'})[slot];return id?bindText(SETTINGS.keybinds[id]):'';};
@@ -5684,7 +5684,7 @@ button.sec{border-radius:3px}
             p.slideFlash = .24;
           } else {
             const jumpFactor = window.WASTELAND_BODY ? window.WASTELAND_BODY.jump(p) : 1;
-            if (jumpFactor > 0) { p.jumpZ = 1; p.jumpV = 235 * jumpFactor; p.jumpCooldown = 0.72; }
+            if (jumpFactor > 0) { p.jumpZ = 1; p.jumpV = 122 * jumpFactor; p.jumpCooldown = 0.72; }
             else toast('SAUT IMPOSSIBLE · les deux jambes sont hors service');
           }
           e.preventDefault();
@@ -6547,10 +6547,17 @@ button.sec{border-radius:3px}
     G.time += dt; WEATHER.time = (WEATHER.time || 0) + dt; advanceWeatherCycle(dt); updateAgentAbilityHud(); tickAgentGadgets(dt);
     // Saut au sol : impulsion verticale courte avec gravité et retour au niveau du terrain.
     if (p && (p.jumpZ || 0) > 0) {
-      p.jumpV = (p.jumpV || 0) - 620 * dt;
+      // Gravité terrestre à l'échelle du jeu (≈ 29 unités par mètre → 9,81 m/s² ≈ 285 u/s²), intégration semi-implicite.
+      p.jumpV = (p.jumpV || 0) - 285 * dt;
       p.jumpZ = Math.max(0, p.jumpZ + p.jumpV * dt);
-      if (p.jumpZ <= 0) { p.jumpZ = 0; p.jumpV = 0; }
+      if (p.jumpZ <= 0) {
+        const impact = Math.abs(p.jumpV || 0);
+        p.jumpZ = 0; p.jumpV = 0;
+        // Absorption du choc : la caméra plonge brièvement ; un saut plein impose une courte pénalité de vitesse.
+        p.landDip = Math.min(5, impact / 26); p.landT = impact > 110 ? .3 : .18; p.landSlow = impact > 110 ? .72 : .9;
+      }
     }
+    if (p && p.landT > 0) { p.landT = Math.max(0, p.landT - dt); if (p.landT <= 0) { p.landDip = 0; p.landSlow = 1; } }
     for (const c of chests) {
       if (!c.airdrop || !c.opening) continue;
       c.openT = (c.openT || 0) + dt;
@@ -6686,7 +6693,15 @@ button.sec{border-radius:3px}
       else { sp = Math.min(sp, 215); if (p.stD > 0) p.stD -= dt; else p.st = Math.min(bodyMaxStamina, p.st + 20 * bodyRecovery * dt); }
       p.sprint = stance === 'stand' && sp > 250 && (mx !== 0 || my !== 0); p.noisy = (p.agentQuietUntil||0)<=G.time && (p.sprint || (stance === 'stand' && (mx !== 0 || my !== 0)));
       const stairFromX = p.x, stairFromY = p.y;
-      const grade = terrainGrade(p.x, p.y); sp *= 1 - Math.min(.34, grade * 1.8); if (window.WASTELAND_BODY) sp *= window.WASTELAND_BODY.speed(p); p.x += mx / l * sp * dt; p.y += my / l * sp * dt;
+      const grade = terrainGrade(p.x, p.y); sp *= 1 - Math.min(.34, grade * 1.8); if (window.WASTELAND_BODY) sp *= window.WASTELAND_BODY.speed(p);
+      if (p.landT > 0) sp *= p.landSlow || 1;
+      // Inertie : accélération progressive (≈ 0,1 s), décélération naturelle, contrôle réduit en l'air ; la glissade garde sa propre vitesse.
+      { const tvx = mx / l * sp, tvy = my / l * sp;
+        if ((p.slideT || 0) > 0) { p._vx = tvx; p._vy = tvy; }
+        else { const air = (p.jumpZ || 0) > 0.5, accel = (tvx || tvy) ? (air ? 2.6 : 11) : (air ? 1.2 : 15), k = 1 - Math.exp(-accel * dt);
+          p._vx = (p._vx || 0) + (tvx - (p._vx || 0)) * k; p._vy = (p._vy || 0) + (tvy - (p._vy || 0)) * k;
+          if (Math.abs(p._vx) < .5 && !tvx) p._vx = 0; if (Math.abs(p._vy) < .5 && !tvy) p._vy = 0; }
+        p.x += p._vx * dt; p.y += p._vy * dt; }
       useStairs(p, stairFromX, stairFromY); collide(p); unstick(p); p.sprint = false;
       }
       if (is3() && touchMode && !p.downed && T.fire) fire(p);
@@ -9926,7 +9941,7 @@ button.sec{border-radius:3px}
     const groundY = heightAt ? heightAt(p.x,p.y) : 0;
     // Hauteur d'escalier lissée : plus de secousses de caméra aux marches, raccord direct en cas de téléportation.
     { const zr = zOf(p); p._camZ = Number.isFinite(p._camZ) && Math.abs(zr - p._camZ) < 70 ? p._camZ + (zr - p._camZ) * Math.min(1, dt * 14) : zr; }
-    const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + p._camZ + groundY + dropHeight + (p.jumpZ || 0); CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
+    const ey = p._stanceEye + Math.sin(bob) * (p.stance === 'stand' ? 1.8 : .45) + p._camZ + groundY + dropHeight + (p.jumpZ || 0) - ((p.landT || 0) > 0 ? (p.landDip || 0) * Math.sin(Math.min(1, p.landT / .3) * Math.PI) : 0); CRX = -sa; CRZ = ca; CX = p.x; CY = p.y;
     const fov = ((1.3 + (fovFor(wid, wt) - 1.3) * adsV) + (dp3 && dp3.stage === 'fall' ? Math.min(.28, Math.max(0, dp3.vz) / 1200) : 0)) / Math.max(.85, Math.min(1.2, SETTINGS.fovScale));
     // En insertion aérienne, garde toujours une partie du terrain dans le champ :
     // une caméra trop horizontale ne montre que le ciel à haute altitude.
