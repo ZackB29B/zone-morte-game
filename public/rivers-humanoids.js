@@ -162,33 +162,84 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
    if (female) { const hair = stdMat(0x3a2418, 0, .85); mount(B.head, geo.capsule, hair, at(0, 2.2, -6.2), [1.6, 4.8, 1.5], new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), -.22).premultiply(qHead)); mount(B.head, geo.sphere, strap, at(0, 5.6, -5.4), [.9, .7, .9]); }
   }
   for (const x of [-2.3, 0, 2.3]) mount(B.spine2, geo.capsule, cloth, at(x, -3.2, 5.0), [.95, 1.7, .9]);   // chargeurs
-  // Arme portée : textures d'acier brossé et de polymère générées une seule fois (canvas), formes arrondies détaillées.
-  const gun = new THREE.Group();
-  const gm = gunMat(0xc4ccd2, true), gd = gunMat(0x6a7076, false), gw = gunMat(0x9a6c42, false), gl = gunMat(0x8e969c, true);
-  const add = (g, m, p, sc, q) => { const mm = new THREE.Mesh(g, m); mm.position.set(p[0], p[1], p[2]); mm.scale.set(sc[0], sc[1], sc[2]); if (q) mm.quaternion.copy(q); gun.add(mm); return mm; };
-  const alongZ = new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), Math.PI / 2), tilt = a => new THREE.Quaternion().setFromAxisAngle(V3(1, 0, 0), a);
-  const bx = (m, p, sc) => add(geo.box, m, p, sc);
-  add(geo.cyl, gm, [0, 0, 1], [1.6, 11, 1.6], alongZ);                  // boîtier (culasse)
-  bx(gd, [0, 1.5, 1], [1.5, .7, 9]);                                    // rail supérieur
-  add(geo.cyl, gd, [0, .1, 10.5], [.8, 7, .8], alongZ);                 // canon
-  add(geo.cyl, gl, [0, .1, 8.5], [1.5, 6, 1.5], alongZ);                // garde-main
-  add(geo.cyl, gl, [0, .1, 14.6], [1.1, 1.6, 1.1], alongZ);             // frein de bouche
-  bx(gd, [0, 2.2, 14], [.35, 1.1, .35]);                                // guidon
-  add(geo.cyl, gw, [0, -.3, -8.2], [1.5, 5, 1.5], alongZ);              // crosse
-  bx(gd, [0, -.9, -12.5], [1.9, 3.6, .7]);                              // plaque de crosse
-  add(geo.capsule, gd, [0, -2.7, -1.2], [1.0, 1.9, 1.0], tilt(.28));    // poignée pistolet
-  bx(gd, [0, -1.4, 1.2], [1.1, .5, 3.2]);                               // pontet
-  add(geo.capsule, gd, [0, -3.0, 3.6], [1.2, 2.1, 1.1], tilt(-.22));    // chargeur
-  add(geo.cyl, gd, [0, 3.0, 1.5], [1.2, 3.6, 1.2], alongZ);             // lunette
-  add(geo.cyl, gd, [0, 3.0, 5.2], [1.6, .5, 1.6], alongZ); add(geo.cyl, gd, [0, 3.0, -2.2], [1.4, .5, 1.4], alongZ);
-  const muzzle = new THREE.Mesh(geo.sphere, stdMat(0xffd27a, 0, 1, 0xffb347, 3)); muzzle.position.set(0, .1, 16.4); muzzle.scale.set(1.4, 1.4, 2.4); muzzle.visible = false; gun.add(muzzle);
-  const gripR = new THREE.Object3D(); gripR.position.set(.4, -2.6, -3.6); gun.add(gripR);
-  const gripL = new THREE.Object3D(); gripL.position.set(0, -1.7, 6.4); gun.add(gripL);
+  // Armes détaillées d'après les références Meshy (carabine type M4/416 : rail quad, poignée avant, viseur holographique, crosse rétractable,
+  // chargeur courbe). Une variante par famille d'arme, à l'échelle réelle (≈ 29 unités par mètre).
+  const gun = new THREE.Group(), kinds = {};
+  const PM = gunMat(0x4a4f54, false), MM = gunMat(0x8a949c, true), KM = gunMat(0x24272a, false), WM = gunMat(0x7a5233, false), GM = gunMat(0x56655e, false);
+  const lens = stdMat(0x0d1a1f, .1, .15, 0x2fb8e8, .55), dot = stdMat(0xff2a1a, 0, 1, 0xff2a1a, 2.6);
+  function buildGun(kind) {
+   const g = new THREE.Group(); g.visible = false;
+   const bx = (m, p, sc, rx) => { const o = new THREE.Mesh(geo.box, m); o.position.set(p[0], p[1], p[2]); o.scale.set(sc[0], sc[1], sc[2]); if (rx) o.rotation.x = rx; g.add(o); return o; };
+   const cy = (m, p, r, len) => { const o = new THREE.Mesh(geo.cyl, m); o.position.set(p[0], p[1], p[2]); o.scale.set(r, len, r); o.rotation.x = Math.PI / 2; g.add(o); return o; };
+   const vents = (z0, z1, y, w, n, m) => { for (let i = 0; i < n; i++) { const z = z0 + (z1 - z0) * (i + .5) / n; for (const sx of [-1, 1]) bx(m, [sx * (w / 2 + .01), y, z], [.06, .5, (z1 - z0) / n * .6]); } };
+   const hand = {};
+   if (kind === 'rifle' || kind === 'smg') {
+    const smg = kind === 'smg', zM = smg ? 10.5 : 16.4, hgEnd = smg ? 4.6 : 4.2, rear = smg ? -9.5 : -13;
+    bx(PM, [0, -.55, (hgEnd - 4.1) / 2], [2.0, 1.9, hgEnd + 4.1]);                       // carter supérieur
+    bx(MM, [0, .45, (hgEnd - 4.1) / 2], [1.0, .32, hgEnd + 4.1]);                       // rail supérieur
+    bx(PM, [0, -2.65, -.3], [1.9, 2.1, 6.8]);                                            // carter inférieur
+    bx(KM, [-0, -1.05, 4.0], [2.1, 1.3, 1.6]);                                           // puits de chargeur
+    // garde-main quad rail + rails + fentes
+    const hgLen = zM - 2.5 - hgEnd; bx(KM, [0, -.46, hgEnd + hgLen / 2], [2.1, 2.1, hgLen]); bx(MM, [0, .65, hgEnd + hgLen / 2], [1.0, .3, hgLen]);
+    bx(MM, [0, -1.65, hgEnd + hgLen / 2], [.9, .28, hgLen]); vents(hgEnd + .6, zM - 3, -.4, 2.1, smg ? 4 : 6, PM);
+    cy(MM, [0, -.1, zM - 1.2], .42, 2.4); cy(KM, [0, -.1, zM - .5], .62, 1.6);          // canon + frein de bouche
+    for (const zz of [zM - .2, zM - .6, zM - 1.0]) cy(MM, [0, -.1, zz], .66, .16);
+    bx(KM, [0, .95, zM - 3.6], [.22, 1.2, .35]);                                          // guidon rabattable
+    bx(KM, [0, .75, 1.2], [.7, 1.0, .9]);                                                 // cran de mire arrière
+    // viseur holographique : coque, fenêtre, point rouge
+    bx(KM, [0, 1.9, 2.4], [1.7, 2.3, 3.9]); bx(lens, [0, 2.1, 3.0], [1.3, 1.6, .12]); const d = new THREE.Mesh(geo.sphere, dot); d.position.set(0, 2.1, 3.1); d.scale.set(.1, .1, .05); g.add(d);
+    bx(PM, [0, 3.1, 2.2], [1.5, .35, 3.4]);
+    // chargeur courbe + poignée pistolet + pontet + détente
+    if (smg) bx(PM, [0, -6.6, 1.6], [1.5, 7.2, 2.0], -.08); else bx(PM, [0, -6.7, 3.0], [1.55, 6.8, 2.3], -.2);
+    bx(MM, [0, -5.9, 3.5], [.06, 4.2, .5], -.2).position.x = .8;
+    bx(PM, [0, -5.2, -2.7], [1.6, 4.9, 2.1], .42);
+    bx(KM, [0, -3.55, .15], [.35, .25, 3.0]); bx(KM, [0, -4.1, 1.4], [.35, 1.4, .25]); bx(MM, [0, -3.6, -.4], [.2, 1.1, .3], .2);
+    // tube de culasse + crosse rétractable avec appui-joue et plaque
+    cy(KM, [0, -.3, -5.1], .72, 3.2);
+    if (smg) { bx(KM, [0, -.7, rear / 2 - 2.2], [.5, .5, 5.2]); bx(PM, [0, -1.6, rear + .3], [1.2, 4.2, .7]); }
+    else { bx(PM, [0, -.45, -9.3], [1.8, 1.7, 7.6]); bx(PM, [0, -2.9, rear + .45], [1.8, 5.9, 1.0]); bx(PM, [0, -2.2, -10.4], [1.2, .9, 6.2], .34); }
+    // poignée verticale
+    if (!smg) { bx(PM, [0, -4.2, 8.8], [1.5, 4.6, 1.5], .05); bx(MM, [0, -1.9, 8.8], [1.2, .5, 2.2]); }
+    hand.R = [0, -5.5, -5.9]; hand.L = smg ? [0, -2.9, 8.2] : [0, -4.4, 6.9]; kinds[kind] = { g, rear, muzzleZ: zM + .3, muzzleY: -.1 };
+   } else if (kind === 'sniper') {
+    const zM = 24, rear = -14;
+    bx(PM, [0, -.6, 0], [2.0, 2.0, 11]); bx(MM, [0, .5, -1], [1.0, .3, 11]);
+    bx(KM, [0, -.55, 11], [1.6, 1.6, 10]); cy(MM, [0, -.1, zM - 6], .5, 12); cy(KM, [0, -.1, zM - .4], .7, 2.0);
+    // lunette
+    cy(KM, [0, 3.2, 1.5], 1.05, 9); cy(lens, [0, 3.2, 6.1], .95, .2); cy(lens, [0, 3.2, -3.1], .85, .2); cy(KM, [0, 3.2, 5.2], 1.45, 1.8); cy(KM, [0, 3.2, -2.2], 1.3, 1.5);
+    bx(KM, [0, 1.9, 3.5], [.5, 1.6, .7]); bx(KM, [0, 1.9, -.5], [.5, 1.6, .7]);
+    bx(PM, [0, -3.1, -1], [1.8, 2.0, 3.8]); bx(PM, [0, -4.9, 3.3], [1.5, 3.2, 2.1], -.12);                // boîtier + chargeur court
+    bx(PM, [0, -5.0, -2.7], [1.6, 4.9, 2.1], .42);
+    bx(GM, [0, -.8, -9.3], [1.9, 2.5, 7.8]); bx(GM, [0, -2.1, -13.4], [1.9, 5.4, 1.1]); bx(KM, [0, -1.9, -9.5], [1.95, .6, 5.5]);
+    bx(MM, [0, 1.5, -3.5], [.4, .5, 1.2]);                                                                // culasse
+    hand.R = [0, -5.2, -5.9]; hand.L = [0, -2.4, 10.2]; kinds[kind] = { g, rear, muzzleZ: zM + 1, muzzleY: -.1 };
+   } else if (kind === 'shotgun') {
+    const zM = 17, rear = -13;
+    bx(PM, [0, -.5, -1.0], [2.1, 2.4, 8.5]); cy(MM, [0, .45, 8.5], .62, 17); cy(MM, [0, -.9, 6.8], .55, 11); cy(KM, [0, .45, zM - .1], .75, .5);
+    bx(KM, [0, -1.5, 8.8], [1.4, .8, .8]);
+    bx(WM, [0, -1.0, 8.0], [1.7, 1.7, 6.2]);                                                              // pompe
+    bx(KM, [0, -3.1, -1.4], [1.7, 1.5, 3.2]); bx(PM, [0, -4.6, -3.7], [1.6, 4.4, 2.0], .4); bx(KM, [0, -3.5, -.1], [.3, 1.2, .3]);
+    bx(WM, [0, -1.1, -8.8], [1.9, 3.1, 8.6]); bx(KM, [0, -2.6, -13], [1.95, 5.4, 1.0]);
+    bx(KM, [0, 1.0, zM - 1.2], [.2, .8, .3]);
+    hand.R = [0, -5.3, -5.0]; hand.L = [0, -2.5, 6.6]; kinds[kind] = { g, rear, muzzleZ: zM + .5, muzzleY: .45 };
+   } else {                                                                                                    // pistolet
+    bx(KM, [0, .6, 1.5], [1.7, 2.0, 9.4]); bx(MM, [0, 1.0, 5.5], [.9, 1.1, 1.4]); cy(MM, [0, .5, 6.6], .38, 1.2);
+    bx(PM, [0, -1.0, 0.2], [1.5, 1.0, 5.0]); bx(PM, [0, -3.4, -1.6], [1.5, 5.2, 2.5], .22); bx(KM, [0, -1.3, 1.6], [.3, 1.0, .3]);
+    bx(KM, [0, 1.6, 5.5], [.2, .5, .3]); bx(KM, [0, 1.6, -2.4], [.7, .6, .7]);
+    hand.R = [0, -3.9, -3.4]; hand.L = [.2, -3.5, -2.8]; kinds[kind] = { g, rear: -4, muzzleZ: 7.4, muzzleY: .5 };
+   }
+   const k = kinds[kind];
+   k.gripR = new THREE.Object3D(); k.gripR.position.set(...hand.R); g.add(k.gripR);
+   k.gripL = new THREE.Object3D(); k.gripL.position.set(...hand.L); g.add(k.gripL);
+   k.muzzle = new THREE.Mesh(geo.sphere, stdMat(0xffd27a, 0, 1, 0xffb347, 3)); k.muzzle.position.set(0, k.muzzleY, k.muzzleZ + 1.2); k.muzzle.scale.set(1.2, 1.2, 2.2); k.muzzle.visible = false; g.add(k.muzzle);
+   gun.add(g);
+  }
+  buildGun('rifle'); kinds.rifle.g.visible = true;   // les autres familles d'armes sont construites à la demande (économie mémoire/CPU sur mobile)
   gun.scale.setScalar(1);
   const fingers = [];
   for (const sd of ['left', 'right']) for (const [fn, w] of [['thumb', .55], ['index', 1], ['middle', 1], ['ring', 1], ['pinky', 1]]) for (let i = 1; i <= 3; i++) { const b = B[sd + 'hand' + fn + i]; if (b) fingers.push({ bone: b, rest: b.quaternion.clone(), side: sd, w, i, thumb: fn === 'thumb' }); }
   const restQ = B.spine2 ? B.spine2.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion();
-  return { B, L, U, F, parts, gun, muzzle, gripR, gripL, basisQ, restQ, fingers };
+  return { B, L, U, F, parts, gun, kinds, buildGun, basisQ, restQ, fingers };
  }
 
  // ---------- Bras en position de tir (cinématique inverse à deux segments) ----------
@@ -285,7 +336,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
 
  const clip = (clips, words) => clips.find(c => words.some(w => c.name.toLowerCase().includes(w))) || null;
  const weaponKind = id => { id = String(id || ''); return /sniper/.test(id) ? 'sniper' : /shotgun/.test(id) ? 'shotgun' : /smg|vector|mp5/.test(id) ? 'smg' : /pistol|m9/.test(id) ? 'pistol' : 'rifle'; };
- const GUN_SCALE = { pistol: .5, smg: .72, rifle: 1, shotgun: .95, sniper: 1.22 };
+ const GUN_SCALE = { pistol: 1, smg: 1, rifle: 1, shotgun: 1, sniper: 1 };
 
  // Construit un personnage complet (réutilisé par les parties, le lobby et la sélection d'opérateur).
  function buildActor(agentId, seedIdx) {
@@ -316,6 +367,9 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   const g = a.gear, B = g.B; if (!B.spine2 || !B.rightarm || !B.leftarm) return;
   const kind = weaponKind(e && e.cur); a.kind = kind;
   const gs = GUN_SCALE[kind] || 1; g.gun.scale.setScalar(gs);
+  if (!g.kinds[kind] && g.buildGun) g.buildGun(kind);
+  const gk = g.kinds[kind] || g.kinds.rifle; for (const kk in g.kinds) g.kinds[kk].g.visible = g.kinds[kk] === gk;
+  const pist = kind === 'pistol';
   const crouch = (e && e.stance === 'crouch') ? 1 : 0, reload = e && e.rl > 0 ? 1 : 0;
   // L'arme est tenue devant la poitrine, légèrement à droite, alignée sur la direction du torse.
   g.gun.parent.updateMatrixWorld(true);
@@ -328,15 +382,15 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   // « low ready » (canon vers le bas, crosse à l'épaule) pendant la course sans tir.
   const firing = a.fireK > .05 || (e && e.flash > 0), sprinting = a.speed > 105 && !firing && !reload;
   a.lr = (a.lr || 0) + ((sprinting ? 1 : 0) - (a.lr || 0)) * .18; const lr = a.lr;
-  const gpos = spP.clone().addScaledVector(fw, 13.2 - recoil - lr * 1.5).addScaledVector(up, 2.0 - lr * 3.0 - crouch * .0 - reload * 1.6).addScaledVector(lf, -3.9 + lr * .6);
+  const gpos = spP.clone().addScaledVector(fw, (pist ? 17.5 : .2 - gk.rear) - recoil - lr * 1.5).addScaledVector(up, (pist ? 3.6 : 2.0) - lr * 3.0 - crouch * .0 - reload * 1.6).addScaledVector(lf, (pist ? -1.3 : -3.9) + lr * .6);
   const aimUp = (a.aimUp || 0) - lr * .62;
   const holder = g.gun.parent;
   g.gun.position.copy(holder.worldToLocal(gpos.clone()));
   _m4.makeBasis(lf, up, fw);           // repère direct : x = gauche du personnage, y = haut, z = avant
-  _gq.setFromRotationMatrix(_m4).multiply(_q1.setFromAxisAngle(V3(0, 1, 0), .14 + lr * .1)).multiply(_q2.setFromAxisAngle(V3(1, 0, 0), -aimUp));
+  _gq.setFromRotationMatrix(_m4).multiply(_q1.setFromAxisAngle(V3(0, 1, 0), (pist ? .04 : .14) + lr * .1)).multiply(_q2.setFromAxisAngle(V3(1, 0, 0), -aimUp));
   g.gun.quaternion.copy(holder.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(_gq));
   g.gun.updateMatrixWorld(true);
-  g.gripR.getWorldPosition(_tr); g.gripL.getWorldPosition(_tl);
+  gk.gripR.getWorldPosition(_tr); gk.gripL.getWorldPosition(_tl);
   if (reload) _tl.addScaledVector(up, -3.2).addScaledVector(fw, -3.5);
   const hintR = _hint.copy(lf).multiplyScalar(-.45).addScaledVector(up, -1).normalize().clone(), hintL = lf.clone().multiplyScalar(.35).addScaledVector(up, -1).normalize();   // coudes rentrés, pas d'aile de poulet
   if (kind === 'pistol') _tl.copy(_tr).addScaledVector(lf, .6).addScaledVector(fw, .2).addScaledVector(up, -.3);
@@ -349,7 +403,7 @@ import * as SkeletonUtils from '/vendor/three/examples/jsm/utils/SkeletonUtils.j
   solveArm(B.leftarm, B.leftforearm, B.lefthand, _tl, hintL);
   // Doigts refermés sur la poignée (main droite) et le garde-main (main gauche) ; pouce moins plié.
   if (g.fingers) { const ax = V3(0, 0, 1), q = _q1; for (const f of g.fingers) { if (armLost[f.side]) { f.bone.quaternion.copy(f.rest).multiply(q.setFromAxisAngle(ax, .35 * FINGER_SIGN[f.side] * f.w)); continue; } const open = (kind === 'pistol' && f.side === 'left') ? .5 : 1, ang = (f.thumb ? .5 : 1.05 + (f.i - 1) * .12) * open * (f.side === 'right' ? 1 : 1) * (FINGER_SIGN[f.side]); f.bone.quaternion.copy(f.rest).multiply(q.setFromAxisAngle(ax, ang * f.w)); } }
-  g.muzzle.visible = !!(e && e.flash > 0);
+  gk.muzzle.visible = !!(e && e.flash > 0);
  }
 
 
