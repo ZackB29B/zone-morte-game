@@ -7124,6 +7124,15 @@ button.sec{border-radius:3px}
     sun.addColorStop(1, 'rgba(255,186,120,0)');
     return atmosphereCache = {w:W,h:H,dpr,sky,sun};
   }
+  let scopeGradientCache = null;
+  function getScopeGradients(x,y,r) {
+    if (scopeGradientCache && scopeGradientCache.x===x && scopeGradientCache.y===y && scopeGradientCache.r===r && scopeGradientCache.dpr===dpr) return scopeGradientCache;
+    const gr=ctx.createRadialGradient(x,y,r*.75,x,y,r); gr.addColorStop(0,'rgba(0,0,0,0)'); gr.addColorStop(1,'rgba(0,0,0,.55)');
+    const glass=ctx.createRadialGradient(x-r*.22,y-r*.3,r*.04,x,y,r); glass.addColorStop(0,'rgba(116,164,174,.10)'); glass.addColorStop(.72,'rgba(55,91,103,.07)'); glass.addColorStop(1,'rgba(8,13,17,.36)');
+    const refl=ctx.createLinearGradient(x-r*.8,y-r*.7,x+r*.45,y+r*.5); refl.addColorStop(0,'rgba(225,244,244,.14)'); refl.addColorStop(.28,'rgba(225,244,244,.035)'); refl.addColorStop(.55,'rgba(225,244,244,0)');
+    const centerGlow=ctx.createRadialGradient(x,y,0,x,y,r*.026); centerGlow.addColorStop(0,'rgba(255,92,76,.98)'); centerGlow.addColorStop(1,'rgba(255,92,76,.08)');
+    return scopeGradientCache={x,y,r,dpr,gr,glass,refl,centerGlow};
+  }
   function draw() {
     const p = ents[0];
     updateWeaponPickupHint(p);
@@ -7153,19 +7162,17 @@ button.sec{border-radius:3px}
       if ((ZM3D.scopeA || 0) > .6) {
         const cx0 = W / 2, cy0 = H / 2, RR = Math.min(W, H) * .44;
         ctx.fillStyle = '#000'; ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.arc(cx0, cy0, RR, 0, 6.283); ctx.fill('evenodd');
-        const gr = ctx.createRadialGradient(cx0, cy0, RR * .75, cx0, cy0, RR); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.55)');
+        const {gr,glass,refl,centerGlow} = getScopeGradients(cx0,cy0,RR);
         ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(cx0, cy0, RR, 0, 6.283); ctx.fill();
         ctx.strokeStyle = 'rgba(0,0,0,.92)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(cx0 - RR, cy0); ctx.lineTo(cx0 + RR, cy0); ctx.moveTo(cx0, cy0 - RR); ctx.lineTo(cx0, cy0 + RR); ctx.stroke();
         // Lentille stylisée : verre teinté, reflets doux et cerclage métallique.
-        const glass = ctx.createRadialGradient(cx0 - RR*.22, cy0 - RR*.3, RR*.04, cx0, cy0, RR);
-        glass.addColorStop(0, 'rgba(116,164,174,.10)'); glass.addColorStop(.72, 'rgba(55,91,103,.07)'); glass.addColorStop(1, 'rgba(8,13,17,.36)');
+
         ctx.fillStyle = glass; ctx.beginPath(); ctx.arc(cx0, cy0, RR*.995, 0, 6.283); ctx.fill();
         ctx.strokeStyle = 'rgba(173,190,192,.72)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(cx0, cy0, RR*.995, 0, 6.283); ctx.stroke();
         ctx.strokeStyle = 'rgba(5,9,12,.9)'; ctx.lineWidth = 9; ctx.beginPath(); ctx.arc(cx0, cy0, RR*1.025, 0, 6.283); ctx.stroke();
         // Reflet oblique discret sur la surface, sans masquer la vue.
         ctx.save(); ctx.beginPath(); ctx.arc(cx0, cy0, RR*.97, 0, 6.283); ctx.clip();
-        const refl = ctx.createLinearGradient(cx0-RR*.8, cy0-RR*.7, cx0+RR*.45, cy0+RR*.5);
-        refl.addColorStop(0, 'rgba(225,244,244,.14)'); refl.addColorStop(.28, 'rgba(225,244,244,.035)'); refl.addColorStop(.55, 'rgba(225,244,244,0)');
+
         ctx.fillStyle = refl; ctx.beginPath(); ctx.moveTo(cx0-RR,cy0-RR*.72); ctx.lineTo(cx0-RR*.55,cy0-RR); ctx.lineTo(cx0+RR,cy0+RR*.42); ctx.lineTo(cx0+RR*.72,cy0+RR*.7); ctx.closePath(); ctx.fill();
         ctx.restore();
         // Réticule de lunette fin, symétrique et gradué, avec contour anti-perte de contraste.
@@ -7181,8 +7188,7 @@ button.sec{border-radius:3px}
         ctx.strokeStyle='rgba(231,244,232,.98)';ctx.lineWidth=1.35;scopeSegments();ctx.stroke();
         // Centre optique plus net : cercle fin, point central et repères de chute stylisés.
         ctx.strokeStyle='rgba(231,244,232,.9)';ctx.lineWidth=1.15;ctx.beginPath();ctx.arc(cx0,cy0,RR*.105,0,Math.PI*2);ctx.stroke();
-        const centerGlow=ctx.createRadialGradient(cx0,cy0,0,cx0,cy0,RR*.026);
-        centerGlow.addColorStop(0,'rgba(255,92,76,.98)');centerGlow.addColorStop(1,'rgba(255,92,76,.08)');
+
         ctx.fillStyle=centerGlow;ctx.beginPath();ctx.arc(cx0,cy0,RR*.026,0,Math.PI*2);ctx.fill();
         ctx.fillStyle='rgba(231,244,232,.88)';
         for(let q=1;q<=4;q++){const yy=cy0+RR*(.16+q*.095);ctx.fillRect(cx0-1,yy,2,Math.max(2,RR*.012));}
