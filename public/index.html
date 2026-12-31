@@ -7109,6 +7109,21 @@ button.sec{border-radius:3px}
     g.globalAlpha = vis; g.fillStyle = mist; g.fillRect(0, 0, W, H);
     g.restore();
   }
+  // Réutiliser les dégradés tant que la taille du rendu ne change pas.
+  let atmosphereCache = null;
+  function getAtmosphere() {
+    if (atmosphereCache && atmosphereCache.w === W && atmosphereCache.h === H && atmosphereCache.dpr === dpr) return atmosphereCache;
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, 'rgba(38,64,88,.30)');
+    sky.addColorStop(.42, 'rgba(120,150,160,.10)');
+    sky.addColorStop(.62, 'rgba(226,196,142,.10)');
+    sky.addColorStop(1, 'rgba(24,30,28,.22)');
+    const sun = ctx.createRadialGradient(W * .74, H * .18, 0, W * .74, H * .18, Math.max(W, H) * .62);
+    sun.addColorStop(0, 'rgba(255,214,150,.16)');
+    sun.addColorStop(.35, 'rgba(255,186,120,.07)');
+    sun.addColorStop(1, 'rgba(255,186,120,0)');
+    return atmosphereCache = {w:W,h:H,dpr,sky,sun};
+  }
   function draw() {
     const p = ents[0];
     updateWeaponPickupHint(p);
@@ -7116,18 +7131,9 @@ button.sec{border-radius:3px}
     // Habillage « Warzone » du calque 2D : halo lumineux du soleil, teinte atmosphérique
     // et léger grain coloré. Purement décoratif : dessiné avant tout élément de jeu.
     if (window.ZM3D && ZM3D.on) {
-      const skyG = ctx.createLinearGradient(0, 0, 0, H);
-      skyG.addColorStop(0, 'rgba(38,64,88,.30)');
-      skyG.addColorStop(.42, 'rgba(120,150,160,.10)');
-      skyG.addColorStop(.62, 'rgba(226,196,142,.10)');
-      skyG.addColorStop(1, 'rgba(24,30,28,.22)');
-      ctx.fillStyle = skyG; ctx.fillRect(0, 0, W, H);
-      // Halo solaire diffus, positionné en haut à droite comme une lumière d'après-midi.
-      const sun = ctx.createRadialGradient(W * .74, H * .18, 0, W * .74, H * .18, Math.max(W, H) * .62);
-      sun.addColorStop(0, 'rgba(255,214,150,.16)');
-      sun.addColorStop(.35, 'rgba(255,186,120,.07)');
-      sun.addColorStop(1, 'rgba(255,186,120,0)');
-      ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
+      const atmosphere = getAtmosphere();
+      ctx.fillStyle = atmosphere.sky; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = atmosphere.sun; ctx.fillRect(0, 0, W, H);
     }
     const R3 = !!(window.ZM3D && ZM3D.on && ZM3D.render({ p, ents, obs, blds, bullets, shells, loot, MAP, W, H, dpr, MAPT, objVis, LOOTC, zone, time: G.time, timeLight: TIME_LIGHT, zn: (Z.stage === 'wait' && Z.to && Z.to.r > 0) ? Z.to : null, parts, chests, skin: CHARACTER_SKINS.find(x => x.id === SAVE.characterSkin), agents: AGENTS, agentId: SAVE.agentId, zOf: stairZ, dropPhase, SETTINGS, weather: WEATHER, dropTps: dropTPS, WP, wskin: WEAPON_SKINS.find(x => x.id === SAVE.weaponSkin) , heightAt: terrainHeight, gadgets: AGENT_GADGETS }));
     // Secours d'affichage : si WebGL échoue sur un GPU ou perd son contexte,
@@ -9165,6 +9171,7 @@ button.sec{border-radius:3px}
     const fpsText = fpsNode.textContent.split(' · ')[0];
     fpsNode.textContent = loopDiagnostic ? fpsText + ' · ' + loopDiagnostic : fpsText;
   }
+  let loopPlaying = null;
   function loop(now) {
     // Cadence plafonnée pour éviter de saturer le CPU/GPU sur les écrans à haute fréquence.
     // 30 FPS mobiles stables et 60 FPS maximum sur PC ; le delta reste calculé sur le temps réel.
@@ -9180,8 +9187,13 @@ button.sec{border-radius:3px}
     }
     try {
       // Les panneaux d'arme, munitions et commandes tactiles sont réservés au gameplay.
-      document.body.classList.toggle('zm-playing', G.state === 'play');
-      { const cf = $('cineFrame'); if (cf) cf.classList.toggle('on', G.state === 'play' && !!(window.ZM3D && ZM3D.on)); }
+      const playing = G.state === 'play';
+      if (playing !== loopPlaying) {
+        loopPlaying = playing;
+        document.body.classList.toggle('zm-playing', playing);
+      }
+      const cf = $('cineFrame'), cinematic = playing && !!(window.ZM3D && ZM3D.on);
+      if (cf && cf.classList.contains('on') !== cinematic) cf.classList.toggle('on', cinematic);
       const rawDt = (now - last) / 1000;
       const dt = Math.min(0.05, Math.max(0.001, rawDt));
       last = now;
