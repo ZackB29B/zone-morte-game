@@ -9143,7 +9143,7 @@ button.sec{border-radius:3px}
     $('play').focus();
   }
 
-  const QUALITY_FPS = window.matchMedia('(pointer:coarse)').matches ? 45 : 60;
+  const QUALITY_FPS = window.matchMedia('(pointer:coarse)').matches ? 30 : 60;
   // Résolution adaptative : mesure la durée réelle des images affichées et ajuste doucement (entre 60 % et 100 %).
   let ar = { last: 0, ms: 1000 / QUALITY_FPS, t: 0 };
   function tuneRes(now) {
