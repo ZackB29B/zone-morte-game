@@ -6834,7 +6834,11 @@ button.sec{border-radius:3px}
   const lootCol = k => LOOTC[k] || (WP[k] && LOOTC[WP[k].type]) || LOOTC.rifle;
   const lootGly = k => LOOTG[k] || (WP[k] && LOOTG[WP[k].type]) || (WP[k] && WP[k].n ? WP[k].n[0].toUpperCase() : '?');
 
+  let nextPickupHintUpdate = 0;
   function updateWeaponPickupHint(p) {
+    const now = performance.now();
+    if (now < nextPickupHintUpdate) return;
+    nextPickupHintUpdate = now + 100;
     const el = document.getElementById('weaponPickupHint'); if (!el || !p) return;
     let best = null, bestD = 86 * 86;
     for (const l of (loot || [])) { if (!lootVis(l, p) || !WP[l.k] || (l.lv || 0) !== (p.lv || 0)) continue; const d=(l.x-p.x)**2+(l.y-p.y)**2; if(d<bestD){bestD=d;best=l;} }
@@ -7730,6 +7734,7 @@ button.sec{border-radius:3px}
     mctx.strokeStyle = '#6fc3d9'; mctx.beginPath(); mctx.moveTo(p.x * k, p.y * k); mctx.lineTo(p.x * k + Math.cos(p.a) * 8, p.y * k + Math.sin(p.a) * 8); mctx.stroke();
   }
 
+  let lastSlotsKey = null;
   function hud() {
     const p = ents[0], w = weaponStats(p.cur), s = p.ws[p.cur];
     $('hp').style.width = p.hp + '%'; $('hpn').textContent = Math.ceil(p.hp);
@@ -7741,12 +7746,17 @@ button.sec{border-radius:3px}
     $('apanel').classList.toggle('low', s.mag <= Math.floor(w.mag * .25));
     $('reload').textContent = p.rl > 0 ? 'Rechargement…' : (s.mag === 0 && s.res === 0 ? 'Plus de munitions' : '');
     const weaponSlots = ownedWeaponIds(p);
+    // Ne reconstruire les emplacements que si l'arme ou les touches changent.
+    const slotsKey = JSON.stringify([weaponSlots, p.cur, ...Array.from({length:6}, (_, i) => SETTINGS.keybinds['weapon' + (i + 1)] || (i + 1))]);
+    if (slotsKey !== lastSlotsKey || !$('slots').hasChildNodes()) {
     $('slots').innerHTML = Array.from({ length: 6 }, (_, i) => {
       const k = weaponSlots[i], active = !!k && k === p.cur;
       const label = k ? WP[k].n : 'Vide';
       const bindLabel = String(SETTINGS.keybinds['weapon' + (i + 1)] || (i + 1)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       return '<span class="slot ' + (k ? 'own ' : '') + (active ? 'on' : '') + '" title="' + (k ? WP[k].n.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') : 'Emplacement vide') + '"><span class="slotnum">' + bindLabel + '</span><span class="slotname">' + label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</span></span>';
     }).join('');
+    lastSlotsKey = slotsKey;
+    }
     $('alive').textContent = ents.filter(e => e.alive).length;
     $('kills').textContent = p.kills+' · '+STREAK.score+' PTS';
     const confirmedHud = $('confirmScore'); confirmedHud.hidden = ONLINE || SAVE.mode !== 'confirmed'; if (!confirmedHud.hidden) confirmedHud.textContent = 'Plaques : ' + (G.confirmed || 0) + '/' + (G.confirmedTarget || 6);
