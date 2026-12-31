@@ -9182,6 +9182,8 @@ button.sec{border-radius:3px}
     // Cadence plafonnée pour éviter de saturer le CPU/GPU sur les écrans à haute fréquence.
     // 30 FPS mobiles stables et 60 FPS maximum sur PC ; le delta reste calculé sur le temps réel.
     if (document.hidden) { last = now; requestAnimationFrame(loop); return; }
+    // Hors partie, limiter les rafraîchissements du fond pour économiser CPU et batterie.
+    if (G.state !== 'play' && now - last < 100) { requestAnimationFrame(loop); return; }
     if (G.state === 'play' && now - lastFramePaint < 1000 / QUALITY_FPS - 1) { requestAnimationFrame(loop); return; }
     if (G.state === 'play') { lastFramePaint = now; tuneRes(now); } else ar.last = 0;
     fpsFrames++;
